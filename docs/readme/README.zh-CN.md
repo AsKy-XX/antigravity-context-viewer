@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.15 (2026-12-28)</b> · 新增 SQLite 两级汇总快路径、空闲防抖 WAL 自动截断与运行态调价签名自愈. 升级宿主原生设置弹窗为超轻空壳懒水合与零预热 IPC. 将扫描缓存迁入增量 scan_cache_v1.sqlite 并落地分级写盘校验、Native Sidecar 与 live-host 退出同步落盘及带版本戳的共享 DOM 观察总线 (#615 / #614, 感谢 @Leon40818) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.16 (2026-12-28)</b> · 修复官方原生插件 Sidecar 与外部 watch 守护进程之间的互让死锁, 含旧版 app.asar 补丁的客户端可平滑热升级至最新渲染器. 分离原生桥接预绑定标记与页面 UI 挂载判定, 空白页与 DOM 重建场景下外部 watch 保持退让而原生 Sidecar 正常首次注入并自愈恢复 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

@@ -1,50 +1,56 @@
-# v1.2.15
+# v1.2.16
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.15_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.15_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.15_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.15.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.16_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.16_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.16_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.16.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **升级 SQLite 两级汇总快路径、空闲 WAL 自动截断与调价签名自愈**. 新增 `daily_account_rollup` 汇总表及覆盖与局部索引加速账号用量汇总和模型测速查询, 同时保持跨时区日界线、窗口统计与异常回退记录数值一致. 新增空闲防抖 `PRAGMA wal_checkpoint(TRUNCATE)` 自动收缩超大 WAL 日志, 并将价格目录签名同步纳入 `schemaInitMemoByPath` 缓存校验, 动态调整模型价格后常规写库可自动穿透重建汇总并恢复两级快路径 (`#615` / `#614`, 感谢 @Leon40818).
-- **重构宿主原生设置超轻空壳懒水合与零预热 IPC**. 打开宿主原生设置弹窗时仅挂载极轻空壳容器且不发起插件预热 IPC 或同步大样式表注入, 点击插件导航项、快捷入口、搜索结果或直接调用 `focusAndScrollTarget` 时再按需执行 `hydratePageElement()` 懒水合. 同步优化左下角账号菜单按需工具预览、单帧防重排入场动画、节流主题强调色刷新与读路径免回写 (`#615` / `#614`).
-- **落地 `scan_cache_v1.sqlite` 增量扫描缓存、分级写盘校验、子进程退出同步落盘与共享 DOM 观察总线**. 将大体积转录与测速扫描缓存迁入独立增量 `scan_cache_v1.sqlite`, 并在存储保留清理中心识别迁移后残留旧缓存文件及执行非阻塞 WAL 截断. `safeWriteJson` 对 `<= 64 KB` 关键小配置文件保留写后磁盘读回解析校验, 对 `> 64 KB` 大体积缓存走 O(1) 文件描述符总长与首尾边界校验. 在 `lib/meter-storage.js`、`sidecars/panel/main.mjs`、`sidecars/panel/mcp-entry.mjs` 与 `lib/live-host.js` 退出路径补齐延迟热写队列同步刷盘与 200ms 非阻塞 WAL 截断, 并将 5 个渲染模块统一接入带版本戳校验的 `window.__AGSharedDomBus` 根属性共享观察总线, 继续优化 (`#615` / `#614`).
+- **修复官方原生插件 Sidecar 与外部 `watch` 守护进程的互让死锁**. 在 `lib/live-host.js` 的 `reinjectMissingCdpPagesIfNeeded` 顶部提前判定原生插件调用身份, `nativeSidecarMode` 路径不再因检测到外部 `watch` 锁而跳过注入, 同时在 `sidecars/panel/main.mjs` 显式传入 `nativeSidecarMode: true`, 避免含旧版 `app.asar` 补丁的客户端在外部 `watch` 退让后陷入双向等待、无法热升级旧版渲染器.
+- **分离原生传输预绑定标记与页面 UI 挂载状态判定**. 在 `inspectPageInjectionState` 与 `evaluatePageNeedsReinject` 中区分 `nativeTransportPresent` 与 `uiMounted`, 并在未挂载分支提前响应非原生调用方的退让逻辑. 全新空白页或 DOM 被宿主移除后仅保留原生桥接标记时, 外部 `watch` 与 `live-host` 继续保持退让, 而官方原生插件 Sidecar 将其识别为未挂载并自动执行首次注入或补注, 同时也支持平滑热升级跨世界或主世界旧版 `preload` 渲染器, 继续优化.
 
 ### 致谢
 
-- 感谢 `@Leon40818` 贡献 PR `#615` (关联 `#614`) 的全栈 I/O 与渲染性能优化方案.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1215-en">
+<details id="v1216-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.15_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.15_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.15_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.15.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.16_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.16_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.16_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.16.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Added Two-Tier SQLite Rollup Acceleration, Idle WAL Auto-Truncation, and Pricing-Signature Memo Invalidation**. Introduced `daily_account_rollup` alongside covering and partial indexes to accelerate account usage summaries and speed queries while preserving millisecond-exact timezone boundaries and exception fallbacks. Added debounced idle `PRAGMA wal_checkpoint(TRUNCATE)` for oversized WAL files and included the pricing catalog signature in `schemaInitMemoByPath` so live pricing updates automatically rebuild rollups and restore the two-tier fast path on subsequent writes (`#615` / `#614`, thanks to @Leon40818).
-- **Introduced Ultra-Light Lazy Hydration and Zero-Warmup IPC for Native Host Settings**. Opening the host Settings modal now mounts only a lightweight shell without triggering plugin warmup IPC or large stylesheet injections, hydrating on demand via `hydratePageElement()` when visiting plugin tabs, shortcuts, search entries, or `focusAndScrollTarget`. Also deferred account tools previews, removed forced reflows during menu reveals, throttled accent refreshes, and skipped unnecessary read-path writes (`#615` / `#614`).
-- **Migrated Scan Caches to `scan_cache_v1.sqlite`, Added Tiered JSON Write Verification, Sidecar Exit Flushes, and Versioned Shared DOM Observer Bus**. Moved large transcript and speed scan caches into incremental `scan_cache_v1.sqlite`, added residual legacy cache reclamation plus non-blocking WAL truncation to Storage Retention, retained full post-write `JSON.parse` readback verification for `<= 64 KB` critical configs while using O(1) FD size and boundary verification above 64 KB, wired synchronous pending hot-write flushes and 200ms non-blocking WAL checkpoints across `lib/meter-storage.js`, `sidecars/panel/main.mjs`, `sidecars/panel/mcp-entry.mjs`, and `lib/live-host.js` exit paths, and consolidated 5 renderer modules onto a version-checked `window.__AGSharedDomBus` root attribute observer, with continued optimizations (`#615` / `#614`).
+- **Fixed Mutual-Yield Deadlock Between Official Native Plugin Sidecar and External `watch` Daemon**. Evaluated `isNativeSidecarCaller` at the top of `reinjectMissingCdpPagesIfNeeded` in `lib/live-host.js` so native plugin calls bypass external `watch` lock skipping, and passed `nativeSidecarMode: true` explicitly from `sidecars/panel/main.mjs`. Clients with older `app.asar` patches no longer stall on old renderer versions when external `watch` yields to `native-sidecar`.
+- **Separated Native Transport Presence from Rendered UI Mount Detection**. Distinguished `nativeTransportPresent` from actual `uiMounted` state across `inspectPageInjectionState` and `evaluatePageNeedsReinject`, and applied external-caller yielding before the unmounted check. When a blank page or DOM-cleared window only has pre-synced `native-sidecar` transport metadata, external `watch` and `live-host` still yield while the native Sidecar treats the page as unmounted for initial injection or recovery, and smoothly upgrades older isolated-world or main-world `preload` renderers, with continued optimizations.
 
 ### Credits
 
-- Thanks to `@Leon40818` for contributing the full-stack I/O and renderer performance improvements in PR `#615` (`#614`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.16 - 2026-12-28
+
+### 简体中文
+- 修复官方原生插件 Sidecar 与外部 `watch` 守护进程互让死锁: `reinjectMissingCdpPagesIfNeeded` 对原生插件调用豁免外部 `watch` 锁并在 `sidecars/panel/main.mjs` 显式传入 `nativeSidecarMode: true`, 解决含旧版 `app.asar` 补丁客户端无法热升级旧版渲染器的问题.
+- 在 `inspectPageInjectionState` 与 `evaluatePageNeedsReinject` 中分离 `nativeTransportPresent` 与 `uiMounted` 判定: 空白页或 DOM 被移除后仅存在原生桥接标记时, 外部 `watch` 与 `live-host` 继续退让, 原生插件 Sidecar 正常执行首次注入与补注并平滑升级旧版 `preload` 渲染器, 继续优化.
+
+### English
+- Fixed mutual-yield deadlock between the official native plugin Sidecar and external `watch` daemons by exempting native-sidecar callers from watch-lock skipping in `reinjectMissingCdpPagesIfNeeded` and passing `nativeSidecarMode: true` from `sidecars/panel/main.mjs`, enabling hot-upgrades over older `app.asar` renderers.
+- Separated `nativeTransportPresent` from `uiMounted` across `inspectPageInjectionState` and `evaluatePageNeedsReinject` so blank or DOM-cleared windows with pre-synced native transport still make external `watch`/`live-host` yield while allowing native Sidecar initial injection, recovery, and smooth `preload` renderer upgrades, with continued optimizations.
 
 ## v1.2.15 - 2026-12-28
 
