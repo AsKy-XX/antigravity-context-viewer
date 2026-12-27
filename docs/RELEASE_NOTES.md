@@ -1,48 +1,62 @@
-# v1.2.18
+# v1.2.19
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.18_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.18_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.18_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.18.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.19_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.19_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.19_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.19.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复 Antigravity 2.43.1 冷启动左栏出现双排挤压「上下文汇总」的问题**. 升级 `src/renderer/insights-and-views.js` 与 `src/renderer/community-lounge.js` 的纵向列表容器提升判定, 当冷启动首帧仅挂载单个导航锚点或锚点处于横向 `flex-row` 单行包装内时自动上探纵向列表父容器并启用独立单列行包裹, 补充单列全宽 CSS 规则与行类清洗过滤, 防止侧栏入口落入宿主横向行容器造成左右并排截断.
-- **加固 React 水合去重清扫与跨 World DOM 级实例自决**. 将侧栏入口明暗主题与布局样式同步覆盖 `.ag-sidebar-insights-nav-btn` 与 `.ag-sidebar-community-nav-btn` 类选择器, 扩展去重扫描范围以清理被 React 水合剥离 `id` 与 `data-*` 属性的无 ID 克隆节点并在 `fastStableMount` 及侧栏观察器中校验属性完整性与横向挤压态. 新增 `data-ag-si-ctrl-owner` / `data-ag-cl-ctrl-owner` 与 `ag-context-meter:cross-world-supersede` 跨隔离世界接管自毁机制, 避免 Electron Preload 与原生 Sidecar 跨 World 并发挂载冲突.
-- **补齐冷启动「社区讨论」必达挂载与顺序自愈闭环**. 在 `src/renderer/community-lounge.js` 仅当绑定至外层侧栏根节点且位置健康时才断开 `bodyAnchorObserver`, 并在 `sidebarObserver` 与 `ag-sidebar-insights-mounted` 回调中校验重复节点及相对顺序; 同步在 `src/renderer/insights-and-views.js` 快速稳定路径按节流补发挂载事件, 在 `src/renderer/main.js` 强化 `ensureSidebarCustomNavEntriesMounted()` 的重复与几何校验并加入冷启动有界自愈脉冲及低频主循环守护, 无需按 `Ctrl+R` 即可稳定单列挂出, 继续优化.
+- **修复存储清理中心内容截断、原生滚动条消失与 Tab 2 底部操作栏遮挡问题 (`#617` / `PR #618`)**. 将「会话状态持久化」与「插件统计缓存与历史备份 / 受保护核心资产」卡片归位至 Tab 3「全局缓存与保险箱」滚动区内, 释放 Tab 1 与 Tab 2 纵向空间; 为全量滚动容器补齐 `data-native-scrollbar="true"` 及高权重 6px 细滚动条覆盖规则并提升滑块与回退态边框对比度. 解耦 Tab 2 滚动躯干 `.ag-scc-all-body-scroll` 与固定底栏 `.ag-scc-footer`, 在 `1280×820` 与 `1440×900` 标准视口消除多余外层双滚动条, 在矮视口下平滑启用外层兜底滚动且保证会话列表末行与底栏物理隔离零遮挡.
+- **独立保留策略复选框样式类名并保持会话选择契约完整 (`PR #618`)**. 将 Tab 3 保留策略子项复选框拆分为独立语义类名 `.ag-scc-retention-checkbox` 并与 `.ag-scc-row-checkbox` 共用自定义复选框主题规则, 保持 Tab 2 会话行批量选择复选框节点契约清晰无冲突.
+- **加固左侧栏「侧栏救援」入口单列防挤压、去重与根边界定位 (`#617` / `PR #618`)**. 清洗宿主行包装的横向 flex 类并强制 `[data-ag-rescue-row="true"]` 单列纵向全宽展示, 补齐 `.ag-panel-rescue-dock-btn` 类选择器主题兜底与 `data-ag-ws-owned` / `data-ag-meter-ui` / `data-ag-plugin-i18n` 白名单属性. 强化 `resolveRescueSidebarNavContainer` 与僵尸节点清理保护, 支持穿透 `1~3` 层单按钮包装容器、跳过插件自有行并守卫 `<aside>` 根边界, 避免掉入会话列表下方或误删浮层与原生导航按钮, 继续优化.
 
 ### 致谢
 
+- 感谢社区贡献者 [@Leon40818](https://github.com/Leon40818) 提交 `PR #618` 修复 `Issue #617` 的存储清理中心截断与侧栏救援布局问题.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1218-en">
+<details id="v1219-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.18_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.18_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.18_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.18.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.19_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.19_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.19_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.19.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fixed Cold-Start Side-by-Side Squeezed Insights Entries on Antigravity 2.43.1**. Upgraded vertical list container promotion in `src/renderer/insights-and-views.js` and `src/renderer/community-lounge.js` so single-anchor cold starts and horizontal `flex-row` item wrappers automatically promote into the vertical navigation list with dedicated single-column row wrappers, full-width column CSS rules, and horizontal flex class sanitization.
-- **Hardened Hydration Clone Cleanup and Cross-World DOM Ownership Takeover**. Mirrored sidebar button layout and dark/light theme styles onto `.ag-sidebar-insights-nav-btn` and `.ag-sidebar-community-nav-btn`, expanded deduplication to sweep attribute-stripped hydration clones, and added attribute, duplicate, and horizontal-squeeze health checks to `fastStableMount` and sidebar observers. Added `data-ag-si-ctrl-owner` / `data-ag-cl-ctrl-owner` DOM ownership attributes and `ag-context-meter:cross-world-supersede` self-disposal across Electron isolated and main worlds.
-- **Closed Cold-Start Missing Community Entry and Ordering Self-Heal Loop**. Gated `bodyAnchorObserver` disconnection in `src/renderer/community-lounge.js` on a verified outer sidebar root with healthy vertical ordering, throttled `ag-sidebar-insights-mounted` re-dispatch in `fastStableMount` when the community button is absent, and upgraded `ensureSidebarCustomNavEntriesMounted()` in `src/renderer/main.js` with duplicate and geometry checks plus bounded cold-start heal pulses and low-frequency main-loop checks so both entries appear cleanly on first launch without `Ctrl+R`, with continued optimizations.
+- **Fixed Storage Cleanup Center Truncation, Missing Scrollbars, and Tab 2 Footer Occlusion (`#617` / `PR #618`)**. Relocated the session status persistence and plugin stats retention cards into the Tab 3 cache scroll area, added `data-native-scrollbar="true"` plus high-specificity 6px thin scrollbar rules with higher thumb and fallback border contrast, and decoupled the Tab 2 `.ag-scc-all-body-scroll` body from the fixed `.ag-scc-footer` so desktop viewports (`1280x820` / `1440x900`) avoid double outer scrollbars while short viewports scroll smoothly with zero footer occlusion of the last session row.
+- **Separated Retention Checkbox Class While Preserving Row Selection Contract (`PR #618`)**. Split Tab 3 retention checkboxes into `.ag-scc-retention-checkbox` sharing the themed checkbox styling with `.ag-scc-row-checkbox`, keeping Tab 2 session row checkbox selectors conflict-free.
+- **Hardened Sidebar Rescue Single-Column Mounting, Deduplication, and Root Boundaries (`#617` / `PR #618`)**. Sanitized cloned horizontal row flex classes, enforced single-column full-width `[data-ag-rescue-row="true"]` layout, mirrored dark/light/layout rules onto `.ag-panel-rescue-dock-btn`, and added full `data-ag-ws-owned` / `data-ag-meter-ui` / `data-ag-plugin-i18n` allowlist attributes. Hardened `resolveRescueSidebarNavContainer` and zombie cleanup to penetrate single-button wrappers, skip plugin-owned rows, guard `<aside>` root boundaries via targeted `insertBefore`, and exclude overlays and protected native nav buttons, with continued optimizations.
 
 ### Credits
 
+- Thanks to community contributor [@Leon40818](https://github.com/Leon40818) for `PR #618` addressing `Issue #617` on Storage Cleanup Center truncation and sidebar rescue mounting.
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.19 - 2026-12-28
+
+### 简体中文
+- 修复存储清理中心内容截断、原生滚动条缺失与 Tab 2 底栏遮挡 (`#617` / `PR #618`): 将状态持久化与留存备份卡片归位至 Tab 3 滚动区, 补齐 `data-native-scrollbar="true"` 与高权重 6px 细滚动条并提升滑块与回退态边框对比度; 引入 `.ag-scc-all-body-scroll` 与固定 `.ag-scc-footer` 物理隔离, 常规桌面消除双滚动条且矮视口下末行零遮挡.
+- 拆分 Tab 3 保留策略复选框为独立类名 `.ag-scc-retention-checkbox` 并与 `.ag-scc-row-checkbox` 共用主题样式, 保持 Tab 2 会话批量勾选契约完整.
+- 加固侧栏救援单列挂载与边界防线 (`#617` / `PR #618`): 过滤横向 flex 类与强制单列全宽样式, 补全 `.ag-panel-rescue-dock-btn` 样式兜底与三项自有白名单属性, 穿透单按钮包装层、跳过插件自有行并守卫外层 `<aside>` 根边界精准插入, 同步强化浮层与原生导航按钮去重防误伤, 致谢 `@Leon40818`, 继续优化.
+
+### English
+- Fixed Storage Cleanup Center truncation, hidden scrollbars, and Tab 2 footer occlusion (`#617` / `PR #618`) by moving status/retention cards into the Tab 3 scroll pane, restoring `data-native-scrollbar="true"` 6px thin scrollbars with stronger thumb/fallback contrast, and decoupling `.ag-scc-all-body-scroll` from fixed `.ag-scc-footer` for single-scrollbar desktop layouts and zero-occlusion short-viewport scrolling.
+- Split Tab 3 retention checkboxes into `.ag-scc-retention-checkbox` sharing custom checkbox styles with `.ag-scc-row-checkbox` to preserve Tab 2 session row checkbox contracts.
+- Hardened sidebar rescue single-column mounting and boundaries (`#617` / `PR #618`) with horizontal row class sanitization, `.ag-panel-rescue-dock-btn` class fallbacks, full plugin allowlist attributes, single-button wrapper penetration, plugin-row skipping, `<aside>` root-boundary `insertBefore`, and overlay/native-nav dedupe protection. Thanks to `@Leon40818`, with continued optimizations.
 
 ## v1.2.18 - 2026-12-28
 
