@@ -193,6 +193,9 @@
     resolvePlaceholderModelInfo,
     buildSessionCompositionBreakdown,
     sanitizeCompositionPreview,
+    extractStepErrorText,
+    evaluateTerminalTurnFault,
+    evaluateRetryEligibility,
     evaluateSessionRuntimeStatus,
     computeContextSegments,
     buildContextTrendSeries,
@@ -2514,7 +2517,7 @@
           }
         }
       }
-      const value = { hasHostStore: true, runningIds, cancelingIds, waitingIds, archivedIds, knownIds };
+      const value = { hasHostStore: true, runningIds, cancelingIds, waitingIds, archivedIds, knownIds, rawSummaries: summariesRef };
       cachedHostLiveTrajectoryState = { summariesRef, activeIdxRef, value };
       return value;
     } catch {
@@ -2560,40 +2563,52 @@
     const scanSession = state.scan?.session || null;
     const latest = state.latest || null;
     const latestRec = typeof resolveLatestSessionCallRecord === 'function' ? resolveLatestSessionCallRecord() : null;
+    const currentLastUserStepIndex = Number.isInteger(Number(scanSession?.lastUserAt)) ? Number(scanSession.lastUserAt) : -1;
+    const isStaleCrossTurnStep = (stepIdx) => (
+      currentLastUserStepIndex >= 0
+      && stepIdx !== null
+      && stepIdx !== undefined
+      && Number.isInteger(Number(stepIdx))
+      && Number(stepIdx) >= 0
+      && Number(stepIdx) < currentLastUserStepIndex
+    );
 
+    const latestStepIdx = latest?.stepIndex ?? latestRec?.stepIndex ?? null;
     const latestCanceled = Boolean(
-      latest?.status === 'canceled'
-      || latest?.errorClassification?.kind === 'canceled'
-      || latestRec?.outcomeStatus === 'canceled'
-      || latestRec?.status === 'canceled'
+      (!isStaleCrossTurnStep(latestStepIdx) && (latest?.status === 'canceled' || latest?.errorClassification?.kind === 'canceled'))
+      || (!isStaleCrossTurnStep(latestRec?.stepIndex) && (latestRec?.outcomeStatus === 'canceled' || latestRec?.status === 'canceled'))
     );
     if (latestCanceled) return 'canceled';
 
-    if (scanSession?.currentError) {
-      const errText = String(scanSession.currentError?.message || scanSession.currentError?.error || scanSession.currentError || '');
-      const classified = (typeof classifyRequestError === 'function' && errText)
-        ? classifyRequestError(errText)
-        : null;
-      if (classified?.kind === 'canceled' || /\b(?:context|user)\s+cancel(?:l)?ed\b|request was aborted|AbortError/i.test(errText)) {
-        return 'canceled';
+    if (scanSession?.currentError && !isStaleCrossTurnStep(scanSession.currentError?.index)) {
+      const errText = typeof extractStepErrorText === 'function'
+        ? extractStepErrorText(scanSession.currentError)
+        : String(scanSession.currentError?.text || scanSession.currentError?.message || (typeof scanSession.currentError === 'string' ? scanSession.currentError : '') || '');
+      if (errText) {
+        const classified = (typeof classifyRequestError === 'function')
+          ? classifyRequestError(errText)
+          : null;
+        if (classified?.kind === 'canceled' || /\b(?:context|user)\s+cancel(?:l)?ed\b|request was aborted|AbortError/i.test(errText)) {
+          return 'canceled';
+        }
+        return 'blocked';
       }
-      return 'blocked';
     }
 
     const latestBlocked = Boolean(
-      latest && (
+      latest && !isStaleCrossTurnStep(latestStepIdx) && (
         latest.exceeded
         || latest.network
         || latest.error
-        || ['failed', 'quota_exhausted', 'rate_limited', 'auth_error', 'service_unavailable'].includes(String(latest.status || ''))
+        || ['failed', 'quota_exhausted', 'rate_limited', 'auth_error', 'service_unavailable', 'safety_blocked', 'invalid_request'].includes(String(latest.status || ''))
       )
     );
     if (latestBlocked) return 'blocked';
 
     const latestCallBlocked = Boolean(
-      latestRec && (
+      latestRec && !isStaleCrossTurnStep(latestRec.stepIndex) && (
         latestRec.error
-        || ['failed', 'error', 'exceeded', 'quota_exhausted', 'rate_limited', 'auth_error', 'service_unavailable', 'network'].includes(String(latestRec.outcomeStatus || latestRec.status || ''))
+        || ['failed', 'error', 'exceeded', 'quota_exhausted', 'rate_limited', 'auth_error', 'service_unavailable', 'network', 'safety_blocked', 'invalid_request'].includes(String(latestRec.outcomeStatus || latestRec.status || ''))
       )
     );
     if (latestCallBlocked) return 'blocked';
@@ -30233,7 +30248,13 @@
     const rawLastErrMsg = paneLatest?.error ? String(paneLatest.error) : (data.requestError ? String(data.requestError) : '');
     const latestCallFailed = /error|fail/i.test(String(latestCallRec?.status || ''));
     const lastErrMsg = (inPlannedLsSyncWindow || (isGeneratingNow && !latestCallFailed)) ? '' : rawLastErrMsg;
-    const isUserCancel = Boolean(paneLatest?.canceled || /cancel|abort/i.test(lastErrMsg));
+    const isConnectionAbortedErr = /\bECONNABORTED\b|connection[\s_-]+(?:was[\s_-]+)?aborted|stream[\s_-]+(?:was[\s_-]+)?aborted/i.test(lastErrMsg);
+    const isUserCancel = Boolean(
+      paneLatest?.canceled
+      || paneLatest?.errorClassification?.kind === 'canceled'
+      || (!isConnectionAbortedErr && /(?:\b(?:context|user)\s+cancel(?:l)?ed\b|request was aborted|\bAbortError\b|\b(?<!connection )(?<!connection_)(?<!connection-)aborted\b)/i.test(lastErrMsg))
+    );
+    const liveRetryMeta = sessionErrorRecoveryCtrl?.getRetryStatusForSession?.(data.sessionId || state.route || '') || null;
 
     const runtimeStatus = isPendingQueued
       ? { state: 'running', reasonCode: 'queued', label: t('composer.runtime.reason.queued'), detail: '' }
@@ -30245,7 +30266,9 @@
           compactCrossModel,
           lastError: lastErrMsg,
           isUserCanceled: isUserCancel,
-          isOffline: isOfflineNow
+          isOffline: isOfflineNow,
+          retryAttempt: liveRetryMeta?.retryAttempt || 0,
+          retryCountdownSec: liveRetryMeta?.retryCountdownSec || 0
         })
         : { state: 'idle', reasonCode: 'ready', label: t('composer.runtime.reason.ready'), detail: '' });
 
@@ -30269,7 +30292,10 @@
       error: 'composer.runtime.error'
     };
     const reasonKey = RUNTIME_REASON_I18N[runtimeStatus.reasonCode] || RUNTIME_STATE_I18N[runtimeStatus.state] || 'composer.runtime.idle';
-    const runtimeLabel = t(reasonKey) || runtimeStatus.label;
+    const baseRuntimeLabel = t(reasonKey) || runtimeStatus.label;
+    const runtimeLabel = (runtimeStatus.reasonCode === 'retrying' && Number(liveRetryMeta?.retryCountdownSec || 0) > 0)
+      ? `${baseRuntimeLabel} (${Math.round(liveRetryMeta.retryCountdownSec)}s)`
+      : baseRuntimeLabel;
 
     return {
       turnsCount, stepsCount, hasTurnsData, hasStepsData,
@@ -35695,6 +35721,8 @@
   let compactDispatchSeq = 0;
   let compactDispatchEpoch = 0;
   let autoCompactEnabled = false;
+  let autoRetryOnTransientError = true;
+  let sessionErrorRecoveryCtrl = null;
   let autoCompactThreshold = 85;
   let autoCompactIdleMinutes = AUTO_COMPACT_DEFAULT_IDLE_MINUTES;
   let lastComposerUserActivityAt = 0;
@@ -38033,9 +38061,28 @@
     if (typeof window === 'undefined') return;
     if (window.__agRequestInterceptorInstalled) return;
 
+    let unconditionalSendSeq = 0;
+    const sendDispatchCascadeMap = new Map();
     globalThis.__AG_METER_ON_SEND_MESSAGE__ = function (req, channel = 'client_object') {
       try {
-        if (!req || typeof req !== 'object' || typeof budgetEngine.transformOutgoingSendRequest !== 'function') return null;
+        const reqSid = (req && typeof req === 'object') ? String(req.cascadeId || req.cascade_id || req.conversationId || state.route || '') : String(state.route || '');
+        if (reqSid) {
+          try { sessionErrorRecoveryCtrl?.onUserSentMessage?.(reqSid); } catch { }
+        }
+        const mintFallbackDispatch = () => {
+          unconditionalSendSeq += 1;
+          const id = `snd-${Date.now().toString(36)}-${unconditionalSendSeq}`;
+          sendDispatchCascadeMap.set(id, reqSid);
+          while (sendDispatchCascadeMap.size > 64) {
+            const oldest = sendDispatchCascadeMap.keys().next().value;
+            if (oldest === undefined) break;
+            sendDispatchCascadeMap.delete(oldest);
+          }
+          return { dispatchId: id, cascadeId: reqSid };
+        };
+        if (!req || typeof req !== 'object' || typeof budgetEngine.transformOutgoingSendRequest !== 'function') {
+          return mintFallbackDispatch();
+        }
         const compactCmd = detectOutgoingCompactCommand(req, 'client_object', 'SendUserCascadeMessage');
         if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggestion(true);
         const tx = budgetEngine.transformOutgoingSendRequest(req, buildInterceptorContext(channel, 'SendUserCascadeMessage'));
@@ -38050,9 +38097,10 @@
             dispatchId: cRec.dispatchId,
             isCompact: true
           };
-          return { dispatchId: cRec.dispatchId };
+          sendDispatchCascadeMap.set(cRec.dispatchId, cRec.cascadeId || reqSid);
+          return { dispatchId: cRec.dispatchId, cascadeId: cRec.cascadeId || reqSid };
         }
-        if (!tx || !tx.handled) return null;
+        if (!tx || !tx.handled) return mintFallbackDispatch();
         const rec = recordBudgetTransformDispatch(tx);
         lastDecoratorDispatchHint = {
           ts: Date.now(),
@@ -38062,14 +38110,23 @@
           sentLimitTokens: tx.sentLimitTokens ?? null,
           dispatchId: rec?.dispatchId || null
         };
-        return rec ? { dispatchId: rec.dispatchId } : null;
+        if (rec?.dispatchId) {
+          sendDispatchCascadeMap.set(rec.dispatchId, tx.cascadeId || reqSid);
+          return { dispatchId: rec.dispatchId, cascadeId: tx.cascadeId || reqSid };
+        }
+        return mintFallbackDispatch();
       } catch (err) {
         console.warn('[ContextMeter] Client decorator hook error:', err);
         return null;
       }
     };
-    globalThis.__AG_METER_ON_SEND_RESULT__ = function (dispatchId, ok, err) {
+    globalThis.__AG_METER_ON_SEND_RESULT__ = function (dispatchId, ok, err, _val, explicitCascadeId) {
+      const mappedSid = (dispatchId && sendDispatchCascadeMap.get(dispatchId)) || explicitCascadeId || state.route || '';
+      if (dispatchId) sendDispatchCascadeMap.delete(dispatchId);
       finishDispatchOutcome(dispatchId, ok, err);
+      if (!ok && sessionErrorRecoveryCtrl && typeof sessionErrorRecoveryCtrl.onSendRpcFailure === 'function') {
+        void sessionErrorRecoveryCtrl.onSendRpcFailure({ dispatchId, cascadeId: mappedSid, error: err }).catch(() => { });
+      }
     };
 
     const isCoveredByRecentDecorator = (tx) => {
@@ -50514,6 +50571,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (!compactPrefsEditInFlight) {
           const p = settingsRes.uiPreferences || {};
           autoCompactEnabled = p.autoCompactEnabled === true;
+          autoRetryOnTransientError = (p.autoRetryOnTransientError ?? settingsRes.autoRetryOnTransientError) !== false;
           autoCompactThreshold = normalizeAutoCompactThreshold(p.autoCompactThreshold);
           autoCompactIdleMinutes = normalizeAutoCompactIdleMinutes(p.autoCompactIdleMinutes);
           const savedSpeedMode = p.speedDisplayMode ?? settingsRes.speedDisplayMode;
@@ -57575,7 +57633,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         maskedUrl: '',
         hasUrl: false,
         telegramChatId: '',
-        events: { switchSucceeded: true, switchFailed: true, quotaLow: true, costBudgetWarning: true, costBudgetExceeded: true },
+        events: { switchSucceeded: true, switchFailed: true, quotaLow: true, costBudgetWarning: true, costBudgetExceeded: true, sessionError: true },
         costBudget: { dailyCapUSD: 0, monthlyCapUSD: 0, warningPct: 80 }
       },
       webhookTestState: { ...webhookUiFeedback },
@@ -58946,6 +59004,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             nextPromptEnabled: Boolean(nextPromptEnabled),
             workStepsTranslateEnabled: workStepsTranslateEnabled !== false,
             autoCompactEnabled: Boolean(autoCompactEnabled),
+            autoRetryOnTransientError: autoRetryOnTransientError !== false,
             antiSilenceNudgeEnabled: Boolean(ndEnabled),
             visualExplainEnabled: currentVisualExplain?.enabled === true,
             visualExplainMode: currentVisualExplain?.mode || 'lite',
@@ -59085,6 +59144,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
                 text: antiSilenceNudgeSlowBusy ? t('prefs.saving') : '',
                 disabled: ndDisabled
               },
+              autoRetryOnTransientError: buildSwFb('autoRetryOnTransientError', autoRetryOnTransientError),
               proxyEnabled: {
                 busy: Boolean(proxySlowBusy),
                 tone: proxySlowBusy ? 'busy' : 'idle',
@@ -59455,6 +59515,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         }
         if (key === 'antiSilenceNudgeEnabled') {
           void runAntiSilenceNudgeToggle(Boolean(value));
+          return;
+        }
+        if (key === 'autoRetryOnTransientError') {
+          autoRetryOnTransientError = Boolean(value);
+          void saveSettingsPayloadBridge?.({ uiPreferences: { autoRetryOnTransientError } });
+          syncHostSettingsUi();
           return;
         }
         if (key === 'autoCompactThreshold') {
@@ -78276,6 +78342,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         });
       }
       enrichCompletedCompactionMetrics(id, { skipRender: true });
+      if (sessionErrorRecoveryCtrl && typeof sessionErrorRecoveryCtrl.observeActiveScanSnapshot === 'function') {
+        try { void sessionErrorRecoveryCtrl.observeActiveScanSnapshot({ cascadeId: id, cascadeStatus: result.data.cascadeStatus, currentError: result.data.session?.currentError || null, latest: result.data.latest || state.latest || null, lastUserStepIndex: result.data.session?.lastUserAt, numTotalSteps: result.data.session?.steps, isQuotaAutoStartProbe: result.data.isQuotaAutoStartProbe === true }).catch(() => { }); } catch { }
+      }
       if (isContextPanelDomVisible()) renderFiles(result.data.session);
       else deferredContextPanelRenderDirty = true;
       if (state.historyDrawerOpen || (showTurnFooterStats && state.sessionTimeline)) scheduleLatestCallRefresh({ allowTimelineRefresh: true });
@@ -84027,6 +84096,12 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         try { reconcileAutoSessionStatuses(); } catch { }
       }
     }
+    if (sessionErrorRecoveryCtrl && typeof sessionErrorRecoveryCtrl.observeHostTrajectoryTick === 'function') {
+      try {
+        const recHostLive = readHostLiveTrajectoryState();
+        sessionErrorRecoveryCtrl.observeHostTrajectoryTick(recHostLive, recHostLive.rawSummaries || null);
+      } catch { }
+    }
     if (id && !state.requestBusy && Date.now() >= state.requestNext) void requestPoll(state.generation, id);
     if (id && !state.scanBusy && Date.now() >= state.scanNext) void scan(state.generation, id);
     if (!state.disposed && state.pendingFinalCalls?.size && !state.flushFinalsBusy && Date.now() >= (state.nextFlushRetryAt || 0)) {
@@ -89084,6 +89159,46 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     } catch { }
   }
   // @ag-ide-exclude-end:ls-health-watchdog
+  // @ag-ide-exclude-start:session-error-recovery
+  if (typeof window !== 'undefined' && typeof createSessionErrorRecoveryController === 'function') {
+    try {
+      const invokeRecoveryBridge = async (route, payload = {}) => {
+        if (route === '/session-recovery-action' && typeof window.contextMeterAPI?.sessionRecoveryAction === 'function') return await window.contextMeterAPI.sessionRecoveryAction(payload);
+        if (route === '/check-ls-health' && typeof window.contextMeterAPI?.checkLsHealth === 'function') return await window.contextMeterAPI.checkLsHealth(payload);
+        if (typeof hasHostTransport === 'function' && hasHostTransport() && typeof invokeHostTransport === 'function') return await invokeHostTransport(route, payload);
+        if (typeof hasLiveHttpBridge === 'function' && hasLiveHttpBridge() && typeof postLiveHttpEndpoint === 'function') return await postLiveHttpEndpoint(route, payload);
+        return null;
+      };
+      sessionErrorRecoveryCtrl = createSessionErrorRecoveryController({
+        window, document, t,
+        isSuppressed: () => Boolean(state.disposed || state.pluginSuspended || pluginToggleGate?.isSuspended?.()),
+        isAutoRetryEnabled: () => autoRetryOnTransientError !== false,
+        getCurrentRoute: () => state.route || '',
+        getCurrentModel: () => state.selectedModelId || state.latest?.model || '',
+        getActiveModelEndpoint: () => {
+          const cur = String(state.selectedModelId || state.latest?.modelRaw || state.latest?.model || '').trim().toLowerCase();
+          return String((cur && Array.isArray(cachedExternalModelBrandMeta) && cachedExternalModelBrandMeta.find((m) => m?.baseUrl && [m.id, m.upstreamId, m.label, m.baseLabel, m.slot != null ? `model_placeholder_m${m.slot}` : ''].some((v) => v && String(v).trim().toLowerCase() === cur))?.baseUrl) || '');
+        },
+        getCurrentTurnAnchor: (sid) => {
+          const norm = normalizeSessionStatusId(sid), sums = readHostLiveTrajectoryState()?.rawSummaries;
+          const m = sums && (sums[sid] || sums[norm] || Object.entries(sums).find(([k]) => normalizeSessionStatusId(k) === norm)?.[1]);
+          if (m && Number.isFinite(Number(m.stepCount))) return `u${Number.isInteger(Number(m.lastUserInputStepIndex)) ? Number(m.lastUserInputStepIndex) : 0}:s${Number(m.stepCount)}`;
+          return (state.scan && sameRouteId(state.scan.conversation, norm)) ? `u${Number.isInteger(Number(state.scan.session?.lastUserAt)) ? Number(state.scan.session.lastUserAt) : 0}:s${Number(state.scan.session?.steps || 0)}` : '';
+        },
+        getProviderKey: () => [typeof hashAccountIdentifier === 'function' ? hashAccountIdentifier(accountsUiState?.overview?.activeAccountEmail || ANTIGRAVITY_TOKEN_DATA?.planStatus?.email || '') : '', String(state.selectedModelId || state.latest?.model || '').trim()].filter(Boolean).join(':'),
+        getDomScope: (sid) => (typeof resolveActiveConversationDomScope === 'function' ? resolveActiveConversationDomScope(sid) : { aligned: true }),
+        isSessionCanceled: (sid) => { const rt = sessionAutoStatusRuntime.get(normalizeSessionStatusId(sid)); return Boolean(rt && rt.cancelObservedInEpoch > 0 && rt.cancelObservedInEpoch === rt.runEpoch); },
+        navigateToConversation: (sid) => { try { SIDEBAR_STATUS_MOD?.navigateToConversation?.(document, window, sid); } catch { } },
+        onStatusUpdated: () => { try { renderComposerStatusBar?.(); } catch { } },
+        getTurnState: async (sid, opts) => { const r = typeof window.contextMeterAPI?.getTurnState === 'function' ? await window.contextMeterAPI.getTurnState(sid, opts) : await invokeRecoveryBridge('/turn-state', { id: sid, ...(opts || {}) }); return r?.ok !== false ? (r?.data || r) : null; },
+        invokeRecoveryAction: (payload) => invokeRecoveryBridge('/session-recovery-action', payload),
+        checkLsHealth: (payload) => invokeRecoveryBridge('/check-ls-health', payload)
+      });
+      pluginToggleGate?.register?.('session-error-recovery', { order: 42, initialMounted: !state.pluginSuspended, dispose: () => { sessionErrorRecoveryCtrl?.cancelAllPendingRetries?.('canceled'); }, mount: () => {} });
+      activeDisposers.add(() => { try { sessionErrorRecoveryCtrl?.dispose?.(); } catch { } sessionErrorRecoveryCtrl = null; });
+    } catch { }
+  }
+  // @ag-ide-exclude-end:session-error-recovery
   __chartsReady = true;
   render();
   tick();

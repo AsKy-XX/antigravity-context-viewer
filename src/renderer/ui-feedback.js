@@ -58,6 +58,9 @@ const {
   dismissFeedbackToast,
   showLsHealthAlertBanner,
   dismissLsHealthAlertBanner,
+  showSessionErrorAlertBanner,
+  dismissSessionErrorAlertBanner,
+  getTopAlertStackState,
   runWithFeedback,
   computeRangeSliderPercent,
   syncRangeSliderPercent,
@@ -67,8 +70,10 @@ const {
 
   const AG_UI_FEEDBACK_STYLE_ID = 'ag-ui-feedback-common-style';
   const GLOBAL_TOAST_ID = 'ag-global-feedback-toast';
+  const TOP_ALERT_STACK_ID = 'ag-top-alert-stack';
   const LS_ALERT_REGION_ID = 'ag-ls-health-alert-region';
   const LS_ALERT_ID = 'ag-ls-health-alert';
+  const SESSION_ERROR_ALERT_ID = 'ag-session-error-alert';
 
   const SWITCH_NOT_CLAUSE = ':where(:not([role="switch"]):not(.ag-ns-switch):not(.ctx-ext-switch):not(.ctx-switch):not(.toggle-switch):not(.ag-action-switch):not(#ag-overview-mode-toggle-btn):not([data-ag-overview-mode-toggle="true"]))';
 
@@ -711,7 +716,7 @@ ${activeReadySel} {
   border-radius: 10px;
   border: 1px solid var(--ag-host-control-border, rgba(255, 255, 255, 0.16));
   background: var(--ag-panel-popover-bg, rgba(24, 24, 28, 0.95));
-  color: var(--ag-host-fg, #f4f4f6);
+  color: var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6));
   font-family: var(--ag-host-font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   font-size: 12px;
   line-height: 1.45;
@@ -788,7 +793,7 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
   background: color-mix(in srgb, currentColor 12%, transparent);
   color: inherit;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   cursor: pointer;
   -webkit-app-region: no-drag;
@@ -854,32 +859,52 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
   }
 }
 /* @ag-ide-exclude-start:ls-health-watchdog-css */
-#${LS_ALERT_REGION_ID} {
+#${TOP_ALERT_STACK_ID} {
   position: fixed;
+  inset: auto;
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 2147483646;
   width: min(680px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+#${TOP_ALERT_STACK_ID}[hidden] {
+  display: none !important;
+}
+#${TOP_ALERT_STACK_ID}[popover]:not(:popover-open) {
+  display: none !important;
+}
+#${LS_ALERT_REGION_ID} {
+  order: 1;
+  width: 100%;
   pointer-events: none;
 }
-#${LS_ALERT_ID} {
-  margin: 0 auto;
-  inset: auto;
-  top: 12px;
-  left: 50%;
-  width: min(680px, calc(100vw - 24px));
-  max-width: calc(100vw - 24px);
+#${LS_ALERT_ID},
+#${SESSION_ERROR_ALERT_ID} {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
   padding: 10px 12px 10px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(245, 158, 11, 0.52);
+  border-radius: 10px;
+  border: 1px solid var(--ag-host-control-border, rgba(245, 158, 11, 0.52));
   background: var(--ag-panel-popover-bg, rgba(24, 24, 28, 0.96));
-  color: var(--ag-host-fg, #f4f4f6);
+  color: var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6));
   font-family: var(--ag-host-font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   font-size: 12px;
   line-height: 1.45;
@@ -893,61 +918,99 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
   transition: opacity 180ms ease, transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
   transition-behavior: allow-discrete;
 }
-#${LS_ALERT_ID}[popover] {
-  position: fixed;
-  transform: translate(-50%, -8px);
+#${LS_ALERT_ID} {
+  border-color: color-mix(in srgb, var(--ag-viz-status-warn, #f59e0b) 54%, var(--ag-host-control-border, transparent));
 }
-#${LS_ALERT_ID}.is-visible {
+#${SESSION_ERROR_ALERT_ID} {
+  order: 2;
+  border-color: color-mix(in srgb, var(--ag-viz-status-error, #ef4444) 56%, var(--ag-host-control-border, transparent));
+}
+#${SESSION_ERROR_ALERT_ID}[data-tone="warn"] {
+  border-color: color-mix(in srgb, var(--ag-viz-status-warn, #f59e0b) 54%, var(--ag-host-control-border, transparent));
+}
+#${LS_ALERT_ID}.is-visible,
+#${SESSION_ERROR_ALERT_ID}.is-visible {
   opacity: 1;
   transform: translateY(0);
 }
-#${LS_ALERT_ID}[popover].is-visible {
-  transform: translate(-50%, 0);
-}
-#${LS_ALERT_ID}[hidden] {
+#${LS_ALERT_ID}[hidden],
+#${SESSION_ERROR_ALERT_ID}[hidden] {
   display: none !important;
 }
 html[data-ag-popover-tone="light"] #${LS_ALERT_ID},
 html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${LS_ALERT_ID},
 :root[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${LS_ALERT_ID},
-#${LS_ALERT_ID}[data-theme="light"] {
-  border-color: rgba(180, 83, 9, 0.45);
+#${LS_ALERT_ID}[data-theme="light"],
+html[data-ag-popover-tone="light"] #${SESSION_ERROR_ALERT_ID},
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${SESSION_ERROR_ALERT_ID},
+:root[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${SESSION_ERROR_ALERT_ID},
+#${SESSION_ERROR_ALERT_ID}[data-theme="light"] {
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
 }
-.ag-ls-alert-body {
+html[data-ag-popover-tone="light"] #${LS_ALERT_ID},
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${LS_ALERT_ID},
+:root[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${LS_ALERT_ID},
+#${LS_ALERT_ID}[data-theme="light"],
+html[data-ag-popover-tone="light"] #${SESSION_ERROR_ALERT_ID}[data-tone="warn"],
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${SESSION_ERROR_ALERT_ID}[data-tone="warn"],
+:root[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${SESSION_ERROR_ALERT_ID}[data-tone="warn"],
+#${SESSION_ERROR_ALERT_ID}[data-theme="light"][data-tone="warn"] {
+  border-color: color-mix(in srgb, #b45309 48%, var(--ag-host-control-border, transparent));
+}
+html[data-ag-popover-tone="light"] #${SESSION_ERROR_ALERT_ID},
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${SESSION_ERROR_ALERT_ID},
+:root[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${SESSION_ERROR_ALERT_ID},
+#${SESSION_ERROR_ALERT_ID}[data-theme="light"] {
+  border-color: color-mix(in srgb, #b91c1c 48%, var(--ag-host-control-border, transparent));
+}
+.ag-ls-alert-body,
+.ag-se-alert-body {
   min-width: 0;
   flex: 1 1 260px;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-.ag-ls-alert-title {
-  font-weight: 600;
-  color: #fde68a;
+.ag-ls-alert-title,
+.ag-se-alert-title {
+  font-weight: 500;
   overflow-wrap: anywhere;
+}
+.ag-ls-alert-title,
+#${SESSION_ERROR_ALERT_ID}[data-tone="warn"] .ag-se-alert-title {
+  color: color-mix(in srgb, var(--ag-viz-status-warn, #fde68a) 78%, var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6)));
+}
+.ag-se-alert-title {
+  color: color-mix(in srgb, var(--ag-viz-status-error, #fecaca) 78%, var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6)));
 }
 html[data-ag-popover-tone="light"] .ag-ls-alert-title,
 html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-title,
-#${LS_ALERT_ID}[data-theme="light"] .ag-ls-alert-title {
-  color: #92400e;
+#${LS_ALERT_ID}[data-theme="light"] .ag-ls-alert-title,
+html[data-ag-popover-tone="light"] #${SESSION_ERROR_ALERT_ID}[data-tone="warn"] .ag-se-alert-title,
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${SESSION_ERROR_ALERT_ID}[data-tone="warn"] .ag-se-alert-title,
+#${SESSION_ERROR_ALERT_ID}[data-theme="light"][data-tone="warn"] .ag-se-alert-title {
+  color: color-mix(in srgb, #92400e 84%, var(--ag-panel-popover-fg, var(--ag-host-fg, #18181b)));
 }
-.ag-ls-alert-desc {
-  color: var(--ag-host-fg-secondary, rgba(244, 244, 246, 0.84));
+html[data-ag-popover-tone="light"] .ag-se-alert-title,
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
+#${SESSION_ERROR_ALERT_ID}[data-theme="light"] .ag-se-alert-title {
+  color: color-mix(in srgb, #b91c1c 84%, var(--ag-panel-popover-fg, var(--ag-host-fg, #18181b)));
+}
+.ag-ls-alert-desc,
+.ag-se-alert-desc {
+  color: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, rgba(244, 244, 246, 0.84)));
   overflow-wrap: anywhere;
 }
-html[data-ag-popover-tone="light"] .ag-ls-alert-desc,
-html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-desc,
-#${LS_ALERT_ID}[data-theme="light"] .ag-ls-alert-desc {
-  color: var(--ag-host-fg-secondary, #3f3f46);
-}
-.ag-ls-alert-actions {
+.ag-ls-alert-actions,
+.ag-se-alert-actions {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
   flex-wrap: wrap;
 }
-.ag-ls-alert-btn {
+.ag-ls-alert-btn,
+.ag-se-alert-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -957,8 +1020,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-desc,
   padding: 4px 11px;
   border-radius: 8px;
   border: 1px solid var(--ag-host-control-border, rgba(255, 255, 255, 0.18));
-  background: transparent;
-  color: inherit;
+  background: var(--ag-panel-row-bg, transparent);
+  color: var(--ag-panel-popover-fg, var(--ag-host-fg, inherit));
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -966,19 +1029,18 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-desc,
   app-region: no-drag;
   transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
-.ag-ls-alert-btn-primary {
-  border-color: rgba(245, 158, 11, 0.56);
-  background: rgba(245, 158, 11, 0.18);
-  color: #fef3c7;
+.ag-ls-alert-btn-primary,
+.ag-se-alert-btn-primary {
+  border-color: var(--ag-host-accent-border, rgba(245, 158, 11, 0.56));
+  background: var(--ag-host-accent-soft-bg, rgba(245, 158, 11, 0.18));
+  color: var(--ag-host-accent-on-soft, var(--ag-panel-popover-fg, var(--ag-host-fg, #fef3c7)));
 }
-html[data-ag-popover-tone="light"] .ag-ls-alert-btn-primary,
-html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-primary,
-#${LS_ALERT_ID}[data-theme="light"] .ag-ls-alert-btn-primary {
-  border-color: rgba(180, 83, 9, 0.45);
-  background: rgba(217, 119, 6, 0.14);
-  color: #78350f;
+.ag-ls-alert-btn[hidden],
+.ag-se-alert-btn[hidden] {
+  display: none !important;
 }
-.ag-ls-alert-btn:disabled:not([aria-busy="true"]) {
+.ag-ls-alert-btn:disabled:not([aria-busy="true"]),
+.ag-se-alert-btn:disabled:not([aria-busy="true"]) {
   opacity: 0.6;
   cursor: default;
 }
@@ -986,27 +1048,32 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
   opacity: 1;
   cursor: progress;
 }
-.ag-ls-alert-btn:focus-visible {
-  outline: 2px solid var(--ag-host-accent, var(--primary, #4f8cff));
+.ag-se-alert-btn[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+.ag-ls-alert-btn:focus-visible,
+.ag-se-alert-btn:focus-visible {
+  outline: 2px solid var(--ag-host-accent-border, var(--ag-host-accent, #4f8cff));
   outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .ag-ls-alert-btn:not(:disabled):hover {
-    background: color-mix(in srgb, var(--ag-host-fg, #f4f4f6) 12%, transparent);
+  .ag-ls-alert-btn:not(:disabled):hover,
+  .ag-se-alert-btn:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6)) 12%, var(--ag-panel-row-bg, transparent));
   }
-  .ag-ls-alert-btn-primary:not(:disabled):hover {
-    background: rgba(245, 158, 11, 0.28);
+  .ag-ls-alert-btn-primary:not(:disabled):hover,
+  .ag-se-alert-btn-primary:not(:disabled):hover {
+    filter: brightness(1.06);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   #${LS_ALERT_ID},
-  #${LS_ALERT_ID}.is-visible {
+  #${LS_ALERT_ID}.is-visible,
+  #${SESSION_ERROR_ALERT_ID},
+  #${SESSION_ERROR_ALERT_ID}.is-visible {
     transform: none !important;
     transition: opacity 140ms ease !important;
-  }
-  #${LS_ALERT_ID}[popover],
-  #${LS_ALERT_ID}[popover].is-visible {
-    transform: translate(-50%, 0) !important;
   }
 }
 /* @ag-ide-exclude-end:ls-health-watchdog-css */
@@ -1525,13 +1592,152 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
     }
   }
 
+  // @ag-ide-exclude-start:ls-health-watchdog-ui
+  function resolveDocArg(docOrOpts) {
+    const hasDocNode = docOrOpts && typeof docOrOpts === 'object' && (docOrOpts.nodeType === 9 || typeof docOrOpts.getElementById === 'function');
+    return hasDocNode
+      ? docOrOpts
+      : (docOrOpts?.document || (typeof document !== 'undefined' ? document : null));
+  }
+
+  function supportsManualPopover(docObj) {
+    try {
+      const winObj = docObj?.defaultView || (typeof window !== 'undefined' ? window : null);
+      const proto = winObj?.HTMLElement?.prototype || (typeof HTMLElement !== 'undefined' ? HTMLElement.prototype : null);
+      return Boolean(proto && Object.hasOwn(proto, 'popover'));
+    } catch {
+      return false;
+    }
+  }
+
+  function syncTopAlertStackTheme(docObj) {
+    try {
+      const d = docObj || (typeof document !== 'undefined' ? document : null);
+      if (!d || typeof d.getElementById !== 'function') return;
+      const dEl = d.documentElement;
+      const nextTheme = dEl?.getAttribute?.('data-ag-popover-tone')
+        || dEl?.getAttribute?.('data-panel-tone')
+        || dEl?.getAttribute?.('data-theme');
+      const targets = [
+        d.getElementById(TOP_ALERT_STACK_ID),
+        d.getElementById(LS_ALERT_ID),
+        d.getElementById(SESSION_ERROR_ALERT_ID)
+      ];
+      for (const el of targets) {
+        if (!el) continue;
+        if (nextTheme === 'light' || nextTheme === 'dark') {
+          el.setAttribute('data-theme', nextTheme);
+        } else {
+          el.removeAttribute?.('data-theme');
+        }
+      }
+    } catch { }
+  }
+
+  function ensureTopAlertStack(docObj) {
+    if (!docObj || typeof docObj.createElement !== 'function') return null;
+    const canUsePopover = supportsManualPopover(docObj);
+    let stackEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(TOP_ALERT_STACK_ID) : null;
+    if (!stackEl) {
+      stackEl = docObj.createElement('div');
+      stackEl.id = TOP_ALERT_STACK_ID;
+      stackEl.hidden = true;
+      stackEl.setAttribute('role', 'region');
+      stackEl.setAttribute('aria-label', 'Alerts and notifications');
+      stackEl.setAttribute('data-testid', 'ag-top-alert-stack');
+      stackEl.setAttribute('data-ag-no-drag-surface', 'true');
+      if (canUsePopover) {
+        stackEl.setAttribute('popover', 'manual');
+      }
+      applyPluginOverlayOwnershipAttrs(stackEl);
+      (docObj.body || docObj.documentElement)?.appendChild?.(stackEl);
+    } else {
+      applyPluginOverlayOwnershipAttrs(stackEl);
+    }
+
+    if (docObj && !docObj.__agTopAlertEscBound && typeof docObj.addEventListener === 'function') {
+      docObj.__agTopAlertEscBound = true;
+      docObj.__agLsAlertEscBound = true;
+      docObj.addEventListener('keydown', (ev) => {
+        if (ev?.isComposing || ev?.keyCode === 229 || ev?.key !== 'Escape') return;
+        const lsEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(LS_ALERT_ID) : null;
+        const seEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(SESSION_ERROR_ALERT_ID) : null;
+        const lsVisible = Boolean(lsEl && !lsEl.hidden);
+        const seVisible = Boolean(seEl && !seEl.hidden);
+        if (!lsVisible && !seVisible) return;
+        const activeEl = docObj.activeElement || null;
+        if (seVisible && activeEl && typeof seEl.contains === 'function' && seEl.contains(activeEl)) {
+          dismissSessionErrorAlertBanner(docObj);
+          return;
+        }
+        if (lsVisible) {
+          dismissLsHealthAlertBanner(docObj);
+          return;
+        }
+        if (seVisible) {
+          dismissSessionErrorAlertBanner(docObj);
+        }
+      }, true);
+    }
+
+    const winForTheme = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
+    if (winForTheme && !docObj.__agTopAlertThemeSyncBound && typeof winForTheme.addEventListener === 'function') {
+      docObj.__agTopAlertThemeSyncBound = true;
+      docObj.__agLsAlertThemeSyncBound = true;
+      winForTheme.addEventListener('ag-host-theme-palette-change', () => {
+        syncTopAlertStackTheme(docObj);
+      });
+    }
+    return stackEl;
+  }
+
+  function syncTopAlertStackVisibility(docObj) {
+    try {
+      if (!docObj || typeof docObj.getElementById !== 'function') return;
+      const stackEl = docObj.getElementById(TOP_ALERT_STACK_ID);
+      if (!stackEl) return;
+      const lsEl = docObj.getElementById(LS_ALERT_ID);
+      const seEl = docObj.getElementById(SESSION_ERROR_ALERT_ID);
+      const hasVisible = Boolean((lsEl && !lsEl.hidden) || (seEl && !seEl.hidden));
+      const canUsePopover = supportsManualPopover(docObj) && stackEl.hasAttribute?.('popover');
+      if (hasVisible) {
+        stackEl.hidden = false;
+        if (canUsePopover && typeof stackEl.showPopover === 'function') {
+          try {
+            if (!stackEl.matches?.(':popover-open')) stackEl.showPopover();
+          } catch { }
+        }
+      } else {
+        if (canUsePopover && typeof stackEl.hidePopover === 'function') {
+          try { stackEl.hidePopover(); } catch { }
+        }
+        stackEl.hidden = true;
+      }
+    } catch { }
+  }
+  // @ag-ide-exclude-end:ls-health-watchdog-ui
+
+  function getTopAlertStackState(docOrOpts = null) {
+    // @ag-ide-exclude-start:ls-health-watchdog-ui
+    const docObj = resolveDocArg(docOrOpts);
+    if (!docObj || typeof docObj.getElementById !== 'function') {
+      return { lsAlertActive: false, sessionErrorActive: false, activeCount: 0, topPriorityKind: null };
+    }
+    const lsEl = docObj.getElementById(LS_ALERT_ID);
+    const seEl = docObj.getElementById(SESSION_ERROR_ALERT_ID);
+    const lsAlertActive = Boolean(lsEl && !lsEl.hidden);
+    const sessionErrorActive = Boolean(seEl && !seEl.hidden);
+    const activeCount = (lsAlertActive ? 1 : 0) + (sessionErrorActive ? 1 : 0);
+    const topPriorityKind = lsAlertActive ? 'ls_watchdog' : (sessionErrorActive ? 'session_error' : null);
+    return { lsAlertActive, sessionErrorActive, activeCount, topPriorityKind };
+    // @ag-ide-exclude-end:ls-health-watchdog-ui
+    return { lsAlertActive: false, sessionErrorActive: false, activeCount: 0, topPriorityKind: null };
+  }
+
   function dismissLsHealthAlertBanner(docOrOpts = null) {
     // @ag-ide-exclude-start:ls-health-watchdog-ui
     try {
-      const hasDocNode = docOrOpts && typeof docOrOpts === 'object' && (docOrOpts.nodeType === 9 || typeof docOrOpts.getElementById === 'function');
-      const docObj = hasDocNode
-        ? docOrOpts
-        : (docOrOpts?.document || (typeof document !== 'undefined' ? document : null));
+      const docObj = resolveDocArg(docOrOpts);
       if (!docObj || typeof docObj.getElementById !== 'function') return false;
       const alertEl = docObj.getElementById(LS_ALERT_ID);
       if (!alertEl || alertEl.hidden) return false;
@@ -1540,12 +1746,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
       const prevFocus = alertEl._agLsPrevFocus || null;
       alertEl._agLsPrevFocus = null;
       alertEl.classList?.remove?.('is-visible');
-      try {
-        if (typeof alertEl.hidePopover === 'function' && alertEl.hasAttribute?.('popover')) {
-          alertEl.hidePopover();
-        }
-      } catch { }
       alertEl.hidden = true;
+      syncTopAlertStackVisibility(docObj);
       if (focusInside && prevFocus && prevFocus.isConnected !== false && typeof prevFocus.focus === 'function') {
         try { prevFocus.focus(); } catch { }
       }
@@ -1557,17 +1759,39 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
     return false;
   }
 
+  function dismissSessionErrorAlertBanner(docOrOpts = null) {
+    // @ag-ide-exclude-start:session-error-recovery-ui
+    try {
+      const docObj = resolveDocArg(docOrOpts);
+      if (!docObj || typeof docObj.getElementById !== 'function') return false;
+      const alertEl = docObj.getElementById(SESSION_ERROR_ALERT_ID);
+      if (!alertEl || alertEl.hidden) return false;
+      const activeEl = docObj.activeElement || null;
+      const focusInside = Boolean(activeEl && typeof alertEl.contains === 'function' && alertEl.contains(activeEl));
+      const prevFocus = alertEl._agSePrevFocus || null;
+      const onDismiss = alertEl._agSeOnDismiss || null;
+      alertEl._agSePrevFocus = null;
+      alertEl.setAttribute('role', 'alert');
+      alertEl.setAttribute('aria-live', 'assertive');
+      alertEl.classList?.remove?.('is-visible');
+      alertEl.hidden = true;
+      syncTopAlertStackVisibility(docObj);
+      if (focusInside && prevFocus && prevFocus.isConnected !== false && typeof prevFocus.focus === 'function') {
+        try { prevFocus.focus(); } catch { }
+      }
+      if (typeof onDismiss === 'function' && docOrOpts?.invokeCallback !== false) {
+        try { onDismiss(); } catch { }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+    // @ag-ide-exclude-end:session-error-recovery-ui
+    return false;
+  }
+
   function showLsHealthAlertBanner(payload = {}, opts = {}) {
     // @ag-ide-exclude-start:ls-health-watchdog-ui
-    const supportsManualPopover = (docObj) => {
-      try {
-        const winObj = docObj?.defaultView || (typeof window !== 'undefined' ? window : null);
-        const proto = winObj?.HTMLElement?.prototype || (typeof HTMLElement !== 'undefined' ? HTMLElement.prototype : null);
-        return Boolean(proto && Object.hasOwn(proto, 'popover'));
-      } catch {
-        return false;
-      }
-    };
     try {
       const docObj = opts.document || (typeof document !== 'undefined' ? document : null);
       if (!docObj || typeof docObj.createElement !== 'function') return null;
@@ -1576,6 +1800,7 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
         return null;
       }
       ensureUiFeedbackStyles(docObj);
+      const stackEl = ensureTopAlertStack(docObj);
       const copy = (opts.copy && typeof opts.copy === 'object') ? opts.copy : {};
       const alertKind = String(payload?.kind || 'start_confirmation_timed_out');
       const regionLabel = String(copy.regionLabel || 'Language server health alert');
@@ -1606,15 +1831,20 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
         regionEl.setAttribute('role', 'region');
         regionEl.setAttribute('aria-label', regionLabel);
         regionEl.setAttribute('data-ag-no-drag-surface', 'true');
+        regionEl.setAttribute('data-alert-priority', '100');
         applyPluginOverlayOwnershipAttrs(regionEl);
-        (docObj.body || docObj.documentElement)?.appendChild?.(regionEl);
+        const hostParent = stackEl || docObj.body || docObj.documentElement;
+        if (hostParent && hostParent.firstChild && typeof hostParent.insertBefore === 'function') {
+          hostParent.insertBefore(regionEl, hostParent.firstChild);
+        } else {
+          hostParent?.appendChild?.(regionEl);
+        }
       } else {
         regionEl.setAttribute('aria-label', regionLabel);
         applyPluginOverlayOwnershipAttrs(regionEl);
       }
 
       let alertEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(LS_ALERT_ID) : null;
-      const canUsePopover = supportsManualPopover(docObj);
       if (!alertEl) {
         alertEl = docObj.createElement('div');
         alertEl.id = LS_ALERT_ID;
@@ -1623,10 +1853,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
         alertEl.setAttribute('aria-live', 'assertive');
         alertEl.setAttribute('aria-atomic', 'true');
         alertEl.setAttribute('data-testid', 'ag-ls-health-alert');
+        alertEl.setAttribute('data-alert-priority', '100');
         alertEl.setAttribute('data-ag-no-drag-surface', 'true');
-        if (canUsePopover) {
-          alertEl.setAttribute('popover', 'manual');
-        }
         applyPluginOverlayOwnershipAttrs(alertEl);
 
         const bodyEl = docObj.createElement('div');
@@ -1648,10 +1876,6 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
         dismissBtn.type = 'button';
         dismissBtn.className = 'ag-ls-alert-btn';
         dismissBtn.setAttribute('data-testid', 'ag-ls-health-dismiss-btn');
-        if (canUsePopover) {
-          dismissBtn.setAttribute('popovertarget', LS_ALERT_ID);
-          dismissBtn.setAttribute('popovertargetaction', 'hide');
-        }
         actionsEl.appendChild(restartBtn);
         actionsEl.appendChild(dismissBtn);
 
@@ -1700,17 +1924,6 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
         });
       }
 
-      if (docObj && !docObj.__agLsAlertEscBound && typeof docObj.addEventListener === 'function') {
-        docObj.__agLsAlertEscBound = true;
-        docObj.addEventListener('keydown', (ev) => {
-          if (ev?.isComposing || ev?.keyCode === 229 || ev?.key !== 'Escape') return;
-          const activeAlert = typeof docObj.getElementById === 'function' ? docObj.getElementById(LS_ALERT_ID) : null;
-          if (activeAlert && !activeAlert.hidden) {
-            dismissLsHealthAlertBanner(docObj);
-          }
-        }, true);
-      }
-
       const titleNode = alertEl.querySelector?.('.ag-ls-alert-title');
       const descNode = alertEl.querySelector?.('.ag-ls-alert-desc');
       const restartBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-restart-btn"]');
@@ -1729,36 +1942,10 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
         alertEl._agLsPrevFocus = docObj.activeElement || null;
       }
 
-      const syncAlertThemeAttr = () => {
-        try {
-          const dEl = docObj?.documentElement;
-          const activeAlert = typeof docObj?.getElementById === 'function' ? docObj.getElementById(LS_ALERT_ID) : alertEl;
-          if (!activeAlert) return;
-          const nextTheme = dEl?.getAttribute?.('data-ag-popover-tone')
-            || dEl?.getAttribute?.('data-panel-tone')
-            || dEl?.getAttribute?.('data-theme');
-          if (nextTheme === 'light' || nextTheme === 'dark') {
-            activeAlert.setAttribute('data-theme', nextTheme);
-          } else {
-            activeAlert.removeAttribute?.('data-theme');
-          }
-        } catch { }
-      };
-      syncAlertThemeAttr();
-      const winForTheme = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
-      if (winForTheme && !docObj.__agLsAlertThemeSyncBound && typeof winForTheme.addEventListener === 'function') {
-        docObj.__agLsAlertThemeSyncBound = true;
-        winForTheme.addEventListener('ag-host-theme-palette-change', syncAlertThemeAttr);
-      }
+      syncTopAlertStackTheme(docObj);
       alertEl.setAttribute('data-kind', alertKind);
       alertEl.hidden = false;
-      try {
-        if (canUsePopover && typeof alertEl.showPopover === 'function') {
-          if (!alertEl.matches?.(':popover-open')) {
-            alertEl.showPopover();
-          }
-        }
-      } catch { }
+      syncTopAlertStackVisibility(docObj);
       const winObj = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
       if (typeof winObj?.requestAnimationFrame === 'function') {
         winObj.requestAnimationFrame(() => {
@@ -1777,6 +1964,199 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
       return null;
     }
     // @ag-ide-exclude-end:ls-health-watchdog-ui
+    return null;
+  }
+
+  function showSessionErrorAlertBanner(payload = {}, opts = {}) {
+    // @ag-ide-exclude-start:session-error-recovery-ui
+    try {
+      const docObj = opts.document || (typeof document !== 'undefined' ? document : null);
+      if (!docObj || typeof docObj.createElement !== 'function') return null;
+      if (payload && payload.cleared === true) {
+        dismissSessionErrorAlertBanner({ document: docObj, invokeCallback: false });
+        return null;
+      }
+      ensureUiFeedbackStyles(docObj);
+      const stackEl = ensureTopAlertStack(docObj);
+      const copy = (opts.copy && typeof opts.copy === 'object') ? opts.copy : {};
+      const errorKind = String(payload.errorKind || 'unknown');
+      const titleText = String(payload.title || copy.title || 'Request interrupted');
+      const descText = String(payload.detail || copy.desc || 'The current request stopped unexpectedly.');
+      const retryLabel = String(copy.btnRetryNow || 'Retry Now');
+      const cancelLabel = String(copy.btnCancelRetry || 'Cancel');
+      const focusLabel = String(copy.btnFocusSession || 'Open Chat');
+      const dismissLabel = String(copy.btnDismiss || 'Dismiss');
+      const isRetryingCountdown = Number(payload.retryCountdownSec || 0) > 0;
+      const tone = isRetryingCountdown ? 'warn' : 'err';
+
+      let alertEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(SESSION_ERROR_ALERT_ID) : null;
+      if (!alertEl) {
+        alertEl = docObj.createElement('div');
+        alertEl.id = SESSION_ERROR_ALERT_ID;
+        alertEl.hidden = true;
+        alertEl.setAttribute('role', 'alert');
+        alertEl.setAttribute('aria-live', 'assertive');
+        alertEl.setAttribute('aria-atomic', 'true');
+        alertEl.setAttribute('data-testid', 'ag-session-error-alert');
+        alertEl.setAttribute('data-alert-priority', '50');
+        alertEl.setAttribute('data-ag-no-drag-surface', 'true');
+        applyPluginOverlayOwnershipAttrs(alertEl);
+
+        const bodyEl = docObj.createElement('div');
+        bodyEl.className = 'ag-se-alert-body';
+        const titleEl = docObj.createElement('div');
+        titleEl.className = 'ag-se-alert-title';
+        const descEl = docObj.createElement('div');
+        descEl.className = 'ag-se-alert-desc';
+        bodyEl.appendChild(titleEl);
+        bodyEl.appendChild(descEl);
+
+        const actionsEl = docObj.createElement('div');
+        actionsEl.className = 'ag-se-alert-actions';
+
+        const retryBtn = docObj.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'ag-se-alert-btn ag-se-alert-btn-primary';
+        retryBtn.setAttribute('data-testid', 'ag-session-error-retry-btn');
+
+        const cancelBtn = docObj.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'ag-se-alert-btn';
+        cancelBtn.setAttribute('data-testid', 'ag-session-error-cancel-btn');
+
+        const focusBtn = docObj.createElement('button');
+        focusBtn.type = 'button';
+        focusBtn.className = 'ag-se-alert-btn ag-se-alert-btn-primary';
+        focusBtn.setAttribute('data-testid', 'ag-session-error-focus-btn');
+
+        const dismissBtn = docObj.createElement('button');
+        dismissBtn.type = 'button';
+        dismissBtn.className = 'ag-se-alert-btn';
+        dismissBtn.setAttribute('data-testid', 'ag-session-error-dismiss-btn');
+
+        actionsEl.appendChild(retryBtn);
+        actionsEl.appendChild(cancelBtn);
+        actionsEl.appendChild(focusBtn);
+        actionsEl.appendChild(dismissBtn);
+
+        alertEl.appendChild(bodyEl);
+        alertEl.appendChild(actionsEl);
+        (stackEl || docObj.body || docObj.documentElement)?.appendChild?.(alertEl);
+
+        retryBtn.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          if (retryBtn.disabled) return;
+          const fn = alertEl._agSeOnRetryNow;
+          if (typeof fn === 'function') {
+            try { fn(); } catch { }
+          }
+        });
+        cancelBtn.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          const fn = alertEl._agSeOnCancelRetry;
+          if (typeof fn === 'function') {
+            try { fn(); } catch { }
+          }
+        });
+        focusBtn.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          const fn = alertEl._agSeOnFocusSession;
+          if (typeof fn === 'function') {
+            try { fn(); } catch { }
+          }
+        });
+        dismissBtn.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          dismissSessionErrorAlertBanner(docObj);
+        });
+      }
+
+      const titleNode = alertEl.querySelector?.('.ag-se-alert-title');
+      const descNode = alertEl.querySelector?.('.ag-se-alert-desc');
+      const retryBtn = alertEl.querySelector?.('[data-testid="ag-session-error-retry-btn"]');
+      const cancelBtn = alertEl.querySelector?.('[data-testid="ag-session-error-cancel-btn"]');
+      const focusBtn = alertEl.querySelector?.('[data-testid="ag-session-error-focus-btn"]');
+      const dismissBtn = alertEl.querySelector?.('[data-testid="ag-session-error-dismiss-btn"]');
+
+      const wasVisible = !alertEl.hidden;
+      const prevCascadeId = String(alertEl.getAttribute?.('data-cascade-id') || '');
+      const prevTone = String(alertEl.getAttribute?.('data-tone') || '');
+      const prevErrorKind = String(alertEl.getAttribute?.('data-kind') || '');
+      const prevAttempt = String(alertEl.getAttribute?.('data-retry-attempt') || '');
+      const prevIsBg = String(alertEl.getAttribute?.('data-bg') || '');
+      const nextCascadeId = String(payload.cascadeId || '');
+      const nextAttempt = String(Math.max(0, Number(payload.retryAttempt || 0)));
+      const nextIsBg = payload.isBackground === true ? '1' : '0';
+      const isCountdownTickUpdate = Boolean(
+        wasVisible
+        && isRetryingCountdown
+        && prevTone === 'warn'
+        && prevCascadeId === nextCascadeId
+        && prevErrorKind === errorKind
+        && prevAttempt === nextAttempt
+        && prevIsBg === nextIsBg
+      );
+      if (isCountdownTickUpdate) {
+        alertEl.setAttribute('aria-live', 'off');
+        alertEl.setAttribute('role', 'region');
+      } else {
+        alertEl.setAttribute('role', 'alert');
+        alertEl.setAttribute('aria-live', 'assertive');
+      }
+
+      if (titleNode) titleNode.textContent = titleText;
+      if (descNode) descNode.textContent = descText;
+
+      alertEl._agSeOnRetryNow = typeof opts.onRetryNow === 'function' ? opts.onRetryNow : null;
+      alertEl._agSeOnCancelRetry = typeof opts.onCancelRetry === 'function' ? opts.onCancelRetry : null;
+      alertEl._agSeOnFocusSession = typeof opts.onFocusSession === 'function' ? opts.onFocusSession : null;
+      alertEl._agSeOnDismiss = typeof opts.onDismiss === 'function' ? opts.onDismiss : null;
+
+      if (retryBtn) {
+        const showRetry = Boolean(payload.canRetry !== false && !payload.isBackground && alertEl._agSeOnRetryNow);
+        retryBtn.textContent = retryLabel;
+        retryBtn.hidden = !showRetry;
+      }
+      if (cancelBtn) {
+        const showCancel = Boolean(isRetryingCountdown && alertEl._agSeOnCancelRetry);
+        cancelBtn.textContent = cancelLabel;
+        cancelBtn.hidden = !showCancel;
+      }
+      if (focusBtn) {
+        const showFocus = Boolean(payload.isBackground === true && alertEl._agSeOnFocusSession);
+        focusBtn.textContent = focusLabel;
+        focusBtn.hidden = !showFocus;
+      }
+      if (dismissBtn) {
+        dismissBtn.textContent = dismissLabel;
+      }
+
+      if (alertEl.hidden) {
+        alertEl._agSePrevFocus = docObj.activeElement || null;
+      }
+
+      syncTopAlertStackTheme(docObj);
+      alertEl.setAttribute('data-kind', errorKind);
+      alertEl.setAttribute('data-tone', tone);
+      alertEl.setAttribute('data-retry-attempt', nextAttempt);
+      alertEl.setAttribute('data-bg', nextIsBg);
+      if (nextCascadeId) alertEl.setAttribute('data-cascade-id', nextCascadeId);
+      else alertEl.removeAttribute?.('data-cascade-id');
+      alertEl.hidden = false;
+      syncTopAlertStackVisibility(docObj);
+      const winObj = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
+      if (typeof winObj?.requestAnimationFrame === 'function') {
+        winObj.requestAnimationFrame(() => {
+          if (!alertEl.hidden) alertEl.classList?.add?.('is-visible');
+        });
+      } else {
+        alertEl.classList?.add?.('is-visible');
+      }
+      return alertEl;
+    } catch {
+      return null;
+    }
+    // @ag-ide-exclude-end:session-error-recovery-ui
     return null;
   }
 
@@ -1888,6 +2268,9 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
     dismissFeedbackToast,
     showLsHealthAlertBanner,
     dismissLsHealthAlertBanner,
+    showSessionErrorAlertBanner,
+    dismissSessionErrorAlertBanner,
+    getTopAlertStackState,
     runWithFeedback,
     computeRangeSliderPercent,
     syncRangeSliderPercent,
@@ -2708,6 +3091,9 @@ if (typeof module !== 'undefined' && module.exports) {
     dismissFeedbackToast,
     showLsHealthAlertBanner,
     dismissLsHealthAlertBanner,
+    showSessionErrorAlertBanner,
+    dismissSessionErrorAlertBanner,
+    getTopAlertStackState,
     runWithFeedback,
     computeRangeSliderPercent,
     syncRangeSliderPercent,

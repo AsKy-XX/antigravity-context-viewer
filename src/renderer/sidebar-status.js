@@ -440,9 +440,18 @@
     return rawParts.filter(Boolean);
   }
 
+  const SAFE_NAV_SESSION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,127}$/i;
+  const UNSAFE_NAV_CTRL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufeff]/;
+
   function resolveSplitPaneNavigationTarget(win, sessionId, extraRouter = null, doc = null) {
-    const sid = String(sessionId || '').trim();
+    if (typeof sessionId !== 'string' || UNSAFE_NAV_CTRL_RE.test(sessionId)) {
+      return { inSplit: false, cascadeParam: '', focused: '', pathname: '', search: '', url: '' };
+    }
+    const sid = sessionId.trim();
     const normSid = normalizeSessionIdKey(sid);
+    if (!sid || !normSid || isPlaceholderSessionToken(sid) || !SAFE_NAV_SESSION_ID_RE.test(sid)) {
+      return { inSplit: false, cascadeParam: '', focused: '', pathname: '', search: '', url: '' };
+    }
     const singlePath = `/c/${encodeURIComponent(sid)}`;
     const fallbackSingle = {
       inSplit: false,
@@ -452,7 +461,6 @@
       search: '',
       url: singlePath
     };
-    if (!sid || isPlaceholderSessionToken(sid)) return fallbackSingle;
     try {
       const routerLoc = readLiveRouterLocation(win, extraRouter);
       const pathname = String(
@@ -523,9 +531,10 @@
   }
 
   function navigateToConversation(doc, win, sessionId, hostCtx = null) {
-    const sid = String(sessionId || '').trim();
+    if (typeof sessionId !== 'string' || UNSAFE_NAV_CTRL_RE.test(sessionId)) return false;
+    const sid = sessionId.trim();
     const normSid = normalizeSessionIdKey(sid);
-    if (!sid || isPlaceholderSessionToken(sid)) return false;
+    if (!sid || !normSid || isPlaceholderSessionToken(sid) || !SAFE_NAV_SESSION_ID_RE.test(sid)) return false;
     let router = null;
     try {
       router = hostCtx?.router
@@ -533,6 +542,7 @@
         || (win?.__TSR_ROUTER__ && typeof win.__TSR_ROUTER__.navigate === 'function' ? win.__TSR_ROUTER__ : null);
     } catch { }
     const navTarget = resolveSplitPaneNavigationTarget(win, sid, router, doc);
+    if (!navTarget || !navTarget.url) return false;
     if (!navTarget.inSplit) {
       try {
         const sidebarList = doc?.querySelector?.('[data-testid="conversation-list-sidebar"]');

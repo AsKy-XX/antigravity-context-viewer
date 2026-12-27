@@ -9599,6 +9599,19 @@ svg[hidden] {
         <div id="ag-ns-nudge-feedback" class="ag-ns-inline-feedback" role="status" aria-live="polite"></div>
       </div>
 
+      <div id="ag-ns-row-auto-retry-transient" class="ag-ns-row is-switch-row" data-switch-row="autoRetryOnTransientError">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-autoRetryOnTransientError" class="ag-ns-row-title" data-i18n="ns.autoRetryTransient.title">瞬时请求异常自动安全重试</div>
+          <div id="ag-ns-desc-autoRetryOnTransientError" class="ag-ns-row-desc" data-i18n="ns.autoRetryTransient.desc">仅对网络波动、5xx 或短限流且未执行写入/命令工具的轮次自动安全重试（最多 2 次），随时可点击取消.</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-autoRetryOnTransientError" class="ag-ns-switch-state" data-ag-ns-sw-status="autoRetryOnTransientError" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-autoRetryOnTransientError" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="autoRetryOnTransientError" aria-labelledby="ag-ns-title-autoRetryOnTransientError" aria-describedby="ag-ns-desc-autoRetryOnTransientError"></button>
+          </div>
+        </div>
+      </div>
+
       <div id="ag-ns-row-visual-explain" class="ag-ns-row ag-ns-row-stack" data-switch-row="visualExplainEnabled" data-visual-enabled="false">
         <div class="ag-ns-visual-heading ag-ns-shortcut-row" data-switch-hit-area="visualExplainEnabled">
           <div class="ag-ns-row-text">
@@ -16706,6 +16719,10 @@ svg[hidden] {
                   <input type="checkbox" id="ag-ns-chk-wh-cost-exceeded" checked />
                   <span data-i18n="ns.webhook.evCostExceeded">费用超限</span>
                 </label>
+                <label id="ag-ns-lbl-wh-session-error" class="ag-ns-cand-chip is-checked">
+                  <input type="checkbox" id="ag-ns-chk-wh-session-error" checked />
+                  <span data-i18n="ns.webhook.evSessionError">请求异常中断</span>
+                </label>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <button type="button" id="ag-ns-btn-test-webhook" class="ag-ns-btn" data-i18n="ns.webhook.testBtn">发送测试通知</button>
@@ -20130,6 +20147,7 @@ svg[hidden] {
     var whChkLow = byId(root, 'ag-ns-chk-wh-low');
     var whChkCostWarn = byId(root, 'ag-ns-chk-wh-cost-warn');
     var whChkCostExceeded = byId(root, 'ag-ns-chk-wh-cost-exceeded');
+    var whChkSessionError = byId(root, 'ag-ns-chk-wh-session-error');
     var whDailyCap = byId(root, 'ag-ns-inp-wh-dailyCap');
     var whMonthlyCap = byId(root, 'ag-ns-inp-wh-monthlyCap');
     var whWarnPct = byId(root, 'ag-ns-inp-wh-warningPct');
@@ -20172,7 +20190,8 @@ svg[hidden] {
           switchFailed: whChkFail ? Boolean(whChkFail.checked) : true,
           quotaLow: whChkLow ? Boolean(whChkLow.checked) : true,
           costBudgetWarning: whChkCostWarn ? Boolean(whChkCostWarn.checked) : true,
-          costBudgetExceeded: whChkCostExceeded ? Boolean(whChkCostExceeded.checked) : true
+          costBudgetExceeded: whChkCostExceeded ? Boolean(whChkCostExceeded.checked) : true,
+          sessionError: whChkSessionError ? Boolean(whChkSessionError.checked) : true
         },
         costBudget: {
           dailyCapUSD: rawDaily === '' ? 0 : Number(rawDaily),
@@ -20257,7 +20276,8 @@ svg[hidden] {
       [whChkFail, byId(root, 'ag-ns-lbl-wh-failed')],
       [whChkLow, byId(root, 'ag-ns-lbl-wh-low')],
       [whChkCostWarn, byId(root, 'ag-ns-lbl-wh-cost-warn')],
-      [whChkCostExceeded, byId(root, 'ag-ns-lbl-wh-cost-exceeded')]
+      [whChkCostExceeded, byId(root, 'ag-ns-lbl-wh-cost-exceeded')],
+      [whChkSessionError, byId(root, 'ag-ns-lbl-wh-session-error')]
     ];
     for (var wci = 0; wci < whCheckPairs.length; wci++) {
       (function (pair) {
@@ -21980,6 +22000,7 @@ svg[hidden] {
       syncWhChk('ag-ns-chk-wh-low', 'ag-ns-lbl-wh-low', evs.quotaLow);
       syncWhChk('ag-ns-chk-wh-cost-warn', 'ag-ns-lbl-wh-cost-warn', evs.costBudgetWarning);
       syncWhChk('ag-ns-chk-wh-cost-exceeded', 'ag-ns-lbl-wh-cost-exceeded', evs.costBudgetExceeded);
+      syncWhChk('ag-ns-chk-wh-session-error', 'ag-ns-lbl-wh-session-error', evs.sessionError);
       var cbCfg = (whCfg.costBudget && typeof whCfg.costBudget === 'object') ? whCfg.costBudget : {};
       var rWhDaily = byId(root, 'ag-ns-inp-wh-dailyCap');
       if (rWhDaily && !isControlFocusedOrComposing(root, container, rWhDaily)) {
@@ -24337,6 +24358,14 @@ svg[hidden] {
       keywords: ['anti-silence', 'nudge', 'progress', 'silent', 'gemini.md', '边干边说', '防静默', '进度汇报', '轻推']
     });
     add({
+      id: 'compaction.autoRetryTransient',
+      label: tx('ns.autoRetryTransient.title', 'Safe auto-retry on transient errors'),
+      description: tx('ns.autoRetryTransient.desc', ''),
+      subpage: 'compaction',
+      targetId: 'ag-ns-row-auto-retry-transient',
+      keywords: ['auto retry', 'transient', 'network error', '500', '429', 'recovery']
+    });
+    add({
       id: 'compaction.autoGuard',
       label: tx('autoguard.card.title', 'Auto 智能审批护栏'),
       description: tx('ns.autoguard.desc', ''),
@@ -24735,6 +24764,7 @@ svg[hidden] {
         tx('ns.webhook.evQuotaLow', ''),
         tx('ns.webhook.evCostWarning', ''),
         tx('ns.webhook.evCostExceeded', ''),
+        tx('ns.webhook.evSessionError', ''),
         tx('ns.webhook.dailyCapLabel', ''),
         tx('ns.webhook.monthlyCapLabel', ''),
         tx('ns.webhook.provider.feishu', ''),

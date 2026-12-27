@@ -6415,6 +6415,9 @@ const PANEL_I18N = {
   'ns.webhook.evQuotaLow': { 'zh-CN': "低额度预警", 'zh-TW': "低額度預警", en: "Low Quota Alert" },
   'ns.webhook.evCostWarning': { 'zh-CN': "费用预警", 'zh-TW': "費用預警", en: "Spend Warning" },
   'ns.webhook.evCostExceeded': { 'zh-CN': "费用超限", 'zh-TW': "費用超限", en: "Spend Cap Exceeded" },
+  'ns.webhook.evSessionError': { 'zh-CN': "请求异常中断", 'zh-TW': "請求異常中斷", en: "Request Error Interruption" },
+  'ns.autoRetryTransient.title': { 'zh-CN': "瞬时请求异常自动安全重试", 'zh-TW': "瞬時請求異常自動安全重試", en: "Auto-retry safe transient request errors" },
+  'ns.autoRetryTransient.desc': { 'zh-CN': "仅对网络波动、5xx 或短限流且未执行写入/命令工具的轮次自动安全重试（最多 2 次），随时可点击取消", 'zh-TW': "僅對網路波動、5xx 或短限流且未執行寫入/命令工具的輪次自動安全重試（最多 2 次），隨時可點擊取消", en: "Automatically retry transient network, 5xx, or short rate-limit errors (up to 2 times) only when no write/command tools ran; cancel anytime" },
   'ns.webhook.dailyCapLabel': { 'zh-CN': "每日上限 (USD)", 'zh-TW': "每日上限 (USD)", en: "Daily Cap (USD)" },
   'ns.webhook.monthlyCapLabel': { 'zh-CN': "每月上限 (USD)", 'zh-TW': "每月上限 (USD)", en: "Monthly Cap (USD)" },
   'ns.webhook.warningPctLabel': { 'zh-CN': "预警阈值 (%)", 'zh-TW': "預警閾值 (%)", en: "Warning (%)" },
@@ -7734,6 +7737,27 @@ const PANEL_I18N = {
   "lsWatchdog.restartFail": { 'zh-CN': "语言服务热重启失败，请稍后重试或手动重启客户端", 'zh-TW': "語言服務熱重啟失敗，請稍後重試或手動重啟用戶端", en: "Failed to hot-restart language server. Retry or restart the app manually." },
   "lsWatchdog.btnDismiss": { 'zh-CN': "忽略", 'zh-TW': "忽略", en: "Dismiss" },
   // @ag-ide-exclude-end:ls-health-watchdog-i18n
+  // @ag-ide-exclude-start:session-error-recovery-i18n
+  "sessionRecovery.kind.network_error": { 'zh-CN': "网络故障", 'zh-TW': "網路故障", en: "Network error" },
+  "sessionRecovery.kind.service_unavailable": { 'zh-CN': "服务暂不可用", 'zh-TW': "服務暫不可用", en: "Service unavailable" },
+  "sessionRecovery.kind.rate_limited": { 'zh-CN': "请求限流", 'zh-TW': "請求限流", en: "Rate limited" },
+  "sessionRecovery.kind.quota_exhausted": { 'zh-CN': "额度耗尽", 'zh-TW': "額度耗盡", en: "Quota exhausted" },
+  "sessionRecovery.kind.context_overflow": { 'zh-CN': "上下文超限", 'zh-TW': "上下文超限", en: "Context limit exceeded" },
+  "sessionRecovery.kind.auth_error": { 'zh-CN': "认证异常", 'zh-TW': "認證異常", en: "Authentication error" },
+  "sessionRecovery.kind.safety_blocked": { 'zh-CN': "安全策略拦截", 'zh-TW': "安全策略攔截", en: "Blocked by safety policy" },
+  "sessionRecovery.kind.invalid_request": { 'zh-CN': "请求参数异常", 'zh-TW': "請求參數異常", en: "Invalid request" },
+  "sessionRecovery.kind.unknown": { 'zh-CN': "请求异常", 'zh-TW': "請求異常", en: "Request error" },
+  "sessionRecovery.banner.title": { 'zh-CN': "请求因异常中断：{kind}", 'zh-TW': "請求因異常中斷：{kind}", en: "Request interrupted: {kind}" },
+  "sessionRecovery.banner.bgTitle": { 'zh-CN': "后台会话 #{id} 请求中断：{kind}", 'zh-TW': "背景工作階段 #{id} 請求中斷：{kind}", en: "Background chat #{id} interrupted: {kind}" },
+  "sessionRecovery.banner.retryingTitle": { 'zh-CN': "{kind} · 自动重试 ({attempt}/{max})", 'zh-TW': "{kind} · 自動重試 ({attempt}/{max})", en: "{kind} · Auto-retrying ({attempt}/{max})" },
+  "sessionRecovery.banner.retryingDesc": { 'zh-CN': "将在 {sec} 秒后自动安全重试，可随时点击立即重试或取消。", 'zh-TW': "將在 {sec} 秒後自動安全重試，可隨時點擊立即重試或取消。", en: "Retrying safely in {sec}s. Click Retry Now or Cancel anytime." },
+  "sessionRecovery.banner.mutatingSkipDesc": { 'zh-CN': "本轮已执行写入或命令工具，为避免重复副作用已跳过自动重试，请检查后手动重试。", 'zh-TW': "本輪已執行寫入或命令工具，為避免重複副作用已跳過自動重試，請檢查後手動重試。", en: "Skipped auto-retry because this turn executed write or command tools. Review state and retry manually." },
+  "sessionRecovery.banner.budgetExhaustedDesc": { 'zh-CN': "本轮自动重试次数已达上限，请点击立即重试或检查网络连接。", 'zh-TW': "本輪自動重試次數已達上限，請點擊立即重試或檢查網路連線。", en: "Automatic retry limit reached for this turn. Click Retry Now or check your connection." },
+  "sessionRecovery.banner.manualDesc": { 'zh-CN': "请求已中断（{kind}），可点击右侧按钮立即重试或查看会话。", 'zh-TW': "請求已中斷（{kind}），可點擊右側按鈕立即重試或檢視工作階段。", en: "Request stopped ({kind}). Click Retry Now or inspect the chat." },
+  "sessionRecovery.btn.retryNow": { 'zh-CN': "立即重试", 'zh-TW': "立即重試", en: "Retry Now" },
+  "sessionRecovery.btn.cancelRetry": { 'zh-CN': "取消重试", 'zh-TW': "取消重試", en: "Cancel Retry" },
+  "sessionRecovery.btn.openChat": { 'zh-CN': "打开会话", 'zh-TW': "開啟工作階段", en: "Open Chat" },
+  // @ag-ide-exclude-end:session-error-recovery-i18n
 };
 
 function tForLang(lang, key, vars = null) {
