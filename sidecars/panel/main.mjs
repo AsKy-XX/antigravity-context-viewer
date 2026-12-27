@@ -227,7 +227,8 @@ export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/predict-next-prompt',
   '/host-theme',
   '/host-install-path',
-  '/export-ledger'
+  '/export-ledger',
+  '/session-recovery-action'
 ]);
 
 const CONVERSATION_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
