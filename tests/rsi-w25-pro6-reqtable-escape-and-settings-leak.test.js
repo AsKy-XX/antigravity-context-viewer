@@ -631,6 +631,37 @@ test('R25-11: requests-table never hijacks host Escape from external input, comm
   table.destroy();
 });
 
+test('request ID copy reports clipboard failures and can be retried', async () => {
+  const { doc, win } = createTrackedMockDom();
+  const box = doc.createElement('div');
+  doc.body.appendChild(box);
+  win.navigator.clipboard = undefined;
+  const table = requestsTable.createRequestsTable(box, {
+    document: doc, window: win, lang: 'en', getRecords: () => [makeSampleRecord()]
+  });
+  try {
+    table.shadow.querySelector('tr.rt-row').click();
+    const button = table.shadow.querySelector('.rt-copy-btn');
+    button.click();
+    await Promise.resolve();
+    assert.equal(button.textContent, 'Copy failed');
+
+    const written = [];
+    win.navigator.clipboard = { writeText: async id => { written.push(id); } };
+    button.click();
+    await Promise.resolve();
+    assert.deepEqual(written, [button.getAttribute('data-rt-copy-id')]);
+    assert.equal(button.textContent, 'Copied');
+
+    win.navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+    button.click();
+    await Promise.resolve();
+    assert.equal(button.textContent, 'Copy failed');
+  } finally {
+    table.destroy();
+  }
+});
+
 test('R25-11: detail row copy feedback timers are tracked and cleared on destroy', async () => {
   const { doc, win } = createTrackedMockDom();
   const box = doc.createElement('div');
@@ -655,12 +686,14 @@ test('R25-11: detail row copy feedback timers are tracked and cleared on destroy
   };
 
   try {
+    let finishCopy;
+    let delayCopy = false;
     const table = requestsTable.createRequestsTable(box, {
       document: doc,
       window: win,
       sortDropdownMod: reqSortDropdown,
       initialWidth: 1200,
-      copyText: async () => { },
+      copyText: () => delayCopy ? new Promise(resolve => { finishCopy = resolve; }) : Promise.resolve(),
       getRecords: () => [makeSampleRecord()]
     });
 
@@ -680,7 +713,12 @@ test('R25-11: detail row copy feedback timers are tracked and cleared on destroy
     assert.equal(created1500Count, 2);
     assert.equal(activeTimers.size, 1);
 
+    delayCopy = true;
+    copyBtn.click();
     table.destroy();
+    finishCopy();
+    await Promise.resolve();
+    assert.equal(created1500Count, 2, 'a clipboard write that settles after destroy must not schedule feedback');
     assert.equal(activeTimers.size, 0);
   } finally {
     global.setTimeout = origSetTimeout;

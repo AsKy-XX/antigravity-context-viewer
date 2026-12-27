@@ -98,6 +98,7 @@
     'reqTable.secCost': { 'zh-CN': '费用明细', 'zh-TW': '費用明細', en: 'Cost breakdown' },
     'reqTable.copy': { 'zh-CN': '复制', 'zh-TW': '複製', en: 'Copy' },
     'reqTable.copied': { 'zh-CN': '已复制', 'zh-TW': '已複製', en: 'Copied' },
+    'codeCollapse.copyFailed': { 'zh-CN': '复制失败', 'zh-TW': '複製失敗', en: 'Copy failed' },
     'reqTable.fullTime': { 'zh-CN': '完整时间', 'zh-TW': '完整時間', en: 'Full timestamp' },
     'reqTable.source': { 'zh-CN': '来源', 'zh-TW': '來源', en: 'Source' },
     'reqTable.sourceDesktop': { 'zh-CN': '桌面端', 'zh-TW': '桌面端', en: 'Desktop' },
@@ -4506,27 +4507,33 @@
       return null;
     }
 
-    function handleCopyBtnClick(copyBtn) {
+    async function handleCopyBtnClick(copyBtn) {
       const reqIdStr = copyBtn.getAttribute?.('data-rt-copy-id') || '';
-      if (!reqIdStr) return;
-      const doCopy = typeof options.copyText === 'function'
-        ? () => options.copyText(reqIdStr)
-        : () => (win?.navigator?.clipboard?.writeText ? win.navigator.clipboard.writeText(reqIdStr) : Promise.resolve());
-      Promise.resolve(doCopy()).then(() => {
-        copyBtn.textContent = rtT('reqTable.copied');
-        if (copyBtn._rtCopyTimer) {
-          clearTimeout(copyBtn._rtCopyTimer);
-          copyResetTimers.delete(copyBtn._rtCopyTimer);
-          copyBtn._rtCopyTimer = null;
+      if (!reqIdStr || copyBtn._rtCopyPending) return;
+      copyBtn._rtCopyPending = true;
+      let copied = false;
+      try {
+        if (typeof options.copyText === 'function') {
+          copied = (await options.copyText(reqIdStr)) !== false;
+        } else if (typeof win?.navigator?.clipboard?.writeText === 'function') {
+          await win.navigator.clipboard.writeText(reqIdStr);
+          copied = true;
         }
-        const copyBtnTimer = setTimeout(() => {
-          copyResetTimers.delete(copyBtnTimer);
-          if (copyBtn._rtCopyTimer === copyBtnTimer) copyBtn._rtCopyTimer = null;
-          if (!state.disposed) copyBtn.textContent = rtT('reqTable.copy');
-        }, 1500);
-        copyBtn._rtCopyTimer = copyBtnTimer;
-        copyResetTimers.add(copyBtnTimer);
-      }).catch(() => { });
+      } catch { }
+      copyBtn._rtCopyPending = false;
+      if (state.disposed || !tbodyEl.contains(copyBtn)) return;
+      copyBtn.textContent = rtT(copied ? 'reqTable.copied' : 'codeCollapse.copyFailed');
+      if (copyBtn._rtCopyTimer) {
+        clearTimeout(copyBtn._rtCopyTimer);
+        copyResetTimers.delete(copyBtn._rtCopyTimer);
+      }
+      const copyBtnTimer = setTimeout(() => {
+        copyResetTimers.delete(copyBtnTimer);
+        if (copyBtn._rtCopyTimer === copyBtnTimer) copyBtn._rtCopyTimer = null;
+        if (!state.disposed) copyBtn.textContent = rtT('reqTable.copy');
+      }, 1500);
+      copyBtn._rtCopyTimer = copyBtnTimer;
+      copyResetTimers.add(copyBtnTimer);
     }
 
     function onTbodyClick(ev) {
