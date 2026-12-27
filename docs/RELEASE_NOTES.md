@@ -1,50 +1,62 @@
-# v1.2.9
+# v1.2.10
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.9_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.9_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.9_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.9.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.10_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.10_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.10_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.10.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **SQLite v2 权威记账自愈、分页水合与单账号未归属历史认领 (`#609` / `#608`, 感谢 @Leon40818)**. 升级热库与冷归档库联合唯一性校验, 支持单账号未归属历史记录一键认领与安全回滚、洞察页按需探测恢复入口以及分块游标自愈与分页水合.
-- **跨进程原生加密凭据保险库 (Encrypted Vault) 互通加固 (`#609`)**. 统一优先采用跨进程原生系统凭据后端 (`win32-dpapi` / `darwin-keychain` / `linux-libsecret`), 按信封后端路由解包与平滑迁移, 补齐 SID 级 Windows 权限保护、主密钥会话缓存及同毫秒双状态文件 SHA-256 同步感知.
-- **存储保留期二阶段确认清理与核心历史总账永久硬锁守卫 (`#609`)**. 将 `pricing_ledger_v1.sqlite*` 与 `token_history_archive_v2.json` 纳入永久只读保护白名单, 补齐独立插件 Sidecar 与 IDE 桥接路由, 并将安全确认弹窗升级至四极性 `>= 4.5:1` 高对比度与无障碍焦点陷阱, 继续优化.
+- **工作流特征 `Swarm` 准确归类 (`#611` / `#610`, 感谢 @AsKy-XX)**. 从个人统计 Activity 2.0 工作流特征的 `Swarm` 匹配规则中移除常规子代理通信工具 `send_message`, 避免未启用 `/swarm` 的普通子代理会话被误标为 `Swarm`.
+- **回复浮窗额度对账、估算与小数值精度显示修复 (`#611` / `#610`, 感谢 @AsKy-XX)**. 补齐 `reconciled_real` (按观测显示 `-X%`) 与 `estimated` (复用全语种估算标签显示 `≈-X%`, 未校准缺值时显示等待同步) 状态渲染, 支持 `<0.1%` 额度小跌幅展示 (如 `-0.04%`、`<0.01%`), 并在并发观测已含有效实测数值时避免被未校准估算覆盖.
+- **安装快照备份目录有界自动修剪**. 新增 `backups/snapshots` 快照目录有界修剪机制, 读取并校验 `installation.json` 内全部受引用路径后保留所有受引用快照与 `backups/` 顶层基准备份, 对未引用 `.asar` 快照按修改时间保留最新 5 份并自动清理超额旧文件, 防止长期升级累积占用磁盘空间, 继续优化.
 
 ### 致谢
 
-- 感谢 @Leon40818 贡献 SQLite v2 权威记账自愈与历史认领、跨进程原生加密凭据保险库互通加固、存储保留期二阶段确认清理及核心历史总账永久硬锁守卫 (`#609` / `#608`).
+- 感谢 @AsKy-XX 贡献工作流特征 `Swarm` 归类修正与回复浮窗对账/估算/小跌幅精度显示修复 (`#611` / `#610`).
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v129-en">
+<details id="v1210-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.9_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.9_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.9_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.9.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.10_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.10_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.10_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.10.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **SQLite v2 Authoritative Ledger Self-Healing, Paginated Hydration & Unattributed History Claiming (`#609` / `#608`, thanks to @Leon40818)**. Added joint hot-database and cold-archive uniqueness verification, single-account unattributed history claiming with rollback support, on-demand recovery probing in Insights, and chunked cursor self-healing with paginated hydration.
-- **Cross-Process Native Encrypted Vault Interoperability Hardening (`#609`)**. Standardized cross-process native OS credential backends (`win32-dpapi` / `darwin-keychain` / `linux-libsecret`) with envelope-routed unwrapping and smooth migration, alongside Windows SID-level ACL protection, master-key session caching, and sub-millisecond dual-state SHA-256 synchronization detection.
-- **Two-Phase Storage Retention Cleanup & Permanent Core Ledger Hard-Lock Guard (`#609`)**. Added `pricing_ledger_v1.sqlite*` and `token_history_archive_v2.json` to the permanent read-only protection allowlist, completed standalone Sidecar and IDE bridge routes, and upgraded confirmation modals with four-polarity `>= 4.5:1` high contrast and accessible focus traps, with continued optimizations.
+- **Accurate `Swarm` Workflow Tag Classification (`#611` / `#610`, thanks to @AsKy-XX)**. Removed the regular subagent messaging tool `send_message` from Activity 2.0 `Swarm` workflow tag detection so ordinary subagent sessions without `/swarm` are no longer misclassified as `Swarm`.
+- **Turn Hover Reconciled, Estimated & Sub-0.1% Quota Delta Display (`#611` / `#610`, thanks to @AsKy-XX)**. Added rendering support for `reconciled_real` (observed `-X%`) and `estimated` (`≈-X%` using localized estimate badges, falling back to pending sync when uncalibrated), preserved sub-0.1% quota drops (such as `-0.04%` and `<0.01%`), and prevented uncalibrated estimates from overwriting valid measured `concurrent_ambiguous` snapshots.
+- **Bounded Automatic Backup Snapshot Pruning**. Added manifest-aware bounded pruning for `backups/snapshots` after install manifest persistence, preserving all paths referenced in `installation.json`, top-level `backups/` base archives, and non-`.asar` files while capping unreferenced `.asar` snapshots to the latest 5 by modification time to prevent unbounded disk growth, with continued optimizations.
 
 ### Credits
 
-- Thanks to @Leon40818 for contributing SQLite v2 authoritative ledger self-healing and history claiming, cross-process native Encrypted Vault hardening, two-phase storage retention cleanup, and permanent core ledger hard-lock guards (`#609` / `#608`).
+- Thanks to @AsKy-XX for contributing the `Swarm` workflow tag classification fix and turn hover reconciled/estimated/sub-0.1% quota delta rendering improvements (`#611` / `#610`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.10 - 2026-12-27
+
+### 简体中文
+- 修复个人统计 Activity 2.0 工作流特征将常规子代理通信工具 `send_message` 误判为 `Swarm` 的问题, 避免未启用 `/swarm` 的普通子代理会话被误标 (`#611` / `#610`, 感谢 @AsKy-XX).
+- 修复回复浮窗漏处理 `reconciled_real` 与 `estimated` 状态及小数值精度问题, 补齐观测 `-X%` 与估算 `≈-X%` (缺值时显示等待同步) 渲染, 支持 `-0.04%` 与 `<0.01%` 小跌幅展示, 并在并发观测已含有效实测值时避免被未校准估算覆盖 (`#611` / `#610`, 感谢 @AsKy-XX).
+- 新增安装快照备份目录 `backups/snapshots` 有界自动修剪, 读取 `installation.json` 保留全部受引用快照与 `backups/` 顶层基准备份, 并按修改时间保留最新 5 份未引用 `.asar` 快照以防止长期升级占满磁盘, 继续优化.
+
+### English
+- Fixed Activity 2.0 workflow tag classification by removing the regular subagent tool `send_message` from `Swarm` matching so standard subagent sessions without `/swarm` are not misclassified (`#611` / `#610`, thanks to @AsKy-XX).
+- Fixed turn hover quota popover rendering for `reconciled_real` (`-X%`) and `estimated` (`≈-X%`, falling back to pending sync when uncalibrated), added sub-0.1% delta formatting (e.g. `-0.04%`, `<0.01%`), and prevented uncalibrated estimates from overwriting valid measured `concurrent_ambiguous` snapshots (`#611` / `#610`, thanks to @AsKy-XX).
+- Added manifest-aware bounded pruning for `backups/snapshots` after install manifest persistence, preserving all `installation.json` referenced snapshots, top-level `backups/` base archives, and non-`.asar` files while capping unreferenced `.asar` snapshots to the latest 5 by modification time, with continued optimizations.
 
 ## v1.2.9 - 2026-12-27
 
