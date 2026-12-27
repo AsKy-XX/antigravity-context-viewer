@@ -666,7 +666,7 @@
       tags.add('mcp');
     }
     if (
-      allNames.some((n) => /swarm|coordinator|teamwork|send_message/.test(n))
+      allNames.some((n) => /swarm|coordinator|teamwork/.test(n))
       || (Array.isArray(sess?.workflowTags) && sess.workflowTags.includes('swarm'))
     ) {
       tags.add('swarm');

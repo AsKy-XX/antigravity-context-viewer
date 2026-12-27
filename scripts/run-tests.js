@@ -602,7 +602,8 @@ const TEST_FILES = [
   'tests/meter-hardening-ledger-security.test.js',
   'tests/meter-hardening-safe-delete-e2e.test.js',
   'tests/meter-hardening-scale-kpi.test.js',
-  'tests/meter-w72-pr609-vault-ledger-gc-safety.test.js'
+  'tests/meter-w72-pr609-vault-ledger-gc-safety.test.js',
+  'tests/meter-swarm-tag-and-turn-hover-quota.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);
