@@ -283,7 +283,7 @@ test('extractTurnQuotaWindowView renders reconciled_real, estimated, and sub-0.1
   }
 });
 
-test('pruneUnreferencedBackupSnapshots preserves manifest-referenced snapshots and top-level backups while capping unreferenced snapshots to 5', () => {
+test('pruneUnreferencedBackupSnapshots preserves manifest-referenced snapshots and top-level backups while capping unreferenced snapshots to 3', () => {
   const sandboxDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-prune-unreferenced-snaps-'));
   try {
     const backupsDir = path.join(sandboxDir, 'backups');
@@ -342,8 +342,8 @@ test('pruneUnreferencedBackupSnapshots preserves manifest-referenced snapshots a
     assert.equal(res.skipped, false);
     assert.equal(res.scanned, 9);
     assert.equal(res.keptReferenced, 1);
-    assert.equal(res.keptUnreferenced, 5);
-    assert.equal(res.removed, 3);
+    assert.equal(res.keptUnreferenced, 3);
+    assert.equal(res.removed, 5);
     assert.equal(res.failed, 0);
 
     assert.equal(fs.existsSync(topBaseBackup), true);
@@ -351,10 +351,10 @@ test('pruneUnreferencedBackupSnapshots preserves manifest-referenced snapshots a
     assert.equal(fs.existsSync(nonAsarFile), true);
     assert.equal(fs.existsSync(referencedSnap), true);
 
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       assert.equal(fs.existsSync(unreferencedSnaps[i]), false);
     }
-    for (let i = 3; i < 8; i += 1) {
+    for (let i = 5; i < 8; i += 1) {
       assert.equal(fs.existsSync(unreferencedSnaps[i]), true);
     }
   } finally {
