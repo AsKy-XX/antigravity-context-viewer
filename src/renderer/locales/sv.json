@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Kostnadsfördelning",
   "reqTable.copy": "Kopiera",
   "reqTable.copied": "Kopierat",
+  "reqTable.copyFailed": "Kopiering misslyckades",
   "reqTable.fullTime": "Fullständig tidsstämpel",
   "reqTable.source": "Källa",
   "reqTable.sourceDesktop": "Skrivbord",

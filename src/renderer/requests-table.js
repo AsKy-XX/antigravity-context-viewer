@@ -5,6 +5,7 @@
   const SQLITE_PAGE_SIZE = 50;
   const FILTER_DEBOUNCE_MS = 200;
   const TOAST_TTL_MS = 3000;
+  const COPY_FEEDBACK_TTL_MS = 1500;
   const LARGE_LIST_ROW_THRESHOLD = 150;
   const VIRTUAL_ROW_HEIGHT = 42;
   const VIRTUAL_OVERSCAN = 10;
@@ -98,7 +99,7 @@
     'reqTable.secCost': { 'zh-CN': '费用明细', 'zh-TW': '費用明細', en: 'Cost breakdown' },
     'reqTable.copy': { 'zh-CN': '复制', 'zh-TW': '複製', en: 'Copy' },
     'reqTable.copied': { 'zh-CN': '已复制', 'zh-TW': '已複製', en: 'Copied' },
-    'codeCollapse.copyFailed': { 'zh-CN': '复制失败', 'zh-TW': '複製失敗', en: 'Copy failed' },
+    'reqTable.copyFailed': { 'zh-CN': '复制失败', 'zh-TW': '複製失敗', en: 'Copy failed' },
     'reqTable.fullTime': { 'zh-CN': '完整时间', 'zh-TW': '完整時間', en: 'Full timestamp' },
     'reqTable.source': { 'zh-CN': '来源', 'zh-TW': '來源', en: 'Source' },
     'reqTable.sourceDesktop': { 'zh-CN': '桌面端', 'zh-TW': '桌面端', en: 'Desktop' },
@@ -1469,6 +1470,33 @@
     .rt-copy-btn:hover {
       background: var(--rt-btn-hover);
     }
+    .rt-copy-btn[data-rt-copy-state="copied"] {
+      color: var(--rt-green);
+      border-color: color-mix(in srgb, var(--rt-green) 42%, var(--rt-border-strong));
+      background: color-mix(in srgb, var(--rt-green) 12%, var(--rt-surface));
+    }
+    .rt-copy-btn[data-rt-copy-state="copied"]:hover {
+      background: color-mix(in srgb, var(--rt-green) 18%, var(--rt-surface));
+    }
+    .rt-copy-btn[data-rt-copy-state="error"] {
+      color: var(--rt-err-fg, var(--rt-red));
+      border-color: color-mix(in srgb, var(--rt-red) 44%, var(--rt-border-strong));
+      background: var(--rt-err-bg, color-mix(in srgb, var(--rt-red) 14%, var(--rt-surface)));
+    }
+    .rt-copy-btn[data-rt-copy-state="error"]:hover {
+      background: color-mix(in srgb, var(--rt-red) 20%, var(--rt-surface));
+    }
+    .rt-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .rt-detail-err {
       margin-top: 4px;
       padding: 6px 8px;
@@ -2167,6 +2195,8 @@
 
     let toastTimer = null;
     const copyResetTimers = new Set();
+    const copyFeedbackByRowKey = new Map();
+    const copyPendingRowKeys = new Set();
     let toastState = null;
     let latestRecords = [];
     let latestRenderedRows = [];
@@ -2239,7 +2269,7 @@
       return (s === 'light' || s === 'dark') ? s : '';
     }
 
-    function resolveEffectivePanelTone(explicitTone = state.explicitPanelTone) {
+    function resolveEffectivePanelTone(explicitTone = state.explicitPanelTone, eventDetail = null) {
       const direct = normalizeRtTone(explicitTone);
       if (direct) return direct;
       let cur = container;
@@ -2257,14 +2287,22 @@
       if (meterTone) return meterTone;
       const popTone = normalizeRtTone(doc.documentElement?.getAttribute?.('data-ag-popover-tone'));
       if (popTone) return popTone;
+      const detailTone = normalizeRtTone(eventDetail?.panelTone);
+      if (detailTone) return detailTone;
+      const meterTheme = normalizeRtTone(meterHost?.getAttribute?.('data-theme'));
+      if (meterTheme) return meterTheme;
+      const docTheme = normalizeRtTone(doc.documentElement?.getAttribute?.('data-theme'));
+      if (docTheme) return docTheme;
+      const detailTheme = normalizeRtTone(eventDetail?.activeTheme);
+      if (detailTheme) return detailTheme;
       return state.theme === 'light' ? 'light' : 'dark';
     }
 
-    function syncPanelToneAndThemeAttrs(explicitTone) {
+    function syncPanelToneAndThemeAttrs(explicitTone, eventDetail = null) {
       if (explicitTone !== undefined) {
         state.explicitPanelTone = normalizeRtTone(explicitTone);
       }
-      const nextTone = resolveEffectivePanelTone(state.explicitPanelTone);
+      const nextTone = resolveEffectivePanelTone(state.explicitPanelTone, eventDetail);
       const changed = nextTone !== state.panelTone;
       state.panelTone = nextTone;
       hostEl.setAttribute('data-panel-tone', nextTone);
@@ -2306,10 +2344,12 @@
     syncPanelToneAndThemeAttrs(options.panelTone);
     syncLiteModeAttrs();
 
-    function onThemePaletteChange() {
+    function onThemePaletteChange(ev) {
       if (state.disposed) return;
       cachedMeterHost = undefined;
-      syncPanelToneAndThemeAttrs();
+      const evTheme = normalizeRtTone(ev?.detail?.activeTheme);
+      if (evTheme) state.theme = evTheme;
+      syncPanelToneAndThemeAttrs(undefined, ev?.detail || null);
     }
 
     function onLiteModeChange(ev) {
@@ -2658,6 +2698,14 @@
     toastEl.setAttribute('aria-live', 'polite');
     toastEl.setAttribute('data-rt-toast', 'true');
     rootEl.appendChild(toastEl);
+
+    const copyLiveEl = doc.createElement('span');
+    copyLiveEl.className = 'rt-sr-only';
+    copyLiveEl.setAttribute('role', 'status');
+    copyLiveEl.setAttribute('aria-live', 'polite');
+    copyLiveEl.setAttribute('aria-atomic', 'true');
+    copyLiveEl.setAttribute('data-rt-copy-live', 'true');
+    rootEl.appendChild(copyLiveEl);
 
     const scrollWrap = doc.createElement('div');
     scrollWrap.className = 'rt-table-scroll';
@@ -3860,9 +3908,10 @@
     }
 
     function buildDetailRow(rec, costDetail, speedPair, timeInfo, acctInfo, pricingMeta) {
+      const recKey = getRecordKey(rec);
       const tr = doc.createElement('tr');
       tr.className = 'rt-detail-row';
-      tr.setAttribute('data-rt-detail-for', getRecordKey(rec));
+      tr.setAttribute('data-rt-detail-for', recKey);
 
       const td = doc.createElement('td');
       td.setAttribute('colspan', String(Math.max(1, COLUMNS.length - state.hiddenCols.length)));
@@ -3914,7 +3963,13 @@
         copyBtn.type = 'button';
         copyBtn.className = 'rt-copy-btn';
         copyBtn.setAttribute('data-rt-copy-id', reqIdStr);
-        copyBtn.textContent = rtT('reqTable.copy');
+        copyBtn.setAttribute('data-rt-copy-row-key', recKey);
+        const activeFeedback = getActiveCopyFeedback(recKey);
+        applyCopyButtonVisualState(
+          copyBtn,
+          activeFeedback ? activeFeedback.status : null,
+          copyPendingRowKeys.has(recKey)
+        );
         idWrap.appendChild(copyBtn);
       }
       idRow.appendChild(idK);
@@ -4507,33 +4562,257 @@
       return null;
     }
 
+    function getActiveCopyFeedback(rowKey) {
+      if (!rowKey) return null;
+      const entry = copyFeedbackByRowKey.get(rowKey);
+      if (!entry) return null;
+      if (Date.now() >= entry.expiresAt) {
+        clearCopyFeedbackForRowKey(rowKey);
+        return null;
+      }
+      return entry;
+    }
+
+    function applyCopyButtonVisualState(btn, feedbackStatus, isPending) {
+      if (!btn) return;
+      if (isPending) btn.setAttribute?.('aria-busy', 'true');
+      else btn.removeAttribute?.('aria-busy');
+      if (feedbackStatus === 'copied') {
+        btn.textContent = rtT('reqTable.copied');
+        btn.setAttribute?.('data-rt-copy-state', 'copied');
+      } else if (feedbackStatus === 'error') {
+        btn.textContent = rtT('reqTable.copyFailed');
+        btn.setAttribute?.('data-rt-copy-state', 'error');
+      } else {
+        btn.textContent = rtT('reqTable.copy');
+        btn.removeAttribute?.('data-rt-copy-state');
+      }
+    }
+
+    function announceCopyStatus(copied, reqIdStr) {
+      if (state.disposed || !copyLiveEl) return;
+      const statusLabel = rtT(copied ? 'reqTable.copied' : 'reqTable.copyFailed');
+      const message = reqIdStr ? `${rtT('turnHover.reqId')} ${reqIdStr}: ${statusLabel}` : statusLabel;
+      copyLiveEl.textContent = '';
+      copyLiveEl.textContent = message;
+    }
+
+    function findActiveCopyButtonForRowKey(rowKey) {
+      if (!rowKey) return null;
+      const detailRow = findDetailRowByKey(rowKey);
+      if (!detailRow || !tbodyEl.contains?.(detailRow)) return null;
+      const btn = detailRow.querySelector?.('.rt-copy-btn') || null;
+      return btn && tbodyEl.contains?.(btn) ? btn : null;
+    }
+
+    function clearCopyFeedbackForRowKey(rowKey) {
+      if (!rowKey) return;
+      const entry = copyFeedbackByRowKey.get(rowKey);
+      if (!entry) return;
+      if (entry.timerId != null) {
+        clearTimeout(entry.timerId);
+        copyResetTimers.delete(entry.timerId);
+      }
+      copyFeedbackByRowKey.delete(rowKey);
+    }
+
+    function pruneInactiveCopyFeedback() {
+      if (copyFeedbackByRowKey.size === 0) return;
+      const expandedKey = state.expandedCallId || '';
+      for (const [rowKey] of Array.from(copyFeedbackByRowKey.entries())) {
+        if (!expandedKey || rowKey !== expandedKey || !findActiveCopyButtonForRowKey(rowKey)) {
+          clearCopyFeedbackForRowKey(rowKey);
+        }
+      }
+    }
+
+    function clearAllCopyFeedback() {
+      for (const entry of copyFeedbackByRowKey.values()) {
+        if (entry?.timerId != null) {
+          clearTimeout(entry.timerId);
+          copyResetTimers.delete(entry.timerId);
+        }
+      }
+      copyFeedbackByRowKey.clear();
+      for (const tid of copyResetTimers) {
+        clearTimeout(tid);
+      }
+      copyResetTimers.clear();
+      copyPendingRowKeys.clear();
+    }
+
+    function captureActiveSelectionRanges() {
+      try {
+        const sel = win?.getSelection?.();
+        if (!sel || !sel.rangeCount) return null;
+        const ranges = [];
+        for (let i = 0; i < sel.rangeCount; i += 1) {
+          ranges.push(sel.getRangeAt(i).cloneRange());
+        }
+        return { sel, ranges };
+      } catch {
+        return null;
+      }
+    }
+
+    function captureDeepActiveFocus() {
+      let prevFocused = shadow?.activeElement || null;
+      if (!prevFocused) {
+        let cur = doc?.activeElement || null;
+        let guard = 0;
+        while (cur && cur.shadowRoot && cur.shadowRoot.activeElement && guard < 12) {
+          cur = cur.shadowRoot.activeElement;
+          guard += 1;
+        }
+        prevFocused = cur;
+      }
+      const prevInputSel = (prevFocused && (prevFocused.tagName === 'INPUT' || prevFocused.tagName === 'TEXTAREA'))
+        ? captureTextSelectionState(prevFocused)
+        : null;
+      return { prevFocused, prevInputSel };
+    }
+
+    function restoreFocusAndSelection(focusSnap, domSelectionSnap) {
+      if (focusSnap?.prevFocused && typeof focusSnap.prevFocused.focus === 'function' && focusSnap.prevFocused.isConnected !== false) {
+        try {
+          focusSnap.prevFocused.focus({ preventScroll: true });
+        } catch {
+          try { focusSnap.prevFocused.focus(); } catch { }
+        }
+        if (focusSnap.prevInputSel && typeof focusSnap.prevFocused.setSelectionRange === 'function') {
+          const len = String(focusSnap.prevFocused.value || '').length;
+          const s = focusSnap.prevInputSel.start !== null ? Math.min(len, Math.max(0, focusSnap.prevInputSel.start)) : null;
+          const e = focusSnap.prevInputSel.end !== null ? Math.min(len, Math.max(0, focusSnap.prevInputSel.end)) : null;
+          if (s !== null && e !== null) {
+            try { focusSnap.prevFocused.setSelectionRange(s, e, focusSnap.prevInputSel.dir || 'none'); } catch { }
+          }
+          if (typeof focusSnap.prevInputSel.scrollTop === 'number' && focusSnap.prevInputSel.scrollTop > 0) {
+            try { focusSnap.prevFocused.scrollTop = focusSnap.prevInputSel.scrollTop; } catch { }
+          }
+        }
+      }
+      if (domSelectionSnap?.sel && Array.isArray(domSelectionSnap.ranges)) {
+        try {
+          domSelectionSnap.sel.removeAllRanges?.();
+          for (const r of domSelectionSnap.ranges) {
+            domSelectionSnap.sel.addRange?.(r);
+          }
+        } catch { }
+      }
+    }
+
+    function copyTextViaExecCommand(text) {
+      if (!text || !doc?.body || typeof doc.createElement !== 'function' || typeof doc.execCommand !== 'function') {
+        return false;
+      }
+      const focusSnap = captureDeepActiveFocus();
+      const domSelectionSnap = captureActiveSelectionRanges();
+      let ta = null;
+      let ok = false;
+      try {
+        ta = doc.createElement('textarea');
+        ta.value = String(text);
+        ta.setAttribute?.('readonly', 'true');
+        ta.setAttribute?.('aria-hidden', 'true');
+        ta.setAttribute?.('tabindex', '-1');
+        if (ta.style) {
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '-9999px';
+          ta.style.width = '1px';
+          ta.style.height = '1px';
+          ta.style.padding = '0';
+          ta.style.border = '0';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+        }
+        doc.body.appendChild(ta);
+        try { ta.focus?.({ preventScroll: true }); } catch { try { ta.focus?.(); } catch { } }
+        if (typeof ta.select === 'function') {
+          ta.select();
+        } else if (typeof ta.setSelectionRange === 'function') {
+          ta.setSelectionRange(0, String(text).length);
+        }
+        ok = Boolean(doc.execCommand('copy'));
+      } catch {
+        ok = false;
+      } finally {
+        try { ta?.remove?.(); } catch { }
+        restoreFocusAndSelection(focusSnap, domSelectionSnap);
+      }
+      return ok;
+    }
+
     async function handleCopyBtnClick(copyBtn) {
       const reqIdStr = copyBtn.getAttribute?.('data-rt-copy-id') || '';
-      if (!reqIdStr || copyBtn._rtCopyPending) return;
+      if (!reqIdStr) return;
+      const detailRow = findAncestorInTbody(copyBtn, (el) => el.getAttribute?.('data-rt-detail-for') != null);
+      const rowKey = copyBtn.getAttribute?.('data-rt-copy-row-key')
+        || detailRow?.getAttribute?.('data-rt-detail-for')
+        || reqIdStr;
+      if (copyBtn._rtCopyPending || copyPendingRowKeys.has(rowKey)) return;
       copyBtn._rtCopyPending = true;
+      copyPendingRowKeys.add(rowKey);
+      copyBtn.setAttribute?.('aria-busy', 'true');
       let copied = false;
       try {
         if (typeof options.copyText === 'function') {
           copied = (await options.copyText(reqIdStr)) !== false;
-        } else if (typeof win?.navigator?.clipboard?.writeText === 'function') {
-          await win.navigator.clipboard.writeText(reqIdStr);
-          copied = true;
+        } else {
+          if (typeof win?.navigator?.clipboard?.writeText === 'function') {
+            try {
+              await win.navigator.clipboard.writeText(reqIdStr);
+              copied = true;
+            } catch { }
+          }
+          if (!copied) {
+            copied = copyTextViaExecCommand(reqIdStr);
+          }
         }
-      } catch { }
-      copyBtn._rtCopyPending = false;
-      if (state.disposed || !tbodyEl.contains(copyBtn)) return;
-      copyBtn.textContent = rtT(copied ? 'reqTable.copied' : 'codeCollapse.copyFailed');
-      if (copyBtn._rtCopyTimer) {
-        clearTimeout(copyBtn._rtCopyTimer);
-        copyResetTimers.delete(copyBtn._rtCopyTimer);
+      } catch {
+        copied = false;
+      } finally {
+        copyBtn._rtCopyPending = false;
+        copyPendingRowKeys.delete(rowKey);
+        if (tbodyEl.contains?.(copyBtn)) {
+          copyBtn.removeAttribute?.('aria-busy');
+        }
+        const currentBtn = findActiveCopyButtonForRowKey(rowKey);
+        if (currentBtn && currentBtn !== copyBtn) {
+          currentBtn.removeAttribute?.('aria-busy');
+        }
       }
+      if (state.disposed) return;
+      const liveBtn = (tbodyEl.contains?.(copyBtn) ? copyBtn : null)
+        || findActiveCopyButtonForRowKey(rowKey);
+      if (!liveBtn || !tbodyEl.contains?.(liveBtn)) {
+        clearCopyFeedbackForRowKey(rowKey);
+        return;
+      }
+      const nextStatus = copied ? 'copied' : 'error';
+      clearCopyFeedbackForRowKey(rowKey);
+      applyCopyButtonVisualState(liveBtn, nextStatus, false);
+      announceCopyStatus(copied, reqIdStr);
+      const expiresAt = Date.now() + COPY_FEEDBACK_TTL_MS;
       const copyBtnTimer = setTimeout(() => {
         copyResetTimers.delete(copyBtnTimer);
-        if (copyBtn._rtCopyTimer === copyBtnTimer) copyBtn._rtCopyTimer = null;
-        if (!state.disposed) copyBtn.textContent = rtT('reqTable.copy');
-      }, 1500);
-      copyBtn._rtCopyTimer = copyBtnTimer;
+        const curEntry = copyFeedbackByRowKey.get(rowKey);
+        if (curEntry && curEntry.timerId === copyBtnTimer) {
+          copyFeedbackByRowKey.delete(rowKey);
+        }
+        if (state.disposed) return;
+        const activeBtn = findActiveCopyButtonForRowKey(rowKey);
+        if (activeBtn && tbodyEl.contains?.(activeBtn)) {
+          applyCopyButtonVisualState(activeBtn, null, copyPendingRowKeys.has(rowKey));
+        }
+      }, COPY_FEEDBACK_TTL_MS);
       copyResetTimers.add(copyBtnTimer);
+      copyFeedbackByRowKey.set(rowKey, {
+        status: nextStatus,
+        expiresAt,
+        timerId: copyBtnTimer,
+        reqId: reqIdStr
+      });
     }
 
     function onTbodyClick(ev) {
@@ -4543,7 +4822,7 @@
       const copyBtn = findAncestorInTbody(target, (el) => el.getAttribute?.('data-rt-copy-id') != null);
       if (copyBtn) {
         ev.stopPropagation?.();
-        handleCopyBtnClick(copyBtn);
+        void handleCopyBtnClick(copyBtn);
         return;
       }
       const jumpBtn = findAncestorInTbody(target, (el) => el.getAttribute?.('data-rt-jump-session') != null);
@@ -4605,9 +4884,16 @@
     tbodyEl.addEventListener('keydown', onTbodyKeyDown);
 
     function toggleExpandedRowInPlace(nextRowKey) {
+      const prevExpandedKey = state.expandedCallId || null;
       const targetKey = nextRowKey || null;
       const savedScrollTop = scrollWrap.scrollTop;
       state.expandedCallId = targetKey;
+      if (prevExpandedKey && prevExpandedKey !== targetKey) {
+        clearCopyFeedbackForRowKey(prevExpandedKey);
+      }
+      if (!targetKey) {
+        pruneInactiveCopyFeedback();
+      }
 
       if (activeDetailTr) {
         activeDetailTr.remove();
@@ -5254,6 +5540,7 @@
         renderedRecordMap.clear();
         activeExpandedTr = null;
         activeDetailTr = null;
+        pruneInactiveCopyFeedback();
         emptyEl.style.display = 'block';
         latestVisibleKeys = [];
         latestRenderedMetaSig = metaSig;
@@ -5308,6 +5595,7 @@
         perfStats.virtualWindowRange = [start, end];
         perfStats.domRebuildCount += 1;
         pruneRowNodeCache(new Set(visibleKeys));
+        pruneInactiveCopyFeedback();
         restoreScrollIfChanged(savedScrollTop);
         restoreTbodyFocusDescriptor(focusDesc);
         return;
@@ -5339,6 +5627,7 @@
         latestVisibleKeys = visibleKeys;
         latestRenderSig = renderSig;
         pruneRowNodeCache(new Set(visibleKeys));
+        pruneInactiveCopyFeedback();
         restoreScrollIfChanged(savedScrollTop);
         restoreTbodyFocusDescriptor(focusDesc);
         return;
@@ -5389,6 +5678,7 @@
           else perfStats.renderSkipCount += 1;
           latestPricingSig = pricingMeta.sig;
           latestRenderSig = renderSig;
+          pruneInactiveCopyFeedback();
           restoreScrollIfChanged(savedScrollTop);
           restoreTbodyFocusDescriptor(focusDesc);
           return;
@@ -5408,6 +5698,7 @@
         if (shiftIdx === 0 && visibleKeys.length === latestVisibleKeys.length && visibleKeys.every((k, i) => k === latestVisibleKeys[i])) {
           latestRenderSig = renderSig;
           perfStats.renderSkipCount += 1;
+          pruneInactiveCopyFeedback();
           restoreTbodyFocusDescriptor(focusDesc);
           return;
         }
@@ -5442,6 +5733,7 @@
             latestRenderSig = renderSig;
             perfStats.incrementalPrependCount += 1;
             pruneRowNodeCache(new Set(visibleKeys));
+            pruneInactiveCopyFeedback();
             restoreScrollIfChanged(savedScrollTop);
             restoreTbodyFocusDescriptor(focusDesc);
             return;
@@ -5477,6 +5769,7 @@
       latestRenderSig = renderSig;
       perfStats.domRebuildCount += 1;
       pruneRowNodeCache(new Set(visibleKeys));
+      pruneInactiveCopyFeedback();
       restoreScrollIfChanged(savedScrollTop);
       restoreTbodyFocusDescriptor(focusDesc);
     }
@@ -5855,6 +6148,12 @@
       '[data-state="open"]'
     ];
 
+    const BLOCKING_MODAL_OVERLAY_SELECTORS = [
+      '[data-ag-replay-drawer="true"]',
+      'dialog[open]',
+      '[aria-modal="true"]'
+    ];
+
     function isNodeVisibleForOverlay(el) {
       if (!el || el.nodeType !== 1) return false;
       if (el.tagName === 'DIALOG' && el.open !== true && el.getAttribute?.('open') == null) return false;
@@ -5874,7 +6173,7 @@
       return true;
     }
 
-    function hasOpenOverlayInDocument() {
+    function hasVisibleExternalSelectorMatch(selectors, includePopoverOpen = false) {
       const queryRoot = typeof doc.querySelectorAll === 'function'
         ? doc
         : (doc.body && typeof doc.body.querySelectorAll === 'function' ? doc.body : null);
@@ -5889,18 +6188,28 @@
         return false;
       };
       try {
-        if (hasVisibleMatch(queryRoot.querySelectorAll(OVERLAY_SELECTORS.join(',')))) return true;
+        if (hasVisibleMatch(queryRoot.querySelectorAll(selectors.join(',')))) return true;
       } catch {
-        for (let s = 0; s < OVERLAY_SELECTORS.length; s++) {
+        for (let s = 0; s < selectors.length; s++) {
           try {
-            if (hasVisibleMatch(queryRoot.querySelectorAll(OVERLAY_SELECTORS[s]))) return true;
+            if (hasVisibleMatch(queryRoot.querySelectorAll(selectors[s]))) return true;
           } catch { }
         }
       }
-      try {
-        if (hasVisibleMatch(queryRoot.querySelectorAll('[popover]:popover-open'))) return true;
-      } catch { }
+      if (includePopoverOpen) {
+        try {
+          if (hasVisibleMatch(queryRoot.querySelectorAll('[popover]:popover-open'))) return true;
+        } catch { }
+      }
       return false;
+    }
+
+    function hasOpenOverlayInDocument() {
+      return hasVisibleExternalSelectorMatch(OVERLAY_SELECTORS, true);
+    }
+
+    function hasBlockingModalOverlayInDocument() {
+      return hasVisibleExternalSelectorMatch(BLOCKING_MODAL_OVERLAY_SELECTORS, false);
     }
 
     function isHostActuallyVisible() {
@@ -5937,10 +6246,8 @@
         clearTimeout(toastTimer);
         toastTimer = null;
       }
-      for (const tid of copyResetTimers) {
-        clearTimeout(tid);
-      }
-      copyResetTimers.clear();
+      clearAllCopyFeedback();
+      if (copyLiveEl) copyLiveEl.textContent = '';
       if (scrollRafId != null) {
         try { win?.cancelAnimationFrame?.(scrollRafId); } catch { }
         scrollRafId = null;
@@ -5981,7 +6288,7 @@
         const active = shadow?.activeElement || doc?.activeElement || null;
         const tag = String(active?.tagName || '').toUpperCase();
         if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !active?.isContentEditable) {
-          if (isHostActuallyVisible() && (isFocusInsideComponent() || (isNeutralPageFocus(ev) && !hasOpenOverlayInDocument()))) {
+          if (isHostActuallyVisible() && ((isFocusInsideComponent() && !hasBlockingModalOverlayInDocument()) || (isNeutralPageFocus(ev) && !hasOpenOverlayInDocument()))) {
             ev.preventDefault?.();
             searchInput.focus?.({ preventScroll: true });
             return;
@@ -5994,9 +6301,10 @@
         return;
       }
       if (!state.expandedCallId && !state.exportMenuOpen) return;
-      const canHandleEscape = isHostActuallyVisible()
-        && !hasOpenOverlayInDocument()
-        && (isFocusInsideComponent() || isNeutralPageFocus(ev));
+      const canHandleEscape = isHostActuallyVisible() && (
+        (isFocusInsideComponent() && !hasBlockingModalOverlayInDocument())
+        || (isNeutralPageFocus(ev) && !hasOpenOverlayInDocument())
+      );
       if (!canHandleEscape) return;
       ev.preventDefault?.();
       ev.stopPropagation?.();

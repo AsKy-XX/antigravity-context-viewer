@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Desglose de costos",
   "reqTable.copy": "Copiar",
   "reqTable.copied": "Copiado",
+  "reqTable.copyFailed": "Error al copiar",
   "reqTable.fullTime": "Marca de tiempo completa",
   "reqTable.source": "Origen",
   "reqTable.sourceDesktop": "Escritorio",

@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Xarajat taqsimoti",
   "reqTable.copy": "Nusxalash",
   "reqTable.copied": "Nusxalandi",
+  "reqTable.copyFailed": "Nusxalash muvaffaqiyatsiz",
   "reqTable.fullTime": "To‘liq vaqt tamg‘asi",
   "reqTable.source": "Manba",
   "reqTable.sourceDesktop": "Ish stoli",

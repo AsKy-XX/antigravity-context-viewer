@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Rozpad nákladů",
   "reqTable.copy": "Kopírovat",
   "reqTable.copied": "Zkopírováno",
+  "reqTable.copyFailed": "Kopírování selhalo",
   "reqTable.fullTime": "Úplné časové razítko",
   "reqTable.source": "Zdroj",
   "reqTable.sourceDesktop": "Plocha",

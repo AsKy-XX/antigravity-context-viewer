@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "تفاصيل التكلفة",
   "reqTable.copy": "نسخ",
   "reqTable.copied": "تم النسخ",
+  "reqTable.copyFailed": "فشل النسخ",
   "reqTable.fullTime": "الوقت الكامل",
   "reqTable.source": "المصدر",
   "reqTable.sourceDesktop": "سطح المكتب",

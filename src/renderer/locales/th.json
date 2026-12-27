@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "รายละเอียดค่าใช้จ่าย",
   "reqTable.copy": "คัดลอก",
   "reqTable.copied": "คัดลอกแล้ว",
+  "reqTable.copyFailed": "คัดลอกไม่สำเร็จ",
   "reqTable.fullTime": "เวลาแบบเต็ม",
   "reqTable.source": "แหล่งที่มา",
   "reqTable.sourceDesktop": "เดสก์ท็อป",

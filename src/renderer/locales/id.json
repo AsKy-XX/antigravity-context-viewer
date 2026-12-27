@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Rincian biaya",
   "reqTable.copy": "Salin",
   "reqTable.copied": "Disalin",
+  "reqTable.copyFailed": "Gagal menyalin",
   "reqTable.fullTime": "Waktu lengkap",
   "reqTable.source": "Sumber",
   "reqTable.sourceDesktop": "Desktop",

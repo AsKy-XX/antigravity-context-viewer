@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Defalcare cost",
   "reqTable.copy": "Copiază",
   "reqTable.copied": "Copiat",
+  "reqTable.copyFailed": "Copiere eșuată",
   "reqTable.fullTime": "Marcaj temporal complet",
   "reqTable.source": "Sursă",
   "reqTable.sourceDesktop": "Desktop",

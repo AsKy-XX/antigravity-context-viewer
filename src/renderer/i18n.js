@@ -5043,6 +5043,7 @@ const PANEL_I18N = {
   'reqTable.secCost': { 'zh-CN': "费用明细", 'zh-TW': "費用明細", en: "Cost breakdown" },
   'reqTable.copy': { 'zh-CN': "复制", 'zh-TW': "複製", en: "Copy" },
   'reqTable.copied': { 'zh-CN': "已复制", 'zh-TW': "已複製", en: "Copied" },
+  'reqTable.copyFailed': { 'zh-CN': "复制失败", 'zh-TW': "複製失敗", en: "Copy failed" },
   'reqTable.fullTime': { 'zh-CN': "完整时间", 'zh-TW': "完整時間", en: "Full timestamp" },
   'reqTable.source': { 'zh-CN': "来源", 'zh-TW': "來源", en: "Source" },
   'reqTable.sourceDesktop': { 'zh-CN': "桌面端", 'zh-TW': "桌面端", en: "Desktop" },

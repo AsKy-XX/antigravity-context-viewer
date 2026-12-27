@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "පිරිවැය බිඳවැටීම",
   "reqTable.copy": "පිටපත් කරන්න",
   "reqTable.copied": "පිටපත් කරන ලදි",
+  "reqTable.copyFailed": "පිටපත් කිරීම අසමත් විය",
   "reqTable.fullTime": "සම්පූර්ණ වේලා මුද්‍රාව",
   "reqTable.source": "මූලාශ්‍රය",
   "reqTable.sourceDesktop": "ඩෙස්ක්ටොප්",

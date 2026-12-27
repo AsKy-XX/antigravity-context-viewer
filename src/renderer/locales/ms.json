@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Pecahan kos",
   "reqTable.copy": "Salin",
   "reqTable.copied": "Disalin",
+  "reqTable.copyFailed": "Salin gagal",
   "reqTable.fullTime": "Cap masa penuh",
   "reqTable.source": "Sumber",
   "reqTable.sourceDesktop": "Desktop",

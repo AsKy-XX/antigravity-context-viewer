@@ -9758,11 +9758,87 @@
 
   async function copyTextToClipboardSafe(text) {
     if (!text) return false;
+    const content = String(text);
     if (typeof navigator !== 'undefined' && typeof navigator?.clipboard?.writeText === 'function') {
       try {
-        await navigator.clipboard.writeText(String(text));
+        await navigator.clipboard.writeText(content);
         return true;
       } catch { }
+    }
+    if (typeof document !== 'undefined' && document?.body && typeof document.createElement === 'function' && typeof document.execCommand === 'function') {
+      let prevFocused = document.activeElement || null;
+      let guard = 0;
+      while (prevFocused && prevFocused.shadowRoot && prevFocused.shadowRoot.activeElement && guard < 12) {
+        prevFocused = prevFocused.shadowRoot.activeElement;
+        guard += 1;
+      }
+      const prevInputSel = (prevFocused && (prevFocused.tagName === 'INPUT' || prevFocused.tagName === 'TEXTAREA'))
+        ? {
+            start: typeof prevFocused.selectionStart === 'number' ? prevFocused.selectionStart : null,
+            end: typeof prevFocused.selectionEnd === 'number' ? prevFocused.selectionEnd : null,
+            dir: typeof prevFocused.selectionDirection === 'string' ? prevFocused.selectionDirection : 'none',
+            scrollTop: typeof prevFocused.scrollTop === 'number' ? prevFocused.scrollTop : 0
+          }
+        : null;
+      let domSel = null;
+      let savedRanges = null;
+      try {
+        domSel = typeof window !== 'undefined' ? window.getSelection?.() : null;
+        if (domSel && domSel.rangeCount) {
+          savedRanges = [];
+          for (let i = 0; i < domSel.rangeCount; i += 1) {
+            savedRanges.push(domSel.getRangeAt(i).cloneRange());
+          }
+        }
+      } catch { }
+      let ta = null;
+      try {
+        ta = document.createElement('textarea');
+        ta.value = content;
+        ta.setAttribute?.('readonly', 'true');
+        ta.setAttribute?.('aria-hidden', 'true');
+        ta.setAttribute?.('tabindex', '-1');
+        if (ta.style) {
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '-9999px';
+          ta.style.width = '1px';
+          ta.style.height = '1px';
+          ta.style.padding = '0';
+          ta.style.border = '0';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+        }
+        document.body.appendChild(ta);
+        try { ta.focus?.({ preventScroll: true }); } catch { try { ta.focus?.(); } catch { } }
+        if (typeof ta.select === 'function') ta.select();
+        else if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(0, content.length);
+        return Boolean(document.execCommand('copy'));
+      } catch {
+        return false;
+      } finally {
+        try { ta?.remove?.(); } catch { }
+        if (prevFocused && typeof prevFocused.focus === 'function' && prevFocused.isConnected !== false) {
+          try { prevFocused.focus({ preventScroll: true }); } catch { try { prevFocused.focus(); } catch { } }
+          if (prevInputSel && typeof prevFocused.setSelectionRange === 'function') {
+            const len = String(prevFocused.value || '').length;
+            const s = prevInputSel.start !== null ? Math.min(len, Math.max(0, prevInputSel.start)) : null;
+            const e = prevInputSel.end !== null ? Math.min(len, Math.max(0, prevInputSel.end)) : null;
+            if (s !== null && e !== null) {
+              try { prevFocused.setSelectionRange(s, e, prevInputSel.dir || 'none'); } catch { }
+            }
+            if (prevInputSel.scrollTop > 0) {
+              try { prevFocused.scrollTop = prevInputSel.scrollTop; } catch { }
+            }
+          }
+        }
+        if (domSel && savedRanges) {
+          try {
+            domSel.removeAllRanges?.();
+            for (const r of savedRanges) domSel.addRange?.(r);
+          } catch { }
+        }
+      }
     }
     return false;
   }

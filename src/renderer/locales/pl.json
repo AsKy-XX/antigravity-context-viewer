@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Podział kosztów",
   "reqTable.copy": "Kopiuj",
   "reqTable.copied": "Skopiowano",
+  "reqTable.copyFailed": "Błąd kopiowania",
   "reqTable.fullTime": "Pełny znacznik czasu",
   "reqTable.source": "Źródło",
   "reqTable.sourceDesktop": "Aplikacja desktopowa",

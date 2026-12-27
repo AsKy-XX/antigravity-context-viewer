@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Détail des coûts",
   "reqTable.copy": "Copier",
   "reqTable.copied": "Copié",
+  "reqTable.copyFailed": "Échec de la copie",
   "reqTable.fullTime": "Horodatage complet",
   "reqTable.source": "Source",
   "reqTable.sourceDesktop": "Bureau",

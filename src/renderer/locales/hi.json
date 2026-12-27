@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "लागत विवरण",
   "reqTable.copy": "कॉपी करें",
   "reqTable.copied": "कॉपी हो गया",
+  "reqTable.copyFailed": "कॉपी विफल",
   "reqTable.fullTime": "पूर्ण समय",
   "reqTable.source": "स्रोत",
   "reqTable.sourceDesktop": "डेस्कटॉप",

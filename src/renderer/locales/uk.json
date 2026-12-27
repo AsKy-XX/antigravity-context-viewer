@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Розбивка вартості",
   "reqTable.copy": "Копіювати",
   "reqTable.copied": "Скопійовано",
+  "reqTable.copyFailed": "Помилка копіювання",
   "reqTable.fullTime": "Повна позначка часу",
   "reqTable.source": "Джерело",
   "reqTable.sourceDesktop": "Десктоп",

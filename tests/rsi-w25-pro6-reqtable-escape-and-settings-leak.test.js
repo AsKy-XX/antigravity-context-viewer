@@ -622,6 +622,23 @@ test('R25-11: requests-table never hijacks host Escape from external input, comm
   assert.equal(table.getState().expandedCallId, null);
 
   expandFirstRow();
+  roleDialog.hidden = true;
+  const replayDrawer = doc.createElement('div');
+  replayDrawer.setAttribute('data-ag-replay-drawer', 'true');
+  const replayPanel = doc.createElement('div');
+  replayPanel.setAttribute('role', 'dialog');
+  replayPanel.setAttribute('aria-modal', 'true');
+  replayDrawer.appendChild(replayPanel);
+  doc.body.appendChild(replayDrawer);
+  const copyBtnWithModal = table.shadow.querySelector('.rt-copy-btn');
+  copyBtnWithModal.focus();
+  ev = doc.dispatchEvent({ type: 'keydown', key: 'Escape', target: table.host });
+  assert.equal(ev.defaultPrevented, false);
+  assert.equal(ev.immediateStopped, false);
+  assert.equal(table.getState().expandedCallId, 'call-r25-1');
+  replayDrawer.remove();
+
+  expandFirstRow();
   table.host.hidden = true;
   doc.activeElement = doc.body;
   ev = doc.dispatchEvent({ type: 'keydown', key: 'Escape', target: doc.body });
@@ -642,9 +659,17 @@ test('request ID copy reports clipboard failures and can be retried', async () =
   try {
     table.shadow.querySelector('tr.rt-row').click();
     const button = table.shadow.querySelector('.rt-copy-btn');
+    const liveEl = table.shadow.querySelector('[data-rt-copy-live]');
+    assert.ok(liveEl);
+    assert.equal(liveEl.getAttribute('aria-live'), 'polite');
+    assert.equal(liveEl.getAttribute('role'), 'status');
+
     button.click();
     await Promise.resolve();
     assert.equal(button.textContent, 'Copy failed');
+    assert.equal(button.getAttribute('data-rt-copy-state'), 'error');
+    assert.equal(button.hasAttribute('aria-busy'), false);
+    assert.ok(liveEl.textContent.includes('Copy failed'));
 
     const written = [];
     win.navigator.clipboard = { writeText: async id => { written.push(id); } };
@@ -652,11 +677,306 @@ test('request ID copy reports clipboard failures and can be retried', async () =
     await Promise.resolve();
     assert.deepEqual(written, [button.getAttribute('data-rt-copy-id')]);
     assert.equal(button.textContent, 'Copied');
+    assert.equal(button.getAttribute('data-rt-copy-state'), 'copied');
+    assert.ok(liveEl.textContent.includes('Copied'));
 
     win.navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
     button.click();
     await Promise.resolve();
     assert.equal(button.textContent, 'Copy failed');
+    assert.equal(button.getAttribute('data-rt-copy-state'), 'error');
+    assert.ok(liveEl.textContent.includes('Copy failed'));
+  } finally {
+    table.destroy();
+  }
+});
+
+test('P2-1: streaming update preserves copy feedback window, setLang updates label, and collapsing clears orphan timers', async () => {
+  const { doc, win } = createTrackedMockDom();
+  const box = doc.createElement('div');
+  doc.body.appendChild(box);
+
+  const activeTimers = new Map();
+  const origSetTimeout = global.setTimeout;
+  const origClearTimeout = global.clearTimeout;
+  let seq = 2000;
+  let created1500Count = 0;
+
+  global.setTimeout = (fn, ms) => {
+    const id = ++seq;
+    if (ms === 1500) {
+      created1500Count += 1;
+      activeTimers.set(id, fn);
+    }
+    return id;
+  };
+  global.clearTimeout = (id) => {
+    activeTimers.delete(id);
+  };
+
+  let shouldFail = false;
+  let currentRecord = makeSampleRecord();
+
+  try {
+    const table = requestsTable.createRequestsTable(box, {
+      document: doc,
+      window: win,
+      lang: 'en',
+      sortDropdownMod: reqSortDropdown,
+      initialWidth: 1200,
+      copyText: async () => !shouldFail,
+      getRecords: () => [currentRecord]
+    });
+
+    table.shadow.querySelector('tr.rt-row').click();
+    const btn1 = table.shadow.querySelector('.rt-copy-btn');
+    const liveEl = table.shadow.querySelector('[data-rt-copy-live]');
+    const toastEl = table.shadow.querySelector('[data-rt-toast]');
+    assert.ok(btn1);
+
+    btn1.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(btn1.textContent, 'Copied');
+    assert.equal(btn1.getAttribute('data-rt-copy-state'), 'copied');
+    assert.equal(created1500Count, 1);
+    assert.equal(activeTimers.size, 1);
+    assert.ok(liveEl.textContent.includes('Copied'));
+    assert.equal(toastEl.textContent, '');
+
+    currentRecord = { ...currentRecord, outputTokens: 640, durationSec: 5.5 };
+    table.update({ records: [currentRecord] });
+    const btn2 = table.shadow.querySelector('.rt-copy-btn');
+    assert.ok(btn2);
+    assert.notEqual(btn2, btn1);
+    assert.equal(btn2.textContent, 'Copied');
+    assert.equal(btn2.getAttribute('data-rt-copy-state'), 'copied');
+    assert.equal(activeTimers.size, 1);
+
+    table.setLang('zh-CN');
+    const btn3 = table.shadow.querySelector('.rt-copy-btn');
+    assert.ok(btn3);
+    assert.equal(btn3.textContent, '已复制');
+    assert.equal(btn3.getAttribute('data-rt-copy-state'), 'copied');
+    assert.equal(activeTimers.size, 1);
+
+    const [[firstTimerId, firstTimerFn]] = Array.from(activeTimers.entries());
+    activeTimers.delete(firstTimerId);
+    firstTimerFn();
+    assert.equal(activeTimers.size, 0);
+    assert.equal(btn3.textContent, '复制');
+    assert.equal(btn3.hasAttribute('data-rt-copy-state'), false);
+
+    shouldFail = true;
+    btn3.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(btn3.textContent, '复制失败');
+    assert.equal(btn3.getAttribute('data-rt-copy-state'), 'error');
+    assert.equal(activeTimers.size, 1);
+    assert.ok(liveEl.textContent.includes('复制失败'));
+
+    table.shadow.querySelector('tr.rt-row').click();
+    assert.equal(table.getState().expandedCallId, null);
+    assert.equal(activeTimers.size, 0);
+
+    table.destroy();
+  } finally {
+    global.setTimeout = origSetTimeout;
+    global.clearTimeout = origClearTimeout;
+  }
+});
+
+test('P2-1: pending copy releases lock in finally, survives in-flight rerender, and ignores post-collapse completion', async () => {
+  const { doc, win } = createTrackedMockDom();
+  const box = doc.createElement('div');
+  doc.body.appendChild(box);
+
+  const activeTimers = new Set();
+  const origSetTimeout = global.setTimeout;
+  const origClearTimeout = global.clearTimeout;
+  let seq = 3000;
+
+  global.setTimeout = (fn, ms) => {
+    const id = ++seq;
+    if (ms === 1500) activeTimers.add(id);
+    return id;
+  };
+  global.clearTimeout = (id) => {
+    activeTimers.delete(id);
+  };
+
+  let currentRecord = makeSampleRecord();
+  let resolveCopy;
+  let rejectCopy;
+  let copyCalls = 0;
+
+  try {
+    const table = requestsTable.createRequestsTable(box, {
+      document: doc,
+      window: win,
+      lang: 'en',
+      sortDropdownMod: reqSortDropdown,
+      initialWidth: 1200,
+      copyText: () => {
+        copyCalls += 1;
+        return new Promise((res, rej) => {
+          resolveCopy = res;
+          rejectCopy = rej;
+        });
+      },
+      getRecords: () => [currentRecord]
+    });
+
+    table.shadow.querySelector('tr.rt-row').click();
+    const btn1 = table.shadow.querySelector('.rt-copy-btn');
+    btn1.click();
+    assert.equal(copyCalls, 1);
+    assert.equal(btn1.getAttribute('aria-busy'), 'true');
+    btn1.click();
+    assert.equal(copyCalls, 1);
+
+    currentRecord = { ...currentRecord, outputTokens: 777 };
+    table.update({ records: [currentRecord] });
+    const btn2 = table.shadow.querySelector('.rt-copy-btn');
+    assert.notEqual(btn2, btn1);
+    assert.equal(btn2.getAttribute('aria-busy'), 'true');
+
+    rejectCopy(new Error('boom'));
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(btn2.hasAttribute('aria-busy'), false);
+    assert.equal(btn2.textContent, 'Copy failed');
+    assert.equal(btn2.getAttribute('data-rt-copy-state'), 'error');
+    assert.equal(activeTimers.size, 1);
+
+    btn2.click();
+    assert.equal(copyCalls, 2);
+    table.shadow.querySelector('tr.rt-row').click();
+    assert.equal(activeTimers.size, 0);
+    resolveCopy(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(activeTimers.size, 0);
+
+    table.destroy();
+  } finally {
+    global.setTimeout = origSetTimeout;
+    global.clearTimeout = origClearTimeout;
+  }
+});
+
+test('P2-2: restricted context falls back to readonly textarea execCommand copy and preserves focus and selection', async () => {
+  const { doc, win } = createTrackedMockDom();
+  const box = doc.createElement('div');
+  doc.body.appendChild(box);
+  win.navigator.clipboard = undefined;
+
+  let execResult = true;
+  let capturedValue = '';
+  let capturedReadonly = null;
+  let textareaCountDuringExec = 0;
+  doc.execCommand = (cmd) => {
+    assert.equal(cmd, 'copy');
+    const tas = doc.body.querySelectorAll('textarea');
+    textareaCountDuringExec = tas.length;
+    const ta = tas[tas.length - 1];
+    capturedValue = ta ? ta.value : '';
+    capturedReadonly = ta ? ta.getAttribute('readonly') : null;
+    return execResult;
+  };
+
+  const savedRange = { id: 'range-1', cloneRange() { return this; } };
+  const selectionOps = [];
+  win.getSelection = () => ({
+    rangeCount: 1,
+    getRangeAt: (i) => (i === 0 ? savedRange : null),
+    removeAllRanges: () => selectionOps.push('clear'),
+    addRange: (r) => selectionOps.push(`add:${r.id}`)
+  });
+
+  const table = requestsTable.createRequestsTable(box, {
+    document: doc,
+    window: win,
+    lang: 'en',
+    getRecords: () => [makeSampleRecord()]
+  });
+
+  try {
+    table.shadow.querySelector('tr.rt-row').click();
+    const button = table.shadow.querySelector('.rt-copy-btn');
+    const liveEl = table.shadow.querySelector('[data-rt-copy-live]');
+    button.focus();
+    assert.equal(table.shadow.activeElement, button);
+
+    button.click();
+    await Promise.resolve();
+    assert.equal(textareaCountDuringExec, 1);
+    assert.equal(capturedValue, 'call-r25-1');
+    assert.equal(capturedReadonly, 'true');
+    assert.equal(doc.body.querySelectorAll('textarea').length, 0);
+    assert.equal(table.shadow.activeElement, button);
+    assert.deepEqual(selectionOps, ['clear', 'add:range-1']);
+    assert.equal(button.textContent, 'Copied');
+    assert.equal(button.getAttribute('data-rt-copy-state'), 'copied');
+    assert.ok(liveEl.textContent.includes('Copied'));
+
+    selectionOps.length = 0;
+    win.navigator.clipboard = { writeText: () => Promise.reject(new Error('NotAllowedError')) };
+    execResult = false;
+    button.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(doc.body.querySelectorAll('textarea').length, 0);
+    assert.equal(table.shadow.activeElement, button);
+    assert.deepEqual(selectionOps, ['clear', 'add:range-1']);
+    assert.equal(button.textContent, 'Copy failed');
+    assert.equal(button.getAttribute('data-rt-copy-state'), 'error');
+    assert.ok(liveEl.textContent.includes('Copy failed'));
+  } finally {
+    table.destroy();
+  }
+});
+
+test('P2-3: requests-table syncs stock light theme palette reset when panel tone attribute is cleared', () => {
+  const { doc, win } = createTrackedMockDom();
+  const winListeners = new Map();
+  win.addEventListener = (type, fn) => {
+    if (!winListeners.has(type)) winListeners.set(type, new Set());
+    winListeners.get(type).add(fn);
+  };
+  win.removeEventListener = (type, fn) => {
+    winListeners.get(type)?.delete(fn);
+  };
+  const meterHost = doc.createElement('div');
+  meterHost.id = 'ag-context-meter';
+  meterHost.setAttribute('data-theme', 'dark');
+  meterHost.setAttribute('data-panel-tone', 'dark');
+  doc.body.appendChild(meterHost);
+
+  const box = doc.createElement('div');
+  doc.body.appendChild(box);
+  const table = requestsTable.createRequestsTable(box, {
+    document: doc,
+    window: win,
+    lang: 'en',
+    theme: 'dark',
+    getRecords: () => [makeSampleRecord()]
+  });
+
+  try {
+    assert.equal(table.root.getAttribute('data-panel-tone'), 'dark');
+    assert.equal(table.root.getAttribute('data-theme'), 'dark');
+
+    meterHost.removeAttribute('data-panel-tone');
+    meterHost.setAttribute('data-theme', 'light');
+    doc.documentElement.setAttribute('data-theme', 'light');
+    for (const fn of Array.from(winListeners.get('ag-host-theme-palette-change') || [])) {
+      fn({ detail: { activeTheme: 'light', panelTone: 'light' } });
+    }
+
+    assert.equal(table.root.getAttribute('data-panel-tone'), 'light');
+    assert.equal(table.root.getAttribute('data-theme'), 'light');
   } finally {
     table.destroy();
   }

@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "費用内訳",
   "reqTable.copy": "コピー",
   "reqTable.copied": "コピー済み",
+  "reqTable.copyFailed": "コピー失敗",
   "reqTable.fullTime": "完全なタイムスタンプ",
   "reqTable.source": "ソース",
   "reqTable.sourceDesktop": "デスクトップ",

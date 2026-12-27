@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Kustannuserittely",
   "reqTable.copy": "Kopioi",
   "reqTable.copied": "Kopioitu",
+  "reqTable.copyFailed": "Kopiointi epäonnistui",
   "reqTable.fullTime": "Täysi aikaleima",
   "reqTable.source": "Lähde",
   "reqTable.sourceDesktop": "Työpöytä",

@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Kostnadsfordeling",
   "reqTable.copy": "Kopier",
   "reqTable.copied": "Kopiert",
+  "reqTable.copyFailed": "Kopiering mislyktes",
   "reqTable.fullTime": "Fullt tidsstempel",
   "reqTable.source": "Kilde",
   "reqTable.sourceDesktop": "Skrivebord",

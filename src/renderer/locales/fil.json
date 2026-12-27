@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Pagkakahati ng gastos",
   "reqTable.copy": "Kopyahin",
   "reqTable.copied": "Nakopya",
+  "reqTable.copyFailed": "Nabigo ang pagkopya",
   "reqTable.fullTime": "Buong timestamp",
   "reqTable.source": "Source",
   "reqTable.sourceDesktop": "Desktop",

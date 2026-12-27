@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Chi tiết chi phí",
   "reqTable.copy": "Sao chép",
   "reqTable.copied": "Đã sao chép",
+  "reqTable.copyFailed": "Sao chép thất bại",
   "reqTable.fullTime": "Thời gian đầy đủ",
   "reqTable.source": "Nguồn",
   "reqTable.sourceDesktop": "Ứng dụng máy tính",

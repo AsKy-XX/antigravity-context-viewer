@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Detalhes de custo",
   "reqTable.copy": "Copiar",
   "reqTable.copied": "Copiado",
+  "reqTable.copyFailed": "Falha ao copiar",
   "reqTable.fullTime": "Data e hora completas",
   "reqTable.source": "Origem",
   "reqTable.sourceDesktop": "Computador",

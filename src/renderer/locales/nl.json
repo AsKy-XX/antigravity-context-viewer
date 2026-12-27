@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Kostenspecificatie",
   "reqTable.copy": "Kopiëren",
   "reqTable.copied": "Gekopieerd",
+  "reqTable.copyFailed": "Kopiëren mislukt",
   "reqTable.fullTime": "Volledig tijdstip",
   "reqTable.source": "Bron",
   "reqTable.sourceDesktop": "Desktop",

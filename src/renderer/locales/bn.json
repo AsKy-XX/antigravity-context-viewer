@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "খরচের বিশ্লেষণ",
   "reqTable.copy": "কপি করুন",
   "reqTable.copied": "কপি করা হয়েছে",
+  "reqTable.copyFailed": "কপি ব্যর্থ হয়েছে",
   "reqTable.fullTime": "সম্পূর্ণ টাইমস্ট্যাম্প",
   "reqTable.source": "সোর্স",
   "reqTable.sourceDesktop": "ডেস্কটপ",

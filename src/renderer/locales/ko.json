@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "비용 상세",
   "reqTable.copy": "복사",
   "reqTable.copied": "복사됨",
+  "reqTable.copyFailed": "복사 실패",
   "reqTable.fullTime": "전체 시각",
   "reqTable.source": "출처",
   "reqTable.sourceDesktop": "데스크톱",

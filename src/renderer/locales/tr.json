@@ -3996,6 +3996,7 @@
   "reqTable.secCost": "Maliyet dağılımı",
   "reqTable.copy": "Kopyala",
   "reqTable.copied": "Kopyalandı",
+  "reqTable.copyFailed": "Kopyalama başarısız",
   "reqTable.fullTime": "Tam zaman damgası",
   "reqTable.source": "Kaynak",
   "reqTable.sourceDesktop": "Masaüstü",

@@ -4022,6 +4022,7 @@
   "reqTable.secCost": "Құн жіктелуі",
   "reqTable.copy": "Көшіру",
   "reqTable.copied": "Көшірілді",
+  "reqTable.copyFailed": "Көшіру сәтсіз аяқталды",
   "reqTable.fullTime": "Толық уақыт белгісі",
   "reqTable.source": "Дереккөз",
   "reqTable.sourceDesktop": "Жұмыс үстелі",
