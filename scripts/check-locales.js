@@ -160,6 +160,7 @@ function buildSourceCatalog() {
     ['context-settings-ui.js', 'LOCAL_EXTRA_I18N', 'settingsExtra'],
     ['context-settings-ui.js', 'SEARCH_EXTRA_COPY', 'searchExtra'],
     ['insights-and-views.js', 'INSIGHTS_I18N', 'insights'],
+    ['activity-dashboard.js', 'ACTIVITY_V2_I18N', 'activityV2'],
     ['heatmap.js', 'OM_PROFILE_HM_I18N', 'heatmap'],
     ['status-pill.js', 'UI_COPY', 'statusPillUi'],
     ['status-pill.js', 'STATUS_LABELS', 'statusPillLabels'],

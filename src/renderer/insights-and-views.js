@@ -5629,10 +5629,16 @@
             outputTokens: 0,
             costUSD: 0,
             callCount: 0,
-            source: String(log.source || '').trim().toLowerCase() === 'cli' ? 'cli' : 'desktop'
+            source: String(log.source || '').trim().toLowerCase() === 'cli' ? 'cli' : 'desktop',
+            surface: log.externalModel ? 'proxy' : (String(log.source || '').trim().toLowerCase() === 'ide' ? 'ide' : (String(log.source || '').trim().toLowerCase() === 'cli' ? 'cli' : 'desktop')),
+            agentRole: log.agentRole === 'subagent' || log.subagentType ? 'subagent' : 'main',
+            subagentCalls: 0,
+            externalModel: Boolean(log.externalModel)
           };
           byCid.set(cid, cur);
         }
+        if (log.agentRole === 'subagent' || log.subagentType) cur.subagentCalls += 1;
+        if (log.externalModel) { cur.externalModel = true; cur.surface = 'proxy'; }
         const inp = Number(log.inputTokens ?? log.input ?? 0);
         const cw = ivExtractCacheWrite(log);
         const cap = Number(log.cacheReadTokens ?? log.cache ?? 0);
@@ -7173,6 +7179,7 @@
     let observedPageSurfaceEl = null;
     let observedProfileSurfaceEl = null;
     let profileHeatmapCtrl = null;
+    let profileActivityCtrl = null;
     let syncProfileQuota = null;
     let profileCacheRecordsCtrl = null;
     let profilePlanEditorCtrl = null;
@@ -7241,6 +7248,25 @@
         if (ov && ov !== 'insightsDyn.tabOverview' && cmp && cmp !== 'insightsDyn.tabCompare') return { overview: ov, compare: cmp };
       }
       return { overview: 'Usage Overview', compare: 'Model Comparison' };
+    };
+    const resolveActivityDashboardMod = () => {
+      if (win && win.AGActivityDashboard && typeof win.AGActivityDashboard.createActivityDashboardController === 'function') {
+        return win.AGActivityDashboard;
+      }
+      if (typeof globalThis !== 'undefined' && globalThis.AGActivityDashboard && typeof globalThis.AGActivityDashboard.createActivityDashboardController === 'function') {
+        return globalThis.AGActivityDashboard;
+      }
+      if (typeof require === 'function') {
+        try {
+          const m = require('./activity-dashboard');
+          if (m && typeof m.createActivityDashboardController === 'function') return m;
+        } catch { }
+      }
+      return null;
+    };
+    const destroyProfileActivityDashboard = () => {
+      try { profileActivityCtrl?.destroy?.(); } catch { }
+      profileActivityCtrl = null;
     };
     const destroyProfilePlanEditor = () => {
       try { profilePlanEditorCtrl?.destroy?.(); } catch { }
@@ -12441,6 +12467,7 @@
         profileHeatmapCtrl = null;
       }
       syncProfileQuota = null;
+      destroyProfileActivityDashboard();
       billingMount?.destroy();
       billingMount = null;
       destroyProfileCacheRecords();
@@ -13350,7 +13377,51 @@
         const preservedHeatCard = (renderHeatmapFn && profileHeatmapCtrl)
           ? activePane.querySelector?.('[data-ag-ph-heatmap="true"]')
           : null;
+        const preservedActivityHost = profileActivityCtrl
+          ? activePane.querySelector?.('[data-ag-ph-activity-v2="true"]')
+          : null;
         while (activePane.firstChild) activePane.removeChild(activePane.firstChild);
+
+        const activityMod = resolveActivityDashboardMod();
+        if (activityMod) {
+          const activityHost = preservedActivityHost || doc.createElement('div');
+          if (!preservedActivityHost) {
+            activityHost.className = 'ag-ph-activity-v2-host';
+            activityHost.setAttribute('data-ag-ph-activity-v2', 'true');
+            activityHost.setAttribute('data-ag-ws-owned', 'true');
+            activityHost.setAttribute('data-ag-meter-ui', 'true');
+          }
+          activePane.appendChild(activityHost);
+          if (profileActivityCtrl && preservedActivityHost) {
+            try {
+              profileActivityCtrl.update({
+                ledger,
+                lang,
+                accountScope: profileAccountScope
+              });
+            } catch { }
+          } else {
+            destroyProfileActivityDashboard();
+            try {
+              profileActivityCtrl = activityMod.createActivityDashboardController(activityHost, {
+                document: doc,
+                window: win,
+                ledger,
+                lang,
+                accountScope: profileAccountScope,
+                onAccountScopeChange: (nextScope) => {
+                  const clean = String(nextScope || 'all');
+                  if (profileAccountScope !== clean) {
+                    profileAccountScope = clean;
+                    renderProfileHome();
+                  }
+                }
+              });
+            } catch {
+              profileActivityCtrl = null;
+            }
+          }
+        }
 
         const periodGrid = doc.createElement('div');
         periodGrid.className = 'ag-ph-period-grid';
@@ -13898,10 +13969,12 @@
       pg.hidden = false;
       ensureOverlayHostPosition(pg);
       renderProfileHome({ resetScroll: Boolean(wasHidden && !section), wasHidden });
-      if (section === 'trend' || section === 'cache' || section === 'plan-price') {
-        const selector = section === 'trend'
-          ? '[data-ag-ph-heatmap]'
-          : (section === 'cache' ? '[data-ag-ph-cache]' : '[data-om-ph-plan-price="true"]');
+      if (section === 'trend' || section === 'cache' || section === 'plan-price' || section === 'activity') {
+        const selector = section === 'activity'
+          ? '[data-ag-ph-activity-v2="true"]'
+          : (section === 'trend'
+            ? '[data-ag-ph-heatmap]'
+            : (section === 'cache' ? '[data-ag-ph-cache]' : '[data-om-ph-plan-price="true"]'));
         pg.querySelector?.(selector)?.scrollIntoView?.({ block: 'start' });
       }
       if (section === 'plan-price') {
@@ -13934,6 +14007,7 @@
     function closeProfileHome(opts = {}) {
       billingMount?.destroy();
       billingMount = null;
+      destroyProfileActivityDashboard();
       destroyProfileCacheRecords();
       destroyProfilePlanEditor();
       pendingProfileRerender = false;
@@ -13980,6 +14054,7 @@
           try { profileHeatmapCtrl.destroy?.(); } catch { }
           profileHeatmapCtrl = null;
         }
+        destroyProfileActivityDashboard();
         resetProfileKeepAliveState();
         if (profileEl) {
           try { profileEl.remove?.(); } catch { }

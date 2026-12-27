@@ -10,6 +10,7 @@ const REGISTERED_DICT_CONSTANTS = {
   'src/renderer/i18n.js': ['PANEL_I18N', 'BACKEND_EXACT_TRANSLATIONS', 'PANEL_LANGUAGES', 'EXTRA_PHRASE_MAP', 'EXTRA_COUNTRY_LOCALES'],
   'src/renderer/context-settings-ui.js': ['LOCAL_EXTRA_I18N', 'SEARCH_EXTRA_COPY', 'REL_AGE_OFFLINE_DICT'],
   'src/renderer/insights-and-views.js': ['INSIGHTS_I18N'],
+  'src/renderer/activity-dashboard.js': ['ACTIVITY_V2_I18N'],
   'src/renderer/heatmap.js': ['OM_PROFILE_HM_I18N', 'OM_ACTIVITY_SUBVIEW_I18N', 'OM_ACTIVITY_SUBVIEW_CATALOG', 'OM_PROFILE_MONTH_I18N_FALLBACK'],
   'src/renderer/status-pill.js': ['UI_COPY', 'STATUS_LABELS'],
   'src/renderer/aux-quick-switch.js': ['AUX_QS_I18N'],
