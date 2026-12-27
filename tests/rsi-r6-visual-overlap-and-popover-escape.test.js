@@ -976,3 +976,283 @@ test('RSI R6-10 (真 Chromium E2E): 打开精简概览自动收为 16x40px 贴�
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 }); } catch { }
   }
 });
+
+test('RSI R6-11: Floating overview card with space below docks capsule vertically below at window right edge instead of shifting left', () => {
+  const { doc, win } = createLightDomStub();
+  win.innerWidth = 1440;
+  win.innerHeight = 900;
+  win.getComputedStyle = (el) => el?._computedStyle || el?.style || {};
+
+  const convView = doc.createElement('div');
+  convView.setAttribute('data-testid', 'conversation-view');
+  convView.setAttribute('data-focused', 'true');
+  convView._rect = { left: 240, top: 40, right: 1440, bottom: 900, width: 1200, height: 860 };
+  convView.clientWidth = 1188;
+
+  const msgWrap = doc.createElement('div');
+  msgWrap.setAttribute('data-testid', 'agent-response');
+  msgWrap._rect = { left: 264, top: 80, right: 1416, bottom: 300, width: 1152, height: 220 };
+  const prose = doc.createElement('div');
+  prose.className = 'prose';
+  prose._rect = { left: 456, top: 80, right: 1224, bottom: 300, width: 768, height: 220 };
+  const p = doc.createElement('p');
+  p._rect = { left: 456, top: 96, right: 1224, bottom: 180, width: 768, height: 84 };
+  prose.appendChild(p);
+  msgWrap.appendChild(prose);
+  convView.appendChild(msgWrap);
+  doc.body.appendChild(convView);
+
+  const floatingOv = doc.createElement('div');
+  floatingOv.setAttribute('data-testid', 'overview-panel');
+  floatingOv._rect = { left: 1080, top: 52, right: 1424, bottom: 560, width: 344, height: 508 };
+  floatingOv._computedStyle = { backgroundColor: 'rgb(34, 38, 46)', borderLeftWidth: '1px' };
+  doc.body.appendChild(floatingOv);
+
+  const ctrl = cmdkMod.createCommandPaletteAndNavController({
+    document: doc,
+    window: win,
+    lang: 'zh-CN',
+    observeChatDom: false,
+    observeLayout: false
+  });
+  ctrl.start();
+
+  const cap = doc.querySelector('[data-ag-nav-capsule]');
+  const bmDrawer = doc.querySelector('[data-ag-bookmarks-panel]');
+
+  // 1. Wide prose gutter + floating overview card below midline -> stay at window right edge, shift top below card
+  const geoFloat = ctrl.syncNavCapsuleGeometry();
+  assert.equal(geoFloat.visible, true);
+  assert.equal(geoFloat.verticalAvoided, true);
+  assert.equal(geoFloat.rightPx, 12, 'Expanded capsule stays at window right edge rather than shifting left next to overview');
+  assert.equal(geoFloat.topPx, 632, 'Capsule center shifts to ovBottom(560) + gap(12) + halfH(60) = 632');
+  assert.equal(cap.style.top, '632px');
+  assert.equal(cap.getAttribute('data-ag-nav-avoid-mode'), 'vertical-below');
+  assert.equal(bmDrawer.style.right, '376px', 'Bookmarks drawer still avoids the top-right floating overview card');
+
+  // 2. Tight prose gutter -> collapses to 16x40 ear docked 0px flush against window right edge below card
+  prose._rect = { left: 264, top: 80, right: 1408, bottom: 300, width: 1144, height: 220 };
+  p._rect = { left: 264, top: 96, right: 1408, bottom: 180, width: 1144, height: 84 };
+  const geoEar = ctrl.syncNavCapsuleGeometry();
+  assert.equal(geoEar.verticalAvoided, true);
+  assert.equal(geoEar.collapsed, true);
+  assert.equal(geoEar.rightPx, 0, 'Collapsed ear must dock 0px flush to window right edge, not overview left edge');
+  assert.equal(geoEar.topPx, 632);
+
+  // Moving pointer near the bottom-right corner inside the overview card must not prematurely open the ear below
+  doc.dispatchEvent({ type: 'pointermove', clientX: 1420, clientY: 555 });
+  assert.equal(ctrl.getNavCapsuleState().hoverExpanded, false);
+
+  // Moving pointer near the vertically shifted ear expands it while preserving shifted top
+  doc.dispatchEvent({ type: 'pointermove', clientX: 1430, clientY: 632 });
+  assert.equal(ctrl.getNavCapsuleState().hoverExpanded, true);
+  assert.equal(cap.style.top, '632px');
+  assert.equal(cap.style.right, '12px');
+
+  // 3. Transparent full-height overview-panel shell wrapping a shorter floating card -> unwrap shell to card bottom
+  floatingOv._rect = { left: 1080, top: 40, right: 1440, bottom: 900, width: 360, height: 860 };
+  floatingOv._computedStyle = { backgroundColor: 'rgba(0, 0, 0, 0)', borderLeftWidth: '0px', boxShadow: 'none' };
+  const innerCard = doc.createElement('div');
+  innerCard.setAttribute('data-testid', 'overview-panel-overview-card');
+  innerCard._rect = { left: 1088, top: 52, right: 1424, bottom: 540, width: 336, height: 488 };
+  innerCard._computedStyle = { backgroundColor: 'rgb(34, 38, 46)', borderLeftWidth: '1px' };
+  floatingOv.appendChild(innerCard);
+  const geoTransparentShell = ctrl.syncNavCapsuleGeometry();
+  assert.equal(geoTransparentShell.verticalAvoided, true);
+  assert.equal(geoTransparentShell.topPx, 612, 'Transparent wrapper unwraps to inner card bottom 540 + 12 + 60 = 612');
+  assert.equal(geoTransparentShell.rightPx, 12, 'Still stays at window right edge (hoverExpanded)');
+
+  // 4. Card grows too tall to fit capsule below -> seamlessly falls back to horizontal avoidance
+  innerCard._rect = { left: 1088, top: 52, right: 1424, bottom: 790, width: 336, height: 738 };
+  const geoFallback = ctrl.syncNavCapsuleGeometry();
+  assert.equal(geoFallback.verticalAvoided, false);
+  assert.equal(geoFallback.topPx, null);
+  assert.equal(cap.style.top, '');
+  assert.equal(geoFallback.rightPx, 364, 'Falls back to horizontal shift left of card when space below is insufficient (1440-1088+12=364)');
+
+  // 5. Closing floating overview restores default vertical centering and drawer right offset
+  floatingOv._computedStyle = { visibility: 'hidden', opacity: '0', pointerEvents: 'none' };
+  const geoClosed = ctrl.syncNavCapsuleGeometry();
+  assert.equal(geoClosed.verticalAvoided, false);
+  assert.equal(geoClosed.topPx, null);
+  assert.equal(cap.style.top, '');
+  assert.equal(bmDrawer.style.right, '16px');
+
+  ctrl.dispose();
+});
+
+test('RSI R6-12 (Real Chromium E2E): Floating rounded overview card keeps nav ear flush to window right edge below card with zero overlap on hover expand', async (t) => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const http = require('node:http');
+  const { spawn, spawnSync } = require('node:child_process');
+  const { setTimeout: delay } = require('node:timers/promises');
+  const { CdpClient, findBrowserExecutable, waitForPageReady } = require('./host-settings-browser-fixture');
+
+  const browser = findBrowserExecutable().path;
+  if (!browser) {
+    t.skip('No local Chromium browser');
+    return;
+  }
+
+  const srcJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'command-palette-and-nav.js'), 'utf8');
+  const html = `<!doctype html>
+  <html lang="zh-CN"><head><meta charset="utf-8"><style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #18181b; color: #f4f4f5; font: 13px/1.5 system-ui; }
+    .shell { display: flex; width: 100vw; height: 100vh; }
+    .sidebar { width: 240px; flex: 0 0 240px; background: #121215; }
+    .conv { position: relative; flex: 1 1 auto; min-width: 0; height: 100%; overflow-y: auto; }
+    .floating-ov {
+      position: fixed;
+      top: 52px;
+      right: 16px;
+      width: 320px;
+      height: 480px;
+      border-radius: 12px;
+      background: #23262e;
+      border: 1px solid #353945;
+      z-index: 40;
+      padding: 12px;
+    }
+    .floating-ov.hidden { display: none; }
+    .pad-list { padding: 0 24px; }
+    .msg-outer { width: 100%; padding: 8px 0; }
+    .msg-prose { width: 100%; }
+    p { margin: 8px 0; }
+  </style></head><body>
+    <div class="shell">
+      <div class="sidebar">Sidebar</div>
+      <div id="conv" class="conv" data-testid="conversation-view" data-focused="true">
+        <div class="pad-list">
+          <div class="msg-outer" data-testid="agent-response">
+            <div class="msg-prose prose"><p>Real Chromium floating overview card vertical avoidance regression verification prose line.</p></div>
+          </div>
+        </div>
+      </div>
+      <div id="ov" class="floating-ov" data-testid="overview-panel">Overview Card</div>
+    </div>
+    <script src="/cmdk.js"></script>
+    <script>
+      window.__ctrl = window.AGCommandPaletteAndNav.createCommandPaletteAndNavController({
+        document,
+        lang: "zh-CN",
+        observeChatDom: true,
+        getCurrentSession: () => ({ cascadeId: "c-e2e-float" }),
+        getCurrentSessionMessages: () => [
+          { role: "user", stepIndex: 0, turnIndex: 1, text: "Q1" },
+          { role: "user", stepIndex: 2, turnIndex: 2, text: "Q2" }
+        ],
+        getCurrentStepIndex: () => 2,
+        onJumpToMessage: () => {}
+      });
+      window.__ctrl.start();
+      window.__ready = true;
+    </script>
+  </body></html>`;
+
+  const server = http.createServer((req, res) => {
+    if (req.url === '/cmdk.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+      res.end(srcJs);
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-nav-float-ov-e2e-'));
+  const proc = spawn(browser, [
+    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--window-size=1280,860', `${origin}/`
+  ], { stdio: 'ignore', windowsHide: true });
+
+  let cdp = null;
+  try {
+    const deadline = Date.now() + 15000;
+    while (!cdp && Date.now() < deadline) {
+      await delay(80);
+      try {
+        const port = Number(fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+        if (!port) continue;
+        const tabs = await (await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(1500) })).json();
+        const tab = tabs.find((entry) => entry.url === `${origin}/`);
+        if (tab) cdp = new CdpClient(tab.webSocketDebuggerUrl);
+      } catch { }
+    }
+    assert.ok(cdp, 'Headless Chromium should start and connect via CDP');
+    await cdp.connect();
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await waitForPageReady(cdp, 'window.__ready === true', 8000);
+
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
+    await delay(80);
+
+    const earCheck = await cdp.evaluate(`(() => {
+      const geo = window.__ctrl.syncNavCapsuleGeometry();
+      const capR = document.querySelector('[data-ag-nav-capsule]').getBoundingClientRect();
+      const ovR = document.getElementById('ov').getBoundingClientRect();
+      return {
+        geo,
+        winW: window.innerWidth,
+        winH: window.innerHeight,
+        capR: { left: capR.left, top: capR.top, right: capR.right, bottom: capR.bottom, width: capR.width, height: capR.height },
+        ovR: { left: ovR.left, top: ovR.top, right: ovR.right, bottom: ovR.bottom },
+        centerX: Math.round(capR.left + capR.width / 2),
+        centerY: Math.round(capR.top + capR.height / 2)
+      };
+    })()`);
+
+    assert.equal(earCheck.geo.verticalAvoided, true);
+    assert.equal(earCheck.geo.collapsed, true);
+    assert.equal(Math.round(earCheck.winW - earCheck.capR.right), 0, 'Collapsed ear must stay 0px flush at window right edge');
+    assert.ok(earCheck.capR.top > earCheck.ovR.bottom, `Ear top (${earCheck.capR.top}) must be strictly below floating overview bottom (${earCheck.ovR.bottom})`);
+
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: earCheck.centerX, y: earCheck.centerY });
+    await delay(140);
+    const expandedCheck = await cdp.evaluate(`(() => {
+      const capR = document.querySelector('[data-ag-nav-capsule]').getBoundingClientRect();
+      const ovR = document.getElementById('ov').getBoundingClientRect();
+      return {
+        st: window.__ctrl.getNavCapsuleState(),
+        winW: window.innerWidth,
+        winH: window.innerHeight,
+        capR: { left: capR.left, top: capR.top, right: capR.right, bottom: capR.bottom },
+        ovBottom: ovR.bottom
+      };
+    })()`);
+    assert.equal(expandedCheck.st.hoverExpanded, true);
+    assert.ok(expandedCheck.capR.top >= expandedCheck.ovBottom + 10, `Expanded capsule top (${expandedCheck.capR.top}) must clear overview bottom (${expandedCheck.ovBottom}) with gap`);
+    assert.ok(expandedCheck.capR.bottom <= expandedCheck.winH - 8, `Expanded capsule bottom (${expandedCheck.capR.bottom}) must stay inside viewport (${expandedCheck.winH})`);
+    assert.ok(Math.abs((expandedCheck.winW - expandedCheck.capR.right) - 12) <= 2, 'Expanded capsule remains anchored near window right edge');
+
+    const closedCheck = await cdp.evaluate(`(() => {
+      document.getElementById('ov').classList.add('hidden');
+      const geo = window.__ctrl.syncNavCapsuleGeometry();
+      const capR = document.querySelector('[data-ag-nav-capsule]').getBoundingClientRect();
+      return { geo, capCenterY: capR.top + capR.height / 2, halfH: window.innerHeight / 2 };
+    })()`);
+    assert.equal(closedCheck.geo.verticalAvoided, false);
+    assert.equal(closedCheck.geo.topPx, null);
+    assert.ok(Math.abs(closedCheck.capCenterY - closedCheck.halfH) <= 2, 'Closing floating overview restores vertical centering');
+  } finally {
+    if (cdp) {
+      try { await cdp.send('Browser.close'); } catch { }
+      cdp.close();
+    }
+    if (proc.pid && proc.exitCode === null && proc.signalCode === null) {
+      try { proc.kill(); } catch { }
+      if (process.platform === 'win32') {
+        try { spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); } catch { }
+      }
+    }
+    server.close();
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 }); } catch { }
+  }
+});
