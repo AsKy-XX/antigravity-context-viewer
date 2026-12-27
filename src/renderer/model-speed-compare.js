@@ -1071,7 +1071,8 @@
 
     const parenVariant = extractNonTierVariantFromText(rawLabelOrig) || extractNonTierVariantFromText(rawModelOrig);
     const explicitVariant = stripParens(rec?.variant || rec?.endpointVariant || '');
-    const variant = explicitVariant || stripParens(parenVariant);
+    const neonSCheckpoint = /(?:^|[^a-z0-9])gemini[-_\s.]*4[-_\s.]*neon(?:[-_\s]+s(?=$|[^a-z0-9])|\s*[（(]\s*s\s*[）)])/i.test(`${rawLabelOrig} ${rawModelOrig} ${rawRequestedOrig}`);
+    const variant = explicitVariant || stripParens(parenVariant) || (neonSCheckpoint ? 'S' : '');
 
     const stripTierTokens = (s) => {
       let out = String(s || '');
@@ -1094,7 +1095,7 @@
       familyDisplay = stripTierTokens(rawLabelOrig);
     } else if (rawModelOrig && !/^[a-z0-9._-]+$/.test(rawModelOrig) && !isPlaceholder(rawModelOrig)) {
       familyDisplay = stripTierTokens(rawModelOrig);
-    } else if (rawModelOrig && /-(?:trial|n|preview|mini|pro|turbo|lite|orchestrator)(?:$|-)/i.test(rawModelOrig) && !isPlaceholder(rawModelOrig)) {
+    } else if (rawModelOrig && /-(?:trial|n|s|preview|mini|pro|turbo|lite|orchestrator)(?:$|-)/i.test(rawModelOrig) && !isPlaceholder(rawModelOrig)) {
       familyDisplay = prettifyFamilySlug(stripTierTokens(rawModelOrig));
     } else if (rawKeyOrig && !isPlaceholder(rawKeyOrig)) {
       familyDisplay = prettifyFamilySlug(stripTierTokens(rawKeyOrig));
@@ -1103,6 +1104,7 @@
     } else {
       familyDisplay = 'Unknown Model';
     }
+    if (neonSCheckpoint) familyDisplay = 'Gemini 4 Neon';
     if (!familyDisplay) familyDisplay = prettifyFamilySlug(stripTierTokens(rawKeyOrig || rawModelOrig) || 'Unknown Model');
 
     const slugSource = (familyDisplay && familyDisplay !== 'Unknown Model')

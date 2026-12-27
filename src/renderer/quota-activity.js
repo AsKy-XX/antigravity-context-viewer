@@ -2766,7 +2766,7 @@ function omCreateQuotaActivity({ doc, wrap, st, renderAll, notifyNavState, creat
     rate.title = t('perPoint', { tokens: format(c.tokensPerPp) });
     const names = {
       'gemini-3.8-flash': 'Gemini 3.8 Flash', 'gemini-4-hydrogen': 'Gemini 4 Hydrogen',
-      'gemini-4-neon': 'Gemini 4 Neon', 'gemini-4-helium': 'Gemini 4 Helium', 'gemini-helium': 'Gemini Helium',
+      'gemini-4-neon': 'Gemini 4 Neon', 'gemini-4-neon-s': 'Gemini 4 Neon (S)', 'gemini-4-helium': 'Gemini 4 Helium', 'gemini-helium': 'Gemini Helium',
       'gemini-4-argon': 'Gemini 4 Argon', 'gemini-4-carbon': 'Gemini 4 Carbon',
       'claude-sonnet-5-5': 'Claude Sonnet 5.5', 'claude-opus-5-5': 'Claude Opus 5.5',
       'claude-opus-4-7': 'Claude Opus 4.7'

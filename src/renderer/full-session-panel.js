@@ -24229,6 +24229,9 @@
     const s = String(name || 'Unknown').trim();
     if (/opus\s*5\.5/i.test(s)) return 'Opus 5.5';
     if (/gpt-6\.3/i.test(s)) return 'GPT-6.3';
+    if (/(?:^|[^a-z0-9])neon(?:[-_\s]+s(?=$|[^a-z0-9])|\s*[（(]\s*s\s*[）)])/i.test(s)) {
+      return /x[-_ ]?high/i.test(s) ? 'Neon S XHigh' : 'Neon (S)';
+    }
     if (/neon\s*xhigh/i.test(s)) return 'Neon XHigh';
     if (/deepseek\s*v4\.1/i.test(s)) return 'V4.1';
     if (s.length <= 12) return s;
