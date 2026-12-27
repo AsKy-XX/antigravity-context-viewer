@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.1.99 (2026-12-27)</b> · Personal Stats Activity 2.0 with brushable 1Y/90D/30D/7D heatmap &amp; bars, multi-account ledger, Surfaces/Models/Workflows cross-filtering, 24h Build Rhythm, Est. API savings &amp; 5-min warm cache diagnostics; 4-finish 16:9 &amp; 4:5 redacted PNG share cards; native gemini-4-neon-s recognition, quota pool, pricing &amp; speed comparison · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.0 (2026-12-27)</b> · Faster session switching with deduplicated layout reads, unified session snapshot pruning &amp; bounded LRU memory caps; hardened VS Code IDE bridge &amp; CLI adapter with disabled-proxy quota isolation, single-pass generation-guarded session scans, on-demand CLI tail reads &amp; WCAG AA disconnect banners; unified minimal 32-locale Share labels &amp; Windows CI CRLF lint scope fix · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>

@@ -1,20 +1,20 @@
-# v1.1.99
+# v1.2.0
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.1.99_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.1.99_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.1.99_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.1.99.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.0_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.0_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.0_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.0.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **个人统计升级为 Activity 2.0 控制台**. 支持 `1Y` / `90D` / `30D` / `7D` 窗口切换与按住拖拽刷选热力图及柱状趋势图, 提供全账号合并总账与单号切换作用域, 支持在 Surfaces (客户端来源)、Models (模型分布) 与 Workflows (工作流特征) 三类榜单点击任意行反向过滤图表与指标, 并新增 24h Build Rhythm (开发作息律动) 峰值时段与最高产项目统计.
-- **等价 API 省钱账单、5 分钟缓存保温诊断与四材质分享战报 PNG**. 顶栏 KPI 与指标切换新增等价 API 价值与缓存节省核算, 并统计 5 分钟窗口缓存保温率与静置冷启动重传占比. 内置 Share Activity 战报生成器, 支持 Onyx / Paper / Phosphor / Amber 四种材质、横屏 16:9 (`1600x900`) 与竖屏 4:5 (`1080x1350`) 双画幅、主打指标切换及隐藏账号与项目名的隐私脱敏导出, 全部控件接入 `colors.js` 双极性 WCAG AA (`>= 4.5:1`) 主题令牌、轻量模式动效停用与 32 种界面语言.
-- **`gemini-4-neon-s` 全链路原生支持**. 新增 `gemini-4-neon-s` 及各思考档位变体的全链路原生识别与 1M 上下文窗口定义, 同步补齐主模型共享配额池归属、API 参考定价核算与模型速度横向对比中的分列展示, 并继续优化.
+- **切换会话性能与长运行内存瘦身**. 优化会话切换期间的顶栏定位逻辑, 消除重复正文测量以降低主线程重排开销; 统一前后台会话快照的容量裁剪策略, 并为统计入账记录引入有界 LRU 淘汰机制以控制长时间运行的内存增长.
+- **VS Code 扩展桥接与 CLI 适配器加固**. 在 IDE 桥接层隔离已禁用反代账号的后台配额探测, 改用单轮联合会话列举与代次防回退机制阻断旧回包覆盖最新状态; CLI 适配器在指定单个会话时改为按需尾读以降低大日志扫描开销, 同时将 Webview 断线横幅对齐 `colors.js` 跨极性 `>= 4.5:1` 对比度标准.
+- **个人统计极简分享文案统一与 Windows CI 换行作用域修复**. 将个人统计 Activity 面板中 32 种界面语言的分享触发标签统一精简为「分享 / Share」, 同步修复 Windows CI 增量格式与校验脚本的 CRLF 换行判定作用域, 并继续优化.
 
 ### 致谢
 
@@ -22,27 +22,39 @@
 
 </details>
 
-<details id="v1199-en">
+<details id="v120-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.1.99_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.1.99_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.1.99_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.1.99.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.0_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.0_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.0_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.0.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Personal Stats Activity 2.0 Console**. Upgraded Personal Stats with `1Y` / `90D` / `30D` / `7D` windows and pointer-drag brushable heatmap and daily bar trends, all-account combined ledger with single-account switching, click-to-cross-filter breakdowns across Surfaces, Models, and Workflows, plus a 24h Build Rhythm card highlighting 3-hour peak coding windows, weekday ratio, top workspace, longest run, and average throughput.
-- **Est. API Savings, 5-Min Warm Cache Diagnostics & 4-Finish Privacy Share Card PNG**. Added Estimated API Value and cache savings metrics alongside 5-minute warm cache hit rate vs. cold-start resend diagnostics, and built a Share Activity PNG generator featuring Onyx, Paper, Phosphor, and Amber finishes, 16:9 (`1600x900`) and 4:5 (`1080x1350`) layouts, headline metric toggles, and privacy redaction for account handles and workspace names—wired to `colors.js` dual-polarity WCAG AA (`>= 4.5:1`) tokens, Lite Mode animation teardown, and 32 locales.
-- **Native `gemini-4-neon-s` End-to-End Support**. Added native model recognition, 1M context window metadata, shared primary quota pool mapping, reference API pricing, and dedicated side-by-side speed comparison grouping for `gemini-4-neon-s` variants, with continued optimizations.
+- **Session-Switch Performance & Long-Running Memory Caps**. Eliminated redundant message-body layout measurements during session-switch header positioning, unified foreground and background session snapshot capacity pruning, and added bounded LRU eviction for accounted usage records to keep long-session memory steady.
+- **VS Code IDE Bridge & CLI Adapter Hardening**. Isolated disabled reverse-proxy accounts from background quota polling in the IDE bridge, consolidated session enumeration into single-pass combined scans with generation guards against stale rollbacks, switched targeted CLI session inspection to on-demand tail reads, and calibrated Webview disconnect banners to cross-polarity WCAG AA (`>= 4.5:1`) contrast.
+- **Minimal 32-Locale Share Labels & Windows CI CRLF Scope Fix**. Standardized Personal Stats Activity share trigger labels to minimal "Share" wording across all 32 UI locales and fixed Windows CI CRLF line-ending lint scope handling, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.0 - 2026-12-27
+
+### 简体中文
+- 优化会话切换时的顶栏定位并消除重复正文测量, 统一前后台会话快照容量裁剪并为入账记录引入有界 LRU 以收紧长运行内存占用.
+- 加固 VS Code 扩展桥接与 CLI 适配器, 隔离禁用反代账号后台配额探测, 改用单轮联合会话列举与代次防回退机制, 支持 CLI 指定单会话按需尾读, 并将 Webview 断线横幅对齐跨极性 `>= 4.5:1` 对比度.
+- 统一个人统计 Activity 面板 32 种语言的极简「分享 / Share」文案, 并修复 Windows CI 换行判定作用域, 继续优化.
+
+### English
+- Eliminated duplicate message-body measurements during session-switch header positioning, unified foreground/background session snapshot pruning, and added bounded LRU eviction for accounted usage entries to cap long-running memory growth.
+- Hardened the VS Code IDE bridge and CLI adapter with disabled reverse-proxy account quota isolation, single-pass combined session enumeration with stale-rollback generation guards, on-demand tail reads for targeted CLI sessions, and cross-polarity WCAG AA (`>= 4.5:1`) disconnect banner contrast.
+- Standardized Personal Stats Activity share labels to minimal "Share" wording across 32 locales and fixed Windows CI CRLF lint scope handling, with continued optimizations.
 
 ## v1.1.99 - 2026-12-27
 

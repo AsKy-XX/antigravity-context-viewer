@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.1.99 (2026-12-27)</b> · 个人统计升级 Activity 2.0，支持 1Y/90D/30D/7D 拖拽刷选、全账号合并总账与单号切换、多维反向过滤、24h 作息峰值、等价 API 省钱与 5 分钟缓存保温诊断；四材质双画幅隐私脱敏分享战报 PNG 生成；新增 gemini-4-neon-s 全链路原生识别、配额池归属、定价与测速分列对比 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.0 (2026-12-27)</b> · 优化切换会话顶栏定位并消除重复正文测量，统一前后台会话快照裁剪与入账记录有界 LRU 内存瘦身；加固 VS Code 扩展桥接与 CLI 适配器，支持禁用反代账号后台配额隔离、单轮联合列举防回退、CLI 单会话按需尾读与断线横幅 WCAG AA 对比度对齐；统一 Activity 32 语种极简「分享 / Share」文案并修复 Windows CI 换行作用域 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
