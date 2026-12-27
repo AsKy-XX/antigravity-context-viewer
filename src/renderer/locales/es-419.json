@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "Borrar todos los borradores",
   "settingsExtra.sidebarContextMenuModeTitle": "Menú contextual de chats en la barra lateral",
   "settingsExtra.sidebarContextMenuModeDesc": "Mejorado usa menú del plugin, Compatible añade estado y exportar al nativo, Nativo deja el original",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Mejorado",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Completo",
   "settingsExtra.sidebarContextMenuModeCompat": "Compatible",
   "settingsExtra.sidebarContextMenuModeNative": "Nativo",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Mejorado usa el menú del complemento y Nativo mantiene el del host (el modo Compatible requiere parchear el proceso principal y no está disponible en modo complemento nativo)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "Activa recién",
   "sessionStorageUi.ageHoursAgo": "hace {n} h",
   "sessionStorageUi.ageDaysAgo": "hace {n} d",
-  "sessionStorageUi.ageUnknown": "Fecha desconocida"
+  "sessionStorageUi.ageUnknown": "Fecha desconocida",
+  "contextMenuHub.moveToProject": "Mover al proyecto...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Compacto",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Completo (predeterminado): Muestra todas las acciones nativas y del complemento en un solo menú.\n• Compacto: Muestra un menú breve del complemento con Más opciones nativas al final.\n• Compatible: Agrega estado y exportación al menú nativo del sistema.\n• Nativo: No intercepta el clic derecho y abre el menú original.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Mostrar todas las acciones nativas y del complemento en un solo paso",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Mostrar menú compacto del complemento con Más opciones nativas",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Agregar estado y exportación al menú nativo del sistema",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Conservar el menú contextual nativo original"
 }

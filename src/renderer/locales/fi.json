@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "Tyhjennä kaikki luonnokset",
   "settingsExtra.sidebarContextMenuModeTitle": "Sivupalkin keskustelun oikean napsautuksen valikko",
   "settingsExtra.sidebarContextMenuModeDesc": "Parannettu käyttää laajennuksen valikkoa, Yhteensopiva lisää tilan ja viennin natiivivalikkoon, Natiivi säilyttää isännän valikon",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Parannettu",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Täysi",
   "settingsExtra.sidebarContextMenuModeCompat": "Yhteensopiva",
   "settingsExtra.sidebarContextMenuModeNative": "Natiivi",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Parannettu käyttää laajennuksen valikkoa ja Natiivi säilyttää isännän valikon (Yhteensopiva tila vaatii pääprosessin paikkauksen eikä ole käytettävissä natiivissa laajennustilassa)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "Aktiivinen juuri nyt",
   "sessionStorageUi.ageHoursAgo": "{n} t sitten",
   "sessionStorageUi.ageDaysAgo": "{n} pv sitten",
-  "sessionStorageUi.ageUnknown": "Tuntematon aika"
+  "sessionStorageUi.ageUnknown": "Tuntematon aika",
+  "contextMenuHub.moveToProject": "Siirrä projektiin...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Tiivis",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Täysi (oletus): Näyttää kaikki natiivi- ja laajennustoiminnot suoraan yhdessä valikossa.\n• Tiivis: Näyttää lyhyen laajennusvalikon ja alareunassa Lisää natiivivaihtoehtoja.\n• Yhteensopiva: Lisää tilan ja viennin järjestelmän natiivivalikkoon.\n• Natiivi: Avaa sovelluksen alkuperäisen valikon suoraan.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Näytä kaikki natiivi- ja laajennustoiminnot kerralla yhdessä valikossa",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Näytä tiivis valikko ja Lisää natiivivaihtoehtoja",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Lisää tila ja vienti natiiviin valikkoon",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Säilytä sovelluksen alkuperäinen kontekstivalikko"
 }

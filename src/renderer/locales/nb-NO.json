@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Tøm alle utkast",
   "settingsExtra.sidebarContextMenuModeTitle": "Høyreklikkmeny for samtaler i sidefeltet",
   "settingsExtra.sidebarContextMenuModeDesc": "Utvidet bruker tilleggsmenyen, Kompatibel legger til status og eksport i standardmenyen, Innebygd beholder vertsmenyen",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Utvidet",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Full",
   "settingsExtra.sidebarContextMenuModeCompat": "Kompatibel",
   "settingsExtra.sidebarContextMenuModeNative": "Innebygd",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Utvidet bruker tilleggsmenyen og Innebygd beholder vertsmenyen (Kompatibel modus krever oppdatering av hovedprosessen og er ikke tilgjengelig i innebygd tilleggsmodus)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "Aktiv nå nettopp",
   "sessionStorageUi.ageHoursAgo": "{n} t siden",
   "sessionStorageUi.ageDaysAgo": "{n} d siden",
-  "sessionStorageUi.ageUnknown": "Ukjent tid"
+  "sessionStorageUi.ageUnknown": "Ukjent tid",
+  "contextMenuHub.moveToProject": "Flytt til prosjekt...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Kompakt",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Full (standard): Viser alle innebygde handlinger og utvidelseshandlinger i én meny.\n• Kompakt: Viser en kort utvidelsesmeny med Flere innebygde alternativer nederst.\n• Kompatibel: Legger til status og eksport i systemets innebygde meny.\n• Innebygd: Åpner appens opprinnelige meny direkte.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Vis alle innebygde handlinger og utvidelseshandlinger i én meny",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Vis kompakt meny med Flere innebygde alternativer",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Legg til status og eksport i den innebygde systemmenyen",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Behold appens opprinnelige høyreklikkmeny"
 }

@@ -96,6 +96,7 @@
   let lastInsightsHostRoute = null;
   let sessionFourViewsCtrl = null;
   let sessionBatchUiCtrl = null;
+  let sessionRehomeUiCtrl = null;
   let sessionStorageUiCtrl = null;
   let cmdPaletteNavUiCtrl = null;
   try {
@@ -732,7 +733,7 @@
     catch { return false; }
   })();
   let composerDraftPersistenceEnabled = false;
-  const VALID_SIDEBAR_CONTEXT_MENU_MODES = new Set(['enhanced', 'compat', 'native']);
+  const VALID_SIDEBAR_CONTEXT_MENU_MODES = new Set(['enhanced', 'enhanced_compact', 'compat', 'native']);
   function isSidebarContextMenuCompatSupported() {
     try {
       const api = typeof window !== 'undefined' ? window.contextMeterAPI : null;
@@ -54972,6 +54973,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       workspaceFileTreeContextMenuEnabled,
       workspaceFileTreeSingleClickNewTab: auxFileTabsEnabled && workspaceFileTreeSingleClickNewTab,
       sidebarContextMenuMode,
+      expandEnhancedMenu: true,
       getSessionStatus: (sid) => {
         const map = readSessionStatusMap();
         return SIDEBAR_STATUS_MOD?.getExplicitStatusFromMap ? SIDEBAR_STATUS_MOD.getExplicitStatusFromMap(map, sid) : null;
@@ -55000,6 +55002,17 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       },
       onExportSession: (info) => {
         sessionExportCtrl?.openExportModal?.(info || {});
+      },
+      onRehomeSession: (info) => {
+        const sid = String(info?.sessionId || '').trim();
+        if (!sid) return;
+        try {
+          if (typeof sessionRehomeUiCtrl?.openRehomeModal === 'function') {
+            void sessionRehomeUiCtrl.openRehomeModal(sid);
+          } else if (typeof window !== 'undefined' && typeof window.__agSessionRehomeCtrl?.openRehomeModal === 'function') {
+            void window.__agSessionRehomeCtrl.openRehomeModal(sid);
+          }
+        } catch { }
       },
       onRevealLocalFile: (rawUri) => invokeRevealLocalFileBridge(rawUri),
       onOpenLocalFile: (rawUri, mode) => invokeOpenLocalFileBridge(rawUri, mode),
@@ -87044,9 +87057,11 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         disconnectAllSessionTabsToneObservers();
       }
       try { sessionBatchUiCtrl?.dispose?.(); } catch { }
+      try { sessionRehomeUiCtrl?.dispose?.(); } catch { }
       try { sessionStorageUiCtrl?.dispose?.(); } catch { }
       try { cmdPaletteNavUiCtrl?.dispose?.(); } catch { }
       sessionBatchUiCtrl = null;
+      sessionRehomeUiCtrl = null;
       sessionStorageUiCtrl = null;
       cmdPaletteNavUiCtrl = null;
     };
@@ -87187,6 +87202,17 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
                 });
               }
             },
+            onRequestSessionRehome: (sessionIds, rehomeOpts) => {
+              const ids = Array.isArray(sessionIds) ? sessionIds.filter(Boolean) : [];
+              if (ids.length === 0) return { ok: false, code: 'EMPTY_SESSION_IDS' };
+              if (sessionRehomeUiCtrl && typeof sessionRehomeUiCtrl.openRehomeForSelection === 'function') {
+                return sessionRehomeUiCtrl.openRehomeForSelection(ids, rehomeOpts);
+              }
+              if (sessionRehomeUiCtrl && typeof sessionRehomeUiCtrl.openRehomeModal === 'function') {
+                return sessionRehomeUiCtrl.openRehomeModal(ids[0], rehomeOpts);
+              }
+              return { ok: false, code: 'REHOME_UI_UNAVAILABLE' };
+            },
             invokeBatchAction: (payload) => invokePluginBackendRoute('/session-batch-action', payload),
             invokeBackend: (payload) => invokePluginBackendRoute('/session-batch-action', payload)
           });
@@ -87198,6 +87224,41 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         if (typeof window !== 'undefined' && typeof invokePluginBackendRoute === 'function') {
           window.__agInvokePluginBackendRoute = invokePluginBackendRoute;
         }
+        // @ag-ide-exclude-start: desktop-session-rehome-ui-bootstrap
+        if (!sessionRehomeUiCtrl && typeof globalThis.__AGSessionRehome?.createSessionRehomeController === 'function') {
+          sessionRehomeUiCtrl = globalThis.__AGSessionRehome.createSessionRehomeController({
+            document,
+            window: typeof window !== 'undefined' ? window : null,
+            getTheme: getThemeFn,
+            getLang: getLangFn,
+            syncThemeTarget: (targetNode) => syncHostSettingsThemeAttrs(targetNode),
+            getCurrentSessionId: () => resolveLiveStorageSessionId() || state.route || '',
+            resolveCurrentSessionProject: (sid) => {
+              try {
+                const sbr = globalThis.AGSidebarRecent || null;
+                const services = sbr && typeof sbr.resolveRecentHostServices === 'function'
+                  ? sbr.resolveRecentHostServices(document, typeof window !== 'undefined' ? window : null)
+                  : null;
+                const summaries = services?.reduxStore?.getState?.()?.trajectorySummaries?.summaries || null;
+                const rec = summaries ? (summaries[sid] || summaries[String(sid).toLowerCase()] || null) : null;
+                if (rec && typeof rec === 'object') {
+                  const pid = String(rec.projectId || rec.project_id || '').trim();
+                  const wsUris = Array.isArray(rec.workspaceUris) ? rec.workspaceUris.filter(Boolean) : [];
+                  return {
+                    projectId: pid || 'outside-of-project',
+                    isOutsideOfProject: pid === 'outside-of-project' || (!pid && wsUris.length === 0)
+                  };
+                }
+              } catch { }
+              return null;
+            },
+            invokeBatchAction: (payload) => invokePluginBackendRoute('/session-batch-action', payload),
+            invokeBackend: (payload) => invokePluginBackendRoute('/session-batch-action', payload)
+          });
+          if (typeof sessionRehomeUiCtrl?.mount === 'function') sessionRehomeUiCtrl.mount();
+          else if (typeof sessionRehomeUiCtrl?.start === 'function') sessionRehomeUiCtrl.start();
+        }
+        // @ag-ide-exclude-end: desktop-session-rehome-ui-bootstrap
       } catch { }
       try {
         if (!sessionStorageUiCtrl && typeof globalThis.__AGSessionStorageUi?.createSessionStorageUiController === 'function') {

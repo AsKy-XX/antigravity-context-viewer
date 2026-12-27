@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Cancella tutte le bozze",
   "settingsExtra.sidebarContextMenuModeTitle": "Menu contestuale chat barra laterale",
   "settingsExtra.sidebarContextMenuModeDesc": "Avanzata usa menu plugin, Compatibile aggiunge stato ed esporta al menu nativo, Nativa tiene il menu host",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Avanzata",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Completo",
   "settingsExtra.sidebarContextMenuModeCompat": "Compatibile",
   "settingsExtra.sidebarContextMenuModeNative": "Nativa",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Avanzata usa il menu del plugin e Nativa mantiene il menu host (la modalità Compatibile richiede la patch del processo principale e non è disponibile in modalità plugin nativa)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "Attiva poco fa",
   "sessionStorageUi.ageHoursAgo": "{n} h fa",
   "sessionStorageUi.ageDaysAgo": "{n} g fa",
-  "sessionStorageUi.ageUnknown": "Data sconosciuta"
+  "sessionStorageUi.ageUnknown": "Data sconosciuta",
+  "contextMenuHub.moveToProject": "Sposta nel progetto...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Compatto",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Completo (predefinito): Mostra tutte le azioni native e del plugin in un unico menu.\n• Compatto: Mostra un menu breve del plugin con Altre opzioni native in fondo.\n• Compatibile: Aggiunge stato ed esportazione al menu nativo di sistema.\n• Nativo: Non intercetta il clic destro e apre direttamente il menu originale.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Mostra tutte le azioni native e del plugin in un solo menu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Mostra il menu compatto con Altre opzioni native",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Aggiunge stato ed esportazione al menu nativo di sistema",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Mantieni il menu contestuale nativo originale"
 }

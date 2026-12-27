@@ -88,6 +88,8 @@
   const LOCAL_CACHE_KEY = 'ag_composer_drafts_cache_v1';
   const DRAFTS_CHANGED_EVENT = 'ag:composer-drafts-changed';
   const DRAFTS_WILL_RECLAIM_EVENT = 'ag:composer-drafts-will-reclaim';
+  const DRAFTS_FLUSH_EVENT = 'ag:composer-drafts-flush';
+  const DRAFTS_REHOME_QUARANTINE_EVENT = 'ag:composer-drafts-quarantine-rehome';
   const DEFAULT_DEBOUNCE_MS = 600;
   const DEFAULT_DRAFT_POLICY = Object.freeze({ autoSaveSeconds: 15, maxAgeDays: 7, maxEntries: 40, maxMiB: 256, includeAttachments: false });
   function normalizeDraftPolicy(raw = {}) {
@@ -5899,6 +5901,23 @@
         const restoredKeys = Array.isArray(detail.scopeKeys)
           ? detail.scopeKeys.map((k) => normalizeStrictScopeKey(String(k || ''))).filter(Boolean)
           : [];
+        const movedFromKey = detail.movedFrom ? normalizeStrictScopeKey(String(detail.movedFrom)) : '';
+        if (movedFromKey && restoredKeys.length > 0 && restoredKeys[0].toLowerCase() !== movedFromKey.toLowerCase()) {
+          const dstKey = restoredKeys[0];
+          const cache = readLocalCache();
+          const srcEntry = getOwnCacheEntry(cache, movedFromKey);
+          const moveText = typeof detail.text === 'string' && detail.text.trim()
+            ? detail.text
+            : String(srcEntry?.text || '');
+          const srcFiles = Array.isArray(srcEntry?.files) && srcEntry.files.length > 0 ? srcEntry.files : null;
+          if (srcFiles) {
+            knownScopeFiles.set(dstKey, srcFiles.map((f) => ({ ...f })));
+          }
+          if (moveText.trim() || srcFiles) {
+            commitDraftNow(dstKey, moveText, { keepAttachments: Boolean(srcFiles && policy.includeAttachments) });
+          }
+          deleteDraftForScope(movedFromKey, { forceRemote: true });
+        }
         const restoredLower = new Set(restoredKeys.map((k) => k.toLowerCase()));
         for (const sig of Array.from(dismissedSignatures)) {
           const sep = sig.indexOf('|');
@@ -6028,11 +6047,144 @@
       }
     }
 
+    function onExternalDraftsFlush(ev) {
+      if (disposed || !started) return;
+      const detail = ev && typeof ev === 'object' ? (ev.detail || ev) : {};
+      const waiters = Array.isArray(detail.waiters) ? detail.waiters : null;
+      const rawKeys = Array.isArray(detail.scopeKeys) ? detail.scopeKeys : [];
+      const targetLower = new Set(
+        rawKeys.map((k) => normalizeStrictScopeKey(String(k || ''))).filter(Boolean).map((k) => k.toLowerCase())
+      );
+
+      const pushedKeys = new Set();
+      const recordSnapshot = (sk, txt) => {
+        if (!Array.isArray(detail.flushedSnapshots) || !sk || !String(txt || '').trim()) return;
+        const low = String(sk).toLowerCase();
+        if (pushedKeys.has(low)) return;
+        pushedKeys.add(low);
+        detail.flushedSnapshots.push({ scopeKey: sk, text: String(txt) });
+      };
+
+      try {
+        if (pendingDraftPayload && (targetLower.size === 0 || targetLower.has(String(pendingDraftPayload.scopeKey || '').toLowerCase()))) {
+          const pendScope = pendingDraftPayload.scopeKey;
+          const pendText = pendingDraftPayload.text;
+          flushPendingDraft({ skipLiveCheck: true });
+          recordSnapshot(pendScope, pendText);
+        }
+      } catch { }
+
+      try {
+        const liveEd = activeEditor && activeEditor.isConnected !== false
+          ? activeEditor
+          : findMainComposerEditor(doc, { window: win });
+        const liveScope = liveEd ? resolveCurrentScopeKey(liveEd) : getLiveScopeKey();
+        if (liveScope && (targetLower.size === 0 || targetLower.has(liveScope.toLowerCase()))) {
+          const liveText = liveEd ? readEditorText(liveEd) : '';
+          if (liveText && liveText.trim()) {
+            commitDraftNow(liveScope, liveText, { keepAttachments: Boolean(policy.includeAttachments) });
+            recordSnapshot(liveScope, liveText);
+          }
+        }
+      } catch { }
+
+      try {
+        if (Array.isArray(detail.flushedSnapshots) && targetLower.size > 0) {
+          const cache = readLocalCache();
+          for (const k of Object.keys(cache)) {
+            if (!targetLower.has(k.toLowerCase())) continue;
+            const entry = getOwnCacheEntry(cache, k);
+            if (entry && entry.text) recordSnapshot(k, entry.text);
+          }
+        }
+      } catch { }
+
+      if (waiters) {
+        for (const [wKey, p] of writes.entries()) {
+          if ((targetLower.size === 0 || targetLower.has(String(wKey || '').toLowerCase())) && p && typeof p.then === 'function') {
+            waiters.push(p.catch(() => { }));
+          }
+        }
+      }
+    }
+
+    function onExternalDraftsRehomeQuarantine(ev) {
+      if (disposed || !started) return;
+      const detail = ev && typeof ev === 'object' ? (ev.detail || ev) : null;
+      if (!detail || typeof detail !== 'object') return;
+      const scopeKey = normalizeStrictScopeKey(String(detail.scopeKey || detail.sessionId || ''));
+      const text = String(detail.text || '');
+      if (scopeKey) {
+        if (pendingDraftPayload && String(pendingDraftPayload.scopeKey || '').toLowerCase() === scopeKey.toLowerCase()) {
+          pendingDraftPayload = null;
+          cancelDebounceTimer();
+        }
+        try { deleteDraftForScope(scopeKey, { syncRemote: false }); } catch { }
+        const liveEd = activeEditor && activeEditor.isConnected !== false
+          ? activeEditor
+          : findMainComposerEditor(doc, { window: win });
+        if (liveEd && resolveCurrentScopeKey(liveEd).toLowerCase() === scopeKey.toLowerCase()) {
+          try {
+            if ('value' in liveEd) liveEd.value = '';
+            else if (typeof liveEd.textContent === 'string') liveEd.textContent = '';
+            if (typeof liveEd.dispatchEvent === 'function') {
+              const InputEv = win?.InputEvent || (typeof InputEvent === 'function' ? InputEvent : null);
+              liveEd.dispatchEvent(InputEv
+                ? new InputEv('input', { bubbles: true, data: '', inputType: 'deleteContentBackward' })
+                : { type: 'input', target: liveEd });
+            }
+          } catch { }
+        }
+      }
+      if (!text.trim() || !doc?.body) return;
+      try {
+        const existingStrip = doc.querySelector?.('[data-testid="ag-rehome-quarantined-draft-banner"]');
+        if (existingStrip && existingStrip.parentNode) existingStrip.parentNode.removeChild(existingStrip);
+        const strip = doc.createElement('div');
+        strip.setAttribute('data-testid', 'ag-rehome-quarantined-draft-banner');
+        strip.setAttribute('role', 'status');
+        strip.style.cssText = 'position:fixed;right:18px;bottom:76px;z-index:2147483000;max-width:420px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.95);color:#f8fafc;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:6px;';
+        const titleEl = doc.createElement('div');
+        titleEl.style.cssText = 'font-weight:600;';
+        titleEl.textContent = String(detail.title || 'Pre-rehome draft (read-only quarantine)');
+        const previewEl = doc.createElement('pre');
+        previewEl.setAttribute('data-testid', 'ag-rehome-quarantined-draft-text');
+        previewEl.style.cssText = 'margin:0;white-space:pre-wrap;word-break:break-word;max-height:96px;overflow:auto;padding:6px;border-radius:6px;background:rgba(255,255,255,0.06);font-family:inherit;font-size:11px;';
+        previewEl.textContent = text;
+        const actionsEl = doc.createElement('div');
+        actionsEl.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;';
+        const copyBtn = doc.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.setAttribute('data-testid', 'ag-rehome-quarantined-draft-copy');
+        copyBtn.textContent = String(detail.copyLabel || 'Copy');
+        copyBtn.style.cssText = 'padding:4px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:transparent;color:inherit;cursor:pointer;font-size:11px;';
+        copyBtn.addEventListener('click', () => {
+          try { win?.navigator?.clipboard?.writeText?.(text); } catch { }
+        });
+        const dismissBtn = doc.createElement('button');
+        dismissBtn.type = 'button';
+        dismissBtn.setAttribute('data-testid', 'ag-rehome-quarantined-draft-dismiss');
+        dismissBtn.textContent = String(detail.dismissLabel || 'Dismiss');
+        dismissBtn.style.cssText = 'padding:4px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:transparent;color:inherit;cursor:pointer;font-size:11px;';
+        dismissBtn.addEventListener('click', () => {
+          try { strip.parentNode?.removeChild(strip); } catch { }
+        });
+        actionsEl.appendChild(copyBtn);
+        actionsEl.appendChild(dismissBtn);
+        strip.appendChild(titleEl);
+        strip.appendChild(previewEl);
+        strip.appendChild(actionsEl);
+        doc.body.appendChild(strip);
+      } catch { }
+    }
+
     function syncExternalDraftsEventListener(shouldListen) {
       if (shouldListen === listeningExternalDraftsEvent) return;
       listeningExternalDraftsEvent = shouldListen;
       const method = shouldListen ? 'addEventListener' : 'removeEventListener';
       try { win?.[method]?.(DRAFTS_WILL_RECLAIM_EVENT, onExternalDraftsWillReclaim); } catch { }
+      try { win?.[method]?.(DRAFTS_FLUSH_EVENT, onExternalDraftsFlush); } catch { }
+      try { win?.[method]?.(DRAFTS_REHOME_QUARANTINE_EVENT, onExternalDraftsRehomeQuarantine); } catch { }
       try { win?.[method]?.(DRAFTS_CHANGED_EVENT, onExternalDraftsChanged); } catch { }
       try { win?.[method]?.('storage', onCrossWindowStorage); } catch { }
     }

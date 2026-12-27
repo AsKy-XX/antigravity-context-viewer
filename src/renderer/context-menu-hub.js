@@ -31,6 +31,7 @@
       exportSession: '导出会话',
       unarchiveSession: '取消归档',
       archiveSession: '归档',
+      moveToProject: '更改所属项目...',
       nativeMoreOptions: '更多原生选项',
       openInAuxTab: '在侧栏新标签页打开',
       openInLightbox: '灯箱预览',
@@ -112,6 +113,7 @@
       exportSession: '匯出工作階段',
       unarchiveSession: '取消封存',
       archiveSession: '封存',
+      moveToProject: '變更所屬專案...',
       nativeMoreOptions: '更多原生選項',
       openInAuxTab: '在側欄新分頁開啟',
       openInLightbox: '燈箱預覽',
@@ -193,6 +195,7 @@
       exportSession: 'Export conversation',
       unarchiveSession: 'Unarchive',
       archiveSession: 'Archive',
+      moveToProject: 'Move to project...',
       nativeMoreOptions: 'More native options',
       openInAuxTab: 'Open in sidebar new tab',
       openInLightbox: 'Open in lightbox',
@@ -676,7 +679,7 @@
   }
   const TREE_MEDIA_EXT_RE = /\.(?:png|jpe?g|webp|gif|svg|bmp|avif|mp4|webm|og[gv]|heic|heif|tiff?|psd|raw|dng|cr[23]|nef|arw|raf|orf|rw2|mkv|avi|mov|m4v|wmv|flv)$/i;
   const SIDEBAR_ROW_SELECTOR = '[data-testid="conversation-row-sidebar"], [data-ag-sb-result-row="true"], [data-ag-recent-row="true"]';
-  const SIDEBAR_CONTEXT_MENU_MODES = Object.freeze(['enhanced', 'compat', 'native']);
+  const SIDEBAR_CONTEXT_MENU_MODES = Object.freeze(['enhanced', 'enhanced_compact', 'compat', 'native']);
   const VALID_SIDEBAR_CONTEXT_MENU_MODES = new Set(SIDEBAR_CONTEXT_MENU_MODES);
   const activeContextMenuHubsByDoc = new WeakMap();
   const delegatedNativeContextEvents = new WeakSet();
@@ -733,7 +736,8 @@
     unarchive: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1.5"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><polyline points="9 14 12 11 15 14"/><line x1="12" y1="11" x2="12" y2="17"/></svg>',
     trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 4v2"/><path d="M19 6v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
     status: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 14c.8 1 2 1.5 3 1.5s2.2-.5 3-1.5" stroke-linecap="round"/><circle cx="9.2" cy="10" r="1" fill="currentColor"/><circle cx="14.8" cy="10" r="1" fill="currentColor"/></svg>',
-    exportDoc: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+    exportDoc: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    folderMove: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M10 13h6"/><path d="m13 10 3 3-3 3"/></svg>'
   });
 
   function normalizeSidebarContextMenuMode(raw, fallbackEnabled = true) {
@@ -1781,6 +1785,7 @@
       options.sidebarContextMenuMode,
       options.sidebarContextMenuEnabled !== false
     );
+    let expandEnhancedMenu = options.expandEnhancedMenu === true;
     let currentLang = options.lang || 'zh-CN';
     let currentTheme = options.theme === 'light' ? 'light' : 'dark';
     let started = false;
@@ -3742,6 +3747,35 @@
       return false;
     }
 
+    function isSessionQuarantinedNow(sessionId) {
+      const sid = String(sessionId || '').trim().toLowerCase();
+      if (!sid) return false;
+      try {
+        if (typeof options.isSessionQuarantined === 'function' && options.isSessionQuarantined(sid)) {
+          return true;
+        }
+        const qSet = win?.__agQuarantinedSessionIds;
+        if (qSet instanceof Set && qSet.has(sid)) return true;
+        if (Array.isArray(qSet) && qSet.some((x) => String(x || '').trim().toLowerCase() === sid)) return true;
+      } catch { }
+      return false;
+    }
+
+    function canRehomeSession(sessionId = '') {
+      if (sessionId && isSessionQuarantinedNow(sessionId)) return false;
+      return typeof options.onRehomeSession === 'function'
+        || typeof win?.__agSessionRehomeCtrl?.openRehomeModal === 'function';
+    }
+
+    function invokeRehomeSession(sessionId, sessionTitle = '') {
+      if (!sessionId || isSessionQuarantinedNow(sessionId)) return;
+      if (typeof options.onRehomeSession === 'function') {
+        options.onRehomeSession({ sessionId, sessionTitle });
+      } else if (typeof win?.__agSessionRehomeCtrl?.openRehomeModal === 'function') {
+        void win.__agSessionRehomeCtrl.openRehomeModal(sessionId);
+      }
+    }
+
     function buildNativeCompatMenuItems(sessionId, row = null) {
       const lang = getLangNow();
       const copy = getMenuCopy(lang);
@@ -3772,6 +3806,9 @@
       if (isSidebarSessionArchivedNow(sessionId, row)) {
         items.push({ id: '__ag_cm_unarchive__', label: copy.unarchiveSession, type: 'normal' });
       }
+      if (canRehomeSession(sessionId)) {
+        items.push({ id: '__ag_cm_rehome__', label: copy.moveToProject, type: 'normal' });
+      }
       return items;
     }
 
@@ -3793,6 +3830,8 @@
             { ...options, document: doc, window: win }
           );
         }
+      } else if (actionId === '__ag_cm_rehome__') {
+        invokeRehomeSession(sessionId, sessionTitle);
       } else if (actionId === '__ag_cm_status_clear__') {
         if (typeof options.onClearSessionStatus === 'function') {
           options.onClearSessionStatus(sessionId);
@@ -4056,6 +4095,25 @@
         menu.appendChild(unarchiveBtn);
       }
 
+      if (canRehomeSession(sessionId)) {
+        const rehomeBtn = doc.createElement('button');
+        rehomeBtn.type = 'button';
+        rehomeBtn.className = 'ag-cm-item';
+        rehomeBtn.setAttribute('role', 'menuitem');
+        rehomeBtn.setAttribute('data-testid', 'ag-cm-rehome-session');
+        rehomeBtn.innerHTML = `<span class="ag-cm-item-icon">${RECENT_MENU_ITEM_ICONS.folderMove}</span><span class="ag-cm-item-label"></span>`;
+        rehomeBtn.querySelector('.ag-cm-item-label').textContent = copy.moveToProject;
+        rehomeBtn.addEventListener('mouseenter', () => {
+          syncMenuHoverIndex(menu, rehomeBtn, false);
+          closeSubmenu();
+        });
+        rehomeBtn.addEventListener('click', () => {
+          closeMenu({ restoreFocus: false });
+          invokeRehomeSession(sessionId, sessionTitle);
+        });
+        menu.appendChild(rehomeBtn);
+      }
+
       let kebabBtn = row?.querySelector?.('button[data-testid="conversation-kebab"]') || null;
       if (!kebabBtn && sessionId && doc && typeof doc.querySelectorAll === 'function') {
         const sidLower = String(sessionId).trim().toLowerCase();
@@ -4065,7 +4123,9 @@
           kebabBtn = matchedNative.querySelector?.('button[data-testid="conversation-kebab"]') || null;
         }
       }
-      if (kebabBtn) {
+      const isRecentVirtualRow = row?.getAttribute?.('data-ag-recent-row') === 'true' && !kebabBtn;
+      const canFallbackVirtualNative = isRecentVirtualRow && typeof resolveSidebarRecentApi(win)?.buildRecentNativeMenuSpec === 'function';
+      if (kebabBtn || canFallbackVirtualNative) {
         const sep = doc.createElement('div');
         sep.className = 'ag-cm-sep';
         menu.appendChild(sep);
@@ -4082,8 +4142,20 @@
           closeSubmenu();
         });
         moreBtn.addEventListener('click', () => {
-          closeMenu();
-          try { kebabBtn.click(); } catch { }
+          closeMenu({ restoreFocus: false });
+          if (kebabBtn) {
+            try { kebabBtn.click(); } catch { }
+          } else if (canFallbackVirtualNative) {
+            showRecentSessionFullMenu({
+              x,
+              y,
+              row,
+              sessionId,
+              sessionTitle,
+              includePluginItems: false,
+              includeNativeMoreFallback: false
+            });
+          }
         });
         menu.appendChild(moreBtn);
       }
@@ -4190,6 +4262,7 @@
       sessionId = '',
       sessionTitle = '',
       includePluginItems = true,
+      includeNativeMoreFallback = true,
       focusFirst = false
     }) {
       const recentMod = resolveSidebarRecentApi(win);
@@ -4432,30 +4505,50 @@
         });
         menu.appendChild(exportBtn);
 
-        const mountedNativeForMore = typeof recentMod.findMountedNativeSidebarRow === 'function'
-          ? recentMod.findMountedNativeSidebarRow(doc, sessionId, row)
-          : null;
-        const nativeKebabBtn = mountedNativeForMore?.querySelector?.('button[data-testid="conversation-kebab"]') || null;
-        if (nativeKebabBtn) {
-          const moreSep = doc.createElement('div');
-          moreSep.className = 'ag-cm-sep';
-          menu.appendChild(moreSep);
-
-          const nativeMoreBtn = createStandardMenuItemButton({
-            testId: 'ag-cm-native-more',
-            label: copy.nativeMoreOptions,
-            iconSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
+        if (canRehomeSession(sessionId)) {
+          const rehomeBtn = createStandardMenuItemButton({
+            testId: 'ag-cm-rehome-session',
+            label: copy.moveToProject,
+            iconSvg: RECENT_MENU_ITEM_ICONS.folderMove
           });
-          nativeMoreBtn.addEventListener('mouseenter', () => {
-            syncMenuHoverIndex(menu, nativeMoreBtn, false);
+          rehomeBtn.addEventListener('mouseenter', () => {
+            syncMenuHoverIndex(menu, rehomeBtn, false);
             closeCurrentSubmenu();
           });
-          nativeMoreBtn.addEventListener('click', (ev) => {
+          rehomeBtn.addEventListener('click', (ev) => {
             ev?.stopPropagation?.();
             closeMenu({ restoreFocus: false });
-            try { nativeKebabBtn.click(); } catch { }
+            invokeRehomeSession(sessionId, resolvedTitle);
           });
-          menu.appendChild(nativeMoreBtn);
+          menu.appendChild(rehomeBtn);
+        }
+
+        if (includeNativeMoreFallback !== false) {
+          const mountedNativeForMore = typeof recentMod.findMountedNativeSidebarRow === 'function'
+            ? recentMod.findMountedNativeSidebarRow(doc, sessionId, row)
+            : null;
+          const nativeKebabBtn = mountedNativeForMore?.querySelector?.('button[data-testid="conversation-kebab"]') || null;
+          if (nativeKebabBtn) {
+            const moreSep = doc.createElement('div');
+            moreSep.className = 'ag-cm-sep';
+            menu.appendChild(moreSep);
+
+            const nativeMoreBtn = createStandardMenuItemButton({
+              testId: 'ag-cm-native-more',
+              label: copy.nativeMoreOptions,
+              iconSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
+            });
+            nativeMoreBtn.addEventListener('mouseenter', () => {
+              syncMenuHoverIndex(menu, nativeMoreBtn, false);
+              closeCurrentSubmenu();
+            });
+            nativeMoreBtn.addEventListener('click', (ev) => {
+              ev?.stopPropagation?.();
+              closeMenu({ restoreFocus: false });
+              try { nativeKebabBtn.click(); } catch { }
+            });
+            menu.appendChild(nativeMoreBtn);
+          }
         }
       }
 
@@ -4503,6 +4596,7 @@
         sessionId,
         sessionTitle,
         includePluginItems: true,
+        includeNativeMoreFallback: !expandEnhancedMenu,
         focusFirst
       });
     }
@@ -4548,9 +4642,14 @@
       const showNativeFn = win?.electronNative?.showContextMenu;
       if (!recentMod || typeof showNativeFn !== 'function') return false;
       const activeLocale = getLangNow();
+      const copy = getMenuCopy(activeLocale);
       const spec = recentMod.buildRecentNativeMenuSpec(rowHit.sessionId, rowHit.row, doc, win, activeLocale, options);
       const resolvedTitle = spec.meta?.title || rowHit.sessionTitle;
-      const pluginTail = includeInlinePluginItems ? buildNativeCompatMenuItems(rowHit.sessionId) : null;
+      const pluginTail = includeInlinePluginItems
+        ? buildNativeCompatMenuItems(rowHit.sessionId, rowHit.row || null)
+        : (canRehomeSession(rowHit.sessionId)
+            ? [{ type: 'separator' }, { id: '__ag_cm_rehome__', label: copy.moveToProject, type: 'normal' }]
+            : null);
       const items = buildElectronNativeMenuFromSpec(spec.hostItems, pluginTail);
       let selectedId = null;
       try {
@@ -4627,10 +4726,22 @@
 
       ev.preventDefault?.();
       ev.stopPropagation?.();
-      if (sidebarContextMenuMode !== 'enhanced' && typeof win?.electronNative?.showContextMenu === 'function') {
+      const isEnhancedFamily = sidebarContextMenuMode === 'enhanced' || sidebarContextMenuMode === 'enhanced_compact';
+      if (!isEnhancedFamily && typeof win?.electronNative?.showContextMenu === 'function') {
         if (!compatSupported) closeMenu();
         const needInlinePluginTail = sidebarContextMenuMode === 'compat' && !compatSupported;
         void invokeNativeElectronMenuForVirtualRecentRow(rowHit, needInlinePluginTail);
+        return;
+      }
+
+      if (sidebarContextMenuMode === 'enhanced_compact') {
+        showSidebarSessionMenu({
+          x: ev.clientX || 0,
+          y: ev.clientY || 0,
+          row: rowHit.row,
+          sessionId: rowHit.sessionId,
+          sessionTitle: rowHit.sessionTitle
+        });
         return;
       }
 
@@ -4640,7 +4751,8 @@
         row: rowHit.row,
         sessionId: rowHit.sessionId,
         sessionTitle: rowHit.sessionTitle,
-        includePluginItems: sidebarContextMenuMode !== 'native'
+        includePluginItems: sidebarContextMenuMode !== 'native',
+        includeNativeMoreFallback: !expandEnhancedMenu
       });
     }
 
@@ -4672,6 +4784,21 @@
         }
         ev.preventDefault?.();
         ev.stopPropagation?.();
+        const shouldExpandFull = sidebarContextMenuMode === 'enhanced'
+          && (expandEnhancedMenu || Boolean(win?.AGSidebarRecent))
+          && typeof resolveSidebarRecentApi(win)?.buildRecentNativeMenuSpec === 'function';
+        if (shouldExpandFull) {
+          showRecentSessionFullMenu({
+            x: ev.clientX || 0,
+            y: ev.clientY || 0,
+            row: rowHit.row,
+            sessionId: rowHit.sessionId,
+            sessionTitle: rowHit.sessionTitle,
+            includePluginItems: true,
+            includeNativeMoreFallback: false
+          });
+          return;
+        }
         showSidebarSessionMenu({
           x: ev.clientX || 0,
           y: ev.clientY || 0,
@@ -5069,6 +5196,9 @@
         sidebarContextMenuMode = normalizeSidebarContextMenuMode(patch.sidebarContextMenuMode);
       } else if (typeof patch.sidebarContextMenuEnabled === 'boolean') {
         sidebarContextMenuMode = patch.sidebarContextMenuEnabled ? 'enhanced' : 'native';
+      }
+      if (typeof patch.expandEnhancedMenu === 'boolean') {
+        expandEnhancedMenu = patch.expandEnhancedMenu;
       }
     }
 

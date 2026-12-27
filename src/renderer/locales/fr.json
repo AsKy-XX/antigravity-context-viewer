@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Effacer tous les brouillons",
   "settingsExtra.sidebarContextMenuModeTitle": "Menu contextuel des discussions latérales",
   "settingsExtra.sidebarContextMenuModeDesc": "Amélioré utilise le menu du plugin, Compatible ajoute statut et export au natif, Natif garde le menu hôte",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Amélioré",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Complet",
   "settingsExtra.sidebarContextMenuModeCompat": "Compatible",
   "settingsExtra.sidebarContextMenuModeNative": "Natif",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Amélioré utilise le menu du plugin et Natif conserve le menu hôte (le mode Compatible nécessite de patcher le processus principal et n’est pas disponible en mode plugin natif)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "Actif à l’instant",
   "sessionStorageUi.ageHoursAgo": "il y a {n} h",
   "sessionStorageUi.ageDaysAgo": "il y a {n} j",
-  "sessionStorageUi.ageUnknown": "Date inconnue"
+  "sessionStorageUi.ageUnknown": "Date inconnue",
+  "contextMenuHub.moveToProject": "Déplacer vers un projet...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Compact",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Complet (par défaut) : Affiche toutes les actions natives et du plugin dans un seul menu.\n• Compact : Affiche un menu réduit du plugin avec Plus d’options natives en bas.\n• Compatible : Ajoute le statut et l’exportation au menu natif du système.\n• Natif : N’intercepte pas le clic droit et ouvre le menu d’origine.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Afficher toutes les actions natives et du plugin en un seul menu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Afficher le menu compact avec Plus d’options natives",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Ajouter le statut et l’exportation au menu natif du système",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Conserver le menu contextuel natif d’origine"
 }

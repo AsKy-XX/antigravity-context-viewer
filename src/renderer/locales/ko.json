@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "모든 초안 삭제",
   "settingsExtra.sidebarContextMenuModeTitle": "사이드바 대화 우클릭 메뉴",
   "settingsExtra.sidebarContextMenuModeDesc": "향상은 플러그인 메뉴, 호환은 기본 메뉴에 상태와 내보내기 추가, 기본은 호스트 메뉴만 유지",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "향상 모드",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "전체 향상",
   "settingsExtra.sidebarContextMenuModeCompat": "호환 모드",
   "settingsExtra.sidebarContextMenuModeNative": "기본 모드",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "향상 모드는 플러그인 메뉴, 기본 모드는 호스트 메뉴를 사용합니다(호환 모드는 메인 프로세스 패치가 필요하여 네이티브 플러그인 모드에서는 사용할 수 없습니다)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "방금 활동",
   "sessionStorageUi.ageHoursAgo": "{n}시간 전",
   "sessionStorageUi.ageDaysAgo": "{n}일 전",
-  "sessionStorageUi.ageUnknown": "시간 알 수 없음"
+  "sessionStorageUi.ageUnknown": "시간 알 수 없음",
+  "contextMenuHub.moveToProject": "프로젝트 변경...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "간단 향상",
+  "settingsExtra.sidebarContextMenuModeInfo": "• 전체 향상(기본값): 우클릭 시 모든 기본 작업과 플러그인 작업을 한 메뉴에 바로 표시합니다.\n• 간단 향상: 짧은 플러그인 메뉴와 하단의 추가 기본 옵션을 표시합니다.\n• 호환 모드: 기본 시스템 메뉴에 상태와 내보내기를 추가합니다.\n• 기본 모드: 우클릭을 가로채지 않고 앱 기본 메뉴를 바로 엽니다.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "기본 작업과 플러그인 작업을 한 번에 모두 표시",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "간단한 플러그인 메뉴와 추가 기본 옵션 표시",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "시스템 기본 메뉴에 상태 및 내보내기 추가",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "앱 기본 우클릭 메뉴를 그대로 사용"
 }

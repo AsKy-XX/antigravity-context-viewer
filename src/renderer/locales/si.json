@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "සියලු කෙටුම්පත් හිස් කරන්න",
   "settingsExtra.sidebarContextMenuModeTitle": "පැති තීරු සංවාද දකුණු-ක්ලික් මෙනුව",
   "settingsExtra.sidebarContextMenuModeDesc": "වැඩිදියුණු කළ පේනු මෙනුව භාවිත කරයි, අනුකූල ස්වදේශීය මෙනුවට තත්ත්වය සහ නිර්යාතය එක් කරයි, ස්වදේශීය ධාරක මෙනුව තබාගනියි",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "වැඩිදියුණු කළ",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "සම්පූර්ණ",
   "settingsExtra.sidebarContextMenuModeCompat": "අනුකූල",
   "settingsExtra.sidebarContextMenuModeNative": "ස්වදේශීය",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "වැඩිදියුණු කළ පේනු මෙනුව භාවිත කරන අතර ස්වදේශීය ධාරක මෙනුව තබාගනියි (අනුකූල ප්‍රකාරය සඳහා ප්‍රධාන-ක්‍රියාවලි පැච් අවශ්‍ය වන අතර ස්වදේශීය පේනු ප්‍රකාරයේදී ලබාගත නොහැක)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "දැන් සක්‍රියයි",
   "sessionStorageUi.ageHoursAgo": "පැය {n} කට පෙර",
   "sessionStorageUi.ageDaysAgo": "දින {n} කට පෙර",
-  "sessionStorageUi.ageUnknown": "නොදන්නා වේලාව"
+  "sessionStorageUi.ageUnknown": "නොදන්නා වේලාව",
+  "contextMenuHub.moveToProject": "ව්‍යාපෘතිය වෙත ගෙන යන්න...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "කෙටි",
+  "settingsExtra.sidebarContextMenuModeInfo": "• සම්පූර්ණ (පෙරනිමි): සියලු මුල් සහ ප්ලගින ක්‍රියා එකම මෙනුවක පෙන්වයි.\n• කෙටි: පහළින් තවත් මුල් විකල්ප සහිත කෙටි ප්ලගින මෙනුව පෙන්වයි.\n• ගැළපෙන: පද්ධති මුල් මෙනුවට තත්ත්වය සහ නිර්යාතය එක් කරයි.\n• මුල්: යෙදුමේ මුල් මෙනුව සෘජුවම විවෘත කරයි.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "සියලු මුල් සහ ප්ලගින ක්‍රියා එකම මෙනුවක පෙන්වන්න",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "තවත් මුල් විකල්ප සහිත කෙටි මෙනුව පෙන්වන්න",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "මුල් මෙනුවට තත්ත්වය සහ නිර්යාතය එක් කරන්න",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "යෙදුමේ මුල් දකුණු-ක්ලික් මෙනුව තබා ගන්න"
 }

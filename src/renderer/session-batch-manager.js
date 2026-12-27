@@ -2502,7 +2502,7 @@
         handoffBtnEl.addEventListener('click', () => { void executeHandoffBriefBatch(); });
 
         migrateBtnEl = makeDockBtn('migrate', BATCH_ICONS_SVG.migrate, copy.actMigrate);
-        migrateBtnEl.addEventListener('click', () => { void openConfirmDialog('migrate'); });
+        migrateBtnEl.addEventListener('click', () => { void triggerDockMigrate(); });
 
         deleteBtnEl = makeDockBtn('delete', BATCH_ICONS_SVG.trash, copy.actDelete, 'is-danger');
         deleteBtnEl.addEventListener('click', () => { void openConfirmDialog('delete'); });
@@ -4008,6 +4008,39 @@
         if (modalSubmitBtnEl) modalSubmitBtnEl.disabled = true;
         return { ok: false, error: errMsg };
       }
+    }
+
+    async function triggerDockMigrate() {
+      if (disposed) return { ok: false, code: 'DISPOSED' };
+      if (isBatchWriteLocked()) return { ok: false, code: 'BUSY' };
+      const ids = Array.from(selectedIds);
+      if (ids.length === 0) return { ok: false, code: 'EMPTY_SESSION_IDS' };
+      const onSessionRehomed = (migratedIds) => {
+        if (disposed) return;
+        for (const mid of Array.isArray(migratedIds) ? migratedIds : []) {
+          selectedIds.delete(mid);
+        }
+        syncUI();
+      };
+      if (typeof options.onRequestSessionRehome === 'function') {
+        return await options.onRequestSessionRehome(ids, { onSessionRehomed });
+      }
+      const rehomeCtrl = (win && typeof win === 'object' ? win.__agSessionRehomeCtrl : null)
+        || (rootScope && typeof rootScope === 'object' ? rootScope.__agSessionRehomeCtrl : null);
+      if (rehomeCtrl && typeof rehomeCtrl.openRehomeForSelection === 'function') {
+        return await rehomeCtrl.openRehomeForSelection(ids, { onSessionRehomed });
+      }
+      if (rehomeCtrl && typeof rehomeCtrl.openRehomeModal === 'function') {
+        return await rehomeCtrl.openRehomeModal(ids[0], {
+          queueSessionIds: ids.slice(1),
+          queueIndex: 1,
+          queueTotal: ids.length,
+          onSessionRehomed
+        });
+      }
+      const copy = getCopy();
+      notifyFeedback(copy.confirmMigrateTitle, 'warn', { code: 'REHOME_UI_UNAVAILABLE', sessionIds: ids });
+      return { ok: false, code: 'REHOME_UI_UNAVAILABLE', sessionIds: ids };
     }
 
     async function openConfirmDialog(actionType, initialTargetProject = '') {
@@ -6088,6 +6121,7 @@
       executeExportBatch,
       executeHandoffBriefBatch,
       getLastHandoffBrief: () => lastHandoffBrief,
+      triggerDockMigrate,
       openConfirmDialog,
       closeConfirmDialog,
       submitConfirmedAction,

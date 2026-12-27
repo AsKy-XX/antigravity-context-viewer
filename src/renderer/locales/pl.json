@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Wyczyść wszystkie szkice",
   "settingsExtra.sidebarContextMenuModeTitle": "Menu kontekstowe rozmów na pasku bocznym",
   "settingsExtra.sidebarContextMenuModeDesc": "Rozszerzony używa menu wtyczki, Zgodny dodaje status i eksport do natywnego menu, Natywny zachowuje menu hosta",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Rozszerzony",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Pełne",
   "settingsExtra.sidebarContextMenuModeCompat": "Zgodny",
   "settingsExtra.sidebarContextMenuModeNative": "Natywny",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Rozszerzony używa menu wtyczki, a Natywny zachowuje menu hosta (tryb Zgodności wymaga modyfikacji głównego procesu i jest niedostępny w natywnym trybie wtyczki)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "Aktywna przed chwilą",
   "sessionStorageUi.ageHoursAgo": "{n} godz. temu",
   "sessionStorageUi.ageDaysAgo": "{n} dni temu",
-  "sessionStorageUi.ageUnknown": "Nieznany czas"
+  "sessionStorageUi.ageUnknown": "Nieznany czas",
+  "contextMenuHub.moveToProject": "Przenieś do projektu...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Zwięzłe",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Pełne (domyślne): Wyświetla wszystkie akcje natywne i wtyczki naraz w jednym menu.\n• Zwięzłe: Wyświetla krótkie menu wtyczki z przyciskiem Więcej opcji natywnych na dole.\n• Zgodny: Dodaje status i eksport do natywnego menu systemu.\n• Natywny: Otwiera bezpośrednio oryginalne menu aplikacji.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Wyświetl wszystkie akcje natywne i wtyczki w jednym menu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Wyświetl zwięzłe menu z Więcej opcji natywnych",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Dodaj status i eksport do natywnego menu systemu",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Zachowaj oryginalne menu kontekstowe aplikacji"
 }

@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "Barcha qoralamalarni tozalash",
   "settingsExtra.sidebarContextMenuModeTitle": "Yon panel suhbat o‘ng tugma menyusi",
   "settingsExtra.sidebarContextMenuModeDesc": "Kengaytirilgan plagin menyusidan foydalanadi, Moslashuvchan asl menyuga holat va eksport qo‘shadi, Asl host menyusini saqlaydi",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Kengaytirilgan",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "To‘liq",
   "settingsExtra.sidebarContextMenuModeCompat": "Moslashuvchan",
   "settingsExtra.sidebarContextMenuModeNative": "Asl",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Kengaytirilgan plagin menyusidan foydalanadi va Asl host menyusini saqlaydi (Moslashuvchan rejim asosiy jarayonni yamashni talab qiladi va mahalliy plagin rejimida mavjud emas)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "Hozirgina faol",
   "sessionStorageUi.ageHoursAgo": "{n} soat oldin",
   "sessionStorageUi.ageDaysAgo": "{n} kun oldin",
-  "sessionStorageUi.ageUnknown": "Vaqt noma’lum"
+  "sessionStorageUi.ageUnknown": "Vaqt noma’lum",
+  "contextMenuHub.moveToProject": "Loyihaga ko‘chirish...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Ixcham",
+  "settingsExtra.sidebarContextMenuModeInfo": "• To‘liq (standart): Barcha asl va plagin amallarini bitta menyuda darhol ko‘rsatadi.\n• Ixcham: Pastida Boshqa asl parametrlar tugmasi bor qisqa plagin menyusini ko‘rsatadi.\n• Mos: Tizimning asl menyusiga holat va eksportni qo‘shadi.\n• Asl: Ilovaning asl menyusini to‘g‘ridan-to‘g‘ri ochadi.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Barcha asl va plagin amallarini bitta menyuda ko‘rsatish",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Boshqa asl parametrlar bilan ixcham menyuni ko‘rsatish",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Tizimning asl menyusiga holat va eksportni qo‘shish",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Ilovaning asl o‘ng tugma menyusini saqlash"
 }

@@ -14936,6 +14936,26 @@
       renderFullPage();
     };
 
+    const onRehomeMutatedEvent = (ev) => {
+      if (disposed) return;
+      const act = String(ev?.detail?.action || '').trim().toLowerCase();
+      if (act !== 'rehome' && act !== 'rehome_undo') return;
+      fetchedTokenHistoryCache = null;
+      invalidateFullPageMemos();
+      const isActiveView = Boolean(pageCtrl.getState().active || profileActive);
+      if (isActiveView) {
+        triggerLedgerRefresh(() => {
+          if (disposed) return;
+          if (pageCtrl.getState().active && !hasOpenFloatingSelect()) renderFullPage();
+          if (profileActive && !hasOpenFloatingSelect()) renderProfileHome();
+        });
+      } else {
+        try {
+          if (typeof syncTokenHistoryFromHost === 'function') void syncTokenHistoryFromHost(true);
+        } catch { }
+      }
+    };
+
     let globalListenersBound = false;
     function bindGlobalListeners() {
       if (globalListenersBound) return;
@@ -14953,6 +14973,7 @@
       win?.addEventListener?.('ag-open-context-details', onOpenContextDetailsEvent);
       win?.addEventListener?.('ag-plan-material-change', onPlanMaterialChangeEvent);
       win?.addEventListener?.('ag-heatmap-threshold-change', onHeatThresholdChangeEvent);
+      win?.addEventListener?.('ag-sidebar-batch-mutated', onRehomeMutatedEvent);
       registerGlobalViewsBridge();
     }
 
@@ -15423,6 +15444,7 @@
         win?.removeEventListener?.('ag-open-context-details', onOpenContextDetailsEvent);
         win?.removeEventListener?.('ag-plan-material-change', onPlanMaterialChangeEvent);
         win?.removeEventListener?.('ag-heatmap-threshold-change', onHeatThresholdChangeEvent);
+        win?.removeEventListener?.('ag-sidebar-batch-mutated', onRehomeMutatedEvent);
         globalListenersBound = false;
       }
       unbindSashDragListeners();

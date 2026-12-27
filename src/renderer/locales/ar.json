@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "مسح كل المسودات",
   "settingsExtra.sidebarContextMenuModeTitle": "قائمة النقر بزر الفأرة الأيمن لمحادثات الشريط الجانبي",
   "settingsExtra.sidebarContextMenuModeDesc": "المحسن يستخدم قائمة الإضافة، التوافق يضيف الحالة والتصدير للأصلية، الأصلي يحتفظ بقائمة التطبيق",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "الوضع المحسن",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "كامل",
   "settingsExtra.sidebarContextMenuModeCompat": "وضع التوافق",
   "settingsExtra.sidebarContextMenuModeNative": "الوضع الأصلي",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "يستخدم المحسن قائمة الإضافة ويحتفظ الأصلي بقائمة المضيف (يتطلب الوضع المتوافق تعديل العملية الرئيسية وغير متاح في وضع الإضافة الأصلي)",
@@ -8786,5 +8786,12 @@
   "sessionStorageUi.ageJustNow": "نشطة للتو",
   "sessionStorageUi.ageHoursAgo": "منذ {n} س",
   "sessionStorageUi.ageDaysAgo": "منذ {n} يوم",
-  "sessionStorageUi.ageUnknown": "وقت غير معروف"
+  "sessionStorageUi.ageUnknown": "وقت غير معروف",
+  "contextMenuHub.moveToProject": "نقل إلى مشروع...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "مختصر",
+  "settingsExtra.sidebarContextMenuModeInfo": "• كامل (افتراضي): يعرض كل الإجراءات الأصلية وإجراءات الإضافة في قائمة واحدة.\n• مختصر: يعرض قائمة الإضافة المختصرة مع مزيد من الخيارات الأصلية في الأسفل.\n• التوافق: يضيف الحالة والتصدير إلى قائمة النظام الأصلية.\n• أصلي: يفتح القائمة الأصلية للتطبيق مباشرة دون اعتراض.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "عرض جميع الإجراءات الأصلية وإجراءات الإضافة في قائمة واحدة",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "عرض قائمة مختصرة مع مزيد من الخيارات الأصلية في الأسفل",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "إضافة الحالة والتصدير إلى قائمة النظام الأصلية",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "الاحتفاظ بالقائمة الأصلية للتطبيق دون اعتراض"
 }
