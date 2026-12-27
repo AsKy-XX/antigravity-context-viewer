@@ -1,50 +1,62 @@
-# v1.2.8
+# v1.2.9
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.8_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.8_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.8_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.8.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.9_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.9_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.9_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.9.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **Language Server 冻结检测与作用域热重启恢复 (`#607` / `#606`, 感谢 @Leon40818)**. 引入基于单调时钟的 LS 冻结看门狗以防系统休眠误报, 仅向目标窗口定向推送恢复横幅提醒, 不自动强杀活跃进程; 支持作用域热重启、新端口 HTTP/HTTPS 双协议 ConnectRPC 实机验活与 `cloudcode-proxy` 即时重绑, 并通过同用户进程身份校验避免误伤外部进程.
-- **待发送草稿保险箱 (Pending-Send Vault) 隐私与生命周期加固 (`#607`)**. 严格遵循草稿持久化与附件隐私开关, 结合高熵指纹防跨会话误清, 并在发送成功与超时过期时同步回收关联二进制载荷.
-- **Desktop 2.0 侧边栏位置参数 RPC 适配与账本写锁加固 (`#607`)**. 新增 Desktop 2.0 侧边栏位置参数 RPC 兼容适配与乐观回滚保护, 同步升级本地账本为异步文件锁、孤儿心跳清理与非阻塞账户分区同步, 继续优化.
+- **SQLite v2 权威记账自愈、分页水合与单账号未归属历史认领 (`#609` / `#608`, 感谢 @Leon40818)**. 升级热库与冷归档库联合唯一性校验, 支持单账号未归属历史记录一键认领与安全回滚、洞察页按需探测恢复入口以及分块游标自愈与分页水合.
+- **跨进程原生加密凭据保险库 (Encrypted Vault) 互通加固 (`#609`)**. 统一优先采用跨进程原生系统凭据后端 (`win32-dpapi` / `darwin-keychain` / `linux-libsecret`), 按信封后端路由解包与平滑迁移, 补齐 SID 级 Windows 权限保护、主密钥会话缓存及同毫秒双状态文件 SHA-256 同步感知.
+- **存储保留期二阶段确认清理与核心历史总账永久硬锁守卫 (`#609`)**. 将 `pricing_ledger_v1.sqlite*` 与 `token_history_archive_v2.json` 纳入永久只读保护白名单, 补齐独立插件 Sidecar 与 IDE 桥接路由, 并将安全确认弹窗升级至四极性 `>= 4.5:1` 高对比度与无障碍焦点陷阱, 继续优化.
 
 ### 致谢
 
-- 感谢 @Leon40818 贡献 Language Server 冻结检测与作用域热重启恢复、待发送草稿保险箱、Desktop 2.0 侧边栏 RPC 适配及账本写锁加固 (`#607` / `#606`).
+- 感谢 @Leon40818 贡献 SQLite v2 权威记账自愈与历史认领、跨进程原生加密凭据保险库互通加固、存储保留期二阶段确认清理及核心历史总账永久硬锁守卫 (`#609` / `#608`).
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v128-en">
+<details id="v129-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.8_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.8_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.8_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.8.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.9_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.9_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.9_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.9.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Language Server Freeze Detection & Scoped Hot-Restart Recovery (`#607` / `#606`, thanks to @Leon40818)**. Added a monotonic-clock LS freeze watchdog to prevent sleep-induced false positives with targeted banner alerts in the affected window without auto-killing live processes; supports scoped hot-restart, dual-protocol HTTP/HTTPS ConnectRPC liveness probing on the rebound port, immediate `cloudcode-proxy` rebinding, and same-user process identity checks.
-- **Pending-Send Vault Privacy & Lifecycle Hardening (`#607`)**. Enforced draft persistence and attachment privacy toggles across the Pending-Send Vault, added high-entropy fingerprinting to prevent cross-session mis-clearing, and synchronized binary payload reclamation on send completion and expiry.
-- **Desktop 2.0 Sidebar Positional RPC Adaptation & Ledger Lock Hardening (`#607`)**. Added positional-argument RPC compatibility with optimistic rollback protection for the Desktop 2.0 sidebar, alongside async ledger file locking, orphan heartbeat cleanup, and non-blocking partition sync, with continued optimizations.
+- **SQLite v2 Authoritative Ledger Self-Healing, Paginated Hydration & Unattributed History Claiming (`#609` / `#608`, thanks to @Leon40818)**. Added joint hot-database and cold-archive uniqueness verification, single-account unattributed history claiming with rollback support, on-demand recovery probing in Insights, and chunked cursor self-healing with paginated hydration.
+- **Cross-Process Native Encrypted Vault Interoperability Hardening (`#609`)**. Standardized cross-process native OS credential backends (`win32-dpapi` / `darwin-keychain` / `linux-libsecret`) with envelope-routed unwrapping and smooth migration, alongside Windows SID-level ACL protection, master-key session caching, and sub-millisecond dual-state SHA-256 synchronization detection.
+- **Two-Phase Storage Retention Cleanup & Permanent Core Ledger Hard-Lock Guard (`#609`)**. Added `pricing_ledger_v1.sqlite*` and `token_history_archive_v2.json` to the permanent read-only protection allowlist, completed standalone Sidecar and IDE bridge routes, and upgraded confirmation modals with four-polarity `>= 4.5:1` high contrast and accessible focus traps, with continued optimizations.
 
 ### Credits
 
-- Thanks to @Leon40818 for contributing Language Server freeze detection and scoped hot-restart recovery, Pending-Send Vault, Desktop 2.0 sidebar RPC adaptation, and ledger write-lock hardening (`#607` / `#606`).
+- Thanks to @Leon40818 for contributing SQLite v2 authoritative ledger self-healing and history claiming, cross-process native Encrypted Vault hardening, two-phase storage retention cleanup, and permanent core ledger hard-lock guards (`#609` / `#608`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.9 - 2026-12-27
+
+### 简体中文
+- 升级 SQLite v2 权威记账自愈、分页水合与单账号未归属历史认领, 覆盖热库与冷归档库联合唯一性校验、认领与回滚、洞察页按需探测恢复入口及分块游标自愈 (`#609` / `#608`, 感谢 @Leon40818).
+- 加固跨进程原生加密凭据保险库 (Encrypted Vault) 互通能力, 统一优先采用 `win32-dpapi` / `darwin-keychain` / `linux-libsecret` 原生系统凭据后端并按信封后端路由解包与平滑迁移, 补齐 SID 级 Windows 权限保护、主密钥会话缓存与同毫秒双状态文件 SHA-256 同步感知 (`#609`).
+- 新增存储保留期二阶段确认清理与核心历史总账永久硬锁守卫, 将 `pricing_ledger_v1.sqlite*` 与 `token_history_archive_v2.json` 纳入永久只读保护白名单, 补齐独立插件 Sidecar 与 IDE 桥接路由, 并升级安全确认弹窗四极性 `>= 4.5:1` 高对比度与无障碍焦点陷阱, 继续优化 (`#609`).
+
+### English
+- Upgraded SQLite v2 authoritative ledger self-healing, paginated hydration, and single-account unattributed history claiming with joint hot/cold-archive uniqueness checks, claim and rollback support, on-demand Insights recovery probing, and chunked cursor repair (`#609` / `#608`, thanks to @Leon40818).
+- Hardened cross-process native Encrypted Vault interoperability by preferring `win32-dpapi` / `darwin-keychain` / `linux-libsecret` native OS credential backends with envelope-routed unwrapping and smooth migration, plus Windows SID ACL protection, master-key session caching, and sub-millisecond dual-state SHA-256 change detection (`#609`).
+- Added two-phase storage retention cleanup and permanent hard-lock protection for `pricing_ledger_v1.sqlite*` and `token_history_archive_v2.json`, completed standalone Sidecar and IDE bridge routes, and upgraded safety confirmation modals with four-polarity `>= 4.5:1` high contrast and accessible focus traps, with continued optimizations (`#609`).
 
 ## v1.2.8 - 2026-12-27
 

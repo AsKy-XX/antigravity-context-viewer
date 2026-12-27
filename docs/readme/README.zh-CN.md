@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.8 (2026-12-27)</b> · Language Server 冻结检测与作用域热重启恢复 (#607 / #606, 感谢 @Leon40818), 引入单调时钟防休眠误报、目标窗口定向横幅提醒、新端口双协议 ConnectRPC 实机验活、cloudcode-proxy 即时重绑与同用户进程身份校验; 待发送草稿保险箱 (Pending-Send Vault) 严格遵循草稿持久化与附件隐私开关, 配合高熵指纹防跨会话误清并在发送成功与过期时同步回收二进制载荷; 同步适配 Desktop 2.0 侧边栏位置参数 RPC 与乐观回滚保护, 升级账本异步文件锁、孤儿心跳清理与非阻塞分区同步 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.9 (2026-12-27)</b> · SQLite v2 权威记账自愈、分页水合与单账号未归属历史认领 (#609 / #608, 感谢 @Leon40818), 覆盖热库与冷归档库联合唯一性校验、认领与回滚、洞察页按需探测恢复入口及分块游标自愈; 跨进程原生加密凭据保险库 (Encrypted Vault) 互通加固, 统一优先采用 win32-dpapi / darwin-keychain / linux-libsecret 后端并按信封后端路由解包与平滑迁移, 补齐 SID 级 Windows 权限保护、主密钥会话缓存与同毫秒双状态文件 SHA-256 同步感知; 存储保留期二阶段确认清理与核心历史总账永久硬锁守卫, 将 pricing_ledger_v1.sqlite* 与 token_history_archive_v2.json 纳入永久只读保护白名单, 补齐 Sidecar 与 IDE 桥接路由并升级确认弹窗四极性 &gt;= 4.5:1 高对比度与无障碍焦点陷阱 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
