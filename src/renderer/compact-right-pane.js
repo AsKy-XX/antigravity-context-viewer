@@ -11437,6 +11437,47 @@
 
       const frag = doc.createDocumentFragment();
 
+      const bindTopbarButtonEvents = (btn, onAction, { trackPress = false } = {}) => {
+        const onPointerDown = (ev) => {
+          ev?.stopPropagation?.();
+          if (trackPress) {
+            try { btn.setAttribute('data-pressing', 'true'); } catch { }
+          }
+        };
+        const onMouseDown = (ev) => {
+          ev?.preventDefault?.();
+          ev?.stopPropagation?.();
+        };
+        const onReleasePress = () => {
+          if (trackPress) {
+            try { btn.removeAttribute('data-pressing'); } catch { }
+          }
+        };
+        const onClick = (ev) => {
+          ev?.preventDefault?.();
+          ev?.stopPropagation?.();
+          onReleasePress();
+          try { btn?.blur?.(); } catch { }
+          try { onAction?.(ev); } catch { }
+        };
+        btn.addEventListener('pointerdown', onPointerDown);
+        btn.addEventListener('mousedown', onMouseDown);
+        btn.addEventListener('click', onClick);
+        activeListeners.add({ target: btn, type: 'pointerdown', fn: onPointerDown });
+        activeListeners.add({ target: btn, type: 'mousedown', fn: onMouseDown });
+        activeListeners.add({ target: btn, type: 'click', fn: onClick });
+        if (trackPress) {
+          btn.addEventListener('pointerup', onReleasePress);
+          btn.addEventListener('pointerleave', onReleasePress);
+          btn.addEventListener('pointercancel', onReleasePress);
+          btn.addEventListener('blur', onReleasePress);
+          activeListeners.add({ target: btn, type: 'pointerup', fn: onReleasePress });
+          activeListeners.add({ target: btn, type: 'pointerleave', fn: onReleasePress });
+          activeListeners.add({ target: btn, type: 'pointercancel', fn: onReleasePress });
+          activeListeners.add({ target: btn, type: 'blur', fn: onReleasePress });
+        }
+      };
+
       const ctxBtn = mk('button', 'ag-ctb-btn');
       ctxBtn.type = 'button';
       ctxBtn.setAttribute('data-testid', 'ag-compact-topbar-context');
@@ -11448,9 +11489,7 @@
       ctxBtn.appendChild(dot);
       ctxBtn.appendChild(mk('span', '', copy.topbarContextLabel));
       ctxBtn.appendChild(mk('span', `ag-ctb-val${ctxTone !== 'normal' ? ` is-${ctxTone}` : ''}`, ctxPctTxt));
-      const onCtxClick = () => { try { opts.onClickContext?.(); } catch { } };
-      ctxBtn.addEventListener('click', onCtxClick);
-      activeListeners.add({ target: ctxBtn, type: 'click', fn: onCtxClick });
+      bindTopbarButtonEvents(ctxBtn, () => { opts.onClickContext?.(); });
       frag.appendChild(ctxBtn);
 
       frag.appendChild(mk('span', 'ag-ctb-sep'));
@@ -11489,9 +11528,7 @@
         }
         quotaBtn.appendChild(q7ValEl);
       }
-      const onQuotaClick = () => { try { opts.onClickQuota?.(); } catch { } };
-      quotaBtn.addEventListener('click', onQuotaClick);
-      activeListeners.add({ target: quotaBtn, type: 'click', fn: onQuotaClick });
+      bindTopbarButtonEvents(quotaBtn, () => { opts.onClickQuota?.(); });
       frag.appendChild(quotaBtn);
 
       if (!overviewMounted) {
@@ -11500,32 +11537,7 @@
         fullBtn.type = 'button';
         fullBtn.setAttribute('data-testid', 'ag-compact-topbar-switch-full');
         fullBtn.title = copy.topbarFullTitle;
-        const onFullPointerDown = () => {
-          try { fullBtn.setAttribute('data-pressing', 'true'); } catch { }
-        };
-        const onFullMouseDown = (ev) => { ev?.preventDefault?.(); };
-        const onFullReleasePress = () => {
-          try { fullBtn.removeAttribute('data-pressing'); } catch { }
-        };
-        const onFullClick = () => {
-          onFullReleasePress();
-          try { fullBtn?.blur?.(); } catch { }
-          try { opts.onSwitchToFull?.(); } catch { }
-        };
-        fullBtn.addEventListener('pointerdown', onFullPointerDown);
-        fullBtn.addEventListener('mousedown', onFullMouseDown);
-        fullBtn.addEventListener('pointerup', onFullReleasePress);
-        fullBtn.addEventListener('pointerleave', onFullReleasePress);
-        fullBtn.addEventListener('pointercancel', onFullReleasePress);
-        fullBtn.addEventListener('blur', onFullReleasePress);
-        fullBtn.addEventListener('click', onFullClick);
-        activeListeners.add({ target: fullBtn, type: 'pointerdown', fn: onFullPointerDown });
-        activeListeners.add({ target: fullBtn, type: 'mousedown', fn: onFullMouseDown });
-        activeListeners.add({ target: fullBtn, type: 'pointerup', fn: onFullReleasePress });
-        activeListeners.add({ target: fullBtn, type: 'pointerleave', fn: onFullReleasePress });
-        activeListeners.add({ target: fullBtn, type: 'pointercancel', fn: onFullReleasePress });
-        activeListeners.add({ target: fullBtn, type: 'blur', fn: onFullReleasePress });
-        activeListeners.add({ target: fullBtn, type: 'click', fn: onFullClick });
+        bindTopbarButtonEvents(fullBtn, () => { opts.onSwitchToFull?.(); }, { trackPress: true });
         frag.appendChild(fullBtn);
       }
 

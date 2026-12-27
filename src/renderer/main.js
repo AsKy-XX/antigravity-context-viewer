@@ -16156,7 +16156,7 @@
         host.setAttribute('data-aux-native-tab-active', isNativeActiveNow ? 'true' : 'false');
         host.hidden = !isNativeActiveNow;
         if (isNativeActiveNow) {
-          if (!auxCollapsed && typeof isAnyPanelOpen === 'function' && !isAnyPanelOpen()) {
+          if (!auxCollapsed && typeof isAnyPanelOpen === 'function' && !isAnyPanelOpen() && !isPanelTabLockedAwayFrom('context') && !isQuotaFloatingWindowOpen()) {
             try { showPanel('context', { immediate: true, deferOffscreen: inFastFullModeSwitchReveal, fromModeSwitch: inFastFullModeSwitchReveal }); } catch { }
           }
           if (isAnyPanelOpen()) clearAuxOverlayIfHealthy();
@@ -23762,6 +23762,37 @@
     setTimeout(apply, 50);
   }
 
+  let panelTabSwitchLock = { target: '', untilMs: 0 };
+  function lockPanelTabSelection(target, durationMs = 1400) {
+    const key = String(target || '').trim();
+    if (!key) {
+      panelTabSwitchLock = { target: '', untilMs: 0 };
+      return;
+    }
+    panelTabSwitchLock = { target: key, untilMs: Date.now() + Math.max(200, Number(durationMs) || 1400) };
+  }
+  function isPanelTabLockedAwayFrom(candidate) {
+    const curTarget = panelTabSwitchLock.target;
+    if (!curTarget || Date.now() >= panelTabSwitchLock.untilMs) return false;
+    return curTarget !== String(candidate || '');
+  }
+  function ensureAuxPluginSurfaceForTab(target) {
+    if (target === 'none' || target === 'quota') return;
+    if (dockPosition === 'aux' && !dockFallbackReason) {
+      if (auxCollapsed) {
+        auxCollapsed = false;
+        host.removeAttribute?.('data-aux-collapsed');
+      }
+      if (auxViewTab === 'browser') {
+        reenterAuxFromBrowserIfNeeded(target);
+      }
+      if (auxCoexistMode !== 'split' && nativeAuxTabCtrl && !nativeAuxTabCtrl.getState?.().active) {
+        try { nativeAuxTabCtrl.activatePluginTab?.(`topbar-tab-${target}`); } catch { }
+      }
+      host.hidden = false;
+    }
+  }
+
   function showPanel(target) {
     if (!rendererBootCompleted) {
       if (target && target !== 'none') pendingAuxReopenShowPanel = target;
@@ -23774,8 +23805,12 @@
       opts.includeQuota = true;
     }
     if (target === 'quota') {
+      lockPanelTabSelection('quota');
       openQuotaFloatingWindow({ immediate: immediateMotion });
       return;
+    }
+    if (target === 'tokens' || target === 'context') {
+      lockPanelTabSelection(target);
     }
     if (target && target !== 'none' && typeof deferredPanelThemeDirty !== 'undefined' && deferredPanelThemeDirty) {
       deferredPanelThemeDirty = false;
@@ -23786,7 +23821,7 @@
       cancelDeferredContextReopenRender();
     }
     if (!opts?.capsulePopover) {
-      reenterAuxFromBrowserIfNeeded(target);
+      ensureAuxPluginSurfaceForTab(target);
     }
     rememberPanelScrollPositions(target);
     if (target !== 'context') closeCockpitWidgetManager();
@@ -51656,6 +51691,51 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }
   }
 
+  function resolveOfficialReleaseEscapeUrl() {
+    const candidates = [
+      cachedLatestRelease?.latestReleaseUrl,
+      cachedLatestRelease?.htmlUrl,
+      lastApplyUpdateResult?.latestReleaseUrl,
+      lastApplyUpdateResult?.htmlUrl,
+      lastCheckUpdateResult?.latestReleaseUrl,
+      lastCheckUpdateResult?.htmlUrl
+    ];
+    for (const raw of candidates) {
+      if (typeof raw !== 'string' || !raw.trim()) continue;
+      try {
+        const u = new URL(raw.trim());
+        const pathLow = String(u.pathname || '').toLowerCase();
+        if (
+          u.protocol === 'https:'
+          && u.hostname.toLowerCase() === 'github.com'
+          && (
+            pathLow.startsWith('/elvisc06/antigravity-context-viewer/')
+            || pathLow.startsWith('/elviscjn-cjn/antigravity-context-viewer/')
+          )
+        ) {
+          return u.href;
+        }
+      } catch { }
+    }
+    if (cachedLatestRelease?.tagName) {
+      return `https://github.com/elvisc06/antigravity-context-viewer/releases/tag/${encodeURIComponent(cachedLatestRelease.tagName)}`;
+    }
+    return 'https://github.com/elvisc06/antigravity-context-viewer/releases/latest';
+  }
+
+  function openOfficialReleasePage() {
+    const url = resolveOfficialReleaseEscapeUrl();
+    if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.openExternal === 'function') {
+      window.contextMeterAPI.openExternal(url);
+    } else if (hasLiveHttpBridge()) {
+      void callLiveBridgeJson('/open-external', { url }).catch(() => {
+        try { window.open?.(url, '_blank'); } catch { }
+      });
+    } else {
+      window.open?.(url, '_blank');
+    }
+  }
+
   function openGithubRepo(pathSuffix = '') {
     const url = 'https://github.com/elvisc06/antigravity-context-viewer' + pathSuffix;
     if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.openExternal === 'function') {
@@ -52148,6 +52228,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (verEl) verEl.textContent = t('update.failedVer', { ver: currentDisplayVer });
         if (bodyEl) bodyEl.textContent = t('update.failedBody', { err: errMsg });
         if (applyBtn) { applyBtn.style.display = 'none'; applyBtn.disabled = true; }
+        const viewRelBtn = el('btn-view-release-page');
+        if (viewRelBtn) { viewRelBtn.hidden = false; viewRelBtn.style.display = 'inline-block'; }
         setUpdateRestartVisible(false);
         if (manual && usePopover) showUpdatePopover(trigger);
         return;
@@ -52241,6 +52323,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       if (verEl) verEl.textContent = t('update.failedVer', { ver: currentDisplayVer });
       if (bodyEl) bodyEl.textContent = t('update.failedNetBody', { err: lastUpdateError });
       if (applyBtn) { applyBtn.style.display = 'none'; applyBtn.disabled = true; }
+      const viewRelBtnNet = el('btn-view-release-page');
+      if (viewRelBtnNet) { viewRelBtnNet.hidden = false; viewRelBtnNet.style.display = 'inline-block'; }
       setUpdateRestartVisible(false);
       if (manual && usePopover) showUpdatePopover(trigger);
     }
@@ -52388,6 +52472,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         syncHostSettingsUi();
         if (statusEl) statusEl.textContent = t('update.failStatus', { err: lastUpdateError });
         if (applyBtn) { applyBtn.disabled = false; applyBtn.textContent = t('update.btnRetry'); }
+        const viewRelBtnFail = el('btn-view-release-page');
+        if (viewRelBtnFail) { viewRelBtnFail.hidden = false; viewRelBtnFail.style.display = 'inline-block'; }
       }
     } catch (err) {
       updateActionPhase = 'error';
@@ -52396,6 +52482,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       syncHostSettingsUi();
       if (statusEl) statusEl.textContent = t('update.errStatus', { err: lastUpdateError });
       if (applyBtn) { applyBtn.disabled = false; applyBtn.textContent = t('update.btnRetry'); }
+      const viewRelBtnErr = el('btn-view-release-page');
+      if (viewRelBtnErr) { viewRelBtnErr.hidden = false; viewRelBtnErr.style.display = 'inline-block'; }
     }
   }
 
@@ -52426,7 +52514,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (pop) pop.style.display = 'none';
   });
   el('btn-view-release-page')?.addEventListener('click', () => {
-    openGithubRepo(cachedLatestRelease?.tagName ? `/releases/tag/${cachedLatestRelease.tagName}` : '/releases');
+    openOfficialReleasePage();
   });
   el('btn-apply-update')?.addEventListener('click', () => void applyAppUpdate());
   const btnUpdateRestartInit = el('btn-update-restart');
@@ -60193,7 +60281,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         else if (actionName === 'applyUpdate') void applyAppUpdate(payload);
         else if (actionName === 'restartHost') openClientRestartConfirmFlow();
         else if (actionName === 'verifyRuntime') void verifyHotReloadAndRefreshQuota();
-        else if (actionName === 'openReleasePage') openGithubRepo(cachedLatestRelease?.tagName ? `/releases/tag/${cachedLatestRelease.tagName}` : '/releases');
+        else if (actionName === 'openReleasePage') openOfficialReleasePage();
         else if (actionName === 'toggleThemeOrb') {
           const effectiveNow = (host.getAttribute?.('data-theme') === 'dark') ? 'dark' : 'light';
           void setPluginThemeMode(effectiveNow === 'dark' ? 'light' : 'dark', { persist: true, syncHost: true, source: 'themeOrb' });
@@ -60591,7 +60679,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       onOpenProfileBilling: (opts) => openProfileBillingFromSettings(opts),
       onOpenChat: (info, opts) => openChatFromUsageBilling(info, opts),
       onOpenReleasePage: () => {
-        openGithubRepo(cachedLatestRelease?.tagName ? `/releases/tag/${cachedLatestRelease.tagName}` : '/releases');
+        openOfficialReleasePage();
       },
       onCopyDiagnostics: () => {
         const strict = recomputeStrictUpdateState();
@@ -63251,6 +63339,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         document,
         isRightPaneMounted: () => Boolean(compactRightPaneCtrl?.getState?.().mounted),
         onClickContext: () => {
+          lockPanelTabSelection('context');
           const st = compactRightPaneCtrl?.getState?.();
           if (st?.mounted) {
             try {
@@ -63260,19 +63349,40 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             } catch { }
             return;
           }
-          try {
-            const ovToggle = document.querySelector?.('[data-testid="toggle-overview-panel"], [data-overview-panel-toggle], [data-testid="overview-panel-overview-toggle"], button[aria-label*="Overview" i], button[aria-label*="概览" i]');
-            if (ovToggle && typeof ovToggle.click === 'function') ovToggle.click();
-          } catch { }
+          void openModeAwareContextInRightPane();
         },
         onClickQuota: () => {
+          lockPanelTabSelection('quota');
+          const st = compactRightPaneCtrl?.getState?.();
+          if (st?.mounted) {
+            try {
+              const root = document.getElementById(cpApi.COMPACT_ROOT_ID);
+              const qTarget = root?.querySelector?.('[data-testid="ag-compact-quota-hdr"], [data-testid="ag-compact-part-bottom"]') || root;
+              qTarget?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+            } catch { }
+          } else {
+            try {
+              openQuotaFloatingWindow({ immediate: true });
+            } catch {
+              void openModeAwareContextInRightPane().then(() => {
+                try {
+                  const root = document.getElementById(cpApi.COMPACT_ROOT_ID);
+                  const qTarget = root?.querySelector?.('[data-testid="ag-compact-quota-hdr"], [data-testid="ag-compact-part-bottom"]') || root;
+                  qTarget?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+                } catch { }
+              });
+            }
+          }
           if (typeof syncQuotaFromHost === 'function') {
             void syncQuotaFromHost(true, { manual: true, source: 'compact_topbar' }).finally(() => {
               syncCompactRightPaneAndTopbar({ force: true });
             });
           }
         },
-        onSwitchToFull: () => { switchToFullModeAndReveal(); }
+        onSwitchToFull: () => {
+          lockPanelTabSelection('full');
+          switchToFullModeAndReveal();
+        }
       });
       const cleanupTb = () => {
         try { compactTopbarCtrl?.dispose?.(); } catch { }
@@ -66516,6 +66626,17 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const bTokEl = strip.querySelector('#badge-tokens');
       const bCliEl = strip.querySelector('#badge-cli');
 
+      for (const classicBtn of [bQuotaEl, bCtxEl, bSpeedEl, bTokEl, bCliEl]) {
+        if (!classicBtn) continue;
+        classicBtn.addEventListener('mousedown', (ev) => {
+          ev?.preventDefault?.();
+          ev?.stopPropagation?.();
+        });
+        classicBtn.addEventListener('pointerdown', (ev) => {
+          ev?.stopPropagation?.();
+        });
+      }
+
       bQuotaEl?.addEventListener('mouseenter', () => {
         if (state.radialMenuOpen || state.radialClosing) return;
         hideContextTooltip();
@@ -66808,10 +66929,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       return false;
     }
     if (kind === 'quota') {
+      lockPanelTabSelection('quota');
       activeQuotaAnchorId = anchorId || 'main-capsule-quota';
       return toggleQuotaFloatingWindow({ immediate: true });
     }
     if (kind === 'tokens' && typeof window?.__agContextMeterViews?.openProfileHome === 'function') {
+      lockPanelTabSelection('tokens');
       const pTok = el('panel-tokens');
       if (pTok) pTok.hidden = true;
       if (!profileHomeEnabled) return false;
@@ -83424,7 +83547,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (!host.isConnected || paneCountChanged || auxFallbackRecoveredInTick) {
           if (paneCountChanged) layoutMeasurementDirty = true;
           ensureHostDocked();
-          if (auxFallbackRecoveredInTick && dockPosition === 'aux' && !dockFallbackReason && auxViewTab !== 'browser' && !auxCollapsed && !isNonQuotaPanelOpen() && isPluginAuxContentExpectedVisible()) {
+          if (auxFallbackRecoveredInTick && dockPosition === 'aux' && !dockFallbackReason && auxViewTab !== 'browser' && !auxCollapsed && !isNonQuotaPanelOpen() && !isQuotaFloatingWindowOpen() && !isPanelTabLockedAwayFrom('context') && isPluginAuxContentExpectedVisible()) {
             try { showPanel('context', { immediate: true }); } catch { }
           }
         }

@@ -3641,6 +3641,30 @@
       rootResizeObserver = null;
     }
 
+    let liteModeListenersBound = false;
+
+    function onLiteModeChange(ev) {
+      if (disposed) return;
+      const next = (ev && ev.detail && typeof ev.detail.enabled === 'boolean')
+        ? ev.detail.enabled
+        : (doc?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true');
+      setLiteModeSuspended(next);
+    }
+
+    function bindLiteModeListeners() {
+      if (liteModeListenersBound || disposed) return;
+      liteModeListenersBound = true;
+      try { win?.addEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+      try { doc?.addEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+    }
+
+    function unbindLiteModeListeners() {
+      if (!liteModeListenersBound) return;
+      liteModeListenersBound = false;
+      try { win?.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+      try { doc?.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+    }
+
     let attachRuntimeObservers = null;
 
     function setLiteModeSuspended(suspended) {
@@ -3786,6 +3810,7 @@
         try { win.__agComposerGlowActiveCtrl = apiRef; } catch { }
       }
       liteModeSuspended = Boolean(doc?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true');
+      bindLiteModeListeners();
       if (isEffectivelyEnabled()) ensureGlobalGlowStyles(doc);
 
       if (typeof win.matchMedia === 'function') {
@@ -3949,7 +3974,7 @@
       }
 
       attachRuntimeObservers = () => {
-        if (disposed || !config.enabled) return;
+        if (disposed || !isEffectivelyEnabled()) return;
         const RootResizeObserverCtor = win?.ResizeObserver || (typeof ResizeObserver === 'function' ? ResizeObserver : null);
         if (!rootResizeObserver && typeof RootResizeObserverCtor === 'function' && doc.documentElement) {
           rootResizeObserver = new RootResizeObserverCtor(() => {
@@ -4049,6 +4074,7 @@
       rootResizeObserver = null;
 
       detachGlobalListeners();
+      unbindLiteModeListeners();
 
       if (reducedMotionMql) {
         try {
@@ -4077,6 +4103,8 @@
         idleTimerActive: idleSleepTimerId !== null,
         blurTimerActive: blurCheckTimerId !== null,
         globalListenersAttached: Boolean(globalListenersAttached),
+        docObserverActive: Boolean(docObserver),
+        rootResizeObserverActive: Boolean(rootResizeObserver),
         idleSleeping: Boolean(idleSleeping),
         thinkingActive: Boolean(thinkingActive),
         thinkingQuietActive: isThinkingQuietMode(getNowMs()),

@@ -2075,8 +2075,15 @@
 
   function installChatRunningBadgeObserver(doc, getSnapshotFn, opts = {}) {
     if (!doc || !doc.body || typeof getSnapshotFn !== 'function') {
-      return { syncNow: () => ({ mounted: 0, cleared: 0, text: '' }), dispose: () => {} };
+      return {
+        syncNow: () => ({ mounted: 0, cleared: 0, text: '' }),
+        setEnabled: () => false,
+        setLiteModeSuspended: () => false,
+        isObserving: () => false,
+        dispose: () => {}
+      };
     }
+    const win = opts.window || doc.defaultView || (typeof window !== 'undefined' ? window : null);
     const ObserverCtor = opts.MutationObserver || (typeof MutationObserver !== 'undefined' ? MutationObserver : null);
     const defaultCooldownMs = Number.isFinite(Number(opts?.emptyScanCooldownMs)) && Number(opts.emptyScanCooldownMs) >= 0
       ? Number(opts.emptyScanCooldownMs)
@@ -2086,13 +2093,48 @@
         ? Number(opts.now())
         : (Number.isFinite(Number(opts?.nowMs)) ? Number(opts.nowMs) : Date.now())
     );
+    const readLiteModeAttr = () => Boolean(
+      (typeof opts?.isLiteMode === 'function' && opts.isLiteMode())
+      || doc?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true'
+    );
     let disposed = false;
+    let enabled = opts.enabled !== false;
+    let liteSuspended = readLiteModeAttr();
     let timer = null;
     let observer = null;
+    let observing = false;
     let pendingForceScan = false;
+
+    const shouldObserve = () => Boolean(
+      !disposed
+      && enabled
+      && !liteSuspended
+      && !readLiteModeAttr()
+      && doc.visibilityState !== 'hidden'
+    );
+
+    const clearPendingTimer = () => {
+      if (timer != null) {
+        try { clearTimeout(timer); } catch { }
+        timer = null;
+      }
+      pendingForceScan = false;
+    };
+
+    const disconnectObserver = () => {
+      clearPendingTimer();
+      if (observer && observing) {
+        try { observer.disconnect(); } catch { }
+      }
+      observing = false;
+    };
 
     const syncNow = (syncOpts = null) => {
       if (disposed) return { mounted: 0, cleared: 0, text: '' };
+      if (!enabled || liteSuspended || readLiteModeAttr()) {
+        clearChatRunningBadges(doc);
+        return { mounted: 0, cleared: 0, text: '' };
+      }
       try {
         return syncChatRunningBadge(doc, getSnapshotFn(), {
           ...opts,
@@ -2106,48 +2148,23 @@
 
     const scheduleSync = (forceScan = false) => {
       if (forceScan) pendingForceScan = true;
-      if (disposed || timer != null || doc.visibilityState === 'hidden') return;
+      if (disposed || timer != null || !shouldObserve()) return;
       timer = setTimeout(() => {
         timer = null;
         const useForce = pendingForceScan;
         pendingForceScan = false;
-        if (!disposed && doc.visibilityState !== 'hidden') syncNow({ forceScan: useForce });
+        if (!disposed && shouldObserve()) syncNow({ forceScan: useForce });
       }, Number(opts.debounceMs) > 0 ? Number(opts.debounceMs) : 120);
     };
 
-    const onVisibilityChange = () => {
-      if (disposed) return;
-      if (doc.visibilityState === 'hidden') {
-        if (timer != null) {
-          try { clearTimeout(timer); } catch { }
-          timer = null;
-        }
-        pendingForceScan = false;
-        const cached = chatBadgeSyncCache.get(doc) || null;
-        const badges = cached && Array.isArray(cached.badges) && cached.badges.length > 0
-          ? cached.badges
-          : Array.from(doc.querySelectorAll?.(`[${CHAT_BADGE_ATTR}="true"]`) || []);
-        for (const b of badges) {
-          try { b?.setAttribute?.('data-kx-motion-paused', 'true'); } catch { }
-        }
-      } else {
-        const cached = chatBadgeSyncCache.get(doc) || null;
-        const badges = cached && Array.isArray(cached.badges) && cached.badges.length > 0
-          ? cached.badges
-          : Array.from(doc.querySelectorAll?.(`[${CHAT_BADGE_ATTR}="true"]`) || []);
-        for (const b of badges) {
-          try { b?.removeAttribute?.('data-kx-motion-paused'); } catch { }
-        }
-        syncNow({ forceScan: true });
-      }
-    };
-
-    try { doc.addEventListener?.('visibilitychange', onVisibilityChange); } catch { }
-
-    if (ObserverCtor) {
+    const ensureObserverCreated = () => {
+      if (observer || !ObserverCtor) return observer;
       try {
         observer = new ObserverCtor((mutations) => {
-          if (disposed || doc.visibilityState === 'hidden') return;
+          if (!shouldObserve()) {
+            disconnectObserver();
+            return;
+          }
           const cached = chatBadgeSyncCache.get(doc) || null;
           const hasValidCache = Boolean(
             cached
@@ -2196,29 +2213,107 @@
             break;
           }
         });
-        observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
       } catch {
         observer = null;
       }
-    }
+      return observer;
+    };
 
-    syncNow();
+    const connectObserver = () => {
+      if (!shouldObserve() || observing || !doc.body) return false;
+      const obs = ensureObserverCreated();
+      if (!obs) return false;
+      try {
+        obs.observe(doc.body, { childList: true, subtree: true, characterData: true });
+        observing = true;
+        return true;
+      } catch {
+        observing = false;
+        return false;
+      }
+    };
+
+    const reconcileObserverLifecycle = (runSync = false) => {
+      if (disposed) return false;
+      if (!shouldObserve()) {
+        disconnectObserver();
+        if (!enabled || liteSuspended || readLiteModeAttr()) {
+          clearChatRunningBadges(doc);
+        }
+        return false;
+      }
+      connectObserver();
+      if (runSync) syncNow({ forceScan: true });
+      return observing;
+    };
+
+    const setEnabled = (nextEnabled) => {
+      const next = Boolean(nextEnabled);
+      enabled = next;
+      return reconcileObserverLifecycle(next);
+    };
+
+    const setLiteModeSuspended = (nextLite) => {
+      const next = Boolean(nextLite);
+      liteSuspended = next;
+      return reconcileObserverLifecycle(!next);
+    };
+
+    const onLiteModeChange = (ev) => {
+      if (disposed) return;
+      const next = (ev && ev.detail && typeof ev.detail.enabled === 'boolean')
+        ? ev.detail.enabled
+        : readLiteModeAttr();
+      setLiteModeSuspended(next);
+    };
+
+    const onVisibilityChange = () => {
+      if (disposed) return;
+      if (doc.visibilityState === 'hidden') {
+        disconnectObserver();
+        const cached = chatBadgeSyncCache.get(doc) || null;
+        const badges = cached && Array.isArray(cached.badges) && cached.badges.length > 0
+          ? cached.badges
+          : Array.from(doc.querySelectorAll?.(`[${CHAT_BADGE_ATTR}="true"]`) || []);
+        for (const b of badges) {
+          try { b?.setAttribute?.('data-kx-motion-paused', 'true'); } catch { }
+        }
+      } else {
+        const cached = chatBadgeSyncCache.get(doc) || null;
+        const badges = cached && Array.isArray(cached.badges) && cached.badges.length > 0
+          ? cached.badges
+          : Array.from(doc.querySelectorAll?.(`[${CHAT_BADGE_ATTR}="true"]`) || []);
+        for (const b of badges) {
+          try { b?.removeAttribute?.('data-kx-motion-paused'); } catch { }
+        }
+        reconcileObserverLifecycle(true);
+      }
+    };
+
+    try { doc.addEventListener?.('visibilitychange', onVisibilityChange); } catch { }
+    try { doc.addEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+    try { win?.addEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+
+    if (shouldObserve()) {
+      connectObserver();
+      syncNow();
+    } else {
+      clearChatRunningBadges(doc);
+    }
 
     return {
       syncNow,
+      setEnabled,
+      setLiteModeSuspended,
+      isObserving: () => Boolean(observing && !disposed),
       dispose: () => {
         if (disposed) return;
         disposed = true;
-        if (timer != null) {
-          try { clearTimeout(timer); } catch { }
-          timer = null;
-        }
-        pendingForceScan = false;
         try { doc.removeEventListener?.('visibilitychange', onVisibilityChange); } catch { }
-        if (observer) {
-          try { observer.disconnect(); } catch { }
-          observer = null;
-        }
+        try { doc.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+        try { win?.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+        disconnectObserver();
+        observer = null;
         clearChatRunningBadges(doc);
       }
     };

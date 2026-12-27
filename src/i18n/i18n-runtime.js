@@ -796,31 +796,35 @@
 
   var I18N_DATA = (root && (root.__AGY_I18N_DATA__ || root.__AGY_I18N_DICT__)) || { exact: {}, patterns: [] };
   var I18N_CONFIG = (root && root.__AGY_I18N_CONFIG__) || { enabled: true, language: 'zh-CN', brandTitle: 'english' };
-  function readNativeI18nProviderLocale() {
+  function readNativeI18nProviderState() {
     try {
       var rootEl = doc && typeof doc.getElementById === 'function' ? doc.getElementById('root') : null;
-      if (!rootEl) return null;
+      if (!rootEl) return { found: false, enabled: false, locale: '' };
       var keys = Object.keys(rootEl);
       var rk = '';
       for (var i = 0; i < keys.length; i++) {
         if (keys[i].indexOf('__reactContainer$') === 0) { rk = keys[i]; break; }
       }
-      if (!rk || !rootEl[rk]) return null;
+      if (!rk || !rootEl[rk]) return { found: false, enabled: false, locale: '' };
       var queue = [rootEl[rk]];
       var visited = 0;
       while (queue.length && visited < 120) {
         var f = queue.shift();
         visited++;
         var v = f && f.memoizedProps && f.memoizedProps.value;
-        if (v && typeof v === 'object' && v.enabled === true && Array.isArray(v.supportedLocales) && typeof v.locale === 'string') {
-          var loc = v.locale.trim();
-          if (loc) return loc;
+        if (v && typeof v === 'object' && Array.isArray(v.supportedLocales) && typeof v.enabled === 'boolean') {
+          if (v.enabled === true && typeof v.locale === 'string' && v.locale.trim()) {
+            return { found: true, enabled: true, locale: v.locale.trim() };
+          }
+          if (v.enabled === false) {
+            return { found: true, enabled: false, locale: '' };
+          }
         }
         if (f && f.child) queue.push(f.child);
         if (f && f.sibling) queue.push(f.sibling);
       }
     } catch (e) {}
-    return null;
+    return { found: false, enabled: false, locale: '' };
   }
   function detectNativeHostI18n() {
     var el = doc && doc.documentElement;
@@ -829,18 +833,23 @@
       if (natAttr) return natAttr;
     }
     try {
-      var uiLang = root && root.chrome && root.chrome.i18n && typeof root.chrome.i18n.getUILanguage === 'function'
-        ? String(root.chrome.i18n.getUILanguage() || '').trim()
-        : '';
-      if (uiLang && !/^en(?:$|[-_])/i.test(uiLang)) return uiLang;
-    } catch (e) {}
-    try {
       if (doc && typeof doc.querySelector === 'function' && doc.querySelector('[data-testid="auto-locale-butter-bar"]')) {
         return 'auto-locale';
       }
     } catch (e) {}
-    var fiberLoc = readNativeI18nProviderLocale();
-    if (fiberLoc) return fiberLoc;
+    var fiberState = readNativeI18nProviderState();
+    if (fiberState.found) {
+      return fiberState.enabled === true ? fiberState.locale : null;
+    }
+    try {
+      var ci18n = root && root.chrome && root.chrome.i18n;
+      if (ci18n && ci18n.__agNativeHostI18n === true) {
+        var uiLang = typeof ci18n.getUILanguage === 'function'
+          ? String(ci18n.getUILanguage() || '').trim()
+          : '';
+        return uiLang || 'native-chrome-i18n';
+      }
+    } catch (e) {}
     if (el && el.getAttribute && (!el.hasAttribute || !el.hasAttribute('data-ag-prism-lang-owned'))) {
       var htmlLang = String(el.getAttribute('lang') || el.lang || '').trim();
       if (htmlLang && !/^en(?:$|[-_])/i.test(htmlLang)) return htmlLang;
@@ -2178,6 +2187,13 @@
 
   function safeFullScan() {
     if (!doc || !doc.documentElement) return;
+    if (isNativeHostI18nActive()) {
+      disconnectObserver();
+      pendingNodes.length = 0;
+      if (pendingNodeSet) pendingNodeSet.clear();
+      rafScheduled = false;
+      return;
+    }
     currentScanId++;
     disconnectObserver();
     try {
@@ -2329,6 +2345,13 @@
       }
     }
     if (doc && doc.documentElement) {
+      if (isNativeHostI18nActive()) {
+        disconnectObserver();
+        pendingNodes.length = 0;
+        if (pendingNodeSet) pendingNodeSet.clear();
+        rafScheduled = false;
+        return;
+      }
       if (!isI18nEnabled()) {
         disconnectObserver();
         pendingNodes.length = 0;
@@ -2406,6 +2429,7 @@
   function flushPendingNodes() {
     rafScheduled = false;
     if (!shouldObserveDom()) {
+      disconnectObserver();
       pendingNodes.length = 0;
       if (pendingNodeSet) pendingNodeSet.clear();
       return;
@@ -2473,7 +2497,15 @@
     var MutationObserverClass = root.MutationObserver || (typeof MutationObserver !== 'undefined' ? MutationObserver : null);
     if (MutationObserverClass && !observer) {
       observer = new MutationObserverClass(function (mutations) {
-        if (!shouldObserveDom()) return;
+        if (!shouldObserveDom()) {
+          if (isNativeHostI18nActive()) {
+            disconnectObserver();
+            pendingNodes.length = 0;
+            if (pendingNodeSet) pendingNodeSet.clear();
+            rafScheduled = false;
+          }
+          return;
+        }
         var activeEl = doc.activeElement;
         var activeEditable = (
           activeEl

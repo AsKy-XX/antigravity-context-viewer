@@ -63,8 +63,38 @@ const { cleanupStaleAccountTempFiles } = require(resolvePluginModule('meter-acco
 const { requestWithProxyTunnel } = require(resolvePluginModule('meter-proxy.js'));
 
 const LEASE_FILENAME = '.sidecar-lease.json';
+export const POLL_COLD_START_INTERVAL_MS = 1200;
+export const POLL_COLD_START_WINDOW_MS = 20000;
 const POLL_INTERVAL_MS = 2500;
 const POLL_IDLE_INTERVAL_MS = 30000;
+
+export function computeNextDualPollDelayMs({
+  mountMode = 'dual',
+  cdpConnected = false,
+  totalWindowCount = 0,
+  injectedWindowCount = 0,
+  lastInjectError = null,
+  startedAt = 0,
+  nowMs = Date.now(),
+  coldStartWindowMs = POLL_COLD_START_WINDOW_MS,
+  coldStartIntervalMs = POLL_COLD_START_INTERVAL_MS,
+  activeIntervalMs = POLL_INTERVAL_MS,
+  idleIntervalMs = POLL_IDLE_INTERVAL_MS
+} = {}) {
+  const isStableMounted = mountMode === 'sidecar-only'
+    || (
+      Boolean(cdpConnected)
+      && Number(totalWindowCount) > 0
+      && Number(injectedWindowCount) >= Number(totalWindowCount)
+      && !lastInjectError
+    );
+  if (isStableMounted) return idleIntervalMs;
+  const elapsedMs = Number(nowMs) - Number(startedAt || 0);
+  if (Number.isFinite(elapsedMs) && elapsedMs >= 0 && elapsedMs < Number(coldStartWindowMs)) {
+    return coldStartIntervalMs;
+  }
+  return activeIntervalMs;
+}
 const LEASE_HEARTBEAT_MS = 10000;
 const SNAPSHOT_TTL_FAST_MS = 15000;
 const SNAPSHOT_TTL_MEDIUM_MS = 30000;
@@ -3493,7 +3523,15 @@ export async function bootNativeSidecarRuntime(options = {}) {
             && runtimeState.injectedWindowCount >= runtimeState.totalWindowCount
             && !runtimeState.lastInjectError
           );
-        const nextDelayMs = isStableMounted ? POLL_IDLE_INTERVAL_MS : POLL_INTERVAL_MS;
+        const nextDelayMs = computeNextDualPollDelayMs({
+          mountMode: runtimeState.mountMode,
+          cdpConnected: runtimeState.cdpConnected,
+          totalWindowCount: runtimeState.totalWindowCount,
+          injectedWindowCount: runtimeState.injectedWindowCount,
+          lastInjectError: runtimeState.lastInjectError,
+          startedAt: runtimeState.startedAt,
+          nowMs: Date.now()
+        });
         pollTimer = setTimeout(async () => {
           pollTimer = null;
           await runDualModePollCycle();

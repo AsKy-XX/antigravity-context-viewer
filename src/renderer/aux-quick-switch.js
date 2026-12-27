@@ -1588,6 +1588,13 @@
 
       btn.appendChild(iconWrap);
       btn.appendChild(lbl);
+      btn.addEventListener('mousedown', (ev) => {
+        ev?.preventDefault?.();
+        ev?.stopPropagation?.();
+      });
+      btn.addEventListener('pointerdown', (ev) => {
+        ev?.stopPropagation?.();
+      });
       btn.addEventListener('click', (ev) => {
         ev?.stopPropagation?.();
         let allowSecondClickToggle = true;
@@ -1613,6 +1620,13 @@
       closeBtn.title = copy.closeTabTitle;
       closeBtn.setAttribute('aria-label', copy.closeTabTitle);
       closeBtn.appendChild(createSvgIcon(doc, 'close'));
+      closeBtn.addEventListener('mousedown', (ev) => {
+        ev?.preventDefault?.();
+        ev?.stopPropagation?.();
+      });
+      closeBtn.addEventListener('pointerdown', (ev) => {
+        ev?.stopPropagation?.();
+      });
       closeBtn.addEventListener('click', (ev) => {
         ev?.stopPropagation?.();
         deactivateContextMeter('native-tab-close', { closeTab: true });
@@ -2604,8 +2618,21 @@
       btnLayoutSplit = buildButton('ag-aux-qs-mode-split', 'split', 'tab', copy.layoutSplit);
       btnLayoutSplit.setAttribute('data-layout-mode', 'split');
 
-      btnLayoutTab.addEventListener('click', () => setLayoutModeAction('tab'));
-      btnLayoutSplit.addEventListener('click', () => setLayoutModeAction('split'));
+      const bindQsButtonGuard = (b, handler) => {
+        b.addEventListener('mousedown', (ev) => {
+          ev?.preventDefault?.();
+          ev?.stopPropagation?.();
+        });
+        b.addEventListener('pointerdown', (ev) => {
+          ev?.stopPropagation?.();
+        });
+        b.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          handler();
+        });
+      };
+      bindQsButtonGuard(btnLayoutTab, () => setLayoutModeAction('tab'));
+      bindQsButtonGuard(btnLayoutSplit, () => setLayoutModeAction('split'));
       layoutGroupEl.appendChild(btnLayoutTab);
       layoutGroupEl.appendChild(btnLayoutSplit);
 
@@ -2614,7 +2641,7 @@
       dividerEl.setAttribute('aria-hidden', 'true');
 
       btnSwap = buildButton('ag-aux-qs-swap', 'swap', null, copy.swapOrder);
-      btnSwap.addEventListener('click', () => dispatchAction('swap-order'));
+      bindQsButtonGuard(btnSwap, () => dispatchAction('swap-order'));
       barEl.addEventListener('keydown', onKeyDown);
 
       barEl.appendChild(layoutGroupEl);

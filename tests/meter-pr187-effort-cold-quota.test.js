@@ -164,11 +164,11 @@ test('PR #187: 模型选择器仅汉化推理深度档位且保持模型名称�
   });
 });
 
-test('官方原生本地化共存: 检测到 data-ag-native-i18n / chrome.i18n / auto-locale-butter-bar / React provider 时彻底让位且不挂载观察器', () => {
+test('官方原生本地化共存: 检测到 data-ag-native-i18n / 宿主标识 chrome.i18n / auto-locale-butter-bar / React provider 时完全让位且不挂载观察器', () => {
   const runtimeSrc = fs.readFileSync(path.join(ROOT, 'src', 'i18n', 'i18n-runtime.js'), 'utf8');
   const scenarios = [
     { name: 'data-ag-native-i18n', setup: (doc) => doc.documentElement.setAttribute('data-ag-native-i18n', 'zh-CN') },
-    { name: 'chrome.i18n.getUILanguage', setup: (_doc, sb) => { sb.chrome = { i18n: { getUILanguage: () => 'zh-CN' } }; } },
+    { name: 'chrome.i18n explicit host flag', setup: (_doc, sb) => { sb.chrome = { i18n: { __agNativeHostI18n: true, getUILanguage: () => 'zh-CN' } }; } },
     { name: 'auto-locale-butter-bar', setup: (doc) => { doc.querySelector = (s) => (s === '[data-testid="auto-locale-butter-bar"]' ? {} : null); } },
     {
       name: 'React native i18n provider (enabled=true, zh-CN)',
@@ -219,7 +219,7 @@ test('官方原生本地化共存: 检测到 data-ag-native-i18n / chrome.i18n /
   }
 
   const docStatic = createMiniDomForI18n();
-  docStatic.documentElement.setAttribute('lang', 'en');
+  docStatic.documentElement.setAttribute('lang', 'zh-CN');
   docStatic.getElementById = (id) => (id === 'root' ? { __reactContainer$t: { memoizedProps: { value: { enabled: false, locale: 'en', supportedLocales: ['en', 'zh-CN'] } } } } : null);
   const sTxt = docStatic.createTextNode('Settings');
   docStatic.body.appendChild(sTxt);
@@ -227,6 +227,7 @@ test('官方原生本地化共存: 检测到 data-ag-native-i18n / chrome.i18n /
     document: docStatic,
     Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
     MutationObserver: class { observe() {} disconnect() {} },
+    chrome: { i18n: { getUILanguage: () => 'zh-CN' } },
     console,
     setTimeout: () => 0,
     clearTimeout: () => {},
@@ -236,8 +237,28 @@ test('官方原生本地化共存: 检测到 data-ag-native-i18n / chrome.i18n /
   sbStatic.window = sbStatic;
   sbStatic.globalThis = sbStatic;
   vm.runInNewContext(runtimeSrc, sbStatic);
-  assert.equal(sbStatic.__AGY_NATIVE_I18N_YIELDED__(), false, 'static html[lang="en"] with enabled=false must not yield');
+  assert.equal(sbStatic.__AGY_NATIVE_I18N_YIELDED__(), false, 'Fiber enabled=false must reject yield even with html[lang=zh-CN] and chrome.i18n');
   assert.equal(sTxt.nodeValue, '设置');
+
+  const docOsZh = createMiniDomForI18n();
+  const osTxt = docOsZh.createTextNode('Settings');
+  docOsZh.body.appendChild(osTxt);
+  const sbOsZh = {
+    document: docOsZh,
+    Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
+    MutationObserver: class { observe() {} disconnect() {} },
+    chrome: { i18n: { getUILanguage: () => 'zh-CN' } },
+    console,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    __AGY_I18N_CONFIG__: { enabled: true, language: 'zh-CN', brandTitle: 'english' },
+    __AGY_I18N_DATA__: { exact: { Settings: '设置' }, patterns: [] }
+  };
+  sbOsZh.window = sbOsZh;
+  sbOsZh.globalThis = sbOsZh;
+  vm.runInNewContext(runtimeSrc, sbOsZh);
+  assert.equal(sbOsZh.__AGY_NATIVE_I18N_YIELDED__(), false, 'plain chrome.i18n.getUILanguage() without native flag must not falsely suppress i18n');
+  assert.equal(osTxt.nodeValue, '设置');
 });
 
 test('PR #187: meter-core 反向解析汉化推理深度并输出统一中文展示标签', () => {

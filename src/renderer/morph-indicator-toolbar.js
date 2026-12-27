@@ -2722,13 +2722,28 @@
         }
       }
     };
+    const handleShellMouseDown = (evt) => {
+      if (evt?.target?.closest?.('button')) {
+        evt.preventDefault?.();
+        evt.stopPropagation?.();
+      }
+    };
+    const handleShellPointerDown = (evt) => {
+      if (evt?.target?.closest?.('button')) {
+        evt.stopPropagation?.();
+      }
+    };
     syncAllGroupsAccessibility(st);
+    shell.addEventListener('mousedown', handleShellMouseDown);
+    shell.addEventListener('pointerdown', handleShellPointerDown);
     shell.addEventListener('click', handleShellClick);
     shell.addEventListener('contextmenu', handleShellContextMenu);
     shell.addEventListener('pointerover', handlePointerOver);
     shell.addEventListener('pointerleave', handlePointerLeave);
     shell.addEventListener('keydown', handleShellKeyDown);
     st.cleanupFns.push(() => {
+      shell.removeEventListener('mousedown', handleShellMouseDown);
+      shell.removeEventListener('pointerdown', handleShellPointerDown);
       shell.removeEventListener('click', handleShellClick);
       shell.removeEventListener('contextmenu', handleShellContextMenu);
       shell.removeEventListener('pointerover', handlePointerOver);

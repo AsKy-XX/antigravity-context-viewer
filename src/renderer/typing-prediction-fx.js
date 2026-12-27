@@ -4108,10 +4108,37 @@
 
     let mutationObserver = null;
     let moPendingTimer = null;
+    let mutationObserverActive = false;
     let cachedChatFlowRoots = [];
     let cachedChatFlowRootSet = new Set();
     let cachedChatFlowRootsRefreshedAt = -1;
     let lastForcedChatFlowRefreshAt = -1;
+
+    function disconnectSessionMutationObserver() {
+      if (moPendingTimer !== null) {
+        clearTimeout(moPendingTimer);
+        moPendingTimer = null;
+      }
+      if (mutationObserver && mutationObserverActive) {
+        try { mutationObserver.disconnect(); } catch { }
+      }
+      mutationObserverActive = false;
+    }
+
+    function connectSessionMutationObserver() {
+      if (disposed || !mutationObserver || mutationObserverActive || !hostParent) return false;
+      const curCfg = getConfig();
+      if (!curCfg.enabled || isLiteModeSuspended()) return false;
+      try {
+        mutationObserver.observe(hostParent, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+        mutationObserverActive = true;
+        return true;
+      } catch {
+        mutationObserverActive = false;
+        return false;
+      }
+    }
+
     if (win && typeof win.MutationObserver === 'function' && hostParent) {
       const TFX_CHAT_FLOW_ROOT_SELECTOR = '[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-testid="message-list"]';
       const TFX_CHAT_FLOW_ROOT_TESTIDS = new Set([
@@ -4365,9 +4392,10 @@
             scheduleCaretSync({ refresh: true, accept: true });
           }, 48);
         });
-        mutationObserver.observe(hostParent, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+        connectSessionMutationObserver();
       } catch {
         mutationObserver = null;
+        mutationObserverActive = false;
       }
     }
 
@@ -4380,6 +4408,7 @@
       ghostOverlayEl,
       suspendCanvasForLiteMode() {
         if (disposed) return;
+        disconnectSessionMutationObserver();
         beamAlpha = 0;
         lineAlpha = 0;
         particles.length = 0;
@@ -4399,11 +4428,18 @@
       resumeCanvasFromLiteMode() {
         if (disposed) return;
         if (!isLiteModeSuspended() && getConfig().enabled) {
+          connectSessionMutationObserver();
           canvasBufferDirty = true;
           ensureCanvasAttached();
           syncEditorFrameState(false, true, false);
           ensureLoopRunning();
         }
+      },
+      connectMutationObserver() {
+        return connectSessionMutationObserver();
+      },
+      disconnectMutationObserver() {
+        disconnectSessionMutationObserver();
       },
       setExternalPrediction(pred) {
         if (disposed) return;
@@ -4496,6 +4532,7 @@
           particleCount: particles.length,
           sweepActive: sweepAnim !== null,
           rafRunning: metrics.rafRunning,
+          mutationObserverActive,
           caretSyncPending: caretSyncRafId !== null,
           inputCoalescedInFrame,
           canvasBufferDirty,
@@ -4545,7 +4582,7 @@
         try { doc.removeEventListener?.('selectionchange', onSelectionChange); } catch { }
         try { resizeObserver?.disconnect?.(); } catch { }
         resizeObserver = null;
-        try { mutationObserver?.disconnect?.(); } catch { }
+        disconnectSessionMutationObserver();
         mutationObserver = null;
         cachedChatFlowRoots = [];
         cachedChatFlowRootSet.clear();
@@ -4816,6 +4853,7 @@
         if (isLiteModeSuspended()) {
           sess.suspendCanvasForLiteMode?.();
         } else if (!config.enabled) {
+          sess.disconnectMutationObserver?.();
           sess.forceStopWhenHidden();
         } else {
           sess.resumeCanvasFromLiteMode?.();
@@ -4888,6 +4926,7 @@
 
     function getMetrics() {
       let activeRafCount = 0;
+      let activeMutationObserverCount = 0;
       let sweepsTriggered = 0;
       let imeSuppressedCount = 0;
       let sessionFrames = 0;
@@ -4895,6 +4934,7 @@
       for (const sess of sessions.values()) {
         const st = sess.getStateForTest();
         if (st.rafRunning) activeRafCount += 1;
+        if (st.mutationObserverActive) activeMutationObserverCount += 1;
         sweepsTriggered += st.metrics.sweepsTriggered;
         imeSuppressedCount += st.metrics.imeSuppressedCount;
         sessionFrames += st.metrics.framesRendered;
@@ -4905,6 +4945,7 @@
         disposed,
         sessionCount: sessions.size,
         activeRafCount,
+        activeMutationObserverCount,
         totalFrames: aggMetrics.totalFrames,
         idleFrames: aggMetrics.idleFrames,
         sessionFrames,

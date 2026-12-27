@@ -23346,12 +23346,20 @@ svg[hidden] {
       keywords: ['theme', 'dark', 'light', 'auto', '深色', '浅色', '暗色', '亮色', '跟随宿主', '主题', '日月']
     });
     add({
+      id: 'appearance.starFounderBadge',
+      label: tx('starBadge.card.title', '求颗 Star · 5K 纪念赛博铭牌'),
+      description: tx('starBadge.card.subtitle', '点亮仓库 Star 领取唯一编号创世赛博铭牌'),
+      subpage: 'appearance',
+      targetId: 'ag-ns-star-badge-card',
+      keywords: ['star', 'github', '铭牌', '銘牌', '创世', '創世', '创始', '創始', 'nameplate', 'founder', 'badge', 'cyber', '赛博铭牌', '星标', '点赞', '铸造']
+    });
+    add({
       id: 'appearance.founderGoldTheme',
       label: tx('starBadge.theme.rowTitle', '流光黑金限定外观'),
       description: tx('starBadge.theme.rowDescLocked', ''),
       subpage: 'appearance',
       targetId: 'ag-ns-row-founder-gold-theme',
-      keywords: ['gold', 'founder', 'star', 'badge', 'nameplate', '黑金', '流光金', '铭牌', '限定外观', '主题']
+      keywords: ['gold', 'founder', 'star', 'github', 'badge', 'nameplate', '黑金', '流光金', '铭牌', '创世', '創世', '限定外观', '主题']
     });
     add({
       id: 'appearance.starHeaderPrompt',
@@ -23359,7 +23367,7 @@ svg[hidden] {
       description: tx('starBadge.card.showHeaderPromptDesc', ''),
       subpage: 'appearance',
       targetId: 'ag-star-row-header-prompt',
-      keywords: ['star', 'github', 'badge', 'prompt', 'header', 'hide', 'dismiss', '顶栏', '点赞', '星标', '提示', '隐藏', '胶囊']
+      keywords: ['star', 'github', 'badge', 'nameplate', 'prompt', 'header', 'hide', 'dismiss', '顶栏', '点赞', '星标', '铭牌', '创世', '提示', '隐藏', '胶囊']
     });
     add({
       id: 'appearance.cliIconColorMode',
