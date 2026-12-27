@@ -6077,7 +6077,11 @@
         }
       }
       const allKeysSorted = Object.keys(mergedDaily).filter((dk) => /^\d{4}-\d{2}-\d{2}$/.test(dk) && dk <= todayStr).sort();
-      const firstCand = allKeysSorted[0] || String(rawPayload.firstUseDate || closureTokenData.firstUseDate || rawSum.firstUseDate || '');
+      const globalFirstCand = String(rawPayload.firstUseDate || closureTokenData.firstUseDate || rawSum.firstUseDate || '');
+      const scopedFirstCand = isSingleAccountView
+        ? String(scopedUsageEntry?.firstUseDate || allKeysSorted[0] || '')
+        : (allKeysSorted[0] || globalFirstCand);
+      const firstCand = scopedFirstCand;
       let startDt = parseYmdLocal(firstCand) || addDaysLocal(todayDt, -6);
       const min7Start = addDaysLocal(todayDt, -6);
       if (startDt.getTime() > min7Start.getTime()) startDt = min7Start;
@@ -6117,10 +6121,32 @@
     const desktopTokens = Object.values(desktopDaily).reduce((s, r) => s + Number(r?.total || 0), 0);
     const cliTokens = Object.values(cliDaily).reduce((s, r) => s + Number(r?.total || 0), 0);
 
+    const globalFirstUseDate = rawPayload.firstUseDate || closureTokenData.firstUseDate || rawSum.firstUseDate || null;
+    const activeScopedKeysSorted = Object.keys(mergedDaily || {})
+      .filter((dk) => /^\d{4}-\d{2}-\d{2}$/.test(dk) && Number(mergedDaily[dk]?.total || 0) > 0)
+      .sort();
+    const scopedFirstUseDate = isSingleAccountView
+      ? (scopedUsageEntry?.firstUseDate || activeScopedKeysSorted[0] || null)
+      : globalFirstUseDate;
+    const unattributedEntry = rawPayload.unattributedUsage || closureTokenData.unattributedUsage || null;
+    const unattributedTotalTokens = Math.max(0, Number(unattributedEntry?.totalTokens || 0));
+    const hasEarlierGlobalHistory = Boolean(
+      isSingleAccountView
+      && globalFirstUseDate
+      && scopedFirstUseDate
+      && String(globalFirstUseDate) < String(scopedFirstUseDate)
+    );
+
     return {
       todayStr,
       dateRange,
-      firstUseDate: rawPayload.firstUseDate || closureTokenData.firstUseDate || rawSum.firstUseDate || null,
+      firstUseDate: scopedFirstUseDate,
+      globalFirstUseDate,
+      unattributedSummary: {
+        totalTokens: unattributedTotalTokens,
+        firstUseDate: unattributedEntry?.firstUseDate || null,
+        hasEarlierGlobalHistory
+      },
       allDailyMap: mergedDaily,
       filteredDailyMap: filteredDaily,
       dailyModelMap: effectiveDailyModelMap,
@@ -6141,6 +6167,8 @@
       recentRequestLogs: recentLogs,
       billingRows: rawPayload.billingRows || closureTokenData.billingRows || extRaw.billingRows,
       billingRevision:rawPayload.revision||closureTokenData.revision||'',
+      usageBilling: extRaw.usageBilling || closureTokenData.usageBilling || rawPayload.usageBilling || null,
+      _snapshotDetailsMeta: extRaw._snapshotDetailsMeta || closureTokenData._snapshotDetailsMeta || rawPayload._snapshotDetailsMeta || null,
 
       speedRecords,
       speedAggregateBuckets,
@@ -7098,6 +7126,236 @@
     };
   }
 
+  const USAGE_BILLING_LABEL_SLOTS = [1, 2, 3, 4, 5, 12, 15];
+
+  function mergeCompactUsageBillingPages(pages = [], opts = {}) {
+    const mergedLabels = [];
+    const labelIdx = new Map();
+    const intern = (val) => {
+      const k = val === undefined || val === null ? '' : String(val);
+      if (!labelIdx.has(k)) labelIdx.set(k, mergedLabels.push(k) - 1);
+      return labelIdx.get(k);
+    };
+    const mergedCalls = [];
+    const mergedTitles = {};
+    for (let p = 0; p < pages.length; p += 1) {
+      const page = pages[p];
+      if (!page || typeof page !== 'object') continue;
+      const srcLabels = Array.isArray(page.labels) ? page.labels : [];
+      const srcCalls = Array.isArray(page.calls) ? page.calls : [];
+      if (page.titles && typeof page.titles === 'object') {
+        for (const [tk, tv] of Object.entries(page.titles)) {
+          if (tk && tv && !mergedTitles[tk]) mergedTitles[tk] = tv;
+        }
+      }
+      for (let i = 0; i < srcCalls.length; i += 1) {
+        const c = srcCalls[i];
+        if (!Array.isArray(c)) continue;
+        const next = c.slice();
+        for (let s = 0; s < USAGE_BILLING_LABEL_SLOTS.length; s += 1) {
+          const slot = USAGE_BILLING_LABEL_SLOTS[s];
+          if (slot < next.length && next[slot] != null) {
+            next[slot] = intern(srcLabels[next[slot]]);
+          }
+        }
+        mergedCalls.push(next);
+      }
+    }
+    const isComplete = opts?.complete !== false;
+    const reportedTotal = Number.isFinite(Number(opts?.totalCalls))
+      ? Math.max(Number(opts.totalCalls), mergedCalls.length)
+      : mergedCalls.length;
+    return {
+      labels: mergedLabels,
+      calls: mergedCalls,
+      titles: mergedTitles,
+      truncated: !isComplete,
+      totalCalls: reportedTotal
+    };
+  }
+
+  function createDeferredLedgerDetailsPaginator(options = {}) {
+    const pageSize = Math.max(10, Math.min(5000, Math.trunc(Number(options.pageSize) || 2000)));
+    const maxPages = Math.max(1, Math.min(500, Math.trunc(Number(options.maxPages) || 200)));
+    const inFlight = new Map();
+    const completedByKey = new Map();
+
+    const resolveFetcher = () => {
+      if (typeof options.fetchPage === 'function') return options.fetchPage;
+      const w = options.window || (typeof window !== 'undefined' ? window : null);
+      if (typeof w?.contextMeterAPI?.queryLedgerDetailsPage === 'function') {
+        return (req) => w.contextMeterAPI.queryLedgerDetailsPage(req);
+      }
+      if (typeof w?.contextMeterAPI?.getLedgerDetailsPage === 'function') {
+        return (req) => w.contextMeterAPI.getLedgerDetailsPage(req);
+      }
+      return null;
+    };
+
+    const getPayloadMeta = (payload) => (
+      payload?._snapshotDetailsMeta
+      || payload?.rawPayload?._snapshotDetailsMeta
+      || null
+    );
+
+    const isKindDeferred = (payload, kind) => {
+      if (!payload || typeof payload !== 'object') return false;
+      const meta = getPayloadMeta(payload);
+      if (kind === 'usageBilling') {
+        const ub = payload.usageBilling || payload.rawPayload?.usageBilling;
+        const curCount = Array.isArray(ub)
+          ? ub.length
+          : (Array.isArray(ub?.calls) ? ub.calls.length : 0);
+        if (ub && typeof ub === 'object' && !Array.isArray(ub) && ub.truncated === true) return true;
+        if (meta?.usageBillingTruncated === true) return true;
+        if (meta?.deferred === true && Number(meta.usageBillingCount || 0) > curCount) return true;
+        return false;
+      }
+      if (kind === 'speedRecords') {
+        const sr = Array.isArray(payload.speedRecords)
+          ? payload.speedRecords
+          : (Array.isArray(payload.rawPayload?.speedRecords) ? payload.rawPayload.speedRecords : []);
+        if (meta?.speedRecordsTruncated === true) return true;
+        if (meta?.deferred === true && Number(meta.speedRecordsCount || 0) > sr.length) return true;
+        return false;
+      }
+      if (kind === 'recentModelUsage') {
+        const rmu = Array.isArray(payload.recentModelUsage)
+          ? payload.recentModelUsage
+          : (Array.isArray(payload.rawPayload?.recentModelUsage) ? payload.rawPayload.recentModelUsage : []);
+        if (meta?.recentModelUsageTruncated === true) return true;
+        if (meta?.deferred === true && Number(meta.recentModelUsageCount || 0) > rmu.length) return true;
+        return false;
+      }
+      return false;
+    };
+
+    const applyHydratedToPayload = (payload, kind, result) => {
+      if (!payload || typeof payload !== 'object' || !result || !result.ok) return payload;
+      const targets = [payload];
+      if (payload.rawPayload && typeof payload.rawPayload === 'object' && payload.rawPayload !== payload) {
+        targets.push(payload.rawPayload);
+      }
+      for (const tgt of targets) {
+        if (kind === 'usageBilling') {
+          tgt.usageBilling = result.data;
+        } else if (kind === 'speedRecords') {
+          tgt.speedRecords = Array.isArray(result.items) ? result.items : [];
+        } else if (kind === 'recentModelUsage') {
+          tgt.recentModelUsage = Array.isArray(result.items) ? result.items : [];
+        }
+        if (tgt._snapshotDetailsMeta && typeof tgt._snapshotDetailsMeta === 'object') {
+          const nextMeta = { ...tgt._snapshotDetailsMeta };
+          const stillTruncated = result.complete === false;
+          if (kind === 'usageBilling') {
+            nextMeta.usageBillingTruncated = stillTruncated;
+            nextMeta.usageBillingCount = result.total;
+          } else if (kind === 'speedRecords') {
+            nextMeta.speedRecordsTruncated = stillTruncated;
+            nextMeta.speedRecordsCount = result.total;
+          } else if (kind === 'recentModelUsage') {
+            nextMeta.recentModelUsageTruncated = stillTruncated;
+            nextMeta.recentModelUsageCount = result.total;
+          }
+          nextMeta.deferred = Boolean(
+            nextMeta.usageBillingTruncated
+            || nextMeta.speedRecordsTruncated
+            || nextMeta.recentModelUsageTruncated
+          );
+          tgt._snapshotDetailsMeta = nextMeta;
+        }
+      }
+      return payload;
+    };
+
+    const loadAllPages = async (kind, queryOpts = {}) => {
+      const fetcher = resolveFetcher();
+      if (!fetcher) return { ok: false, error: 'ledger_details_page_unavailable', kind };
+      const cacheKey = `${kind}|${queryOpts.accountScopeKey || 'all'}|${queryOpts.startDate || ''}|${queryOpts.endDate || ''}|${queryOpts.revision || ''}`;
+      if (!queryOpts.force && completedByKey.has(cacheKey)) {
+        return completedByKey.get(cacheKey);
+      }
+      if (inFlight.has(cacheKey)) {
+        return inFlight.get(cacheKey);
+      }
+      const reqPageSize = Math.max(1, Math.min(5000, Math.trunc(Number(queryOpts.pageSize) || pageSize)));
+      const task = (async () => {
+        const compactPages = [];
+        const allItems = [];
+        let page = 1;
+        let hasMore = true;
+        let total = 0;
+        let isCompactUsageBilling = false;
+        let pagesLoaded = 0;
+
+        while (hasMore && page <= maxPages) {
+          const res = await fetcher({
+            kind,
+            page,
+            pageSize: reqPageSize,
+            ...(queryOpts.accountScopeKey && queryOpts.accountScopeKey !== 'all' ? { accountScopeKey: queryOpts.accountScopeKey } : {}),
+            ...(queryOpts.startDate ? { startDate: queryOpts.startDate } : {}),
+            ...(queryOpts.endDate ? { endDate: queryOpts.endDate } : {})
+          });
+          if (!res || res.ok === false) {
+            return { ok: false, error: res?.error || 'ledger_details_page_failed', kind, pagesLoaded };
+          }
+          pagesLoaded += 1;
+          if (Number.isFinite(Number(res.total))) total = Number(res.total);
+          if (kind === 'usageBilling' && res.usageBillingPage && typeof res.usageBillingPage === 'object') {
+            isCompactUsageBilling = true;
+            compactPages.push(res.usageBillingPage);
+          } else if (Array.isArray(res.items) && res.items.length > 0) {
+            for (let i = 0; i < res.items.length; i += 1) allItems.push(res.items[i]);
+          }
+          const pageItemCount = isCompactUsageBilling
+            ? (Array.isArray(res.usageBillingPage?.calls) ? res.usageBillingPage.calls.length : 0)
+            : (Array.isArray(res.items) ? res.items.length : 0);
+          hasMore = Boolean(res.hasMore) && pageItemCount > 0;
+          page += 1;
+        }
+
+        const isComplete = !hasMore;
+        const data = isCompactUsageBilling
+          ? mergeCompactUsageBillingPages(compactPages, { complete: isComplete, totalCalls: total })
+          : allItems;
+        const resolvedTotal = isCompactUsageBilling
+          ? Math.max(total, data.calls.length)
+          : Math.max(total, allItems.length);
+        const out = {
+          ok: true,
+          kind,
+          format: isCompactUsageBilling ? 'compact_usage_billing' : 'array',
+          pagesLoaded,
+          total: resolvedTotal,
+          complete: isComplete,
+          data,
+          items: isCompactUsageBilling ? data.calls : allItems
+        };
+        if (isComplete) {
+          completedByKey.set(cacheKey, out);
+        }
+        return out;
+      })().finally(() => {
+        inFlight.delete(cacheKey);
+      });
+      inFlight.set(cacheKey, task);
+      return task;
+    };
+
+    const reset = () => {
+      inFlight.clear();
+      completedByKey.clear();
+    };
+
+    return {
+      isKindDeferred,
+      loadAllPages,
+      applyHydratedToPayload,
+      reset
+    };
+  }
+
   function createSidebarInsightsHostController(deps = {}) {
 
     const activeQuotaScope = ledger => typeof deps.getActiveQuotaScope === 'function'
@@ -7901,6 +8159,169 @@
     let nativeSessionSnapshotCaptured = false;
     let nativeScrollRestoreRafId = 0;
     let fetchedTokenHistoryCache = null;
+    const deferredDetailsPaginator = createDeferredLedgerDetailsPaginator({
+      window: win,
+      fetchPage: typeof deps.queryLedgerDetailsPage === 'function'
+        ? deps.queryLedgerDetailsPage
+        : (typeof deps.getLedgerDetailsPage === 'function' ? deps.getLedgerDetailsPage : null),
+      pageSize: deps.ledgerDetailsPageSize || 2000
+    });
+    const hydratedDeferredData = {
+      speedRecords: null,
+      usageBilling: null,
+      recentModelUsage: null
+    };
+    const claimProbeState = {
+      sig: '',
+      inFlight: false,
+      result: null
+    };
+
+    function resolveClaimSingleAccountInvoker() {
+      if (typeof deps.claimSingleAccountHistory === 'function') {
+        return deps.claimSingleAccountHistory;
+      }
+      if (typeof win?.contextMeterAPI?.claimSingleAccountHistory === 'function') {
+        return (payload) => win.contextMeterAPI.claimSingleAccountHistory(payload);
+      }
+      if (typeof win?.__AGContextMeterHostTransport?.invoke === 'function') {
+        return (payload) => win.__AGContextMeterHostTransport.invoke('/ledger-claim-single-account', payload);
+      }
+      return null;
+    }
+
+    function formatClaimLocaleText(curLang, key, vars, fallbackEn) {
+      const trFn = (typeof globalThis !== 'undefined' && typeof globalThis.__AG_T_FOR_LANG__ === 'function')
+        ? globalThis.__AG_T_FOR_LANG__
+        : null;
+      let text = trFn ? trFn(curLang, key, vars) : '';
+      if (!text || text === key) {
+        text = String(fallbackEn || key);
+        if (vars && typeof vars === 'object') {
+          text = text.replace(/\{(\w+)\}/g, (_m, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : ''));
+        }
+      }
+      return text;
+    }
+
+    async function handleSingleAccountClaimClick(curLang, probeRes) {
+      const invoker = resolveClaimSingleAccountInvoker();
+      if (!invoker || !probeRes || !probeRes.eligible || !(Number(probeRes.totalClaimableCount) > 0)) return;
+      const count = Math.max(0, Number(probeRes.totalClaimableCount) || 0);
+      const tokensFmt = formatTokens(Number(probeRes.totalClaimableTokens) || 0);
+      const titleText = formatClaimLocaleText(curLang, 'profile.claimUnattributedTitle', null, 'Recover Earlier Unattributed History');
+      const descText = formatClaimLocaleText(
+        curLang,
+        'profile.claimUnattributedDesc',
+        { count, tokens: tokensFmt },
+        `Assign ${count} unattributed records (${tokensFmt} tokens) to your sole account with a full rollback log.`
+      );
+      const confirmLabel = formatClaimLocaleText(curLang, 'profile.claimUnattributedConfirm', null, 'Confirm Recovery');
+      const createConfirmModal = win?.__AGSessionStorageUi?.createSafeDeleteConfirmModal
+        || globalThis?.__AGSessionStorageUi?.createSafeDeleteConfirmModal;
+      let confirmed = false;
+      if (typeof createConfirmModal === 'function') {
+        const modalRes = await createConfirmModal({
+          document: doc,
+          window: win,
+          lang: curLang,
+          theme: resolvePageLightTheme() ? 'light' : 'dark',
+          title: titleText,
+          confirmLabel,
+          confirmTone: 'primary',
+          preview: {
+            category: 'pluginStatsAndBackups',
+            itemCount: count,
+            reclaimableBytes: 0,
+            reversible: true,
+            undoWindowHint: descText,
+            untouchedGuarantees: [
+              'pricing_ledger_v1.sqlite & pricing_ledger_v1.cold-archive.sqlite',
+              'token_history_archive_v2.json'
+            ]
+          }
+        });
+        confirmed = Boolean(modalRes && modalRes.confirmed === true);
+      } else if (typeof win?.confirm === 'function') {
+        confirmed = Boolean(win.confirm(`${titleText}\n\n${descText}`));
+      }
+      if (!confirmed) return;
+      try {
+        const commitRes = await invoker({ confirmed: true, dryRun: false });
+        if (commitRes && commitRes.ok) {
+          claimProbeState.sig = '';
+          claimProbeState.result = null;
+          const doneMsg = formatClaimLocaleText(
+            curLang,
+            'profile.claimUnattributedDone',
+            { count: Number(commitRes.totalClaimableCount || count), tokens: formatTokens(Number(commitRes.totalClaimableTokens || probeRes.totalClaimableTokens || 0)) },
+            `Recovered ${Number(commitRes.totalClaimableCount || count)} records.`
+          );
+          try { deps.onToast?.(doneMsg, 'ok'); } catch { }
+          try {
+            if (typeof deps.onClaimSingleAccountCompleted === 'function') {
+              await deps.onClaimSingleAccountCompleted(commitRes);
+            } else if (typeof deps.onRefreshData === 'function') {
+              await deps.onRefreshData();
+            }
+          } catch { }
+          renderFullPage();
+        } else {
+          const failMsg = formatClaimLocaleText(curLang, 'profile.claimUnattributedFail', null, 'History recovery could not be completed');
+          try { deps.onToast?.(commitRes?.error || failMsg, 'err'); } catch { }
+        }
+      } catch {
+        const failMsg = formatClaimLocaleText(curLang, 'profile.claimUnattributedFail', null, 'History recovery could not be completed');
+        try { deps.onToast?.(failMsg, 'err'); } catch { }
+      }
+    }
+
+    function maybeHydrateDeferredDetails(kind, sourcePayload, opts = {}) {
+      if (disposed) return Promise.resolve({ ok: false, skipped: true });
+      const fallbackPayload = opts.fallbackPayload || null;
+      const effectiveSource = sourcePayload || fetchedTokenHistoryCache || deps.tokenData || fallbackPayload || null;
+      const sourceIsDeferred = deferredDetailsPaginator.isKindDeferred(effectiveSource, kind)
+        || deferredDetailsPaginator.isKindDeferred(fallbackPayload, kind);
+      if (!opts.force && !sourceIsDeferred) {
+        return Promise.resolve({ ok: true, skipped: true, kind });
+      }
+      const rev = String(
+        opts.revision
+        || effectiveSource?.revision
+        || effectiveSource?.rawPayload?.revision
+        || fallbackPayload?.billingRevision
+        || fallbackPayload?.revision
+        || ''
+      );
+      return deferredDetailsPaginator.loadAllPages(kind, {
+        accountScopeKey: opts.accountScopeKey || 'all',
+        startDate: opts.startDate || '',
+        endDate: opts.endDate || '',
+        pageSize: opts.pageSize,
+        revision: rev,
+        force: Boolean(opts.force)
+      }).then((res) => {
+        if (disposed || !res || !res.ok) return res;
+        hydratedDeferredData[kind] = res.data;
+        if (effectiveSource && typeof effectiveSource === 'object') {
+          deferredDetailsPaginator.applyHydratedToPayload(effectiveSource, kind, res);
+        }
+        if (fallbackPayload && typeof fallbackPayload === 'object' && fallbackPayload !== effectiveSource) {
+          deferredDetailsPaginator.applyHydratedToPayload(fallbackPayload, kind, res);
+        }
+        if (fetchedTokenHistoryCache && fetchedTokenHistoryCache !== effectiveSource && fetchedTokenHistoryCache !== fallbackPayload) {
+          deferredDetailsPaginator.applyHydratedToPayload(fetchedTokenHistoryCache, kind, res);
+        }
+        if (typeof deps.onHydratedLedgerDetails === 'function') {
+          try { deps.onHydratedLedgerDetails(res); } catch { }
+        }
+        invalidateFullPageMemos();
+        if (typeof opts.onHydrated === 'function') {
+          try { opts.onHydrated(res); } catch { }
+        }
+        return res;
+      }).catch(() => ({ ok: false, error: 'hydrate_failed', kind }));
+    }
 
     function cancelNativeScrollRestoreRaf() {
       if (nativeScrollRestoreRafId) {
@@ -10651,8 +11072,41 @@
           entries.push([key, key === 'external' ? (copy.billingExternalModels || 'External models') : key === 'unattributed' ? (copy.unattributedAccount || 'Unattributed history') : key]);
         }
         const shouldShowScope = entries.length > 1 || (entries.length === 1 && entries[0][0] !== 'unattributed');
+        const unattrSum = ledger.unattributedSummary || {};
+        const showUnattributedHint = Boolean(
+          insightsAccountScope !== 'all'
+          && (Number(unattrSum.totalTokens || 0) > 0 || unattrSum.hasEarlierGlobalHistory)
+        );
+        const claimInvoker = showUnattributedHint ? resolveClaimSingleAccountInvoker() : null;
+        const claimSig = showUnattributedHint
+          ? `${insightsAccountScope}:${Number(unattrSum.totalTokens || 0)}:${String(ledger.globalFirstUseDate || '')}`
+          : '';
+        if (showUnattributedHint && claimInvoker && claimProbeState.sig !== claimSig && !claimProbeState.inFlight) {
+          claimProbeState.sig = claimSig;
+          claimProbeState.inFlight = true;
+          Promise.resolve(claimInvoker({ dryRun: true }))
+            .then((probeRes) => {
+              if (disposed || claimProbeState.sig !== claimSig) return;
+              claimProbeState.result = probeRes && typeof probeRes === 'object' ? probeRes : null;
+              if (probeRes && probeRes.ok && probeRes.eligible === true && Number(probeRes.totalClaimableCount || 0) > 0) {
+                renderFullPage();
+              }
+            })
+            .catch(() => { })
+            .finally(() => {
+              if (claimProbeState.sig === claimSig) claimProbeState.inFlight = false;
+            });
+        }
+        const claimProbeReady = Boolean(
+          showUnattributedHint
+          && claimProbeState.sig === claimSig
+          && claimProbeState.result
+          && claimProbeState.result.ok === true
+          && claimProbeState.result.eligible === true
+          && Number(claimProbeState.result.totalClaimableCount || 0) > 0
+        );
         const nextScopeSig = shouldShowScope
-          ? `${insightsAccountScope}::${entries.map(([k, l]) => `${k}=${l}`).join('|')}`
+          ? `${insightsAccountScope}::${showUnattributedHint ? `${unattrSum.totalTokens || 0}:${ledger.globalFirstUseDate || ''}` : '0'}::${claimProbeReady ? Number(claimProbeState.result.totalClaimableCount || 0) : 0}::${entries.map(([k, l]) => `${k}=${l}`).join('|')}`
           : 'hidden';
         if (shellState.lastScopeSig !== nextScopeSig) {
           shellState.lastScopeSig = nextScopeSig;
@@ -10678,6 +11132,49 @@
               }
             });
             shellState.scopeSlot.appendChild(scopeSel);
+            if (showUnattributedHint) {
+              const hintBtn = doc.createElement('button');
+              hintBtn.type = 'button';
+              hintBtn.className = 'ag-ci-unattributed-hint-badge';
+              hintBtn.setAttribute('data-ag-ci-unattributed-hint', '1');
+              const curLang = st.lang || 'zh-CN';
+              const badgeText = formatClaimLocaleText(
+                curLang,
+                'profile.unattributedHistoryHintBadge',
+                null,
+                'Includes earlier/unattributed history · View all accounts'
+              );
+              hintBtn.textContent = badgeText;
+              hintBtn.title = badgeText;
+              hintBtn.style.cssText = 'margin-left:8px;padding:3px 9px;border-radius:999px;font-size:11px;line-height:1.3;cursor:pointer;border:1px solid var(--ag-host-border,rgba(128,128,128,0.28));background:var(--ag-panel-surface,rgba(128,128,128,0.1));color:var(--ag-host-fg-secondary,var(--ag-host-fg,inherit));';
+              hintBtn.addEventListener('click', () => {
+                insightsAccountScope = 'all';
+                sessionPage = 1;
+                pageScrollMemory = pageEl?.scrollTop || 0;
+                renderFullPage();
+              });
+              shellState.scopeSlot.appendChild(hintBtn);
+              if (claimProbeReady) {
+                const claimBtn = doc.createElement('button');
+                claimBtn.type = 'button';
+                claimBtn.className = 'ag-ci-unattributed-claim-btn';
+                claimBtn.setAttribute('data-ag-ci-claim-history', '1');
+                const claimLabel = formatClaimLocaleText(
+                  curLang,
+                  'profile.claimUnattributedBtn',
+                  { count: Number(claimProbeState.result.totalClaimableCount || 0) },
+                  `Recover ${Number(claimProbeState.result.totalClaimableCount || 0)} records`
+                );
+                claimBtn.textContent = claimLabel;
+                claimBtn.title = claimLabel;
+                claimBtn.style.cssText = 'margin-left:6px;padding:3px 9px;border-radius:999px;font-size:11px;line-height:1.3;cursor:pointer;border:1px solid var(--ag-host-accent-border,var(--ag-host-border,rgba(59,130,246,0.45)));background:var(--ag-host-accent-soft-bg,var(--ag-panel-surface,rgba(59,130,246,0.14)));color:var(--ag-host-accent-on-soft,var(--ag-host-fg,inherit));';
+                const snapshotProbe = claimProbeState.result;
+                claimBtn.addEventListener('click', () => {
+                  void handleSingleAccountClaimClick(curLang, snapshotProbe);
+                });
+                shellState.scopeSlot.appendChild(claimBtn);
+              }
+            }
           } else {
             shellState.scopeSlot.hidden = true;
           }
@@ -10712,11 +11209,25 @@
           customEnd: customDateEnd,
           todayStr: ledger.todayStr
         };
+        const effectiveSpeedRecords = Array.isArray(hydratedDeferredData.speedRecords) && hydratedDeferredData.speedRecords.length > (Array.isArray(ledger.speedRecords) ? ledger.speedRecords.length : 0)
+          ? hydratedDeferredData.speedRecords
+          : ledger.speedRecords;
+        if (deferredDetailsPaginator.isKindDeferred(ledger, 'speedRecords')) {
+          void maybeHydrateDeferredDetails('speedRecords', fetchedTokenHistoryCache || deps.tokenData || ledger, {
+            fallbackPayload: ledger,
+            revision: ledger.billingRevision || '',
+            onHydrated: () => {
+              if (!disposed && fullPageActive && pageCtrl.getState().activeTab === 'compare') {
+                renderFullPage({ resetScroll: false });
+              }
+            }
+          });
+        }
         const hasFullLedgerStreams = (Array.isArray(ledger.rawSpeedCalls) && ledger.rawSpeedCalls.length > 0)
-          || (Array.isArray(ledger.speedRecords) && ledger.speedRecords.length > 0);
+          || (Array.isArray(effectiveSpeedRecords) && effectiveSpeedRecords.length > 0);
         const compareRecords = {
           samples: ledger.rawSpeedCalls,
-          speedRecords: ledger.speedRecords,
+          speedRecords: effectiveSpeedRecords,
           speedAggregateBuckets: ledger.speedAggregateBuckets,
           missingCallBuckets: ledger.speedMissingCallBuckets,
           recentRequestLogs: hasFullLedgerStreams ? [] : ledger.recentRequestLogs
@@ -13486,6 +13997,17 @@
       }
 
       if (profileSubtab === 'usage-billing' && billingCenter) {
+        if (deferredDetailsPaginator.isKindDeferred(ledger, 'usageBilling')) {
+          void maybeHydrateDeferredDetails('usageBilling', fetchedTokenHistoryCache || deps.tokenData || ledger, {
+            fallbackPayload: ledger,
+            revision: ledger.billingRevision || '',
+            onHydrated: () => {
+              if (!disposed && profileActive && profileSubtab === 'usage-billing' && billingMount && typeof billingMount.render === 'function') {
+                try { billingMount.render(); } catch { }
+              }
+            }
+          });
+        }
         let slot = activePane.querySelector?.('.ag-ph-billing') || null;
         const themeAttr = profileEl.getAttribute('data-ag-page-theme') || (resolvePageLightTheme() ? 'light' : 'dark');
         if (billingMount && slot && profileBillingMountedScope === profileAccountScope) {
@@ -15517,6 +16039,7 @@
       setSidebarNavEntryHidden,
       setFilters: (patch) => pageCtrl.setFilters(patch),
       filterSessions: (list) => pageCtrl.filterSessions(list),
+      hydrateDeferredDetails: (kind, opts = {}) => maybeHydrateDeferredDetails(kind, opts.payload || fetchedTokenHistoryCache || deps.tokenData || null, opts),
       notifyHostRouteChanged,
       getState: () => ({
         ...pageCtrl.getState(),
@@ -16580,6 +17103,8 @@
     syncSidebarInsightsButtonStyle,
     buildLeftToRightHeatmapModel,
     resolveUnifiedLedgerSnapshot,
+    mergeCompactUsageBillingPages,
+    createDeferredLedgerDetailsPaginator,
     loadProfileQuotaLedger,
     createProfileQuotaSync,
     computeCacheOverviewMetrics,

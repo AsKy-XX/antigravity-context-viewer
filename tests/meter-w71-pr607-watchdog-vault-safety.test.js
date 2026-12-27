@@ -752,7 +752,7 @@ test('W71 P1-5: lock reclaim resists future clock skew, sweeps orphan .hb files,
         accountEmail: 'w71@example.com'
       }
     ],
-    { agDir: sqlDir, useSqlite: true, partitionSyncThrottleMs: 0 }
+    { agDir: sqlDir, useSqlite: true, partitionSyncThrottleMs: 0, writeLegacyAccountPartitions: true }
   );
   assert.equal(recRes.ok, true);
   const partFile = path.join(sqlDir, 'account_ledgers', `${scopeA}.json`);

@@ -7253,7 +7253,19 @@ function omHmNormalizePayload(data, opts = {}) {
     if (merged[dk].total > 0 && (!earliestActive || dk < earliestActive)) earliestActive = dk;
   }
 
-  const explicitFirst = String(src.firstUseDate || opts.firstUseDate || '').trim();
+  const isScopedSingleAccount = Boolean(
+    (opts.accountScope && opts.accountScope !== 'all')
+    || (src.accountScopeApplied && src.accountScopeApplied !== 'all')
+  );
+  const hasExplicitScopedFirst = isScopedSingleAccount
+    && opts.firstUseDate !== undefined
+    && /^\d{4}-\d{2}-\d{2}$/.test(String(opts.firstUseDate || '').trim())
+    && String(opts.firstUseDate || '').trim() <= todayStr;
+  const explicitFirst = String(
+    isScopedSingleAccount
+      ? (hasExplicitScopedFirst ? opts.firstUseDate : '')
+      : (opts.firstUseDate !== undefined ? (opts.firstUseDate || '') : (src.firstUseDate || ''))
+  ).trim();
   const validExplicitFirst = /^\d{4}-\d{2}-\d{2}$/.test(explicitFirst) && explicitFirst <= todayStr ? explicitFirst : '';
   let earliestDate = earliestActive || validExplicitFirst || '';
   if (validExplicitFirst && earliestActive && validExplicitFirst < earliestActive) {

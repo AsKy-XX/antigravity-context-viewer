@@ -1021,7 +1021,7 @@ test('anti-bleed: switching A -> B (empty B, stale Popover, stale Cleanup Center
   assert.equal(collector.loadComposerDraftsStore(appDataDir, nowMs).entries[cidC]?.text, '会话 C 的独立草稿', 'First click after switch must only refresh to C, not delete blindly');
   assert.equal(curBtnInModal.getAttribute('data-ag-target-scope-sig'), cidC.toLowerCase());
   curBtnInModal.click();
-  await waitUntil(() => !collector.loadComposerDraftsStore(appDataDir, nowMs).entries[cidC]);
+  await waitUntil(() => !collector.loadComposerDraftsStore(appDataDir, nowMs).entries[cidC] && Boolean(doc.getElementById('ag-scc-undo-restore-btn')));
   assert.equal(collector.loadComposerDraftsStore(appDataDir, nowMs).entries[cidC], undefined);
   assert.equal(collector.loadComposerDraftsStore(appDataDir, nowMs).entries[cidA]?.text, '会话 A 的重要未发送草稿', 'Session A must STILL be untouched');
 
@@ -3019,6 +3019,7 @@ test('topbar quick draft clear records undoable txId for cleanup center and vaul
   await waitUntil(() => collector.loadComposerDraftsStore(appDataDir, nowMs).entries[cid] === undefined, 1500);
 
   ctrl.openCleanupCenter({ refreshOnOpen: false });
+  await waitUntil(() => Boolean(doc.getElementById('ag-scc-undo-restore-btn')), 1500);
   const undoBtn = doc.getElementById('ag-scc-undo-restore-btn');
   assert.ok(undoBtn, 'Opening cleanup center after topbar draft clear must expose undo button');
   assert.equal(undoBtn.disabled, false);

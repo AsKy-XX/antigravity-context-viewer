@@ -1076,6 +1076,7 @@ test('热加载 7：PROJECT_VERSION 精确跟随本插件 package.json 但不误
     fs.copyFileSync(path.join(__dirname, '..', 'lib', 'runtime-utils.js'), path.join(distDir, 'runtime-utils.js'));
     fs.copyFileSync(path.join(__dirname, '..', 'lib', 'asar-engine.js'), path.join(distDir, 'asar-engine.js'));
     fs.copyFileSync(path.join(__dirname, '..', 'lib', 'meter-storage.js'), path.join(distDir, 'meter-storage.js'));
+    fs.copyFileSync(path.join(__dirname, '..', 'lib', 'storage-guard.js'), path.join(distDir, 'storage-guard.js'));
     fs.copyFileSync(path.join(__dirname, '..', 'lib', 'meter-proxy.js'), path.join(distDir, 'meter-proxy.js'));
 
     const expectedPkgVersion = require('../package.json').version;
@@ -1089,6 +1090,7 @@ test('热加载 7：PROJECT_VERSION 精确跟随本插件 package.json 但不误
     fs.copyFileSync(path.join(__dirname, '..', 'lib', 'runtime-utils.js'), path.join(extDir, 'runtime-utils.js'));
     fs.copyFileSync(path.join(__dirname, '..', 'lib', 'asar-engine.js'), path.join(extDir, 'asar-engine.js'));
     fs.copyFileSync(path.join(__dirname, '..', 'lib', 'meter-storage.js'), path.join(extDir, 'meter-storage.js'));
+    fs.copyFileSync(path.join(__dirname, '..', 'lib', 'storage-guard.js'), path.join(extDir, 'storage-guard.js'));
     fs.copyFileSync(path.join(__dirname, '..', 'lib', 'meter-proxy.js'), path.join(extDir, 'meter-proxy.js'));
     const extModCfg = require(path.join(extDir, 'modules-config.js'));
     assert.equal(extModCfg.PROJECT_VERSION, '0.8.9', '存在本插件 package.json 时 PROJECT_VERSION 必须随包版本动态更新');
