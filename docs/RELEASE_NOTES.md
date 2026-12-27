@@ -1,48 +1,62 @@
-# v1.1.96
+# v1.1.97
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.1.96_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.1.96_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.1.96_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.1.96.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.1.97_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.1.97_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.1.97_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.1.97.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **流式可恢复会话批量管理、WAL 预写中断恢复与冲突安全回滚 (#594)**. 将批量删除、归档清理与迁移升级为 64 KiB 有界流式并发管道, 在首次磁盘变更前预写 `tx-wal.json` 并在重启或默认撤销时自动定向恢复未结事务; 删除前先移入同卷隔离区核对快照并将备份后新追加/改写的数据增量同步入备份, 仅在全量恢复且清单落盘成功后才标记 `rolledBackAt`, 并在回滚发现原路径有新建同名文件时自动生成冲突保留副本而非覆盖删除.
-- **对话导出全字段先脱敏后截断、按需流式落盘与勾选框主题令牌对齐 (#594)**. 新增单条与批量导出脱敏选项 (默认遮罩密钥与凭据, 可选遮罩邮箱与本机路径), 统一覆盖正文、结构化敏感键名 (含短值、纯数字密码、数组成员与多段 Cookie 头)、标签、派生 hashtags、项目名、标题与建议文件名, 严格遵循先识别脱敏再执行长度截断并保守遮罩未闭合私钥块; 批量导出按目标格式按需渲染流式落盘以降低大体积导出内存占用, 并将单条与批量导出勾选框统一接入 `colors.js` 主题令牌, 并继续优化.
+- **共享部署运行时清单统一六端校验与公共工具函数收敛 (#595)**. 新增 `lib/runtime-manifest.js` 与 `lib/runtime-utils.js`, 将桌面安装、备份恢复、实时注入、原生插件、VS Code 扩展与发行打包共六端的运行时文件清单及跨模块通用辅助函数收敛至单一权威来源, 并升级 `check-release-manifest` 静态传递依赖可达性与六端一致性校验, 防止新增模块在多端分发时漏装.
+- **输入框 DOM 启发式探测抽离与单跳工具栏查询优化 (#595)**. 抽离共享模块 `composer-dom-heuristics.js`, 统一草稿箱、流光特效、主面板、下一句提示与打字预测特效共六处调用方的对话内联工具卡片过滤与主输入框识别逻辑, 并将祖先遍历中的工具栏按钮探测收敛为每跳单次 DOM 查询与有界徽标扫描.
+- **增量格式校验、未引用函数扫描与词法器维护门禁加固 (#595)**. 新增 `check-changed-format` 增量代码格式检查、`check-dead-functions` 跨模块未引用函数与静态方法检测、可选 pre-commit 钩子及按变更范围分流的 Lint CI 工作流, 统一采用 `Object.hasOwn` 替代旧式原型属性调用并在词法扫描器中区分正则字面量、模板插值嵌套花括号与除法运算符, 并继续优化.
 
 ### 致谢
 
-- 感谢社区贡献者 @creep-crow (#594) 提交流式可恢复会话批量操作、异步搜索/统计并发池与导出对话脱敏功能.
+- 感谢社区贡献者 @creep-crow (#595) 提交共享部署运行时清单、输入框 DOM 启发式探测抽离与静态维护门禁体系.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1196-en">
+<details id="v1197-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.1.96_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.1.96_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.1.96_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.1.96.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.1.97_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.1.97_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.1.97_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.1.97.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Streamed Recoverable Batch Session Operations, WAL Crash Recovery & Conflict-Safe Rollback (#594)**. Upgraded batch deletion, archive cleanup, and project migration to bounded 64 KiB streaming worker pools with pre-mutation `tx-wal.json` journaling for automatic crash recovery; quarantined targets on the same volume to sync late-arriving messages before removal, marked `rolledBackAt` only after full manifest-verified compensation, and preserved newly created files via conflict-safe copies during undo/rollback.
-- **Pre-Truncation Conversation Export Redaction, On-Demand Format Streaming & Theme-Token Checkboxes (#594)**. Added secret/credential (default) and email/local-path (opt-in) redaction across single and batch exports covering body text, structured sensitive keys (including short values, numeric passwords, array items, and multi-segment Cookies), tags, hashtags, project names, titles, and suggested filenames prior to truncation; streamed batch exports per target format without retaining redundant Markdown copies, and aligned export checkboxes with `colors.js` theme tokens, with continued optimizations.
+- **Shared Deployment Runtime Manifest Across Six Targets & Utility Consolidation (#595)**. Added `lib/runtime-manifest.js` and `lib/runtime-utils.js` to unify runtime file lists and shared helpers across desktop install, restore, live host injection, native plugin, VS Code extension, and release packaging under transitive dependency reachability and six-target parity verification in `check-release-manifest`.
+- **Shared Composer DOM Heuristics & Single-Hop Toolbar Query Optimization (#595)**. Extracted `composer-dom-heuristics.js` so composer drafts, glow effects, main shell, next-prompt suggestions, and typing prediction share inline tool-card exclusion and main-composer chrome detection with single-query per-hop button inspection and bounded badge scanning.
+- **Incremental Format Gate, Dead-Function Scanner & Lexer Maintenance Hardening (#595)**. Added `check-changed-format`, `check-dead-functions`, optional pre-commit hooks, and path-scoped Lint CI workflows, standardized `Object.hasOwn` checks across JS/MJS/CJS sources, and hardened the JS token scanner across regex literals, nested template braces, and division operators, with continued optimizations.
 
 ### Credits
 
-- Community contribution by @creep-crow (#594).
+- Community contribution by @creep-crow (#595).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.1.97 - 2026-12-27
+
+### 简体中文
+- 新增 `lib/runtime-manifest.js` 与 `lib/runtime-utils.js` 统一桌面安装、恢复、实时注入、原生插件、VS Code 扩展与发行打包共六端运行时文件清单及公共辅助函数, 并加强传递依赖可达性与六端一致性门禁 (`#595`, 感谢 @creep-crow).
+- 抽离 `composer-dom-heuristics.js` 统一六处输入框调用方的工具卡片过滤与主输入框识别, 并将祖先链工具栏按钮探测收敛为每跳单次 DOM 查询与有界节点扫描 (`#595`).
+- 新增增量格式检查 (`check-changed-format`)、未引用函数扫描 (`check-dead-functions`) 与按变更范围分流的 Lint CI 工作流, 统一 `Object.hasOwn` 规范并加固 JS 词法器正则/模板嵌套花括号解析, 并继续优化 (`#595`).
+
+### English
+- Added `lib/runtime-manifest.js` and `lib/runtime-utils.js` to unify runtime file lists and shared helpers across desktop install, restore, live host, native plugin, VS Code extension, and release packaging with transitive dependency and six-target parity gates (`#595`, thanks to @creep-crow).
+- Extracted `composer-dom-heuristics.js` across six composer callers for inline tool-card filtering and main-composer detection with single-query per-hop toolbar inspection and bounded badge scans (`#595`).
+- Added incremental format checking (`check-changed-format`), dead-function detection (`check-dead-functions`), and path-scoped Lint CI workflows while enforcing `Object.hasOwn` and hardening JS lexer regex/template-brace tokenization, with continued optimizations (`#595`).
 
 ## v1.1.96 - 2026-12-27
 
