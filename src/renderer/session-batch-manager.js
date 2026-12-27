@@ -62,6 +62,7 @@
       actUnpin: '取消置顶',
       actStatus: '状态',
       actArchive: '归档',
+      actUnarchive: '取消归档',
       actTags: '标签',
       actExport: '导出',
       actHandoff: '交接简报',
@@ -120,6 +121,7 @@
       feedbackStatusOk: '已批量将 {count} 个会话状态设为「{status}」',
       feedbackStatusClearedOk: '已批量清除 {count} 个会话的状态',
       feedbackArchiveOk: '已批量归档 {count} 个会话',
+      feedbackUnarchiveOk: '已批量取消归档 {count} 个会话',
       feedbackTagsOk: '已批量更新 {count} 个会话的 #tag 标签',
       feedbackExportOk: '已批量导出 {count} 个会话 ({format})',
       feedbackHandoffOk: '已复制 {count} 个会话的交接简报到剪贴板',
@@ -142,6 +144,7 @@
       actUnpin: '取消置頂',
       actStatus: '狀態',
       actArchive: '封存',
+      actUnarchive: '取消封存',
       actTags: '標籤',
       actExport: '匯出',
       actHandoff: '交接簡報',
@@ -200,6 +203,7 @@
       feedbackStatusOk: '已批次將 {count} 個工作階段狀態設為「{status}」',
       feedbackStatusClearedOk: '已批次清除 {count} 個工作階段的狀態',
       feedbackArchiveOk: '已批次封存 {count} 個工作階段',
+      feedbackUnarchiveOk: '已批次取消封存 {count} 個工作階段',
       feedbackTagsOk: '已批次更新 {count} 個工作階段的 #tag 標籤',
       feedbackExportOk: '已批次匯出 {count} 個工作階段 ({format})',
       feedbackHandoffOk: '已複製 {count} 個工作階段的交接簡報到剪貼簿',
@@ -222,6 +226,7 @@
       actUnpin: 'Unpin',
       actStatus: 'Status',
       actArchive: 'Archive',
+      actUnarchive: 'Unarchive',
       actTags: 'Tag',
       actExport: 'Export',
       actHandoff: 'Handoff brief',
@@ -280,6 +285,7 @@
       feedbackStatusOk: 'Updated status of {count} conversations to {status}',
       feedbackStatusClearedOk: 'Cleared status for {count} conversations',
       feedbackArchiveOk: 'Archived {count} conversations',
+      feedbackUnarchiveOk: 'Unarchived {count} conversations',
       feedbackTagsOk: 'Updated #tag labels for {count} conversations',
       feedbackExportOk: 'Exported {count} conversations ({format})',
       feedbackHandoffOk: 'Copied handoff brief for {count} conversations to clipboard',
@@ -505,6 +511,8 @@
     if (typeof row.getAttribute === 'function') {
       if (row.getAttribute('data-ag-sb-filtered-out') === 'true') return false;
       if (row.getAttribute('data-ag-filtered-out') === 'true') return false;
+      if (row.getAttribute('data-ag-quarantined-hidden') === 'true') return false;
+      if (row.getAttribute('data-ag-batch-deleted') === 'true') return false;
       if (row.getAttribute('aria-hidden') === 'true') return false;
       if (row.getAttribute('data-ag-sb-covered') === 'true') return false;
       if (row.getAttribute('data-ag-sb-covered-child') === 'true') return false;
@@ -2664,9 +2672,20 @@
       if (pinLbl) pinLbl.textContent = allPinned ? copy.actUnpin : copy.actPin;
       pinBtnEl?.setAttribute?.('data-next-pinned', allPinned ? 'false' : 'true');
 
+      const recentApiForArch = rootScope?.AGSidebarRecent || globalThis?.AGSidebarRecent || rootScope?.__AGSidebarRecent || globalThis?.__AGSidebarRecent || null;
+      const inArchivedOnlyView = Boolean(
+        typeof recentApiForArch?.isNativeArchivedOnlyModeActive === 'function'
+        && recentApiForArch.isNativeArchivedOnlyModeActive(doc)
+      );
+      const allArchivedSelected = selectedRows.length > 0 && (
+        inArchivedOnlyView
+        || selectedRows.every((r) => String(r.getAttribute?.('data-archived') || '').toLowerCase() === 'true')
+      );
+      archiveBtnEl?.setAttribute?.('data-next-archived', allArchivedSelected ? 'false' : 'true');
+
       for (const [btnRef, labelVal] of [
         [statusBtnEl, copy.actStatus],
-        [archiveBtnEl, copy.actArchive],
+        [archiveBtnEl, allArchivedSelected ? (copy.actUnarchive || copy.actArchive) : copy.actArchive],
         [tagsBtnEl, copy.actTags],
         [exportBtnEl, copy.actExport],
         [handoffBtnEl, copy.actHandoff],
@@ -3413,6 +3432,152 @@
       }
     }
 
+    function resolveBatchNativeHostServices() {
+      try {
+        const recentApi = rootScope?.AGSidebarRecent || globalThis?.AGSidebarRecent || rootScope?.__AGSidebarRecent || globalThis?.__AGSidebarRecent || null;
+        if (recentApi && typeof recentApi.resolveRecentHostServices === 'function') {
+          return recentApi.resolveRecentHostServices(doc, win, options, null) || null;
+        }
+      } catch { }
+      return null;
+    }
+
+    function purgeBatchLocalComposerDraftCache(sessionIds) {
+      try {
+        const ls = win?.localStorage;
+        if (!ls || typeof ls.getItem !== 'function' || !Array.isArray(sessionIds) || sessionIds.length === 0) return;
+        const cacheKey = 'ag_composer_drafts_local_cache_v1';
+        const raw = ls.getItem(cacheKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+        const targetLower = new Set(sessionIds.map((k) => String(k || '').trim().toLowerCase()).filter(Boolean));
+        if (targetLower.size === 0) return;
+        let mutated = false;
+        const next = Object.create(null);
+        for (const [k, v] of Object.entries(parsed)) {
+          if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+          if (targetLower.has(k.toLowerCase())) {
+            mutated = true;
+            continue;
+          }
+          next[k] = v;
+        }
+        if (mutated) {
+          if (Object.keys(next).length === 0) ls.removeItem?.(cacheKey);
+          else ls.setItem?.(cacheKey, JSON.stringify(next));
+        }
+      } catch { }
+    }
+
+    async function syncBatchNativeSessionAnnotations(sessionIds, patch = {}, syncOpts = {}) {
+      if (!Array.isArray(sessionIds) || sessionIds.length === 0) return;
+      if (typeof options.syncNativeSessionAnnotations === 'function') {
+        try {
+          await options.syncNativeSessionAnnotations(sessionIds, patch);
+          return;
+        } catch { }
+      }
+      const services = resolveBatchNativeHostServices();
+      if (!services) return;
+      const agentSvc = services.agentService || null;
+      const hostActs = services.hostActions || null;
+      const reduxStore = services.reduxStore || null;
+      const skipWriteRpc = syncOpts.backendSynced === true;
+      for (const rawSid of sessionIds) {
+        const cascadeId = String(rawSid || '').trim();
+        if (!cascadeId) continue;
+        if (!skipWriteRpc) {
+          try {
+            if (patch.archived === true) {
+              if (typeof hostActs?.archive === 'function') {
+                await hostActs.archive({ cascadeId });
+              } else if (typeof agentSvc?.archiveConversation === 'function') {
+                await agentSvc.archiveConversation({ cascadeId });
+              } else if (typeof agentSvc?.updateConversationAnnotations === 'function') {
+                await agentSvc.updateConversationAnnotations({ cascadeId, annotations: { archived: true } });
+              }
+            } else if (patch.archived === false) {
+              if (typeof hostActs?.unarchive === 'function') {
+                await hostActs.unarchive({ cascadeId });
+              } else if (typeof agentSvc?.unarchiveConversation === 'function') {
+                await agentSvc.unarchiveConversation({ cascadeId });
+              } else if (typeof agentSvc?.updateConversationAnnotations === 'function') {
+                await agentSvc.updateConversationAnnotations({ cascadeId, annotations: { archived: false } });
+              }
+            } else if (typeof patch.pinned === 'boolean') {
+              if (typeof agentSvc?.updateConversationAnnotations === 'function') {
+                await agentSvc.updateConversationAnnotations({ cascadeId, annotations: { pinned: patch.pinned } });
+              }
+            }
+          } catch { }
+        }
+        try {
+          if (reduxStore && typeof reduxStore.dispatch === 'function') {
+            reduxStore.dispatch({
+              type: 'trajectorySummaries/updateAnnotations',
+              payload: { cascadeId, annotations: { ...patch } }
+            });
+          }
+        } catch { }
+      }
+      try {
+        const stApi = rootScope?.AGSidebarStatus || globalThis?.AGSidebarStatus || rootScope?.__AGSidebarStatus || globalThis?.__AGSidebarStatus || null;
+        if (stApi && typeof stApi.invalidateHostSidebarContextCache === 'function') {
+          stApi.invalidateHostSidebarContextCache(doc);
+        }
+      } catch { }
+    }
+
+    async function syncBatchNativeSessionDeletes(sessionIds, syncOpts = {}) {
+      if (!Array.isArray(sessionIds) || sessionIds.length === 0) return;
+      if (typeof options.syncNativeSessionDeletes === 'function') {
+        try {
+          await options.syncNativeSessionDeletes(sessionIds);
+          return;
+        } catch { }
+      }
+      const services = resolveBatchNativeHostServices();
+      if (!services) return;
+      const agentSvc = services.agentService || null;
+      const hostActs = services.hostActions || null;
+      const reduxStore = services.reduxStore || null;
+      const skipWriteRpc = syncOpts.backendSynced === true;
+      for (const rawSid of sessionIds) {
+        const cascadeId = String(rawSid || '').trim();
+        if (!cascadeId) continue;
+        if (!skipWriteRpc) {
+          try {
+            if (typeof hostActs?.delete === 'function') {
+              await hostActs.delete({ cascadeId });
+            } else if (typeof hostActs?.deleteConversation === 'function') {
+              await hostActs.deleteConversation({ cascadeId });
+            } else if (typeof agentSvc?.deleteCascadeTrajectory === 'function') {
+              await agentSvc.deleteCascadeTrajectory({ cascadeId });
+            } else if (typeof agentSvc?.deleteConversation === 'function') {
+              await agentSvc.deleteConversation({ cascadeId });
+            } else if (typeof agentSvc?.removeConversation === 'function') {
+              await agentSvc.removeConversation({ cascadeId });
+            }
+          } catch { }
+        }
+        try {
+          if (reduxStore && typeof reduxStore.dispatch === 'function') {
+            reduxStore.dispatch({
+              type: 'trajectorySummaries/removeSummary',
+              payload: { cascadeId }
+            });
+          }
+        } catch { }
+      }
+      try {
+        const stApi = rootScope?.AGSidebarStatus || globalThis?.AGSidebarStatus || rootScope?.__AGSidebarStatus || globalThis?.__AGSidebarStatus || null;
+        if (stApi && typeof stApi.invalidateHostSidebarContextCache === 'function') {
+          stApi.invalidateHostSidebarContextCache(doc);
+        }
+      } catch { }
+    }
+
     async function executeQuickPinBatch() {
       if (disposed || isBatchWriteLocked()) return null;
       const ids = Array.from(selectedIds);
@@ -3429,6 +3594,7 @@
         });
         if (disposed) return null;
         if (res && res.ok) {
+          await syncBatchNativeSessionAnnotations(ids, { pinned: nextPinned }, { backendSynced: res.nativeSyncedCount !== undefined });
           for (const row of queryAllRows()) {
             const sid = extractRowSessionId(row);
             if (selectedIds.has(sid)) {
@@ -3568,20 +3734,25 @@
       const ids = Array.from(selectedIds);
       if (ids.length === 0) return null;
       const copy = getCopy();
+      const nextArchived = archiveBtnEl?.getAttribute?.('data-next-archived') !== 'false';
       batchActionBusy = true;
       syncDockBusyVisuals();
       try {
         const res = await invokeAction({
           action: 'set_archived',
           sessionIds: ids,
-          archived: true
+          archived: nextArchived
         });
         if (disposed) return null;
         if (res && res.ok) {
-          const msg = formatCopy(copy.feedbackArchiveOk, { count: ids.length });
+          await syncBatchNativeSessionAnnotations(ids, { archived: nextArchived }, { backendSynced: res.nativeSyncedCount !== undefined });
+          const msg = formatCopy(
+            nextArchived ? copy.feedbackArchiveOk : (copy.feedbackUnarchiveOk || copy.feedbackArchiveOk),
+            { count: ids.length }
+          );
           showUndoSafetyBanner({ txId: res.txId, summary: msg, backupDir: res.backupDir });
           notifyFeedback(msg, 'ok', res);
-          dispatchBatchMutated({ action: 'set_archived', sessionIds: ids, archived: true });
+          dispatchBatchMutated({ action: 'set_archived', sessionIds: ids, archived: nextArchived });
           selectedIds.clear();
           syncUI();
         } else {
@@ -3968,6 +4139,36 @@
       syncDockBusyVisuals();
 
       try {
+        if (!isMigrate) {
+          const curSid = typeof options.getCurrentSessionId === 'function'
+            ? String(options.getCurrentSessionId() || '').trim().toLowerCase()
+            : '';
+          if (curSid && ids.some((id) => String(id || '').trim().toLowerCase() === curSid)) {
+            if (typeof options.onNavigateAwayFromSessions === 'function') {
+              try { await options.onNavigateAwayFromSessions(ids); } catch { }
+            } else {
+              const services = resolveBatchNativeHostServices();
+              if (services?.router && typeof services.router.navigate === 'function') {
+                try { services.router.navigate({ to: '/c/_new' }); } catch { }
+              }
+            }
+          }
+          try {
+            if (win && typeof win.dispatchEvent === 'function') {
+              const EvtCtor = typeof win.CustomEvent === 'function' ? win.CustomEvent : (typeof CustomEvent === 'function' ? CustomEvent : null);
+              const waiters = [];
+              const drainDetail = { mode: 'sessions', scopeKeys: ids, clearedAll: false, waiters };
+              win.dispatchEvent(EvtCtor ? new EvtCtor('ag:composer-drafts-will-reclaim', { detail: drainDetail }) : { type: 'ag:composer-drafts-will-reclaim', detail: drainDetail });
+              if (waiters.length > 0) {
+                await Promise.race([
+                  Promise.allSettled(waiters),
+                  new Promise((r) => setTimeout(r, 1500))
+                ]);
+              }
+            }
+          } catch { }
+        }
+
         const reqPayload = isMigrate
           ? {
               action: 'migrate_project',
@@ -3995,10 +4196,29 @@
           return res;
         }
 
+        let batchDeletedIds = ids;
         if (!isMigrate) {
+          const actualDeletedIds = Array.isArray(res.deletedIds) ? res.deletedIds : ids;
+          batchDeletedIds = actualDeletedIds;
+          await syncBatchNativeSessionDeletes(actualDeletedIds, { backendSynced: res.nativeSyncedCount !== undefined });
+          purgeBatchLocalComposerDraftCache(actualDeletedIds);
+          try {
+            if (win && typeof win.dispatchEvent === 'function') {
+              const EvtCtor = typeof win.CustomEvent === 'function' ? win.CustomEvent : (typeof CustomEvent === 'function' ? CustomEvent : null);
+              const draftDetail = {
+                mode: 'sessions',
+                scopeKeys: actualDeletedIds,
+                clearedAll: false,
+                restored: false,
+                reason: 'batch-delete'
+              };
+              win.dispatchEvent(EvtCtor ? new EvtCtor('ag:composer-drafts-changed', { detail: draftDetail }) : { type: 'ag:composer-drafts-changed', detail: draftDetail });
+            }
+          } catch { }
+          const deletedSet = new Set(actualDeletedIds);
           for (const row of queryAllRows()) {
             const sid = extractRowSessionId(row);
-            if (selectedIds.has(sid)) {
+            if (deletedSet.has(sid)) {
               row.setAttribute?.('data-ag-batch-deleted', 'true');
               row.hidden = true;
             }
@@ -4038,7 +4258,11 @@
         }
         dispatchBatchMutated({
           action: isMigrate ? 'migrate' : 'delete',
-          sessionIds: ids,
+          ...(isMigrate ? {} : {
+            mode: res.mode || (res.permanent ? 'permanent' : 'vault'),
+            quarantined: typeof res.quarantined === 'boolean' ? res.quarantined : !res.permanent
+          }),
+          sessionIds: isMigrate ? ids : batchDeletedIds,
           targetProject: isMigrate ? (res.targetProject?.projectName || specRef.targetProject) : undefined
         });
         syncUI();
@@ -4075,11 +4299,43 @@
         if (disposed) return null;
         if (res && res.ok) {
           const restoredSet = new Set(res.restoredIds || []);
+          const undoBackendSynced = res.nativeSyncedCount !== undefined;
+          if (res.action === 'set_archived' || res.action === 'archive_cleanup') {
+            const annMap = res.restoredAnnotationsById && typeof res.restoredAnnotationsById === 'object' ? res.restoredAnnotationsById : null;
+            const toUnarchive = [];
+            const toReArchive = [];
+            for (const sid of restoredSet) {
+              if (annMap && annMap[sid]?.archived === true) toReArchive.push(sid);
+              else toUnarchive.push(sid);
+            }
+            if (toUnarchive.length > 0) await syncBatchNativeSessionAnnotations(toUnarchive, { archived: false }, { backendSynced: undoBackendSynced });
+            if (toReArchive.length > 0) await syncBatchNativeSessionAnnotations(toReArchive, { archived: true }, { backendSynced: undoBackendSynced });
+          } else if (res.action === 'set_pinned') {
+            const annMap = res.restoredAnnotationsById && typeof res.restoredAnnotationsById === 'object' ? res.restoredAnnotationsById : null;
+            const toPin = [];
+            const toUnpin = [];
+            for (const sid of restoredSet) {
+              if (annMap && annMap[sid]?.pinned === true) toPin.push(sid);
+              else toUnpin.push(sid);
+            }
+            if (toPin.length > 0) await syncBatchNativeSessionAnnotations(toPin, { pinned: true }, { backendSynced: undoBackendSynced });
+            if (toUnpin.length > 0) await syncBatchNativeSessionAnnotations(toUnpin, { pinned: false }, { backendSynced: undoBackendSynced });
+          }
+          const restoredLowerSet = new Set(Array.from(restoredSet).map((id) => String(id || '').trim().toLowerCase()).filter(Boolean));
           for (const row of queryAllRows()) {
             const sid = extractRowSessionId(row);
-            if (restoredSet.has(sid) && row.getAttribute?.('data-ag-batch-deleted') === 'true') {
-              row.removeAttribute?.('data-ag-batch-deleted');
-              row.hidden = false;
+            const normSid = String(sid || '').trim().toLowerCase();
+            if (normSid && restoredLowerSet.has(normSid)) {
+              const wasHiddenDeleted = row.getAttribute?.('data-ag-batch-deleted') === 'true'
+                || (res.action === 'delete' && row.getAttribute?.('data-ag-quarantined-hidden') === 'true');
+              if (wasHiddenDeleted) {
+                row.removeAttribute?.('data-ag-batch-deleted');
+                if (res.action === 'delete') {
+                  row.removeAttribute?.('data-ag-quarantined-hidden');
+                  row.removeAttribute?.('aria-hidden');
+                }
+                row.hidden = false;
+              }
             }
           }
           if (
@@ -4105,6 +4361,22 @@
           if (disposed) return null;
           const msg = formatCopy(copy.undoDoneMsg, { count: res.count || restoredSet.size });
           notifyFeedback(msg, 'ok', res);
+          if (res.draftsChanged || (Array.isArray(res.restoredDraftScopeKeys) && res.restoredDraftScopeKeys.length > 0)) {
+            try {
+              if (win && typeof win.dispatchEvent === 'function') {
+                const EvtCtor = typeof win.CustomEvent === 'function' ? win.CustomEvent : (typeof CustomEvent === 'function' ? CustomEvent : null);
+                const draftDetail = {
+                  mode: 'restore',
+                  scopeKeys: Array.isArray(res.restoredDraftScopeKeys) ? res.restoredDraftScopeKeys : Array.from(restoredSet),
+                  clearedAll: false,
+                  restored: true,
+                  restoredCount: Number(res.restoredDraftCount) || (Array.isArray(res.restoredDraftScopeKeys) ? res.restoredDraftScopeKeys.length : restoredSet.size),
+                  reason: 'batch-undo'
+                };
+                win.dispatchEvent(EvtCtor ? new EvtCtor('ag:composer-drafts-changed', { detail: draftDetail }) : { type: 'ag:composer-drafts-changed', detail: draftDetail });
+              }
+            } catch { }
+          }
           if (res.action === 'delete' || Array.isArray(res.restoredBookmarks)) {
             try {
               if (win && typeof win.dispatchEvent === 'function') {
@@ -4128,7 +4400,10 @@
             action: 'undo',
             txId: res.txId,
             undoneAction: res.action,
-            restoredIds: Array.from(restoredSet)
+            restoredIds: Array.from(restoredSet),
+            ...(res.restoredAnnotationsById && typeof res.restoredAnnotationsById === 'object'
+              ? { restoredAnnotationsById: res.restoredAnnotationsById }
+              : {})
           });
           syncUI();
         } else {
