@@ -324,7 +324,14 @@
 
   function ensureSharedDomBus(doc, winObj) {
     if (!doc || !winObj) return null;
-    if (winObj.__AGSharedDomBus && winObj.__AGSharedDomBus.doc === doc) return winObj.__AGSharedDomBus;
+    const SHARED_DOM_BUS_VERSION = 1;
+    if (
+      winObj.__AGSharedDomBus
+      && winObj.__AGSharedDomBus.doc === doc
+      && winObj.__AGSharedDomBus.busVersion === SHARED_DOM_BUS_VERSION
+    ) {
+      return winObj.__AGSharedDomBus;
+    }
     const MutObs = winObj.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
     const makeChannel = (getTarget, obsOpts) => {
       const subs = new Set();
@@ -379,6 +386,7 @@
       };
     };
     const bus = {
+      busVersion: SHARED_DOM_BUS_VERSION,
       doc,
       rootAttrBus: makeChannel(
         () => [doc.documentElement, doc.body],

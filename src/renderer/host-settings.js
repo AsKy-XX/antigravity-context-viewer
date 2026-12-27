@@ -3814,6 +3814,7 @@ function createHostSettingsController(deps = {}) {
 
   function focusAndScrollTarget(opts = {}) {
     const pageName = opts.page || activeCustomPage || 'settings';
+    if (activeContentPane) ensureCustomPageMounted(pageName, activeContentPane);
     if (opts.expandTarget) expandTargetContainer(opts.expandTarget);
     const { host, root } = resolvePageContainerAndRoot(pageName);
     if (!host || !root) return false;

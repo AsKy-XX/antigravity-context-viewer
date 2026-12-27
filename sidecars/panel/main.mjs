@@ -2131,6 +2131,12 @@ export async function bootNativeSidecarRuntime(options = {}) {
       if (disposeWindows && (!isTestMode || typeof options._tryHotDispose === 'function')) {
         await disposeInjectedMainWindows();
       }
+      try {
+        const storageMod = require(resolvePluginModule('meter-storage.js'));
+        storageMod.flushAllPendingHotWritesSync?.();
+        storageMod.flushIdleSqliteWalCheckpointsSync?.({ busyTimeoutMs: 200 });
+        storageMod.cancelIdleSqliteWalCheckpoints?.();
+      } catch { }
       try { await embeddedHost?.stop?.(); } catch { }
       if (sidecarApp) {
         try { await sidecarApp.close(); } catch { }

@@ -1179,6 +1179,12 @@ export function bindMcpEntryLifecycle({
     }
     cleanupListeners();
     try { transport?.destroy?.(); } catch { }
+    try {
+      const storageMod = require(resolvePluginModule('meter-storage.js'));
+      storageMod.flushAllPendingHotWritesSync?.();
+      storageMod.flushIdleSqliteWalCheckpointsSync?.({ busyTimeoutMs: 200 });
+      storageMod.cancelIdleSqliteWalCheckpoints?.();
+    } catch { }
     exit(0);
   };
 

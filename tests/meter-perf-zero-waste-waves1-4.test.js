@@ -291,10 +291,27 @@ test('Wave 3: safeWriteJson zero-parse, isolated scan_cache_v1.sqlite, SHA-256 s
         { indent: 0, validate: async (d) => d.ok === true }
       );
       assert.equal(goodA.ok, true);
+      assert.ok(parses >= 2, 'small <=64KB configs must retain post-write JSON.parse readback');
+
+      const largePath = path.join(tmp, 'large-cache.json');
+      const largePayload = 'x'.repeat(70000);
+      parses = 0;
+      const largeSync = storage.safeWriteJsonSync(
+        largePath,
+        { ok: true, payload: largePayload },
+        { indent: 0, validate: (d) => d.ok === true }
+      );
+      assert.equal(largeSync.ok, true);
+      const largeAsync = await storage.safeWriteJsonAsync(
+        largePath,
+        { ok: true, payload: `${largePayload}y` },
+        { indent: 0, validate: async (d) => d.ok === true }
+      );
+      assert.equal(largeAsync.ok, true);
     } finally {
       JSON.parse = origParse;
     }
-    assert.equal(parses, 0, 'safeWriteJsonSync/Async must not re-parse full JSON');
+    assert.equal(parses, 0, 'large >64KB safeWriteJsonSync/Async must not re-parse full JSON');
 
     const legacyTranscript = path.join(tmp, 'transcript_scan_cache_v1.json');
     fs.writeFileSync(
@@ -405,7 +422,6 @@ test('Wave 4: renderer storm eliminations and shared observer bus contracts', ()
 test('Review regressions: schema memo guard, missing pricingSig guard, scan_cache cross-table migration + mem cache, windowAggBuckets parity, external saveStore change', async () => {
   const tmp = makeTmp('ag-perf-review-');
   try {
-    // 1. upgradeSqliteLedgerSchemaV2Sync (calls initLedgerSqliteSchema with skipV2Migration:true) must NOT poison memo
     const ledgerJson = path.join(tmp, 'memo_ledger.json');
     const sqlitePath = storage.getPricingLedgerSqlitePath(ledgerJson);
     const db1 = new DatabaseSync(sqlitePath);
@@ -452,7 +468,6 @@ test('Review regressions: schema memo guard, missing pricingSig guard, scan_cach
       assert.equal(row.cache_write_tokens, 50);
       assert.equal(row.is_priced, 1);
       assert.equal(row.has_speed_metrics, 1);
-      // 2. missing rollup_pricing_sig must NOT match non-empty expected pricingSig
       db2.prepare("DELETE FROM ledger_meta WHERE key = 'rollup_pricing_sig'").run();
       db2
         .prepare("INSERT OR REPLACE INTO ledger_meta (key, value) VALUES ('rollup_ready', '1')")
@@ -481,7 +496,6 @@ test('Review regressions: schema memo guard, missing pricingSig guard, scan_cach
     assert.equal(probe.pricingSigMatch, false);
     assert.equal(probe.twoTierReady, false);
 
-    // 3. scan_cache_v1.sqlite: migrating db_speed first must still report transcript migrated:false, and second read hits mem cache
     const cacheDir = path.join(tmp, 'sc');
     fs.mkdirSync(cacheDir, { recursive: true });
     const speedLegacy = path.join(cacheDir, 'db_speed_meta_cache_v1.json');
@@ -534,7 +548,6 @@ test('Review regressions: schema memo guard, missing pricingSig guard, scan_cach
     }
     assert.equal(parseCount, 0, 'cached scan_cache read must not re-parse rows');
 
-    // 4. windowAggBuckets exact parity with active 5h + weekly pools and missing cache_saved_usd
     const poolDir = path.join(tmp, 'pool-agg');
     fs.mkdirSync(poolDir, { recursive: true });
     const poolLedger = path.join(poolDir, 'pricing_ledger_v1.json');
@@ -642,7 +655,6 @@ test('Review regressions: schema memo guard, missing pricingSig guard, scan_cach
     });
     assert.deepStrictEqual(fastPool, refPool);
 
-    // 5. External modification to accounts_v1.json invalidates saveStore SHA-256 skip
     const acctDir = path.join(tmp, 'acct-ext');
     fs.mkdirSync(acctDir, { recursive: true });
     const mgr = accounts.createAccountsManager({ stateDir: acctDir, pluginSettingsDir: acctDir });
@@ -695,7 +707,6 @@ test('Wave 1 closure: pricingSig-gated cache_saved_usd backfill, partial index, 
       calls
     });
 
-    // Simulate legacy DB missing cache_saved_usd and calls_cache_saved_pricing_sig
     const db = new DatabaseSync(sqlitePath);
     try {
       db.prepare('UPDATE calls SET cache_saved_usd = NULL WHERE call_key = ?').run('c1');
@@ -730,7 +741,6 @@ test('Wave 1 closure: pricingSig-gated cache_saved_usd backfill, partial index, 
       dbChk.close();
     }
 
-    // Verify pricing catalog change triggers re-backfill
     const prevVer = core.getPricingCatalogVersion();
     core.setCustomPricingCatalog({ 'claude-opus-5-5': [{ inputPerM: 30, outputPerM: 60 }] });
     try {
@@ -750,7 +760,6 @@ test('Wave 1 closure: pricingSig-gated cache_saved_usd backfill, partial index, 
       core.setCustomPricingCatalog({});
     }
 
-    // Verify two-tier summary parity after backfill
     const accts = [
       {
         email: 'wal@example.com',
@@ -783,7 +792,6 @@ test('Wave 1 closure: pricingSig-gated cache_saved_usd backfill, partial index, 
     });
     assert.deepStrictEqual(fastSum, refSum);
 
-    // Simulate upgrading an existing v1.2.x SQLite DB (schema_version=2, rollup_ready=1, missing rollup_cost_breakdown_ready & rollup_pricing_sig)
     const dbV12 = new DatabaseSync(sqlitePath);
     try {
       dbV12.prepare("DELETE FROM ledger_meta WHERE key = 'rollup_cost_breakdown_ready'").run();
@@ -804,7 +812,6 @@ test('Wave 1 closure: pricingSig-gated cache_saved_usd backfill, partial index, 
       'existing v1.2.x DB must auto-enable twoTierReady on upgrade'
     );
 
-    // Real >24 MB WAL auto-truncates to 0 B via debounced idle timer (connection kept open & idle, matching production)
     const walDbPath = path.join(tmp, 'wal_big.sqlite');
     const wdb = new DatabaseSync(walDbPath);
     try {
@@ -831,7 +838,6 @@ test('Wave 1 closure: pricingSig-gated cache_saved_usd backfill, partial index, 
       wdb.close();
     }
 
-    // Verify checkpointSqliteWalIfIdleSync accepts .sqlite path directly without .sqlite.sqlite bug
     const directRes = storage.checkpointSqliteWalIfIdleSync(walDbPath, { force: true });
     assert.equal(fs.existsSync(`${walDbPath}.sqlite`), false);
     assert.equal(directRes.ok, true);
@@ -859,7 +865,6 @@ test('Wave 2 closure: 0 plugin IPC on native Settings modal open and TTL-gated p
 test('Wave 3 closure: async retention/lifecycle/batch paths, coalesced hot JSON writes with quit flush, and async CredMan dedup', async () => {
   const tmp = makeTmp('ag-perf-w3-close-');
   try {
-    // 1. renameWithRetryAsync fallback without Atomics.wait
     const batchMod = require(path.join(ROOT_DIR, 'lib', 'meter-session-batch'));
     const fSrc = path.join(tmp, 'r_src.txt');
     const fDst = path.join(tmp, 'r_dst.txt');
@@ -880,7 +885,6 @@ test('Wave 3 closure: async retention/lifecycle/batch paths, coalesced hot JSON 
     assert.equal(attempts, 2);
     assert.equal(fs.readFileSync(fDst, 'utf8'), 'hello');
 
-    // 2. executeRetentionCleanupAsync requires confirmation and deletes via async path
     const agDir = path.join(tmp, 'ag-ret');
     fs.mkdirSync(agDir, { recursive: true });
     const lJson = path.join(agDir, 'pricing_ledger_v1.json');
@@ -913,7 +917,6 @@ test('Wave 3 closure: async retention/lifecycle/batch paths, coalesced hot JSON 
       /fs\.writeFileSync\(|fs\.renameSync\(|fs\.readdirSync\(/
     );
 
-    // 3. Coalesced compact (indent: 0) writes + before-quit flush for all 3 hot JSON stores
     const dcDir = path.join(tmp, 'dc');
     fs.mkdirSync(dcDir, { recursive: true });
     const dcRes = collector.syncDailyUsageCompareState(
@@ -929,7 +932,6 @@ test('Wave 3 closure: async retention/lifecycle/batch paths, coalesced hot JSON 
     );
     assert.equal(dcRes.ok, true);
     assert.equal(dcRes.coalesced, true);
-    // Second coalesced delta must merge on top of pending in-memory state without dropping acct_a
     collector.syncDailyUsageCompareState(
       {
         state: {
@@ -1000,7 +1002,6 @@ test('Wave 3 closure: async retention/lifecycle/batch paths, coalesced hot JSON 
       'consecutive coalesced writes must preserve both acct_a and acct_b'
     );
 
-    // 4. Deleting/clearing decorations cancels pending coalesced write (no resurrection)
     decorMod.writeSidebarDecorationsStoreSync(
       {
         version: 1,
@@ -1030,7 +1031,6 @@ test('Wave 3 closure: async retention/lifecycle/batch paths, coalesced hot JSON 
     await new Promise((r) => setTimeout(r, 90));
     assert.equal(fs.existsSync(decorPath), false, 'stale coalesced write must not resurrect file');
 
-    // 5. Windows CredMan async spawn + in-flight Promise dedup
     const { EventEmitter } = require('node:events');
     let spawnCount = 0;
     const mockSpawn = () => {
@@ -1088,4 +1088,232 @@ test('Wave 4 closure: rootAttrBus multi-subscriber consolidation and O(1) pinned
   assert.match(hsSrc, /sharedBus\.rootAttrBus\.subscribe/);
   assert.match(spSrc, /sharedBus\.rootAttrBus\.subscribe/);
   assert.match(csuSrc, /sharedBusForTheme\.rootAttrBus\.subscribe/);
+  assert.match(sbrSrc, /busVersion:\s*SHARED_DOM_BUS_VERSION/);
+  assert.match(
+    hsSrc,
+    /function focusAndScrollTarget\(opts = \{\}\) \{\s*const pageName = opts\.page \|\| activeCustomPage \|\| 'settings';\s*if \(activeContentPane\) ensureCustomPageMounted\(pageName, activeContentPane\);/
+  );
+});
+
+test('Audit hardening: pricingSig invalidates schemaInitMemoByPath, sidecar/live-host exit flush hooks, and scan_cache retention', async () => {
+  const tmp = makeTmp('ag-perf-audit-hardening-');
+  try {
+    const ledgerJson = path.join(tmp, 'pricing_ledger_v1.json');
+    const scopeA = accounts.buildAccountScopeKey('memo-pricing@example.com');
+    const nowMs = Date.UTC(2026, 11, 20, 12, 0, 0);
+    const seedRes = storage.writeSqliteLedgerAllSync(ledgerJson, {
+      version: '1.0.0',
+      updatedAt: new Date(nowMs).toISOString(),
+      calls: {
+        c1: {
+          callId: 'c1',
+          cascadeId: 'cs-memo',
+          source: 'desktop',
+          accountScopeKey: scopeA,
+          accountAttributionConfidence: 'verified_session_window',
+          model: 'claude-opus-5-5',
+          modelExactId: 'claude-opus-5-5',
+          inputTokens: 10000,
+          cacheReadTokens: 100000,
+          outputTokens: 1000,
+          isPriced: true,
+          costUSD: 0.45,
+          date: '2026-12-20',
+          timestampMs: nowMs - 1800 * 1000
+        }
+      }
+    });
+    assert.equal(seedRes.ok, true);
+
+    const warmUpsert = storage.upsertSqliteLedgerCallsSync(ledgerJson, [
+      {
+        callKey: 'c2',
+        callId: 'c2',
+        cascadeId: 'cs-memo',
+        source: 'desktop',
+        accountScopeKey: scopeA,
+        accountAttributionConfidence: 'verified_session_window',
+        model: 'claude-opus-5-5',
+        modelExactId: 'claude-opus-5-5',
+        inputTokens: 5000,
+        cacheReadTokens: 20000,
+        outputTokens: 500,
+        isPriced: true,
+        costUSD: 0.15,
+        date: '2026-12-20',
+        timestampMs: nowMs - 900 * 1000
+      }
+    ]);
+    assert.equal(warmUpsert.ok, true);
+
+    const beforeSig = String(core.getPricingCatalogVersion());
+    const probeBefore = storage.querySqliteAccountUsageTwoTierDataSync(ledgerJson, {
+      probeOnly: true,
+      pricingSig: beforeSig
+    });
+    assert.equal(probeBefore.twoTierReady, true);
+
+    core.setCustomPricingCatalog({ 'claude-opus-5-5': [{ inputPerM: 25, outputPerM: 50 }] });
+    try {
+      const updatedSig = String(core.getPricingCatalogVersion());
+      assert.notEqual(updatedSig, beforeSig);
+      const probeStale = storage.querySqliteAccountUsageTwoTierDataSync(ledgerJson, {
+        probeOnly: true,
+        pricingSig: updatedSig
+      });
+      assert.equal(probeStale.twoTierReady, false);
+
+      const postChangeUpsert = storage.upsertSqliteLedgerCallsSync(ledgerJson, [
+        {
+          callKey: 'c3',
+          callId: 'c3',
+          cascadeId: 'cs-memo',
+          source: 'desktop',
+          accountScopeKey: scopeA,
+          accountAttributionConfidence: 'verified_session_window',
+          model: 'claude-opus-5-5',
+          modelExactId: 'claude-opus-5-5',
+          inputTokens: 6000,
+          cacheReadTokens: 30000,
+          outputTokens: 600,
+          isPriced: true,
+          costUSD: 0.2,
+          date: '2026-12-20',
+          timestampMs: nowMs - 300 * 1000
+        }
+      ]);
+      assert.equal(postChangeUpsert.ok, true);
+
+      const probeRecovered = storage.querySqliteAccountUsageTwoTierDataSync(ledgerJson, {
+        probeOnly: true,
+        pricingSig: updatedSig
+      });
+      assert.equal(
+        probeRecovered.twoTierReady,
+        true,
+        'regular upsert after pricing catalog change must penetrate schemaInitMemoByPath and restore twoTierReady'
+      );
+    } finally {
+      core.setCustomPricingCatalog({});
+    }
+
+    const storageSrc = fs.readFileSync(path.join(ROOT_DIR, 'lib', 'meter-storage.js'), 'utf8');
+    const sidecarMainSrc = fs.readFileSync(
+      path.join(ROOT_DIR, 'sidecars', 'panel', 'main.mjs'),
+      'utf8'
+    );
+    const mcpEntrySrc = fs.readFileSync(
+      path.join(ROOT_DIR, 'sidecars', 'panel', 'mcp-entry.mjs'),
+      'utf8'
+    );
+    const liveHostSrc = fs.readFileSync(path.join(ROOT_DIR, 'lib', 'live-host.js'), 'utf8');
+    assert.match(storageSrc, /process\.once\('exit',\s*\(\)\s*=>/);
+    assert.match(sidecarMainSrc, /storageMod\.flushAllPendingHotWritesSync\?\.\(\)/);
+    assert.match(
+      sidecarMainSrc,
+      /storageMod\.flushIdleSqliteWalCheckpointsSync\?\.\(\{ busyTimeoutMs: 200 \}\)/
+    );
+    assert.match(mcpEntrySrc, /storageMod\.flushAllPendingHotWritesSync\?\.\(\)/);
+    assert.match(
+      mcpEntrySrc,
+      /storageMod\.flushIdleSqliteWalCheckpointsSync\?\.\(\{ busyTimeoutMs: 200 \}\)/
+    );
+    assert.match(liveHostSrc, /storageMod\.flushAllPendingHotWritesSync\?\.\(\)/);
+    assert.match(
+      liveHostSrc,
+      /storageMod\.flushIdleSqliteWalCheckpointsSync\?\.\(\{ busyTimeoutMs: 200 \}\)/
+    );
+    assert.match(
+      liveHostSrc,
+      /syncDailyUsageCompareState\([\s\S]{0,200}\{\s*coalesce:\s*true\s*\}/
+    );
+
+    const flushDir = path.join(tmp, 'exit-flush');
+    fs.mkdirSync(flushDir, { recursive: true });
+    collector.syncDailyUsageCompareState(
+      {
+        state: {
+          schemaVersion: 1,
+          accounts: {
+            exit_acct: { days: { '2026-12-20': { quota: {} } } }
+          }
+        }
+      },
+      { stateDir: flushDir, coalesce: true, coalesceMs: 10000 }
+    );
+    const exitComparePath = path.join(flushDir, collector.DAILY_USAGE_COMPARE_FILE);
+    assert.equal(fs.existsSync(exitComparePath), false);
+    const mcpEntryMod = await import(
+      require('node:url').pathToFileURL(path.join(ROOT_DIR, 'sidecars', 'panel', 'mcp-entry.mjs'))
+        .href
+    );
+    let exitedCode = null;
+    const lifecycle = mcpEntryMod.bindMcpEntryLifecycle({
+      proc: { once() {}, off() {} },
+      input: { on() {}, off() {} },
+      output: { on() {}, off() {} },
+      transport: { destroy() {} },
+      exit: (code) => {
+        exitedCode = code;
+      }
+    });
+    lifecycle.finishExit();
+    assert.equal(exitedCode, 0);
+    assert.equal(fs.existsSync(exitComparePath), true);
+    const exitData = JSON.parse(fs.readFileSync(exitComparePath, 'utf8'));
+    assert.equal(Object.hasOwn(exitData.accounts, 'exit_acct'), true);
+
+    const retDir = path.join(tmp, 'ret-scan');
+    fs.mkdirSync(retDir, { recursive: true });
+    const legacyTr = path.join(retDir, 'transcript_scan_cache_v1.json');
+    const legacySp = path.join(retDir, 'db_speed_meta_cache_v1.json');
+    fs.writeFileSync(
+      legacyTr,
+      JSON.stringify({ version: 2, files: { a: { size: 1, mtimeMs: 1, ino: 1, records: [] } } }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      legacySp,
+      JSON.stringify({ version: 1, files: { b: { sig: 's', steps: {} } } }),
+      'utf8'
+    );
+    const migTr = storage.migrateLegacyScanCacheJsonSync(retDir, legacyTr, 'transcript', 2, {
+      removeLegacy: false
+    });
+    assert.equal(migTr.ok, true);
+    assert.equal(fs.existsSync(storage.getScanCacheSqlitePath(retDir)), true);
+
+    const preview = await retention.previewRetentionCleanupAsync(
+      { subcategories: ['rebuildableCaches'] },
+      { agDirs: [retDir], stateDir: tmp }
+    );
+    assert.equal(preview.ok, true);
+    const candidateNames = (preview.affectedArtifacts || []).map((it) => it.name);
+    assert.equal(candidateNames.includes('transcript_scan_cache_v1.json'), true);
+    assert.equal(candidateNames.includes('db_speed_meta_cache_v1.json'), true);
+    assert.equal(candidateNames.includes('scan_cache_v1.sqlite'), false);
+
+    const execRes = await retention.executeRetentionCleanupAsync(
+      {
+        subcategories: ['rebuildableCaches'],
+        confirmed: true,
+        confirmToken: preview.confirmToken,
+        expectedFingerprint: preview.fingerprint || preview.impactFingerprint
+      },
+      { agDirs: [retDir], stateDir: tmp }
+    );
+    assert.equal(execRes.ok, true);
+    assert.equal(fs.existsSync(legacyTr), false);
+    assert.equal(fs.existsSync(legacySp), false);
+    const scanSqlPath = storage.getScanCacheSqlitePath(retDir);
+    assert.equal(fs.existsSync(scanSqlPath), true);
+    const scanWalBytes = fs.existsSync(`${scanSqlPath}-wal`)
+      ? fs.statSync(`${scanSqlPath}-wal`).size
+      : 0;
+    assert.equal(scanWalBytes, 0);
+  } finally {
+    storage.cancelIdleSqliteWalCheckpoints();
+    collector.clearIncrementalReadCachesForTest();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
