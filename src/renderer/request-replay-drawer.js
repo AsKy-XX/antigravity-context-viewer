@@ -399,7 +399,7 @@
   position: fixed;
   inset: 0;
   z-index: 2147483000;
-  background: rgba(8, 12, 20, 0.56);
+  background: var(--ag-modal-backdrop, color-mix(in srgb, var(--ag-host-theme-bg, #080c14) 58%, transparent));
   display: flex;
   justify-content: flex-end;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -691,6 +691,17 @@
   .ag-replay-panel {
     transition: none;
   }
+}
+html[data-ag-lite-mode="true"] .ag-replay-backdrop,
+html[data-ag-lite-mode="true"] .ag-replay-backdrop *,
+body[data-ag-lite-mode="true"] .ag-replay-backdrop,
+body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
+.ag-replay-backdrop[data-ag-lite-mode="true"],
+.ag-replay-backdrop[data-ag-lite-mode="true"] * {
+  transition: none !important;
+  animation: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 `;
   }
@@ -1409,16 +1420,48 @@
         void close();
       }
     };
-    const onPaletteChange = () => {
-      if (!state.open || state.disposed) return;
+    const resolveLiteModeActive = (ev) => {
+      if (ev && ev.detail && typeof ev.detail.enabled === 'boolean') {
+        return ev.detail.enabled;
+      }
+      if (doc.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true') return true;
+      if (doc.body?.getAttribute?.('data-ag-lite-mode') === 'true') return true;
+      const meterEl = doc.querySelector?.('#ag-context-meter');
+      if (meterEl?.getAttribute?.('data-ag-lite-mode') === 'true') return true;
+      return false;
+    };
+
+    const syncDrawerThemeAndLiteAttrs = (ev) => {
+      if (state.disposed) return;
       backdrop.setAttribute(
         'data-ag-replay-theme',
         doc.documentElement?.getAttribute?.('data-theme') || state.theme
       );
+      if (resolveLiteModeActive(ev)) {
+        backdrop.setAttribute('data-ag-lite-mode', 'true');
+      } else {
+        backdrop.removeAttribute?.('data-ag-lite-mode');
+      }
+    };
+
+    const onPaletteChange = () => {
+      if (state.disposed) return;
+      syncDrawerThemeAndLiteAttrs();
+    };
+    const onLiteModeChange = (ev) => {
+      if (state.disposed) return;
+      syncDrawerThemeAndLiteAttrs(ev);
     };
     if (win && typeof win.addEventListener === 'function') {
       win.addEventListener('ag-host-theme-palette-change', onPaletteChange);
+      win.addEventListener('ag-lite-mode-change', onLiteModeChange);
+      win.addEventListener('ag:lite-mode-changed', onLiteModeChange);
       win.addEventListener('keydown', onKeyDown);
+    }
+    if (doc && typeof doc.addEventListener === 'function') {
+      doc.addEventListener('ag-host-theme-palette-change', onPaletteChange);
+      doc.addEventListener('ag-lite-mode-change', onLiteModeChange);
+      doc.addEventListener('ag:lite-mode-changed', onLiteModeChange);
     }
 
     async function open(openOpts = {}) {
@@ -1449,6 +1492,7 @@
       state.statusText = '';
       state.redactedTotal = 0;
       state.baseline = openOpts.baseline || {};
+      syncDrawerThemeAndLiteAttrs();
       backdrop.hidden = false;
       render();
       closeBtn.focus?.({ preventScroll: true });
@@ -1515,7 +1559,14 @@
       }
       if (win && typeof win.removeEventListener === 'function') {
         win.removeEventListener('ag-host-theme-palette-change', onPaletteChange);
+        win.removeEventListener('ag-lite-mode-change', onLiteModeChange);
+        win.removeEventListener('ag:lite-mode-changed', onLiteModeChange);
         win.removeEventListener('keydown', onKeyDown);
+      }
+      if (doc && typeof doc.removeEventListener === 'function') {
+        doc.removeEventListener('ag-host-theme-palette-change', onPaletteChange);
+        doc.removeEventListener('ag-lite-mode-change', onLiteModeChange);
+        doc.removeEventListener('ag:lite-mode-changed', onLiteModeChange);
       }
       backdrop.remove();
     }

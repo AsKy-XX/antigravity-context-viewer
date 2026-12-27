@@ -264,15 +264,12 @@ test('meter-ledger-filter: normalizes, allowlists, and evaluates all filter face
   };
   assert.equal(ledgerFilter.matchesLedgerFilter(matchingRec, picked), true);
 
-  // Fails cache hit ceiling (cache = 900 / 1000 = 90% > 40%)
   const highCacheRec = { ...matchingRec, inputTokens: 100, cacheReadTokens: 900 };
   assert.equal(ledgerFilter.matchesLedgerFilter(highCacheRec, picked), false);
 
-  // Fails cost floor
   const cheapRec = { ...matchingRec, costUSD: 0.01 };
   assert.equal(ledgerFilter.matchesLedgerFilter(cheapRec, picked), false);
 
-  // Fails query
   const otherErrRec = { ...matchingRec, error: 'Rate limit 429' };
   assert.equal(ledgerFilter.matchesLedgerFilter(otherErrRec, picked), false);
 });
@@ -303,7 +300,6 @@ test('SQLite querySqliteLedgerPageSync: idx_calls_model, >300 rows, hot+cold ded
       });
     }
     const hotCalls = [];
-    // Include 20 overlapping callIds from coldCalls to verify deduplication
     for (let i = 180; i < 360; i++) {
       const isClaude = i % 2 === 0;
       const callId =
@@ -345,7 +341,6 @@ test('SQLite querySqliteLedgerPageSync: idx_calls_model, >300 rows, hot+cold ded
     assert.equal(hotSeedRes.ok, true);
     const hotDbPath = storage.getPricingLedgerSqlitePath(ledgerPath);
 
-    // Verify idx_calls_model index exists
     const { DatabaseSync } = require('node:sqlite');
     const db = new DatabaseSync(hotDbPath, { readOnly: true });
     try {
@@ -357,7 +352,6 @@ test('SQLite querySqliteLedgerPageSync: idx_calls_model, >300 rows, hot+cold ded
       db.close();
     }
 
-    // Total unique rows = 360 (180 claude, 180 gemini)
     const unfiltered = storage.querySqliteLedgerPageSync(ledgerPath, { offset: 0, limit: 10 });
     assert.equal(unfiltered.ok, true);
     assert.equal(unfiltered.totalCount, 360);
@@ -397,13 +391,11 @@ test('SQLite querySqliteLedgerPageSync: idx_calls_model, >300 rows, hot+cold ded
     assert.equal(page2.hasMore, true);
     assert.notEqual(page1.records[0].callId, page2.records[0].callId);
 
-    // Full-match summary must be identical across pages and computed over all 180 matched rows
     assert.equal(page1.summary.count, 180);
     assert.equal(page2.summary.count, 180);
     assert.equal(page1.summary.totalTokens, page2.summary.totalTokens);
     assert.ok(Math.abs(page1.summary.totalCostUsd - 180 * 0.15) < 1e-6);
 
-    // Export parity: CSV & JSON export with the same filter must match exact row count + preserve security invariants
     const formulaCall = {
       callId: 'hot-formula-1',
       cascadeId: 'cas-formula',
@@ -454,12 +446,10 @@ test('SQLite querySqliteLedgerPageSync: idx_calls_model, >300 rows, hot+cold ded
     assert.equal(csvExport.count, queriedErrs.totalCount);
     assert.equal(jsonExport.count, queriedErrs.totalCount);
 
-    // CSV formula neutralization & account masking
     assert.match(csvExport.content, /'=SUM\(A1:A5\)/);
     assert.match(csvExport.content, /acc\*\*\*ain/);
     assert.doesNotMatch(csvExport.content, /alice@example\.com/);
 
-    // JSON active filter metadata & account masking
     const parsedJson = JSON.parse(jsonExport.content);
     assert.equal(parsedJson.count, queriedErrs.totalCount);
     assert.deepEqual(parsedJson.filters.models, ['claude-sonnet-4']);
@@ -537,7 +527,6 @@ test('requests-table UI: 200ms debounce, stale-request cancellation, chips, Clea
     }
   });
 
-  // Trigger two overlapping queries to verify stale-request cancellation
   tbl.setFilters(
     { query: 'first', models: ['claude-sonnet-4'], minCostUsd: 0.1 },
     { immediate: true }
@@ -548,7 +537,6 @@ test('requests-table UI: 200ms debounce, stale-request cancellation, chips, Clea
   );
   assert.equal(queryCalls.length, 2);
 
-  // Resolve the SECOND (latest) query first, then the FIRST (stale) query
   resolvers[1]({
     ok: true,
     records: [samplePage1[1]],
@@ -580,16 +568,13 @@ test('requests-table UI: 200ms debounce, stale-request cancellation, chips, Clea
   });
   await new Promise((r) => setTimeout(r, 10));
 
-  // Stale response must be ignored: totalFilteredCount stays 5, not 99!
   assert.equal(tbl.getState().totalFilteredCount, 5);
   const pagerText = tbl.shadow.querySelector('[data-rt-pager="true"]').textContent;
   assert.match(pagerText, /1–1 of 5/);
 
-  // Active filter chips should render and be removable
   const chips = tbl.shadow.querySelectorAll('.rt-filter-chip');
   assert.ok(chips.length >= 3);
 
-  // Export forwards all active filter fields
   await tbl.triggerExport('json');
   assert.equal(exportCalls.length, 1);
   assert.equal(exportCalls[0].query, 'second');
@@ -597,13 +582,11 @@ test('requests-table UI: 200ms debounce, stale-request cancellation, chips, Clea
   assert.equal(exportCalls[0].minCostUsd, 0.1);
   assert.equal(exportCalls[0].format, 'json');
 
-  // Pagination Next advances offset
   const nextBtn = tbl.shadow.querySelector('[data-rt-page="next"]');
   nextBtn.click();
   assert.equal(queryCalls.length, 3);
   assert.equal(queryCalls[2].offset, 2);
 
-  // Clear All resets all facets
   tbl.clearFilters();
   assert.equal(tbl.getActiveFilters().query || '', '');
   assert.deepEqual(tbl.getActiveFilters().models || [], []);
@@ -682,7 +665,6 @@ test('regression: SQLite model prefilter aligns with modelKey dropdown candidate
     assert.equal(unfiltered.totalCount, 3);
     assert.deepEqual(unfiltered.availableModels, ['claude-sonnet-4', 'gemini-2.5-pro', 'gpt-4o']);
 
-    // Selecting displayed modelKey 'gpt-4o' must match row with modelExactId 'gpt-4o-2024-11-20'
     const gptList = storage.querySqliteLedgerPageSync(ledgerPath, {
       models: ['gpt-4o'],
       limit: 50
@@ -696,7 +678,6 @@ test('regression: SQLite model prefilter aligns with modelKey dropdown candidate
     assert.equal(gptExport.records.length, 1);
     assert.equal(gptExport.records[0].callId, 'call-gpt4o');
 
-    // Selecting displayed modelKey 'claude-sonnet-4' must match even when modelExactId does not contain modelKey
     const claudeList = storage.querySqliteLedgerPageSync(ledgerPath, {
       models: ['claude-sonnet-4'],
       limit: 50
@@ -710,7 +691,6 @@ test('regression: SQLite model prefilter aligns with modelKey dropdown candidate
     assert.equal(claudeExport.records.length, 1);
     assert.equal(claudeExport.records[0].callId, 'call-claude-alias');
 
-    // Exact modelExactId still matches both list and export
     const exactList = storage.querySqliteLedgerPageSync(ledgerPath, {
       models: ['gpt-4o-2024-11-20'],
       limit: 50
@@ -777,7 +757,6 @@ test('regression: ledger export filters cost at full precision before formatting
 
     const noAutoCalc = () => ({ isPriced: false });
 
-    // minCostUsd=0.0001 must exclude 0.0000998 and include 0.0001004 in BOTH list and export
     const minList = storage.querySqliteLedgerPageSync(
       ledgerPath,
       { minCostUsd: 0.0001, limit: 50 },
@@ -791,10 +770,8 @@ test('regression: ledger export filters cost at full precision before formatting
     assert.equal(minList.records[0].callId, 'call-above-threshold');
     assert.equal(minExport.records.length, 1);
     assert.equal(minExport.records[0].callId, 'call-above-threshold');
-    // Presentation formatting rounds to 6 decimals after filtering
     assert.equal(minExport.records[0].costUsd, 0.0001);
 
-    // maxCostUsd=0.0001 must include 0.0000998 and exclude 0.0001004 in BOTH list and export
     const maxList = storage.querySqliteLedgerPageSync(
       ledgerPath,
       { maxCostUsd: 0.0001, limit: 50 },
@@ -810,7 +787,6 @@ test('regression: ledger export filters cost at full precision before formatting
     assert.equal(maxExport.records[0].callId, 'call-below-threshold');
     assert.equal(maxExport.records[0].costUsd, 0.0001);
 
-    // Also verify when calculateCost itself returns high-precision costUSD=0.0000998
     const calcPrecise = (rec) => ({
       isPriced: true,
       costUSD: rec.callId === 'call-below-threshold' ? 0.0000998 : 0.0001004,
@@ -839,7 +815,6 @@ test('regression: shared token normalization (#63) yields identical totals for f
   try {
     const baseTs = Date.UTC(2026, 4, 15, 14, 0, 0);
     const calls = {
-      // OpenAI nested cached_tokens + inputIncludesCache=true
       'call-openai-nested': {
         callId: 'call-openai-nested',
         cascadeId: 'cas-norm-1',
@@ -858,7 +833,6 @@ test('regression: shared token normalization (#63) yields identical totals for f
         status: 'success',
         source: 'desktop'
       },
-      // Anthropic cache_creation object sum + numeric cacheCreationTokensIncluded
       'call-anthropic-obj': {
         callId: 'call-anthropic-obj',
         cascadeId: 'cas-norm-2',
@@ -881,7 +855,6 @@ test('regression: shared token normalization (#63) yields identical totals for f
         status: 'success',
         source: 'desktop'
       },
-      // Gemini cachedContentTokenCount (high cache hit -> excluded by maxCacheHitPct=50)
       'call-gemini-high-cache': {
         callId: 'call-gemini-high-cache',
         cascadeId: 'cas-norm-3',
@@ -901,7 +874,6 @@ test('regression: shared token normalization (#63) yields identical totals for f
       }
     };
 
-    // Direct token normalization parity between ledger-filter and ledger-export
     for (const rec of Object.values(calls)) {
       assert.deepEqual(
         ledgerFilter.resolveNormalizedTokens(rec),
@@ -938,9 +910,6 @@ test('regression: shared token normalization (#63) yields identical totals for f
     );
     const parsedJson = JSON.parse(exportedJson.content);
 
-    // call-anthropic-obj: netUncached=700, cacheWrite=300, cacheRead=300, out=250 => totalInput=1300, total=1550, hit=23.1%
-    // call-openai-nested: netUncached=600, cacheWrite=0, cacheRead=400, out=200 => totalInput=1000, total=1200, hit=40.0%
-    // call-gemini-high-cache: hit=80.0% => excluded by maxCacheHitPct=50
     assert.deepEqual(
       queried.records.map((r) => r.callId),
       ['call-anthropic-obj', 'call-openai-nested']
@@ -950,7 +919,6 @@ test('regression: shared token normalization (#63) yields identical totals for f
       ['call-anthropic-obj', 'call-openai-nested']
     );
 
-    // Identical summary totals across filtered query, export query, and serialized JSON export
     assert.equal(queried.summary.count, 2);
     assert.equal(exported.summary.count, queried.summary.count);
     assert.equal(parsedJson.summary.count, queried.summary.count);
@@ -967,6 +935,259 @@ test('regression: shared token normalization (#63) yields identical totals for f
 
     assert.equal(exported.summary.totalCacheSavedUsd, queried.summary.totalCacheSavedUsd);
     assert.equal(parsedJson.summary.totalCacheSavedUsd, queried.summary.totalCacheSavedUsd);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Remote requests table invalidates stale pages and out-of-order responses across accountScope, source, debounce, and same-scope updates', async () => {
+  const doc = makeMockDocument();
+  const container = makeMockElement('div', doc);
+  doc.body.appendChild(container);
+
+  const now = Date.now();
+  let localRows = [
+    {
+      callId: 'local-seed-1',
+      cascadeId: 'sess-seed',
+      timestamp: now - 1000,
+      source: 'desktop',
+      accountScopeKey: 'acct_a',
+      modelKey: 'gemini-2.5-pro',
+      inputTokens: 400,
+      outputTokens: 100,
+      durationSec: 1.5,
+      status: 'final',
+      outcomeStatus: 'success'
+    }
+  ];
+
+  const queries = [];
+  const deferredByTag = new Map();
+  let failNext = false;
+
+  const inst = requestsTable.createRequestsTable(container, {
+    document: doc,
+    window: { addEventListener() {}, removeEventListener() {} },
+    sortDropdownMod: reqSortDropdown,
+    initialWidth: 1200,
+    debounceMs: 25,
+    getRecords: () => localRows,
+    onQueryLedger: (q) => {
+      queries.push({ ...q });
+      if (failNext) {
+        failNext = false;
+        return Promise.resolve({ ok: false, error: 'backend_timeout' });
+      }
+      const tag = `${q.accountScopeKey}:${q.source}:${q.query || ''}:${queries.length}`;
+      if (q.accountScopeKey === 'acct_a' && !deferredByTag.has('hold_acct_a')) {
+        return new Promise((resolve) => {
+          deferredByTag.set('hold_acct_a', resolve);
+        });
+      }
+      if (q.query === 'stale-q' && !deferredByTag.has('hold_stale_q')) {
+        return new Promise((resolve) => {
+          deferredByTag.set('hold_stale_q', resolve);
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        totalCount: 1,
+        offset: q.offset || 0,
+        limit: q.limit || 100,
+        hasMore: false,
+        summary: {
+          count: 1,
+          totalTokens: 500,
+          totalInputAll: 400,
+          totalCacheReadAll: 0,
+          totalCostUsd: 0.02,
+          totalCacheSavedUsd: 0
+        },
+        records: [
+          {
+            ...localRows[0],
+            callId: `remote-${tag}`,
+            accountScopeKey: q.accountScopeKey,
+            source: q.source === 'cli' ? 'cli' : 'desktop'
+          }
+        ]
+      });
+    }
+  });
+
+  const getFirstRowKey = () =>
+    inst.shadow.querySelector('.rt-row')?.getAttribute('data-rt-row-key') || '';
+
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(queries.length, 1);
+  assert.equal(getFirstRowKey(), 'remote-all:all::1');
+
+  inst.update({ accountScope: 'acct_a', force: true });
+  assert.equal(queries.length, 2);
+  assert.equal(queries[1].accountScopeKey, 'acct_a');
+  assert.notEqual(
+    getFirstRowKey(),
+    'remote-all:all::1',
+    'Old all-scope remote rows must be cleared immediately'
+  );
+
+  inst.update({ accountScope: 'acct_b', force: true });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(queries.length, 3);
+  assert.equal(queries[2].accountScopeKey, 'acct_b');
+  assert.equal(getFirstRowKey(), 'remote-acct_b:all::3');
+
+  const releaseSlowA = deferredByTag.get('hold_acct_a');
+  assert.equal(typeof releaseSlowA, 'function');
+  releaseSlowA({
+    ok: true,
+    totalCount: 1,
+    records: [{ ...localRows[0], callId: 'remote-late-acct_a', accountScopeKey: 'acct_a' }]
+  });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(
+    getFirstRowKey(),
+    'remote-acct_b:all::3',
+    'Out-of-order stale acct_a response must be discarded'
+  );
+
+  inst.setScope({ accountScope: 'acct_b' });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(
+    queries.length,
+    3,
+    'No-op setScope with identical scope should not re-query redundantly'
+  );
+
+  inst.update({ source: 'cli', accountScope: 'acct_b' });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(queries.length, 4);
+  assert.equal(queries[3].source, 'cli');
+  assert.equal(getFirstRowKey(), 'remote-acct_b:cli::4');
+
+  const searchInput = inst.shadow.querySelector('.rt-search-input');
+  searchInput.value = 'stale-q';
+  searchInput.dispatchEvent('input');
+  await new Promise((r) => setTimeout(r, 45));
+  assert.equal(queries.length, 5);
+  assert.equal(queries[4].query, 'stale-q');
+
+  searchInput.value = 'fresh-q';
+  searchInput.dispatchEvent('input');
+  const releaseStaleQuery = deferredByTag.get('hold_stale_q');
+  assert.equal(typeof releaseStaleQuery, 'function');
+  releaseStaleQuery({
+    ok: true,
+    totalCount: 1,
+    records: [{ ...localRows[0], callId: 'remote-stale-q-row', source: 'cli' }]
+  });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.notEqual(
+    getFirstRowKey(),
+    'remote-stale-q-row',
+    'In-flight query cancelled during debounce must not overwrite state'
+  );
+
+  await new Promise((r) => setTimeout(r, 45));
+  assert.equal(queries.length, 6);
+  assert.equal(queries[5].query, 'fresh-q');
+  assert.equal(getFirstRowKey(), 'remote-acct_b:cli:fresh-q:6');
+
+  localRows = [
+    {
+      ...localRows[0],
+      callId: 'local-seed-2',
+      timestamp: now
+    },
+    ...localRows
+  ];
+  inst.update({ records: localRows, force: true });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(
+    queries.length,
+    7,
+    'New record watermark within the same scope must trigger remote refresh'
+  );
+  assert.equal(getFirstRowKey(), 'remote-acct_b:cli:fresh-q:7');
+
+  failNext = true;
+  inst.setScope({ source: 'desktop', accountScope: 'acct_a' });
+  await new Promise((r) => setTimeout(r, 10));
+  const toastEl = inst.shadow.querySelector('[data-rt-toast="true"]');
+  assert.ok(
+    toastEl && !toastEl.hidden,
+    'Remote query failure must display error toast with retry action'
+  );
+  const retryBtn = toastEl.querySelector('[data-rt-toast-action="retry"]');
+  assert.ok(retryBtn, 'Retry button must be rendered on remote query failure');
+  retryBtn.click();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(getFirstRowKey(), 'remote-acct_a:desktop:fresh-q:9');
+
+  inst.destroy();
+});
+
+test('SQLite first-page time pushdown bounds scanned rows on 5000-row ledger while matching full export totals', () => {
+  const { dir, ledgerPath } = makeTempLedgerPath();
+  try {
+    const baseTs = Date.now() - 5000 * 1000;
+    const upserts = Array.from({ length: 5000 }, (_, i) => {
+      const id = `pushdown_row_${i}`;
+      return {
+        key: id,
+        value: {
+          callId: id,
+          cascadeId: `sess_${i % 25}`,
+          sessionTitle: `Pushdown Session ${i}`,
+          modelExactId: 'gemini-2.5-pro',
+          timestamp: baseTs + i * 1000,
+          inputTokens: 300,
+          cacheReadTokens: 100,
+          outputTokens: 150,
+          costUSD: 0.02,
+          isPriced: true,
+          source: i % 2 === 0 ? 'desktop' : 'cli',
+          accountScopeKey: i % 3 === 0 ? 'acct_1' : 'acct_2',
+          status: 'final',
+          outcomeStatus: 'success'
+        }
+      };
+    });
+
+    const seedRes = storage.upsertSqliteLedgerCallsSync(ledgerPath, {
+      version: '1.0.0',
+      updatedAt: new Date().toISOString(),
+      upserts
+    });
+    assert.equal(seedRes.ok, true);
+
+    const page = storage.querySqliteLedgerPageSync(ledgerPath, {
+      offset: 0,
+      limit: 50,
+      sortBy: 'time_desc',
+      source: 'desktop',
+      accountScopeKey: 'acct_1'
+    });
+    assert.equal(page.ok, true);
+    assert.equal(page.records.length, 50);
+    assert.ok(page.scanned <= 64, `Expected SQL pushdown to scan <= 64 rows, got ${page.scanned}`);
+
+    const exported = ledgerExport.queryFilteredLedgerRecords(
+      {
+        sortBy: 'time_desc',
+        source: 'desktop',
+        accountScopeKey: 'acct_1'
+      },
+      { ledgerJsonPath: ledgerPath }
+    );
+    assert.equal(page.totalCount, exported.summary.count);
+    assert.equal(page.summary.totalTokens, exported.summary.totalTokens);
+    assert.equal(page.summary.totalCostUsd, exported.summary.totalCostUsd);
+    assert.deepEqual(
+      page.records.map((r) => r.callId),
+      exported.records.slice(0, 50).map((r) => r.callId)
+    );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

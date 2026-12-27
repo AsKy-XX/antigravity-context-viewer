@@ -158,6 +158,9 @@ function createMockDom() {
       this.classList = new MockClassList(this);
       this._textContent = '';
       this.value = '';
+      this.selectionStart = 0;
+      this.selectionEnd = 0;
+      this.selectionDirection = 'none';
       this.hidden = false;
       this.disabled = false;
       this.title = '';
@@ -241,6 +244,12 @@ function createMockDom() {
       for (const k of kids) this.appendChild(k);
     }
     replaceChildren(...kids) {
+      for (const ch of this.children) {
+        if (ch && typeof ch === 'object') {
+          ch.parentNode = null;
+          ch.parentElement = null;
+        }
+      }
       this.children = [];
       for (const k of kids) this.appendChild(k);
     }
@@ -303,7 +312,27 @@ function createMockDom() {
     click() {
       this.dispatchEvent({ type: 'click', bubbles: true });
     }
-    focus() {}
+    focus() {
+      this.ownerDocument.activeElement = this;
+      const root = this.getRootNode();
+      if (root && root.host) {
+        root.activeElement = this;
+        this.ownerDocument.activeElement = root.host;
+      }
+    }
+    setSelectionRange(start, end, direction = 'none') {
+      this.selectionStart = start;
+      this.selectionEnd = end;
+      this.selectionDirection = direction || 'none';
+    }
+    contains(other) {
+      let cur = other;
+      while (cur) {
+        if (cur === this) return true;
+        cur = cur.parentNode || null;
+      }
+      return false;
+    }
     cloneNode(deep) {
       const copy = new MockNode(this.tagName, this.ownerDocument, this.nodeType);
       copy.className = this.className;
@@ -457,7 +486,6 @@ test('1. Existing SQLite ledger auto-migrates annotation tables, seeds user_feed
     assert.equal(res.rubric.config_key, DEFAULT_RUBRIC_KEY);
     assert.equal(res.rubric.is_builtin, 1);
 
-    // Calling listAnnotationConfigs on the migrated DB returns the built-in rubric idempotently
     const cfgRes = listAnnotationConfigs({ ledgerJsonPath });
     assert.equal(cfgRes.ok, true);
     assert.ok(cfgRes.configs.some((c) => c.configKey === DEFAULT_RUBRIC_KEY && c.isBuiltin));
@@ -483,7 +511,6 @@ test('2. Annotation CRUD, 4000-char note bound, call_key <-> (cascade_id, step_i
       }
     ]);
 
-    // Save custom rubric
     const rubricRes = upsertAnnotationConfig(
       {
         configKey: 'hallucination_audit',
@@ -496,7 +523,6 @@ test('2. Annotation CRUD, 4000-char note bound, call_key <-> (cascade_id, step_i
     assert.equal(rubricRes.ok, true);
     assert.equal(rubricRes.config.configKey, 'hallucination_audit');
 
-    // Upsert annotation using only (cascadeId, stepIndex) -> auto-resolves call_key from calls table
     const oversizedNote = 'A'.repeat(MAX_NOTE_LENGTH + 250) + '\0trailing';
     const saved = upsertRequestAnnotation(
       {
@@ -521,14 +547,12 @@ test('2. Annotation CRUD, 4000-char note bound, call_key <-> (cascade_id, step_i
     assert.ok(!saved.annotation.note.includes('\0'), 'NUL bytes must be stripped');
     assert.deepEqual(saved.annotation.labels, ['hallucination', 'slow']);
 
-    // Query by callKey -> finds annotation written via (cascadeId, stepIndex)
     const byCall = listRequestAnnotations({ callKey: 'call-step-7' }, { ledgerJsonPath });
     assert.equal(byCall.ok, true);
     assert.equal(byCall.count, 1);
     assert.equal(byCall.byCallKey['call-step-7'].sentiment, 'negative');
     assert.equal(byCall.byCallKey['call-step-7'].numericValue, 2);
 
-    // Update same annotation to positive
     const updated = upsertRequestAnnotation(
       {
         callKey: 'call-step-7',
@@ -549,7 +573,6 @@ test('2. Annotation CRUD, 4000-char note bound, call_key <-> (cascade_id, step_i
     assert.equal(updated.annotation.numericValue, 5);
     assert.equal(updated.annotation.note, 'Verified after fix');
 
-    // Re-query by (cascadeId, stepIndex) -> reflects update
     const byStep = listRequestAnnotations(
       { cascadeId: 'sess-cross-link', stepIndex: 7 },
       { ledgerJsonPath }
@@ -557,7 +580,6 @@ test('2. Annotation CRUD, 4000-char note bound, call_key <-> (cascade_id, step_i
     assert.equal(byStep.count, 1);
     assert.equal(byStep.byCascadeStep['sess-cross-link#7'].sentiment, 'positive');
 
-    // Delete and verify persistence
     const delRes = deleteRequestAnnotation({ callKey: 'call-step-7' }, { ledgerJsonPath });
     assert.equal(delRes.ok, true);
     assert.equal(delRes.deleted, 1);
@@ -670,7 +692,6 @@ test('3. Ledger CSV and JSON export includes annotation fields, supports annotat
     assert.equal(negRow[idxSent], 'negative');
     assert.equal(negRow[idxNote], "'@SUM(A1:A2)", '@-prefixed note must be neutralized');
 
-    // annotationFilter = 'annotated' -> 2 rows
     const jsonAnnotated = await exportLedgerContentAsync(
       { format: 'json', annotationFilter: 'annotated' },
       { ledgerJsonPath }
@@ -685,7 +706,6 @@ test('3. Ledger CSV and JSON export includes annotation fields, supports annotat
       'annotated export summary.totalTokens must match shared metrics-spec normalization'
     );
 
-    // annotationFilter = 'positive' -> 1 row
     const jsonPos = await exportLedgerContentAsync(
       { format: 'json', annotationFilter: 'positive' },
       { ledgerJsonPath }
@@ -699,7 +719,6 @@ test('3. Ledger CSV and JSON export includes annotation fields, supports annotat
     assert.equal(parsedPos.records[0].outputTokens, expectedTokPos.outputTokens);
     assert.equal(parsedPos.summary.totalTokens, expectedTokPos.totalTokens);
 
-    // annotationFilter = 'negative' -> 1 row
     const jsonNeg = await exportLedgerContentAsync(
       { format: 'json', annotationFilter: 'negative' },
       { ledgerJsonPath }
@@ -744,7 +763,6 @@ test('4. Live-host HTTP API supports POST /v1/request/:callKey/score (loopback s
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const { port } = server.address();
 
-    // Missing token -> 403
     const unauthRes = await fetch(`http://127.0.0.1:${port}/v1/request/http-call-42/score`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -752,7 +770,6 @@ test('4. Live-host HTTP API supports POST /v1/request/:callKey/score (loopback s
     });
     assert.equal(unauthRes.status, 403);
 
-    // Untrusted Origin -> 403
     const badOriginRes = await fetch(`http://127.0.0.1:${port}/v1/request/http-call-42/score`, {
       method: 'POST',
       headers: {
@@ -764,7 +781,6 @@ test('4. Live-host HTTP API supports POST /v1/request/:callKey/score (loopback s
     });
     assert.equal(badOriginRes.status, 403);
 
-    // Valid token without Origin (Helicone-style local eval script) -> 200
     const scoreRes = await fetch(`http://127.0.0.1:${port}/v1/request/http-call-42/score`, {
       method: 'POST',
       headers: {
@@ -786,7 +802,6 @@ test('4. Live-host HTTP API supports POST /v1/request/:callKey/score (loopback s
     assert.equal(scoreJson.callKey, 'http-call-42');
     assert.equal(scoreJson.count, 3);
 
-    // GET /request-annotations?callKey=http-call-42 -> returns stored scores
     const listRes = await fetch(
       `http://127.0.0.1:${port}/request-annotations?callKey=http-call-42`,
       {
@@ -863,7 +878,6 @@ test('5. Request Ledger UI: collapsed score badges, annotation filter updates ro
     ];
     seedSqliteLedger(ledgerJsonPath, records);
 
-    // Pre-seed one negative annotation on ui-call-2
     upsertRequestAnnotation(
       {
         callKey: 'ui-call-2',
@@ -908,28 +922,23 @@ test('5. Request Ledger UI: collapsed score badges, annotation filter updates ro
     });
 
     const tableRoot = tableCtrl.shadow;
-    // Collapsed row for ui-call-2 should display a negative annotation badge
     const initialRows = tableRoot.querySelectorAll('.rt-row');
     assert.equal(initialRows.length, 3);
     const badged = tableRoot.querySelectorAll('.rt-ann-badge');
     assert.equal(badged.length, 1, 'only ui-call-2 should show collapsed badge initially');
     assert.ok(badged[0].classList.contains('is-neg'));
 
-    // Filter by negative -> 1 visible row & summary reflects 1 request
     tableCtrl.setAnnotationFilter('negative');
     assert.equal(tableRoot.querySelectorAll('.rt-row').length, 1);
     const sumNeg = tableRoot.querySelector('.rt-summary');
     assert.ok(sumNeg.textContent.includes('1'), 'summary must reflect 1 filtered row');
 
-    // Filter by positive -> 0 visible rows
     tableCtrl.setAnnotationFilter('positive');
     assert.equal(tableRoot.querySelectorAll('.rt-row').length, 0);
 
-    // Filter back to all -> 3 visible rows
     tableCtrl.setAnnotationFilter('all');
     assert.equal(tableRoot.querySelectorAll('.rt-row').length, 3);
 
-    // Mount Execution Trace in a VM context sharing the same window & annotationsApi
     const traceSrc = fs.readFileSync(
       path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
       'utf8'
@@ -1006,7 +1015,6 @@ test('5. Request Ledger UI: collapsed score badges, annotation filter updates ro
       }
     );
 
-    // Open event drawer for node-0 (ui-call-1) and save a positive annotation from Execution Trace
     traceCtrl.openEventDrawer('node-0');
     const posBtn = traceMount.querySelector('[data-om-tl-ann-bool="true"]');
     const numBtn = traceMount.querySelector('[data-om-tl-ann-num="5"]');
@@ -1021,13 +1029,11 @@ test('5. Request Ledger UI: collapsed score badges, annotation filter updates ro
     saveBtn.click();
     await new Promise((r) => setTimeout(r, 40));
 
-    // Verify SQLite persisted the annotation from Execution Trace
     const afterTraceSave = listRequestAnnotations({ callKey: 'ui-call-1' }, { ledgerJsonPath });
     assert.equal(afterTraceSave.count, 1);
     assert.equal(afterTraceSave.byCallKey['ui-call-1'].sentiment, 'positive');
     assert.equal(afterTraceSave.byCallKey['ui-call-1'].note, 'Great plan from trace drawer');
 
-    // Verify Request Ledger automatically synced via ag:annotations-updated
     tableCtrl.setAnnotationFilter('positive');
     assert.equal(
       tableRoot.querySelectorAll('.rt-row').length,
@@ -1037,7 +1043,6 @@ test('5. Request Ledger UI: collapsed score badges, annotation filter updates ro
     const posBadge = tableRoot.querySelector('.rt-ann-badge');
     assert.ok(posBadge && posBadge.classList.contains('is-pos'));
 
-    // Trigger export button -> onExport receives active annotationFilter='positive'
     const expBtn = tableRoot.querySelector('[data-rt-export="csv"]');
     assert.ok(expBtn);
     expBtn.click();
@@ -1079,7 +1084,6 @@ test('6. runtime-manifest registers meter-annotations.js and a staged runtime as
   };
 
   try {
-    // Stage a complete live runtime copy strictly from LIVE_RUNTIME_FILES (which is a superset of INSTALL_ADDITIONS)
     for (const rel of runtimeManifest.LIVE_RUNTIME_FILES) {
       const src = resolveSource(rel);
       const dest = path.join(stageDir, rel);
@@ -1099,7 +1103,6 @@ test('6. runtime-manifest registers meter-annotations.js and a staged runtime as
     assert.equal(typeof stagedExport.exportLedgerContentAsync, 'function');
     assert.equal(typeof stagedLiveHost.createLiveRequestHandler, 'function');
 
-    // Verify staged meter-annotations.js can initialize SQLite schema and persist/read annotations
     const ledgerJsonPath = path.join(dataDir, 'staged-ledger.json');
     const cfgRes = stagedAnnotations.listAnnotationConfigs({ ledgerJsonPath });
     assert.equal(cfgRes.ok, true);
@@ -1176,7 +1179,6 @@ test('7. Shared (cascadeId, stepIndex) across distinct call keys prioritizes exa
       }
     ]);
 
-    // Save note "first" for reqA, then "second" for reqB
     const saveA = upsertRequestAnnotation(
       {
         callKey: 'reqA',
@@ -1214,7 +1216,6 @@ test('7. Shared (cascadeId, stepIndex) across distinct call keys prioritizes exa
     assert.equal(saveA.summary.note, 'first');
     assert.equal(saveB.summary.note, 'second');
 
-    // Direct and combined queries must isolate reqA and reqB
     const listA = listRequestAnnotations(
       { callKey: 'reqA', cascadeId: sharedCascade, stepIndex: sharedStep },
       { ledgerJsonPath }
@@ -1228,7 +1229,6 @@ test('7. Shared (cascadeId, stepIndex) across distinct call keys prioritizes exa
     assert.equal(listB.count, 1);
     assert.equal(listB.byCallKey.reqB.note, 'second');
 
-    // Export must show "first" for reqA and "second" for reqB
     const expBoth = await exportLedgerContentAsync(
       { format: 'json', annotationFilter: 'annotated' },
       { ledgerJsonPath }
@@ -1244,12 +1244,10 @@ test('7. Shared (cascadeId, stepIndex) across distinct call keys prioritizes exa
     assert.equal(recB.annotationNote, 'second');
     assert.equal(recB.annotationSentiment, 'negative');
 
-    // Delete by reqA must delete ONLY reqA and leave reqB untouched
     const delA = deleteRequestAnnotation({ callKey: 'reqA' }, { ledgerJsonPath });
     assert.equal(delA.ok, true);
     assert.equal(delA.deleted, 1);
 
-    // Deleting reqA again must not fall back to deleting reqB
     const delA2 = deleteRequestAnnotation({ callKey: 'reqA' }, { ledgerJsonPath });
     assert.equal(delA2.ok, true);
     assert.equal(delA2.deleted, 0);
@@ -1260,7 +1258,6 @@ test('7. Shared (cascadeId, stepIndex) across distinct call keys prioritizes exa
     assert.equal(afterDelB.count, 1);
     assert.equal(afterDelB.byCallKey.reqB.note, 'second');
 
-    // Export after deleting reqA must NOT fall back to reqB's annotation for reqA
     const expAllAfterDel = await exportLedgerContentAsync(
       { format: 'json', annotationFilter: 'all' },
       { ledgerJsonPath }
@@ -1284,7 +1281,6 @@ test('7. Shared (cascadeId, stepIndex) across distinct call keys prioritizes exa
     assert.equal(expAnnotatedAfterDel.count, 1);
     assert.equal(JSON.parse(expAnnotatedAfterDel.content).records[0].callId, 'reqB');
 
-    // Verify an unbound step-only annotation (call_key = '') still falls back cleanly for its step
     withPricingDatabaseSync(ledgerJsonPath, false, (db) => {
       const nowMs = Date.now();
       db.prepare(
@@ -1348,7 +1344,6 @@ test('8. Annotated export and loadAnnotationsIndexSync do not truncate older ann
       }
     ]);
 
-    // Save an annotation for the older call with an older updated_at_ms
     const oldSave = upsertRequestAnnotation(
       {
         callKey: 'older-annotated-call',
@@ -1361,7 +1356,6 @@ test('8. Annotated export and loadAnnotationsIndexSync do not truncate older ann
     );
     assert.equal(oldSave.ok, true);
 
-    // Insert 5,050 newer annotations in a single SQLite transaction so older-annotated-call falls past the 5,000 newest
     const newerCount = 5050;
     withPricingDatabaseSync(ledgerJsonPath, false, (db) => {
       db.prepare(
@@ -1392,7 +1386,6 @@ test('8. Annotated export and loadAnnotationsIndexSync do not truncate older ann
       }
     });
 
-    // Direct query finds the older annotated call
     const directRes = listRequestAnnotations(
       { callKey: 'older-annotated-call' },
       { ledgerJsonPath }
@@ -1400,7 +1393,6 @@ test('8. Annotated export and loadAnnotationsIndexSync do not truncate older ann
     assert.equal(directRes.ok, true);
     assert.equal(directRes.count, 1);
 
-    // Full paged loadAnnotationsIndexSync must include the older call beyond 5,000 newer rows
     const fullIndex = loadAnnotationsIndexSync(ledgerJsonPath);
     assert.ok(
       fullIndex.byCallKey['older-annotated-call'],
@@ -1408,7 +1400,6 @@ test('8. Annotated export and loadAnnotationsIndexSync do not truncate older ann
     );
     assert.equal(fullIndex.byCallKey['older-annotated-call'].note, 'older preserved note');
 
-    // Annotated JSON export must still include the older annotated call
     const jsonExport = await exportLedgerContentAsync(
       { format: 'json', annotationFilter: 'annotated' },
       { ledgerJsonPath }
@@ -1420,7 +1411,6 @@ test('8. Annotated export and loadAnnotationsIndexSync do not truncate older ann
     assert.equal(exported.records[0].annotationNote, 'older preserved note');
     assert.equal(exported.records[0].annotationSentiment, 'positive');
 
-    // Annotated CSV export must also include the older annotated call
     const csvExport = await exportLedgerContentAsync(
       { format: 'csv', annotationFilter: 'annotated' },
       { ledgerJsonPath }
@@ -1487,7 +1477,6 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
     ];
     seedSqliteLedger(ledgerJsonPath, records);
 
-    // Leave only ui-call-2 annotated on stepIndex 1
     upsertRequestAnnotation(
       {
         callKey: 'ui-call-2',
@@ -1625,10 +1614,8 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
       }
     );
 
-    // Wait for initial async loadTraceAnnotationsFromBackend() to settle
     await new Promise((r) => setTimeout(r, 30));
 
-    // Open node-0 (unannotated ui-call-1 sharing stepIndex 1 with annotated ui-call-2)
     traceCtrl.openEventDrawer('node-0');
     const noteEl0 = traceMount.querySelector('.om-tl-ann-note');
     const posBtn0 = traceMount.querySelector('[data-om-tl-ann-bool="true"]');
@@ -1641,7 +1628,6 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
     );
     assert.equal(negBtn0.classList.contains('is-active'), false);
 
-    // Changing rating on node-0 must NOT write ui-call-2's note onto ui-call-1
     posBtn0.click();
     await new Promise((r) => setTimeout(r, 40));
 
@@ -1658,7 +1644,6 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
     assert.equal(call2After.byCallKey['ui-call-2'].booleanValue, false);
     assert.equal(call2After.byCallKey['ui-call-2'].note, 'Picked grep instead of view_file');
 
-    // Clear ui-call-1 so it is unannotated again, then broadcast a bound update for ui-call-2 via ag:annotations-updated
     const clearBtn0 = traceMount.querySelector('[data-om-tl-ann-delete="true"]');
     assert.ok(clearBtn0);
     clearBtn0.click();
@@ -1684,7 +1669,6 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
       })
     );
 
-    // node-0 (still open, unannotated ui-call-1) must remain empty after ui-call-2's bound ag:annotations-updated
     assert.equal(
       traceMount.querySelector('.om-tl-ann-note').value,
       '',
@@ -1697,7 +1681,6 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
       'bound ag:annotations-updated for ui-call-2 must not annotate ui-call-1 in Request Ledger'
     );
 
-    // node-1 (ui-call-2) must show the updated exact callKey summary
     traceCtrl.openEventDrawer('node-1');
     assert.equal(
       traceMount.querySelector('.om-tl-ann-note').value,
@@ -1705,7 +1688,6 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
       'ui-call-2 drawer must show its own updated annotation'
     );
 
-    // Genuinely unbound step annotation via ag:annotations-updated (empty callKey) should still fall back on stepIndex 2
     win.dispatchEvent(
       new win.CustomEvent('ag:annotations-updated', {
         detail: {
@@ -1763,7 +1745,6 @@ test('10. Server-side pagination + RequestsTable remoteState + export parity whe
     }
     seedSqliteLedger(ledgerJsonPath, records);
 
-    // Annotate ONLY remote-call-13 (13th newest -> outside the first unfiltered page of 10)
     const saved = upsertRequestAnnotation(
       {
         callKey: 'remote-call-13',
@@ -1778,7 +1759,6 @@ test('10. Server-side pagination + RequestsTable remoteState + export parity whe
     );
     assert.equal(saved.ok, true);
 
-    // 1) Direct SQLite server-side query check
     const unfilteredPage1 = querySqliteLedgerPageSync(ledgerJsonPath, {
       offset: 0,
       limit: 10,
@@ -1831,7 +1811,6 @@ test('10. Server-side pagination + RequestsTable remoteState + export parity whe
     assert.equal(negativePage1.records.length, 0);
     assert.equal(negativePage1.summary.count, 0);
 
-    // 2) RequestsTable mounted in remote pagination mode (remoteState.records)
     const { doc, win } = createMockDom();
     const mount = doc.createElement('div');
     doc.body.appendChild(mount);
@@ -1865,7 +1844,6 @@ test('10. Server-side pagination + RequestsTable remoteState + export parity whe
     assert.equal(initState.renderedCount, 10);
     assert.equal(initState.remotePagination?.hasMore, true);
 
-    // Click the "Annotated" filter button -> must re-query server with annotationFilter='annotated'
     const annBtn = tableCtrl.shadow.querySelector('[data-rt-ann-filter="annotated"]');
     assert.ok(annBtn, 'annotated filter button should exist');
     annBtn.click();
@@ -1886,7 +1864,6 @@ test('10. Server-side pagination + RequestsTable remoteState + export parity whe
     );
     assert.deepEqual(renderedCallIds, ['remote-call-13']);
 
-    // 3) Export from the filtered table state -> call keys, count, and tokens must agree
     await tableCtrl.triggerExport('json');
     assert.ok(lastExportOut && lastExportOut.ok, 'export should succeed');
     const exportedJson = JSON.parse(lastExportOut.content);
@@ -1927,7 +1904,6 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
     }
     seedSqliteLedger(ledgerJsonPath, records);
 
-    // Annotate remote-call-13 (older)
     const saved = upsertRequestAnnotation(
       {
         callKey: 'remote-call-13',
@@ -1942,7 +1918,6 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
     );
     assert.equal(saved.ok, true);
 
-    // Insert 2,001 newer unrelated annotations so remote-call-13 falls past the newest 2,000 globally
     const bulkRes = withPricingDatabaseSync(ledgerJsonPath, false, (db) => {
       const insertStmt = db.prepare(`
         INSERT INTO request_annotations (
@@ -1976,7 +1951,6 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
     });
     assert.equal(bulkRes.ok, true);
 
-    // Sanity check: an unfiltered global list({ limit: 2000 }) does NOT contain remote-call-13
     const global2000 = listRequestAnnotations({ limit: 2000 }, { ledgerJsonPath });
     assert.equal(
       Object.hasOwn(global2000.byCallKey, 'remote-call-13'),
@@ -1984,7 +1958,6 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
       'remote-call-13 must be outside the newest 2,000 global annotations'
     );
 
-    // Mount RequestsTable with SQLite-backed annotationsApi + delayed stale initial response
     const { doc, win } = createMockDom();
     const mount = doc.createElement('div');
     doc.body.appendChild(mount);
@@ -1996,11 +1969,9 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
         listCallCount += 1;
         const callNum = listCallCount;
         if (callNum === 1) {
-          // Hold the initial list response so it resolves AFTER the Annotated filter query
           await new Promise((resolve) => {
             releaseStaleFirstList = resolve;
           });
-          // Return an empty/stale payload that would wipe remote-call-13 if not rejected
           return {
             ok: true,
             count: 0,
@@ -2030,13 +2001,11 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
 
     await new Promise((r) => setTimeout(r, 25));
 
-    // Click "Annotated" filter -> returns remote-call-13 and loads visible-page annotations
     const annBtn = tableCtrl.shadow.querySelector('[data-rt-ann-filter="annotated"]');
     assert.ok(annBtn, 'annotated filter button should exist');
     annBtn.click();
     await new Promise((r) => setTimeout(r, 30));
 
-    // Now release the stale first list response -> must be rejected and MUST NOT clear remote-call-13's badge
     if (typeof releaseStaleFirstList === 'function') releaseStaleFirstList();
     await new Promise((r) => setTimeout(r, 25));
 
@@ -2044,12 +2013,10 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
     assert.equal(rows.length, 1);
     assert.equal(rows[0].getAttribute('data-rt-row-key'), 'remote-call-13');
 
-    // Badge must be present on the collapsed row
     const badge = rows[0].querySelector('.rt-ann-badge');
     assert.ok(badge, 'collapsed row badge for remote-call-13 must be rendered');
     assert.ok(badge.classList.contains('is-pos'), 'badge must reflect positive sentiment');
 
-    // Expand the row -> editor must NOT start blank
     rows[0].click();
     await new Promise((r) => setTimeout(r, 20));
     const noteArea = tableCtrl.shadow.querySelector('[data-rt-ann-note="true"]');
@@ -2065,7 +2032,6 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
       'helpful label chip must be active'
     );
 
-    // Click rating 4 (rating-only edit) -> must update numericValue to 4 while preserving note, labels, and booleanValue in SQLite
     const rating4Btn = tableCtrl.shadow.querySelector('[data-rt-ann-num="4"]');
     assert.ok(rating4Btn, 'rating 4 button must exist');
     rating4Btn.click();
@@ -2085,7 +2051,6 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
 
     tableCtrl.destroy();
 
-    // Also verify pre-edit hydration / untouched-field preservation when expanding & clicking rating 3 BEFORE page list completes
     const mount2 = doc.createElement('div');
     doc.body.appendChild(mount2);
     const tableCtrl2 = requestsTable.createRequestsTable(mount2, {
@@ -2094,11 +2059,10 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
       initialWidth: 1200,
       pageSize: 10,
       debounceMs: 0,
-      getRecords: () => [records[12]], // remote-call-13 directly
+      getRecords: () => [records[12]],
       resolveUnifiedSpeed: (rec, opts) => core.computeUnifiedDisplaySpeed(rec, opts),
       annotationsApi: {
         list: async (q) => {
-          // Delay page-level callKeys fetch so the user clicks rating 3 before cache hydrates
           if (Array.isArray(q?.callKeys)) {
             await new Promise((r) => setTimeout(r, 60));
           }
@@ -2109,7 +2073,6 @@ test('11. RequestsTable loads visible-page annotations past 2,000 global rows, r
       }
     });
 
-    // Immediately expand and click rating 3 without waiting for mount list
     const rowImmediate = tableCtrl2.shadow.querySelector('.rt-row');
     assert.ok(rowImmediate);
     rowImmediate.click();
@@ -2169,7 +2132,6 @@ test('12. ExecutionTrace loads event annotations past 1,000 cascade rows, reject
     );
     assert.equal(saved.ok, true);
 
-    // Insert 1,005 newer annotations in the SAME cascade so trace-old-call-1 falls past the newest 1,000 rows for this cascade
     const bulkRes = withPricingDatabaseSync(ledgerJsonPath, false, (db) => {
       const insertStmt = db.prepare(`
         INSERT INTO request_annotations (
@@ -2203,7 +2165,6 @@ test('12. ExecutionTrace loads event annotations past 1,000 cascade rows, reject
     });
     assert.equal(bulkRes.ok, true);
 
-    // Sanity check: cascadeId list({ cascadeId, limit: 1000 }) does NOT contain trace-old-call-1
     const cascade1000 = listRequestAnnotations({ cascadeId, limit: 1000 }, { ledgerJsonPath });
     assert.equal(
       Object.hasOwn(cascade1000.byCallKey, 'trace-old-call-1'),
@@ -2294,15 +2255,12 @@ test('12. ExecutionTrace loads event annotations past 1,000 cascade rows, reject
       annotationsApi
     });
 
-    // Trigger an update() so a newer targeted list runs while the first mount list is still in flight
     traceCtrl.update(traceData, { force: true });
     await new Promise((r) => setTimeout(r, 25));
 
-    // Release stale first list response -> must be rejected
     if (typeof releaseStaleMountList === 'function') releaseStaleMountList();
     await new Promise((r) => setTimeout(r, 25));
 
-    // Open event drawer -> must show the older stored note and active label
     traceCtrl.openEventDrawer('node-old');
     await new Promise((r) => setTimeout(r, 20));
     const noteEl = traceMount.querySelector('.om-tl-ann-note');
@@ -2315,7 +2273,6 @@ test('12. ExecutionTrace loads event annotations past 1,000 cascade rows, reject
     const accChip = traceMount.querySelector('[data-om-tl-ann-chip="accurate"]');
     assert.ok(accChip && accChip.classList.contains('is-active'), 'accurate chip must be active');
 
-    // Click rating 4 (rating-only edit) -> verify SQLite preserves note, labels, and booleanValue
     const num4Btn = traceMount.querySelector('[data-om-tl-ann-num="4"]');
     assert.ok(num4Btn, 'trace rating 4 button must exist');
     num4Btn.click();
@@ -2337,6 +2294,243 @@ test('12. ExecutionTrace loads event annotations past 1,000 cascade rows, reject
     );
 
     traceCtrl.destroy();
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('RequestsTable preserves unsaved annotation drafts, text selection, and detail button focus across streaming and forced updates', async () => {
+  const { doc, win } = createMockDom();
+  const hostBox = doc.createElement('div');
+  doc.body.appendChild(hostBox);
+
+  const now = Date.now();
+  let rows = [
+    {
+      callId: 'draft-call-1',
+      cascadeId: 'sess-draft-1',
+      stepIndex: 1,
+      sessionTitle: 'Streaming Draft Retention',
+      timestamp: now - 5000,
+      source: 'desktop',
+      model: 'gemini-2.5-pro',
+      modelKey: 'gemini-2.5-pro',
+      inputTokens: 1000,
+      outputTokens: 200,
+      durationSec: 2.0,
+      status: 'streaming',
+      outcomeStatus: 'streaming'
+    }
+  ];
+
+  const savedPayloads = [];
+  const deletedPayloads = [];
+
+  const tbl = requestsTable.createRequestsTable(hostBox, {
+    document: doc,
+    window: win,
+    initialWidth: 1200,
+    getRecords: () => rows,
+    onReplayRequest: () => {},
+    annotationsApi: {
+      list: async () => ({ ok: true, count: 0, annotations: [], byCallKey: {}, byStepKey: {} }),
+      upsert: async (payload) => {
+        savedPayloads.push(payload);
+        return {
+          ok: true,
+          summary: {
+            callKey: payload.callKey,
+            booleanValue: payload.booleanValue ?? null,
+            numericValue: payload.numericValue ?? null,
+            labels: payload.labels || [],
+            note: payload.note || '',
+            updatedAtMs: Date.now()
+          }
+        };
+      },
+      delete: async (payload) => {
+        deletedPayloads.push(payload);
+        return { ok: true, deleted: 1 };
+      }
+    }
+  });
+
+  tbl.shadow.querySelector('.rt-row').click();
+  let noteEl = tbl.shadow.querySelector('[data-rt-ann-note]');
+  let customLblEl = tbl.shadow.querySelector('[data-rt-ann-custom-label]');
+  assert.ok(noteEl && customLblEl);
+
+  customLblEl.focus();
+  customLblEl.value = 'wip-tag';
+  customLblEl.setSelectionRange(1, 5, 'forward');
+  customLblEl.dispatchEvent({ type: 'input' });
+
+  rows = [{ ...rows[0], outputTokens: 260, durationSec: 2.4 }];
+  tbl.update({ records: rows });
+
+  customLblEl = tbl.shadow.querySelector('[data-rt-ann-custom-label]');
+  assert.equal(customLblEl.value, 'wip-tag');
+  assert.equal(tbl.shadow.activeElement === customLblEl, true);
+  assert.deepEqual(
+    [customLblEl.selectionStart, customLblEl.selectionEnd, customLblEl.selectionDirection],
+    [1, 5, 'forward']
+  );
+
+  noteEl = tbl.shadow.querySelector('[data-rt-ann-note]');
+  noteEl.focus();
+  noteEl.value = 'draft testing note';
+  noteEl.setSelectionRange(3, 11, 'backward');
+  noteEl.dispatchEvent({ type: 'input' });
+
+  rows = [{ ...rows[0], outputTokens: 340, durationSec: 3.1 }];
+  tbl.update({ records: rows, force: false });
+  noteEl = tbl.shadow.querySelector('[data-rt-ann-note]');
+  assert.equal(noteEl.value, 'draft testing note');
+  assert.equal(tbl.shadow.activeElement === noteEl, true);
+  assert.deepEqual(
+    [noteEl.selectionStart, noteEl.selectionEnd, noteEl.selectionDirection],
+    [3, 11, 'backward']
+  );
+
+  rows = [{ ...rows[0], outputTokens: 420, status: 'final', outcomeStatus: 'success' }];
+  tbl.update({ records: rows, force: true });
+  noteEl = tbl.shadow.querySelector('[data-rt-ann-note]');
+  assert.equal(noteEl.value, 'draft testing note');
+  assert.equal(tbl.shadow.activeElement === noteEl, true);
+  assert.deepEqual(
+    [noteEl.selectionStart, noteEl.selectionEnd, noteEl.selectionDirection],
+    [3, 11, 'backward']
+  );
+
+  for (const sel of [
+    '[data-rt-replay-request]',
+    '[data-rt-ann-save]',
+    '[data-rt-ann-delete]',
+    '[data-rt-ann-add-label]'
+  ]) {
+    const btn = tbl.shadow.querySelector(sel);
+    assert.ok(btn, `Expected button ${sel}`);
+    btn.focus();
+    rows = [{ ...rows[0], outputTokens: rows[0].outputTokens + 15 }];
+    tbl.update({ records: rows, force: true });
+    assert.equal(
+      tbl.shadow.activeElement === tbl.shadow.querySelector(sel),
+      true,
+      `Focus must stay on ${sel}`
+    );
+  }
+
+  tbl.shadow.querySelector('[data-rt-ann-save]').click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(savedPayloads.length, 1);
+  assert.equal(savedPayloads[0].note, 'draft testing note');
+
+  tbl.shadow.querySelector('[data-rt-ann-delete]').click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(deletedPayloads.length, 1);
+  assert.equal(tbl.shadow.querySelector('[data-rt-ann-note]').value, '');
+  assert.equal(tbl.shadow.querySelector('[data-rt-ann-custom-label]').value, '');
+
+  tbl.destroy();
+});
+
+test('Annotation config bounds reject oversized specs and deletion preserves cold-archived annotations while pruning true orphans', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-bounds-'));
+  const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+  const storageMod = require('../lib/meter-storage');
+  const annMod = require('../lib/meter-annotations');
+
+  try {
+    const now = Date.now();
+    const oldTs = now - 120 * 86400000;
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'hot-only-call',
+        cascadeId: 'sess-b1',
+        timestamp: now - 1000,
+        model: 'gemini-2.5-pro',
+        inputTokens: 100,
+        outputTokens: 50,
+        status: 'final'
+      },
+      {
+        callId: 'cold-archived-call',
+        cascadeId: 'sess-b2',
+        timestamp: oldTs,
+        model: 'gemini-2.5-pro',
+        inputTokens: 200,
+        outputTokens: 80,
+        status: 'final'
+      }
+    ]);
+
+    const hugeCfg = upsertAnnotationConfig(
+      {
+        configKey: 'oversized_rubric',
+        spec: { blob: 'x'.repeat(200000) }
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(hugeCfg.ok, false);
+    assert.equal(hugeCfg.error, 'config_spec_too_large');
+
+    assert.equal(
+      upsertRequestAnnotation({ callKey: 'hot-only-call', note: 'hot note' }, { ledgerJsonPath })
+        .ok,
+      true
+    );
+    assert.equal(
+      upsertRequestAnnotation(
+        { callKey: 'cold-archived-call', note: 'cold note' },
+        { ledgerJsonPath }
+      ).ok,
+      true
+    );
+    assert.equal(
+      upsertRequestAnnotation(
+        { callKey: 'ghost-orphan-call', note: 'orphan note' },
+        { ledgerJsonPath }
+      ).ok,
+      true
+    );
+
+    const archRes = storageMod.archiveOldSqliteLedgerCallsSync(ledgerJsonPath, {
+      retentionDays: 30
+    });
+    assert.equal(archRes.ok, true);
+    assert.equal(archRes.archivedCount, 1);
+
+    const afterArchive = listRequestAnnotations(
+      { callKey: 'cold-archived-call' },
+      { ledgerJsonPath }
+    );
+    assert.equal(afterArchive.count, 1, 'Archiving to cold DB must retain associated annotation');
+
+    const delHot = upsertSqliteLedgerCallsSync(ledgerJsonPath, {
+      version: '1.0.0',
+      updatedAt: new Date().toISOString(),
+      upserts: [],
+      deletes: ['hot-only-call']
+    });
+    assert.equal(delHot.ok, true);
+    assert.equal(
+      listRequestAnnotations({ callKey: 'hot-only-call' }, { ledgerJsonPath }).count,
+      0,
+      'Permanently deleting unarchived hot call must clean up its annotation'
+    );
+
+    const pruneRes = annMod.pruneOrphanedAnnotationsSync(ledgerJsonPath);
+    assert.equal(pruneRes.ok, true);
+    assert.equal(pruneRes.pruned, 1);
+    assert.equal(
+      listRequestAnnotations({ callKey: 'ghost-orphan-call' }, { ledgerJsonPath }).count,
+      0
+    );
+    assert.equal(
+      listRequestAnnotations({ callKey: 'cold-archived-call' }, { ledgerJsonPath }).count,
+      1,
+      'Orphan pruner must preserve annotations linked to cold archive calls'
+    );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

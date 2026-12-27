@@ -370,7 +370,6 @@ test('OTLP exporter posts traces & metrics over loopback HTTP and persists durab
     assert.equal(received[0].body.resourceSpans[0].scopeSpans[0].spans.length, 1);
     assert.equal(received[1].path, '/v1/metrics');
 
-    // Simulate host restart with a brand new OtlpBatchExporter instance
     const exporter2 = new otlp.OtlpBatchExporter({ debounceMs: 5 });
     const flushAfterRestart = await exporter2.flushPendingCalls({
       agDir: tmpDir,
@@ -386,7 +385,6 @@ test('OTLP exporter posts traces & metrics over loopback HTTP and persists durab
     );
     assert.equal(received.length, 2);
 
-    // Finalize the previously streaming call and add a third finalized call
     const finalizeRes = await collector.recordModelCallsAsync(
       [
         { ...rec2, status: 'final', outcomeStatus: 'success', outputTokens: 180, durationMs: 900 },
@@ -442,9 +440,7 @@ test('Collector HTTP 500 errors and timeouts trigger bounded retries without blo
   });
 
   const stallSockets = new Set();
-  const stallServer = http.createServer((_req, _res) => {
-    // Intentionally never respond to trigger timeout
-  });
+  const stallServer = http.createServer((_req, _res) => {});
   stallServer.on('connection', (sock) => {
     stallSockets.add(sock);
     sock.on('close', () => stallSockets.delete(sock));
@@ -456,7 +452,6 @@ test('Collector HTTP 500 errors and timeouts trigger bounded retries without blo
     otlp.resetOtlpExporterForTest();
     const ledgerPath = path.join(tmpDir, 'pricing_ledger_v1.json');
 
-    // recordModelCallsAsync must return immediately even when collector is stalling/failing
     const t0 = Date.now();
     const recRes = await collector.recordModelCallsAsync(
       [
@@ -486,7 +481,6 @@ test('Collector HTTP 500 errors and timeouts trigger bounded retries without blo
     );
     otlp.resetOtlpExporterForTest();
 
-    // Verify bounded retries on HTTP 500
     const exporter = new otlp.OtlpBatchExporter({ maxPendingBatches: 2, debounceMs: 50 });
     const failRes = await exporter.flushPendingCalls({
       agDir: tmpDir,
@@ -528,7 +522,6 @@ test('Collector HTTP 500 errors and timeouts trigger bounded retries without blo
       'diagnostics must mask header secrets'
     );
 
-    // Verify bounded queue drops excess pending batches cleanly
     const q1 = exporter.enqueueFlush({ agDir: tmpDir, ledgerJsonPath: ledgerPath });
     const q2 = exporter.enqueueFlush({ agDir: tmpDir, ledgerJsonPath: ledgerPath });
     const q3 = exporter.enqueueFlush({ agDir: tmpDir, ledgerJsonPath: ledgerPath });
@@ -538,7 +531,6 @@ test('Collector HTTP 500 errors and timeouts trigger bounded retries without blo
     assert.equal(exporter.getDiagnostics(null, {}).droppedBatchCount, 1);
     exporter.resetForTest();
 
-    // Verify timeout handling with strict timeoutMs
     const timeoutRes = await otlp.postOtlpJsonWithRetry(
       `${stallBaseUrl}/v1/traces`,
       {},
@@ -753,7 +745,6 @@ test('Explicit tracesEndpoint and metricsEndpoint honor exportTraces/exportMetri
   assert.equal(envExplicitRespectsDisable.metricsEndpoint, '');
   assert.equal(envExplicitRespectsDisable.enabled, false);
 
-  // Disabled saved config must not leak stored endpoints/headers into single-signal env overrides
   const envTracesOnlyWithDisabledStored = otlp.resolveEffectiveOtlpConfig(
     {
       enabled: false,
@@ -843,7 +834,6 @@ test('HTTP 200 OTLP partialSuccess records rejection and warning without marking
   });
 
   try {
-    // Direct transport call must return ok:false, non-retryable, and perform 0 retries
     const directRes = await otlp.postOtlpJsonWithRetry(
       `${mockServer.baseUrl}/v1/traces`,
       {},
@@ -860,7 +850,6 @@ test('HTTP 200 OTLP partialSuccess records rejection and warning without marking
     assert.ok(directRes.error && directRes.error.includes('rejectedSpans=1'));
     assert.ok(!directRes.error.includes('secret_partial_tok_999'), 'must scrub secrets in warning');
 
-    // Warning-only partialSuccess (0 rejected) succeeds with warning recorded
     const warnOnlyRes = await otlp.postOtlpJsonWithRetry(
       `${mockServer.baseUrl}/v1/warn-only`,
       {},
@@ -873,7 +862,6 @@ test('HTTP 200 OTLP partialSuccess records rejection and warning without marking
     assert.equal(warnOnlyRes.attempts, 1);
     assert.ok(warnOnlyRes.warning && warnOnlyRes.warning.includes('collector deprecation notice'));
 
-    // Batch exporter flush must record rejection & warning, not mark fully successful, and not blindly retry
     traceHits = 0;
     metricHits = 0;
     const ledgerPath = path.join(tmpDir, 'pricing_ledger_v1.json');
@@ -938,7 +926,6 @@ test('HTTP 200 OTLP partialSuccess records rejection and warning without marking
     assert.ok(diag.lastWarningMessage && diag.lastWarningMessage.includes('rejectedSpans=1'));
     assert.ok(!diag.lastWarningMessage.includes('secret_partial_tok_999'));
 
-    // Next flush must not re-send / blindly retry the already-processed partialSuccess batch
     const secondFlush = await exporter.flushPendingCalls({
       agDir: tmpDir,
       ledgerJsonPath: ledgerPath,
@@ -975,7 +962,6 @@ test('Out-of-order late calls and historical CLI backfills export without being 
     const env = { OTEL_EXPORTER_OTLP_ENDPOINT: mockServer.baseUrl };
     const exporter = new otlp.OtlpBatchExporter({ debounceMs: 5 });
 
-    // Record fast newer call B first and flush it
     const writeFast = await collector.recordModelCallsAsync(
       [
         {
@@ -1003,7 +989,6 @@ test('Out-of-order late calls and historical CLI backfills export without being 
     assert.equal(flush1.exportedCalls, 1);
     assert.deepEqual(exportedCallIds, ['call_B_fast']);
 
-    // Now insert an earlier-timestamp finalized call A (slow concurrent call or CLI backfill)
     const writeBackfill = await collector.recordModelCallsAsync(
       [
         {
@@ -1031,7 +1016,6 @@ test('Out-of-order late calls and historical CLI backfills export without being 
     assert.equal(flush2.exportedCalls, 1);
     assert.deepEqual(exportedCallIds, ['call_B_fast', 'call_A_late_backfill']);
 
-    // Subsequent flush must not duplicate either call
     const flush3 = await exporter.flushPendingCalls({
       agDir: tmpDir,
       ledgerJsonPath: ledgerPath,
@@ -1099,7 +1083,6 @@ test('Orphaned streaming row does not block other accounts, warns when stale, an
       staleStreamingThresholdMs: 60000
     });
 
-    // Flush before staleness threshold: account B exports, no stale warning yet
     const flushFresh = await exporter.flushPendingCalls({
       agDir: tmpDir,
       ledgerJsonPath: ledgerPath,
@@ -1116,7 +1099,6 @@ test('Orphaned streaming row does not block other accounts, warns when stale, an
     assert.equal(diag.staleStreamingCount, 0);
     assert.equal(diag.lastWarningMessage, null);
 
-    // Flush after staleness threshold: non-fatal warning surfaces in diagnostics
     const flushStale = await exporter.flushPendingCalls({
       agDir: tmpDir,
       ledgerJsonPath: ledgerPath,
@@ -1134,7 +1116,6 @@ test('Orphaned streaming row does not block other accounts, warns when stale, an
     assert.ok(diag.lastWarningMessage && diag.lastWarningMessage.includes('stale'));
     assert.equal(diag.lastErrorCode, null);
 
-    // Later account A's streaming row transitions to finalized -> next flush exports it and clears warning
     const finalizeRes = await collector.recordModelCallsAsync(
       [
         {
@@ -1244,7 +1225,6 @@ test('Retryable HTTP 500 schedules automatic retry timer and recovers without ne
     assert.ok(failDiag.nextRetryAt, 'nextRetryAt must be populated on retryable failure');
     assert.ok(exporter._flushTimer, 'active retry timer must be scheduled on retryable failure');
 
-    // Recover collector without calling enqueueFlush or flushPendingCalls again
     mode = '200';
     await Promise.race([
       recoveredPromise,
@@ -1253,7 +1233,6 @@ test('Retryable HTTP 500 schedules automatic retry timer and recovers without ne
       )
     ]);
 
-    // Wait for the in-flight retry flush promise to finish updating state
     if (exporter._activeFlushPromise) {
       await exporter._activeFlushPromise;
     }
@@ -1265,7 +1244,6 @@ test('Retryable HTTP 500 schedules automatic retry timer and recovers without ne
     assert.equal(recoveredDiag.lastErrorCode, null);
     assert.equal(recoveredDiag.exportedCallsCount, 1);
 
-    // Non-retryable HTTP 400 must increment droppedBatchCount and NOT schedule a retry timer
     mode = '400';
     await collector.recordModelCallsAsync(
       [
@@ -1291,7 +1269,6 @@ test('Retryable HTTP 500 schedules automatic retry timer and recovers without ne
     assert.equal(badReqDiag.nextRetryAt, null);
     assert.equal(exporter._flushTimer, null);
 
-    // Verify terminal 'dropped' disposition is persisted in SQLite
     const droppedRow = storage.withPricingDatabaseSync(
       ledgerPath,
       true,
@@ -1304,7 +1281,6 @@ test('Retryable HTTP 500 schedules automatic retry timer and recovers without ne
     assert.equal(droppedRow?.status, 'dropped');
     assert.equal(Number(droppedRow?.rejected_count || 0), 1);
 
-    // Switch mock back to 200 and flush with no new rows: dropped call must NOT be re-sent
     mode = '200';
     const postDropFlush = await exporter.flushPendingCalls(flushOpts);
     assert.equal(postDropFlush.ok, true);
@@ -1377,7 +1353,6 @@ test('Orphaned streaming row with batchSize=1 and maxBatchesPerFlush=1 makes bou
       timeoutMs: 2000
     };
 
-    // Flush 1 spends its 1-row budget on streaming A and saves scan cursor past A
     const flush1 = await exporter.flushPendingCalls({
       agDir: tmpDir,
       ledgerJsonPath: ledgerPath,
@@ -1390,7 +1365,6 @@ test('Orphaned streaming row with batchSize=1 and maxBatchesPerFlush=1 makes bou
     assert.equal(flush1.skippedStreamingCount, 1);
     assert.deepEqual(exportedCallIds, []);
 
-    // Flush 2 resumes after A and exports finalized B
     const flush2 = await exporter.flushPendingCalls({
       agDir: tmpDir,
       ledgerJsonPath: ledgerPath,
@@ -1403,7 +1377,6 @@ test('Orphaned streaming row with batchSize=1 and maxBatchesPerFlush=1 makes bou
     assert.equal(flush2.exportedBatches, 1);
     assert.deepEqual(exportedCallIds, ['call_bounded_B_final']);
 
-    // Flush 3 wraps back to A while still streaming and surfaces stale warning
     const flush3 = await exporter.flushPendingCalls({
       agDir: tmpDir,
       ledgerJsonPath: ledgerPath,
@@ -1417,7 +1390,6 @@ test('Orphaned streaming row with batchSize=1 and maxBatchesPerFlush=1 makes bou
     assert.equal(flush3.staleStreamingCount, 1);
     assert.ok(flush3.warning && flush3.warning.includes('stale'));
 
-    // Finalize A: Flush 4 must export A cleanly without resending B
     const finalizeRes = await collector.recordModelCallsAsync(
       [
         {
@@ -1515,7 +1487,6 @@ test('Failure to persist otlp_export_state returns sqlite_write_failed instead o
     assert.equal(failDiag.lastSuccessAt, null);
     assert.equal(failDiag.failedBatchesCount, 1);
 
-    // Once SQLite writes succeed again, the call is marked and subsequent flushes do not duplicate it
     const recoveredFlush = await exporter.flushPendingCalls({
       agDir: tmpDir,
       ledgerJsonPath: ledgerPath,
@@ -1596,7 +1567,6 @@ test('Upgrading from legacy otlp_export_checkpoint_v1 seeds state atomically wit
     );
     assert.equal(writeRes.ok, true);
 
-    // Write a legacy otlp_export_checkpoint_v1 covering call_hist_001 and call_hist_002
     const ckptWrite = otlp.writeOtlpCheckpoint(
       ledgerPath,
       { lastTimestamp: 1735900002000, lastCallKey: 'call_hist_002', exportedCount: 2 },
@@ -1614,7 +1584,6 @@ test('Upgrading from legacy otlp_export_checkpoint_v1 seeds state atomically wit
     assert.equal(flushRes.exportedCalls, 1);
     assert.deepEqual(exportedCallIds, ['call_new_003']);
 
-    // Verify historical rows are seeded in otlp_export_state and not re-exported on restart
     const exporter2 = new otlp.OtlpBatchExporter({ debounceMs: 5 });
     const flush2 = await exporter2.flushPendingCalls({
       agDir: tmpDir,
@@ -1699,7 +1668,6 @@ test('Orphaned otlp_export_state rows are pruned when calls are deleted or archi
       );
     assert.equal(countStateRows(), 3);
 
-    // 1. Deleting via upsertSqliteLedgerCallsSync prunes corresponding otlp_export_state row
     const delRes = storage.upsertSqliteLedgerCallsSync(
       ledgerPath,
       { upserts: [], deletes: ['call_prune_del'] },
@@ -1708,7 +1676,6 @@ test('Orphaned otlp_export_state rows are pruned when calls are deleted or archi
     assert.equal(delRes.ok, true);
     assert.equal(countStateRows(), 2);
 
-    // 2. Archiving old calls via archiveOldSqliteLedgerCallsSync prunes archived call's state row
     const archRes = storage.archiveOldSqliteLedgerCallsSync(ledgerPath, {
       agDir: tmpDir,
       retentionDays: 30
@@ -1717,6 +1684,462 @@ test('Orphaned otlp_export_state rows are pruned when calls are deleted or archi
     assert.equal(archRes.archivedCount, 1);
     assert.equal(countStateRows(), 1);
   } finally {
+    await mockServer.close();
+    cleanupTempDir(tmpDir);
+  }
+});
+
+test('Disabling OTLP via settings cancels scheduled 500 retry and aborts in-flight export so post-disable calls are never sent', async () => {
+  const tmpDir = createTempDir('acv-otlp-p1-disable-');
+  const receivedPayloads = [];
+  let statusCode = 500;
+  let holdNextRequest = null;
+
+  const mockServer = await startMockOtlpServer((req, res, { decodedStr }) => {
+    receivedPayloads.push({ url: req.url, statusCode, decodedStr });
+    if (holdNextRequest) {
+      const release = holdNextRequest;
+      holdNextRequest = null;
+      release(() => {
+        if (!res.destroyed) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end('{}');
+        }
+      });
+      return;
+    }
+    res.writeHead(statusCode, { 'Content-Type': 'application/json' });
+    res.end('{}');
+  });
+
+  const defaultExporter = otlp.getDefaultOtlpExporter();
+  defaultExporter.resetForTest();
+  const prevDebounce = defaultExporter.debounceMs;
+  defaultExporter.debounceMs = 15;
+
+  try {
+    const saveOn = collector.saveCustomPlanSettingsDetailed(
+      {
+        uiPreferences: {
+          otlpExporter: {
+            enabled: true,
+            endpoint: mockServer.baseUrl,
+            exportTraces: true,
+            exportMetrics: false,
+            maxRetries: 0,
+            timeoutMs: 2000
+          }
+        }
+      },
+      tmpDir
+    );
+    assert.equal(saveOn.ok, true);
+
+    const rec1 = await collector.recordModelCallsAsync(
+      [
+        {
+          callId: 'p1_row_before_disable',
+          cascadeId: 'sess_p1_disable',
+          model: 'gemini-2.5-pro',
+          status: 'final',
+          outcomeStatus: 'success',
+          timestampMs: Date.now() - 2000,
+          inputTokens: 320,
+          outputTokens: 120,
+          durationMs: 450
+        }
+      ],
+      {
+        agDir: tmpDir,
+        env: {},
+        otlpOptions: {
+          baseRetryDelayMs: 140,
+          maxRetryDelayMs: 180,
+          randomFn: () => 0
+        }
+      }
+    );
+    assert.equal(rec1.ok, true);
+
+    for (let i = 0; i < 40 && receivedPayloads.length < 1; i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    assert.equal(receivedPayloads.length, 1);
+    assert.equal(receivedPayloads[0].statusCode, 500);
+    assert.ok(defaultExporter._flushTimer, '500 response should schedule a retry timer');
+
+    statusCode = 200;
+    const saveOff = collector.saveCustomPlanSettingsDetailed(
+      {
+        uiPreferences: {
+          otlpExporter: {
+            enabled: false,
+            endpoint: mockServer.baseUrl,
+            exportTraces: true,
+            exportMetrics: false,
+            maxRetries: 0,
+            timeoutMs: 2000
+          }
+        }
+      },
+      tmpDir
+    );
+    assert.equal(saveOff.ok, true);
+    assert.equal(
+      defaultExporter._flushTimer,
+      null,
+      'Disabling settings must immediately cancel pending retry timer'
+    );
+
+    const reloaded = collector.loadCustomPlanSettings(tmpDir, { readOnly: true });
+    assert.equal(reloaded?.uiPreferences?.otlpExporter?.enabled, false);
+
+    const rec2 = await collector.recordModelCallsAsync(
+      [
+        {
+          callId: 'p1_row_after_disable',
+          cascadeId: 'sess_p1_disable',
+          model: 'gemini-2.5-pro',
+          status: 'final',
+          outcomeStatus: 'success',
+          timestampMs: Date.now() - 1000,
+          inputTokens: 400,
+          outputTokens: 160,
+          durationMs: 510
+        }
+      ],
+      { agDir: tmpDir, env: {} }
+    );
+    assert.equal(rec2.ok, true);
+
+    await new Promise((r) => setTimeout(r, 320));
+    assert.equal(
+      receivedPayloads.length,
+      1,
+      'Disabled exporter must send 0 packets after being turned off'
+    );
+    assert.equal(
+      receivedPayloads.some((p) => p.decodedStr.includes('p1_row_after_disable')),
+      false
+    );
+
+    let finishHeldResponse = null;
+    const enteredServer = new Promise((resolve) => {
+      holdNextRequest = (finishFn) => {
+        finishHeldResponse = finishFn;
+        resolve();
+      };
+    });
+
+    collector.saveCustomPlanSettingsDetailed(
+      {
+        uiPreferences: {
+          otlpExporter: {
+            enabled: true,
+            endpoint: mockServer.baseUrl,
+            exportTraces: true,
+            exportMetrics: false,
+            maxRetries: 1,
+            timeoutMs: 4000
+          }
+        }
+      },
+      tmpDir
+    );
+
+    const inFlightPromise = otlp.flushOtlpExportNow({
+      agDir: tmpDir,
+      ledgerJsonPath: path.join(tmpDir, 'pricing_ledger_v1.json'),
+      storedConfig: {
+        enabled: true,
+        endpoint: mockServer.baseUrl,
+        exportTraces: true,
+        exportMetrics: false,
+        maxRetries: 1,
+        timeoutMs: 4000
+      },
+      env: {}
+    });
+    await enteredServer;
+
+    const disableInFlight = otlp.reconcileOtlpExporterConfig({
+      agDir: tmpDir,
+      storedConfig: {
+        enabled: false,
+        endpoint: mockServer.baseUrl
+      },
+      env: {}
+    });
+    assert.equal(disableInFlight.cancelled, true);
+
+    const abortedRes = await inFlightPromise;
+    assert.equal(abortedRes.aborted, true);
+    assert.equal(abortedRes.code, 'aborted');
+    if (finishHeldResponse) finishHeldResponse();
+
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(receivedPayloads.length, 2);
+    assert.equal(defaultExporter._flushTimer, null);
+  } finally {
+    defaultExporter.debounceMs = prevDebounce;
+    defaultExporter.resetForTest();
+    await mockServer.close();
+    cleanupTempDir(tmpDir);
+  }
+});
+
+test('Endpoint switch and shutdown after HTTP 500 send 0 additional packets to old endpoint and expose env override diagnostics', async () => {
+  const tmpDir = createTempDir('acv-otlp-p1-switch-');
+  const serverALogs = [];
+  const serverBLogs = [];
+  let serverACode = 500;
+
+  const serverA = await startMockOtlpServer((req, res, { decodedStr }) => {
+    serverALogs.push({ url: req.url, code: serverACode, decodedStr });
+    res.writeHead(serverACode, { 'Content-Type': 'application/json' });
+    res.end('{}');
+  });
+  const serverB = await startMockOtlpServer((req, res, { decodedStr }) => {
+    serverBLogs.push({ url: req.url, code: 200, decodedStr });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{}');
+  });
+
+  const exporter = otlp.getDefaultOtlpExporter();
+  exporter.resetForTest();
+
+  try {
+    const ledgerPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const seedRow = (id, offsetMs) =>
+      storage.upsertSqliteLedgerCallsSync(ledgerPath, {
+        version: '1.0.0',
+        updatedAt: new Date().toISOString(),
+        upserts: [
+          {
+            key: id,
+            value: {
+              callId: id,
+              cascadeId: 'sess_switch',
+              model: 'gemini-2.5-pro',
+              timestamp: Date.now() + offsetMs,
+              inputTokens: 200,
+              outputTokens: 100,
+              costUSD: 0.05,
+              status: 'final',
+              outcomeStatus: 'success'
+            }
+          }
+        ]
+      });
+
+    assert.equal(seedRow('switch_row_1', 1).ok, true);
+    const failA = await otlp.flushOtlpExportNow({
+      agDir: tmpDir,
+      ledgerJsonPath: ledgerPath,
+      storedConfig: {
+        enabled: true,
+        endpoint: serverA.baseUrl,
+        exportTraces: true,
+        exportMetrics: false,
+        maxRetries: 0,
+        timeoutMs: 2000
+      },
+      env: {},
+      baseRetryDelayMs: 140,
+      maxRetryDelayMs: 180,
+      randomFn: () => 0
+    });
+    assert.equal(failA.ok, false);
+    assert.equal(serverALogs.length, 1);
+    assert.ok(exporter._flushTimer);
+
+    serverACode = 200;
+    const switchRec = otlp.reconcileOtlpExporterConfig({
+      agDir: tmpDir,
+      storedConfig: {
+        enabled: true,
+        endpoint: serverB.baseUrl,
+        exportTraces: true,
+        exportMetrics: false,
+        maxRetries: 0,
+        timeoutMs: 2000
+      },
+      env: {}
+    });
+    assert.equal(switchRec.endpointChanged, true);
+    assert.equal(switchRec.cancelled, true);
+    assert.equal(exporter._flushTimer, null);
+
+    await new Promise((r) => setTimeout(r, 260));
+    assert.equal(
+      serverALogs.length,
+      1,
+      'Old endpoint A must receive 0 packets after endpoint change'
+    );
+
+    assert.equal(seedRow('switch_row_2', 2).ok, true);
+    const sendB = await otlp.flushOtlpExportNow({
+      agDir: tmpDir,
+      ledgerJsonPath: ledgerPath,
+      storedConfig: {
+        enabled: true,
+        endpoint: serverB.baseUrl,
+        exportTraces: true,
+        exportMetrics: false,
+        maxRetries: 0,
+        timeoutMs: 2000
+      },
+      env: {}
+    });
+    assert.equal(sendB.ok, true);
+    assert.equal(sendB.exportedCalls, 2);
+    assert.equal(serverALogs.length, 1);
+    assert.equal(serverBLogs.length, 1);
+    assert.equal(serverBLogs[0].decodedStr.includes('switch_row_1'), true);
+    assert.equal(serverBLogs[0].decodedStr.includes('switch_row_2'), true);
+
+    serverACode = 500;
+    assert.equal(seedRow('shutdown_row_3', 3).ok, true);
+    await otlp.flushOtlpExportNow({
+      agDir: tmpDir,
+      ledgerJsonPath: ledgerPath,
+      storedConfig: {
+        enabled: true,
+        endpoint: serverA.baseUrl,
+        exportTraces: true,
+        exportMetrics: false,
+        maxRetries: 0,
+        timeoutMs: 2000
+      },
+      env: {},
+      baseRetryDelayMs: 120,
+      maxRetryDelayMs: 150,
+      randomFn: () => 0
+    });
+    assert.equal(serverALogs.length, 2);
+    assert.ok(exporter._flushTimer);
+
+    serverACode = 200;
+    const shutRes = otlp.shutdownOtlpExporter();
+    assert.equal(shutRes.ok, true);
+    assert.equal(exporter._flushTimer, null);
+    await new Promise((r) => setTimeout(r, 260));
+    assert.equal(serverALogs.length, 2, 'Old endpoint must receive 0 packets after shutdown');
+
+    const envDiag = otlp.getOtlpExporterDiagnostics(
+      { enabled: false, endpoint: '' },
+      { OTEL_EXPORTER_OTLP_ENDPOINT: serverB.baseUrl }
+    );
+    assert.equal(envDiag.enabled, true);
+    assert.equal(envDiag.storedEnabled, false);
+    assert.equal(envDiag.configuredViaEnv, true);
+    assert.equal(envDiag.sdkDisabled, false);
+    assert.equal(envDiag.effectiveSource, 'env');
+
+    const sdkDisabledDiag = otlp.getOtlpExporterDiagnostics(
+      { enabled: true, endpoint: serverB.baseUrl },
+      { OTEL_EXPORTER_OTLP_ENDPOINT: serverB.baseUrl, OTEL_SDK_DISABLED: 'true' }
+    );
+    assert.equal(sdkDisabledDiag.enabled, false);
+    assert.equal(sdkDisabledDiag.sdkDisabled, true);
+    assert.equal(sdkDisabledDiag.effectiveSource, 'sdk_disabled');
+  } finally {
+    exporter.resetForTest();
+    await serverA.close();
+    await serverB.close();
+    cleanupTempDir(tmpDir);
+  }
+});
+
+test('Bounded flush schedules automatic continuation past 500-row batch cap without idling on streaming rows', async () => {
+  const tmpDir = createTempDir('acv-otlp-p2-backlog-');
+  const receivedBatchCounts = [];
+
+  const mockServer = await startMockOtlpServer((_req, res, { body }) => {
+    const n = body?.resourceSpans?.[0]?.scopeSpans?.[0]?.spans?.length || 0;
+    receivedBatchCounts.push(n);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{}');
+  });
+
+  const exporter = new otlp.OtlpBatchExporter({
+    maxBatchesPerFlush: 10,
+    continuationDelayMs: 10,
+    debounceMs: 10
+  });
+
+  try {
+    const ledgerPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const baseTs = Date.now() - 600000;
+    const upserts = [];
+    for (let i = 1; i <= 501; i++) {
+      const id = `backlog_call_${String(i).padStart(4, '0')}`;
+      upserts.push({
+        key: id,
+        value: {
+          callId: id,
+          cascadeId: 'sess_backlog',
+          model: 'gemini-2.5-pro',
+          timestamp: baseTs + i * 10,
+          inputTokens: 100,
+          outputTokens: 50,
+          costUSD: 0.01,
+          status: 'final',
+          outcomeStatus: 'success'
+        }
+      });
+    }
+    upserts.push({
+      key: 'backlog_streaming_tail',
+      value: {
+        callId: 'backlog_streaming_tail',
+        cascadeId: 'sess_backlog',
+        model: 'gemini-2.5-pro',
+        timestamp: Date.now(),
+        inputTokens: 100,
+        outputTokens: 10,
+        status: 'streaming',
+        outcomeStatus: 'streaming',
+        isInFlight: true
+      }
+    });
+
+    const writeRes = storage.upsertSqliteLedgerCallsSync(ledgerPath, {
+      version: '1.0.0',
+      updatedAt: new Date().toISOString(),
+      upserts
+    });
+    assert.equal(writeRes.ok, true);
+
+    const firstFlush = await exporter.flushPendingCalls({
+      agDir: tmpDir,
+      ledgerJsonPath: ledgerPath,
+      storedConfig: {
+        enabled: true,
+        endpoint: mockServer.baseUrl,
+        batchSize: 50,
+        exportTraces: true,
+        exportMetrics: false
+      },
+      env: {}
+    });
+    assert.equal(firstFlush.ok, true);
+    assert.equal(firstFlush.exportedCalls, 500);
+
+    for (let i = 0; i < 40 && receivedBatchCounts.reduce((a, b) => a + b, 0) < 501; i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    assert.deepEqual(receivedBatchCounts, [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 1]);
+
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(
+      exporter._flushTimer,
+      null,
+      'Exporter must not spin when only fresh streaming rows remain'
+    );
+    assert.equal(exporter._pendingTriggerCount, 0);
+  } finally {
+    exporter.resetForTest();
     await mockServer.close();
     cleanupTempDir(tmpDir);
   }

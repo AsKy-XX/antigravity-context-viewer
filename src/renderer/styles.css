@@ -14143,8 +14143,49 @@
       outline: none;
     }
 
-    .req-live-search::placeholder {
-      color: var(--ag-text-muted);
+    .req-live-search::placeholder,
+    .req-live-num-input::placeholder {
+      color: var(--ag-host-placeholder, var(--ag-text-secondary));
+      opacity: 1;
+    }
+
+    .req-live-search:focus-visible,
+    .req-live-select:focus-visible,
+    .req-live-num-input:focus-visible,
+    .req-live-filter-toggle-btn:focus-visible,
+    .req-live-export-btn:focus-visible,
+    .req-live-clear-btn:focus-visible,
+    .req-live-chip-x:focus-visible {
+      outline: 2px solid var(--ag-host-accent-border, var(--ag-host-accent, currentColor));
+      outline-offset: 1px;
+    }
+
+    :host([data-ag-lite-mode="true"]) .req-live-filter-toggle-btn,
+    :host([data-ag-lite-mode="true"]) .req-live-export-btn,
+    :host([data-ag-lite-mode="true"]) .req-live-clear-btn,
+    :host([data-ag-lite-mode="true"]) .req-live-search,
+    :host([data-ag-lite-mode="true"]) .req-live-select,
+    :host([data-ag-lite-mode="true"]) .req-live-num-input,
+    :host-context(html[data-ag-lite-mode="true"]) .req-live-filter-toggle-btn,
+    :host-context(html[data-ag-lite-mode="true"]) .req-live-export-btn,
+    :host-context(html[data-ag-lite-mode="true"]) .req-live-clear-btn,
+    :host-context(html[data-ag-lite-mode="true"]) .req-live-search,
+    :host-context(html[data-ag-lite-mode="true"]) .req-live-select,
+    :host-context(html[data-ag-lite-mode="true"]) .req-live-num-input,
+    :host-context(body[data-ag-lite-mode="true"]) .req-live-filter-toggle-btn,
+    :host-context(body[data-ag-lite-mode="true"]) .req-live-export-btn,
+    :host-context(body[data-ag-lite-mode="true"]) .req-live-clear-btn,
+    :host-context(body[data-ag-lite-mode="true"]) .req-live-search,
+    :host-context(body[data-ag-lite-mode="true"]) .req-live-select,
+    :host-context(body[data-ag-lite-mode="true"]) .req-live-num-input,
+    html[data-ag-lite-mode="true"] .req-live-filter-toggle-btn,
+    html[data-ag-lite-mode="true"] .req-live-export-btn,
+    html[data-ag-lite-mode="true"] .req-live-clear-btn,
+    body[data-ag-lite-mode="true"] .req-live-filter-toggle-btn,
+    body[data-ag-lite-mode="true"] .req-live-export-btn,
+    body[data-ag-lite-mode="true"] .req-live-clear-btn {
+      transition: none !important;
+      animation: none !important;
     }
 
     .req-live-filter-toggle-btn,
@@ -14180,8 +14221,8 @@
       height: 15px;
       padding: 0 4px;
       border-radius: 999px;
-      background: var(--ag-host-accent, var(--primary, #3274f6));
-      color: #fff;
+      background: var(--ag-host-fg, var(--ag-text-primary, #18181b));
+      color: var(--ag-custom-panel-bg, var(--ag-host-bg, #ffffff));
       font-size: 9.5px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;

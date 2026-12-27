@@ -665,6 +665,7 @@
       --rt-fg: var(--ag-host-fg, var(--ag-text-primary, #e8e8ed));
       --rt-muted: var(--ag-host-fg-secondary, var(--ag-text-secondary, #9a9aa6));
       --rt-sub: var(--ag-host-fg-muted, var(--ag-text-muted, #7a7a88));
+      --rt-placeholder: var(--ag-host-placeholder, #8e8e9a);
       --rt-border: var(--ag-host-border, rgba(255, 255, 255, 0.08));
       --rt-border-strong: color-mix(in srgb, var(--rt-fg) 18%, transparent);
       --rt-surface: var(--ag-panel-card, color-mix(in srgb, var(--rt-fg) 3%, transparent));
@@ -696,6 +697,7 @@
       --rt-fg: var(--ag-host-fg, var(--ag-text-primary, #111827));
       --rt-muted: var(--ag-host-fg-secondary, var(--ag-text-secondary, #4B5563));
       --rt-sub: var(--ag-host-fg-muted, var(--ag-text-muted, #6B7280));
+      --rt-placeholder: var(--ag-host-placeholder, #59606d);
       --rt-border: var(--ag-host-border, rgba(24, 24, 27, 0.09));
       --rt-border-strong: color-mix(in srgb, var(--rt-fg) 18%, transparent);
       --rt-surface: var(--ag-panel-card, #FCFCFD);
@@ -874,10 +876,13 @@
       white-space: nowrap;
       transition: background-color 110ms ease;
     }
-    .rt-export-opt:hover,
+    .rt-export-opt:hover {
+      background: var(--rt-btn-hover);
+    }
     .rt-export-opt:focus-visible {
       background: var(--rt-btn-hover);
-      outline: none;
+      outline: 2px solid var(--ag-host-accent-border, var(--rt-accent));
+      outline-offset: -2px;
     }
     .rt-refresh-svg {
       width: 13px;
@@ -922,8 +927,8 @@
       outline: none;
     }
     .rt-search-input::placeholder {
-      color: var(--rt-muted);
-      opacity: 0.78;
+      color: var(--rt-placeholder);
+      opacity: 1;
     }
     .rt-search-kbd {
       position: absolute;
@@ -1023,8 +1028,8 @@
       text-align: right;
     }
     .rt-threshold-input::placeholder {
-      color: var(--rt-muted);
-      opacity: 0.55;
+      color: var(--rt-placeholder);
+      opacity: 1;
     }
     .rt-clear-btn {
       border: none;
@@ -1704,6 +1709,26 @@
       min-width: 120px;
       max-width: 180px;
     }
+    .rt-ann-input::placeholder,
+    .rt-ann-note::placeholder {
+      color: var(--rt-placeholder);
+      opacity: 1;
+    }
+    .rt-btn:focus-visible,
+    .rt-seg-btn:focus-visible,
+    .rt-filter-select:focus-visible,
+    .rt-filter-chip:focus-visible,
+    .rt-clear-btn:focus-visible,
+    .rt-copy-btn:focus-visible,
+    .rt-session-link:focus-visible,
+    .rt-toast-btn:focus-visible,
+    .rt-ann-btn:focus-visible,
+    .rt-ann-chip:focus-visible,
+    .rt-ann-input:focus-visible,
+    .rt-ann-note:focus-visible {
+      outline: 2px solid var(--ag-host-accent-border, var(--rt-accent));
+      outline-offset: 1px;
+    }
     .rt-ann-note {
       width: 100%;
       min-height: 52px;
@@ -1844,6 +1869,8 @@
     const annotationByCallKey = new Map();
     const annotationByStepKey = new Map();
     const annotationByUnboundStepKey = new Map();
+    const pendingAnnotationDrafts = new Map();
+    const MAX_PENDING_ANNOTATION_DRAFTS = 256;
     let annotationVersion = 0;
     let rubricLabels = DEFAULT_RUBRIC_LABELS.slice();
 
@@ -1852,17 +1879,65 @@
       : FILTER_DEBOUNCE_MS;
     let filterDebounceTimer = null;
     let querySeq = 0;
+    let lastRemoteLocalWatermark = '';
     const knownModelsSet = new Set();
-    let remoteState = {
-      active: false,
-      records: [],
-      totalCount: 0,
-      offset: 0,
-      limit: state.pageSize,
-      hasMore: false,
-      summaryStats: null,
-      availableModels: []
-    };
+    function createEmptyRemoteState() {
+      return {
+        active: false,
+        scopeSig: '',
+        querySig: '',
+        records: [],
+        totalCount: 0,
+        offset: 0,
+        limit: state.pageSize,
+        hasMore: false,
+        summaryStats: null,
+        availableModels: [],
+        fallbackFromError: false
+      };
+    }
+    let remoteState = createEmptyRemoteState();
+
+    function getCurrentScopeSignature() {
+      return `${normalizeSourceFilter(state.sourceFilter)}\x1f${String(state.accountScope || 'all')}`;
+    }
+
+    function savePendingAnnotationDraft(draftKey, draft, dirty, customLabelText) {
+      if (!draftKey) return;
+      const hasAnyDirty = Boolean(
+        dirty.booleanValue ||
+        dirty.numericValue ||
+        dirty.labels ||
+        dirty.note ||
+        dirty.customLabel
+      );
+      if (!hasAnyDirty) {
+        pendingAnnotationDrafts.delete(draftKey);
+        return;
+      }
+      if (!pendingAnnotationDrafts.has(draftKey) && pendingAnnotationDrafts.size >= MAX_PENDING_ANNOTATION_DRAFTS) {
+        for (const oldKey of pendingAnnotationDrafts.keys()) {
+          if (oldKey !== state.expandedCallId) {
+            pendingAnnotationDrafts.delete(oldKey);
+            break;
+          }
+        }
+      }
+      pendingAnnotationDrafts.set(draftKey, {
+        dirty: {
+          booleanValue: Boolean(dirty.booleanValue),
+          numericValue: Boolean(dirty.numericValue),
+          labels: Boolean(dirty.labels),
+          note: Boolean(dirty.note),
+          customLabel: Boolean(dirty.customLabel)
+        },
+        booleanValue: draft.booleanValue,
+        numericValue: draft.numericValue,
+        labels: Array.isArray(draft.labels) ? draft.labels.slice() : [],
+        note: String(draft.note || ''),
+        customLabelText: String(customLabelText || '')
+      });
+    }
 
     function isUnboundOnlyStepSummary(sum) {
       return Boolean(
@@ -2749,7 +2824,13 @@
           retryBtn.className = 'rt-toast-btn rt-toast-retry';
           retryBtn.setAttribute('data-rt-toast-action', 'retry');
           retryBtn.textContent = rtT('ledgerExport.retry');
-          retryBtn.addEventListener('click', () => { void exportCtrl?.retry?.(); });
+          retryBtn.addEventListener('click', () => {
+            if (typeof nextState.onRetry === 'function') {
+              void nextState.onRetry();
+            } else {
+              void exportCtrl?.retry?.();
+            }
+          });
           acts.appendChild(retryBtn);
         }
         const dismissBtn = doc.createElement('button');
@@ -3312,27 +3393,67 @@
       applyFiltersNow({ preserveScroll: false });
     }
 
+    function getCurrentQuerySignature(scopeSig = getCurrentScopeSignature(), effFilter = getEffectiveFilterPayload()) {
+      return `${scopeSig}\x1f${effFilter.status}\x1f${effFilter.sortBy}\x1f${getFilterSignaturePart()}\x1f${state.pageOffset}\x1f${state.pageSize}`;
+    }
+
     async function runRemoteQuery() {
       if (state.disposed || typeof options.onQueryLedger !== 'function') return false;
       const mySeq = ++querySeq;
+      const reqScopeSig = getCurrentScopeSignature();
+      const effectiveFilter = getEffectiveFilterPayload();
+      const reqQuerySig = getCurrentQuerySignature(reqScopeSig, effectiveFilter);
+      lastRemoteLocalWatermark = computeRecordsSignature(getRawRecords());
       state.remoteLoading = true;
       const payload = {
-        ...getEffectiveFilterPayload(),
+        ...effectiveFilter,
         offset: state.pageOffset,
         limit: state.pageSize
       };
       try {
         const res = await options.onQueryLedger(payload);
-        if (state.disposed || mySeq !== querySeq) return false;
+        if (state.disposed || mySeq !== querySeq) {
+          return false;
+        }
+        if (reqScopeSig !== getCurrentScopeSignature() || reqQuerySig !== getCurrentQuerySignature()) {
+          state.remoteLoading = false;
+          return false;
+        }
         state.remoteLoading = false;
         if (!res || res.ok !== true || res.unavailable === true || !Array.isArray(res.records)) {
-          remoteState.active = false;
+          const isUnexpectedFailure = Boolean(!res || (res.ok !== true && res.unavailable !== true));
+          remoteState = {
+            ...createEmptyRemoteState(),
+            scopeSig: reqScopeSig,
+            fallbackFromError: isUnexpectedFailure
+          };
           state.remoteQueryActive = false;
+          if (isUnexpectedFailure) {
+            toastState = {
+              kind: 'err',
+              text: rtT('reqTable.refreshFail', { err: res?.error || rtT('common.unknownError') }),
+              retryable: true,
+              persistent: true,
+              fromRemoteQuery: true,
+              onRetry: () => {
+                toastState = null;
+                renderToastEl(null);
+                return runRemoteQuery();
+              }
+            };
+            renderToastEl(toastState);
+          }
           render({ force: true, preserveScroll: false });
           return false;
         }
+        if (toastState && toastState.fromRemoteQuery) {
+          toastState = null;
+          renderToastEl(null);
+        }
         remoteState = {
           active: true,
+          scopeSig: reqScopeSig,
+          querySig: reqQuerySig,
           records: res.records,
           totalCount: Number(res.totalCount ?? res.summary?.count ?? res.records.length) || 0,
           offset: Number(res.offset ?? state.pageOffset) || 0,
@@ -3346,7 +3467,8 @@
             totalCost: Number(res.summary.totalCostUsd ?? res.summary.totalCost) || 0,
             totalSaved: Number(res.summary.totalCacheSavedUsd ?? res.summary.totalSaved) || 0
           } : null,
-          availableModels: Array.isArray(res.availableModels) ? res.availableModels : []
+          availableModels: Array.isArray(res.availableModels) ? res.availableModels : [],
+          fallbackFromError: false
         };
         state.remoteQueryActive = true;
         collectKnownModels(res.records);
@@ -3355,14 +3477,67 @@
           void loadAnnotationsFromBackend(res.records);
         }
         return true;
-      } catch {
+      } catch (err) {
         if (state.disposed || mySeq !== querySeq) return false;
         state.remoteLoading = false;
-        remoteState.active = false;
+        remoteState = {
+          ...createEmptyRemoteState(),
+          scopeSig: reqScopeSig,
+          fallbackFromError: true
+        };
         state.remoteQueryActive = false;
+        toastState = {
+          kind: 'err',
+          text: rtT('reqTable.refreshFail', { err: err?.message || rtT('common.unknownError') }),
+          retryable: true,
+          persistent: true,
+          fromRemoteQuery: true,
+          onRetry: () => {
+            toastState = null;
+            renderToastEl(null);
+            return runRemoteQuery();
+          }
+        };
+        renderToastEl(toastState);
         render({ force: true, preserveScroll: false });
         return false;
       }
+    }
+
+    function applyScopeChanges({ source, accountScope } = {}) {
+      let changed = false;
+      if (source !== undefined) {
+        const nextSource = normalizeSourceFilter(source);
+        if (nextSource !== state.sourceFilter) {
+          state.sourceFilter = nextSource;
+          changed = true;
+        }
+      }
+      if (accountScope !== undefined) {
+        const nextAccount = String(accountScope || 'all');
+        if (nextAccount !== state.accountScope) {
+          state.accountScope = nextAccount;
+          changed = true;
+        }
+      }
+      const nextScopeSig = getCurrentScopeSignature();
+      const staleRemoteScope = Boolean(
+        remoteState.active && remoteState.scopeSig && remoteState.scopeSig !== nextScopeSig
+      );
+      if (changed || staleRemoteScope) {
+        if (filterDebounceTimer) {
+          clearTimeout(filterDebounceTimer);
+          filterDebounceTimer = null;
+        }
+        querySeq += 1;
+        state.remoteLoading = false;
+        state.loadedCount = PAGE_STEP;
+        state.pageOffset = 0;
+        remoteState = createEmptyRemoteState();
+        state.remoteQueryActive = false;
+        return true;
+      }
+      return false;
     }
 
     function applyFiltersNow(renderOpts = {}) {
@@ -3381,6 +3556,10 @@
     function scheduleFilterApply() {
       renderActiveFilterChips();
       if (filterDebounceTimer) clearTimeout(filterDebounceTimer);
+      if (typeof options.onQueryLedger === 'function' && state.remoteLoading) {
+        querySeq += 1;
+        state.remoteLoading = false;
+      }
       if (debounceMs <= 0) {
         applyFiltersNow({ preserveScroll: false });
         return;
@@ -3813,26 +3992,37 @@
       const targetCascadeId = String(rec?.cascadeId || rec?.sessionId || '').trim();
       const targetStepIndex = rec?.stepIndex ?? null;
       const targetStepMapKey = makeAnnStepKey(targetCascadeId, targetStepIndex);
+      const draftStorageKey = targetCallKey || targetStepMapKey || String(recKey || '');
+      const savedPendingDraft = draftStorageKey ? pendingAnnotationDrafts.get(draftStorageKey) : null;
       const currentSummary = getRecordAnnotationSummary(rec);
       let recordHydrated = Boolean(currentSummary)
         || (targetCallKey
           ? hydratedAnnotationCallKeys.has(targetCallKey)
           : Boolean(targetStepMapKey && hydratedAnnotationStepKeys.has(targetStepMapKey)));
       const dirty = {
-        booleanValue: false,
-        numericValue: false,
-        labels: false,
-        note: false
+        booleanValue: Boolean(savedPendingDraft?.dirty?.booleanValue),
+        numericValue: Boolean(savedPendingDraft?.dirty?.numericValue),
+        labels: Boolean(savedPendingDraft?.dirty?.labels),
+        note: Boolean(savedPendingDraft?.dirty?.note),
+        customLabel: Boolean(savedPendingDraft?.dirty?.customLabel)
       };
       let detailFetchSeq = 0;
       let detailCommitSeq = 0;
       const draft = {
-        booleanValue: typeof currentSummary?.booleanValue === 'boolean' ? currentSummary.booleanValue : null,
-        numericValue: typeof currentSummary?.numericValue === 'number' && Number.isFinite(currentSummary.numericValue)
-          ? currentSummary.numericValue
-          : null,
-        labels: Array.isArray(currentSummary?.labels) ? currentSummary.labels.slice() : [],
-        note: String(currentSummary?.note || '')
+        booleanValue: dirty.booleanValue
+          ? savedPendingDraft.booleanValue
+          : (typeof currentSummary?.booleanValue === 'boolean' ? currentSummary.booleanValue : null),
+        numericValue: dirty.numericValue
+          ? savedPendingDraft.numericValue
+          : (typeof currentSummary?.numericValue === 'number' && Number.isFinite(currentSummary.numericValue)
+            ? currentSummary.numericValue
+            : null),
+        labels: dirty.labels && Array.isArray(savedPendingDraft?.labels)
+          ? savedPendingDraft.labels.slice()
+          : (Array.isArray(currentSummary?.labels) ? currentSummary.labels.slice() : []),
+        note: dirty.note
+          ? String(savedPendingDraft?.note ?? '')
+          : String(currentSummary?.note || '')
       };
 
       const annHead = doc.createElement('div');
@@ -3907,6 +4097,7 @@
           if (idx >= 0) draft.labels.splice(idx, 1);
           else draft.labels.push(lbl);
           dirty.labels = true;
+          savePendingAnnotationDraft(draftStorageKey, draft, dirty, customInput.value);
           renderChips();
           void commitAnnotation({ mode: 'labels' });
         });
@@ -3920,6 +4111,13 @@
       customInput.maxLength = 64;
       customInput.setAttribute('data-rt-ann-custom-label', 'true');
       customInput.placeholder = rtT('reqTable.annAddLabelPlaceholder');
+      if (dirty.customLabel && savedPendingDraft?.customLabelText) {
+        customInput.value = String(savedPendingDraft.customLabelText).slice(0, 64);
+      }
+      customInput.addEventListener('input', () => {
+        dirty.customLabel = String(customInput.value || '').length > 0;
+        savePendingAnnotationDraft(draftStorageKey, draft, dirty, customInput.value);
+      });
       const addLblBtn = doc.createElement('button');
       addLblBtn.type = 'button';
       addLblBtn.className = 'rt-ann-btn';
@@ -3938,8 +4136,10 @@
           draft.labels.push(val);
         }
         dirty.labels = true;
+        dirty.customLabel = false;
         addChipEl(val);
         customInput.value = '';
+        savePendingAnnotationDraft(draftStorageKey, draft, dirty, '');
         renderChips();
         void commitAnnotation({ mode: 'labels' });
       };
@@ -3965,6 +4165,7 @@
       noteArea.addEventListener('input', () => {
         dirty.note = true;
         draft.note = String(noteArea.value || '').slice(0, MAX_ANN_NOTE_LEN);
+        savePendingAnnotationDraft(draftStorageKey, draft, dirty, customInput.value);
       });
       annPanel.appendChild(noteArea);
 
@@ -4106,6 +4307,17 @@
           }
           if (state.disposed || myCommitSeq !== detailCommitSeq) return;
           if (res && res.ok !== false) {
+            if (mode === 'full') {
+              dirty.booleanValue = false;
+              dirty.numericValue = false;
+              dirty.labels = false;
+              dirty.note = false;
+            } else {
+              if (mode === 'boolean') dirty.booleanValue = false;
+              if (mode === 'numeric') dirty.numericValue = false;
+              if (mode === 'labels') dirty.labels = false;
+            }
+            savePendingAnnotationDraft(draftStorageKey, draft, dirty, customInput.value);
             recordHydrated = true;
             if (targetCallKey) hydratedAnnotationCallKeys.add(targetCallKey);
             if (targetStepMapKey) hydratedAnnotationStepKeys.add(targetStepMapKey);
@@ -4146,6 +4358,7 @@
         ev.stopPropagation();
         draft.booleanValue = draft.booleanValue === true ? null : true;
         dirty.booleanValue = true;
+        savePendingAnnotationDraft(draftStorageKey, draft, dirty, customInput.value);
         syncScoreButtons();
         void commitAnnotation({ mode: 'boolean' });
       });
@@ -4153,6 +4366,7 @@
         ev.stopPropagation();
         draft.booleanValue = draft.booleanValue === false ? null : false;
         dirty.booleanValue = true;
+        savePendingAnnotationDraft(draftStorageKey, draft, dirty, customInput.value);
         syncScoreButtons();
         void commitAnnotation({ mode: 'boolean' });
       });
@@ -4161,6 +4375,7 @@
           ev.stopPropagation();
           draft.numericValue = draft.numericValue === item.n ? null : item.n;
           dirty.numericValue = true;
+          savePendingAnnotationDraft(draftStorageKey, draft, dirty, customInput.value);
           syncScoreButtons();
           void commitAnnotation({ mode: 'numeric' });
         });
@@ -4188,11 +4403,18 @@
           }
           if (state.disposed) return;
           if (res && res.ok !== false) {
+            dirty.booleanValue = false;
+            dirty.numericValue = false;
+            dirty.labels = false;
+            dirty.note = false;
+            dirty.customLabel = false;
+            if (draftStorageKey) pendingAnnotationDrafts.delete(draftStorageKey);
             draft.booleanValue = null;
             draft.numericValue = null;
             draft.labels = [];
             draft.note = '';
             noteArea.value = '';
+            customInput.value = '';
             syncScoreButtons();
             renderChips();
             setLocalAnnotationSummary(targetCallKey, targetCascadeId, targetStepIndex, null);
@@ -4769,6 +4991,15 @@
       state.scrollTop = savedScrollTop;
     }
 
+    function captureTextSelectionState(inputEl) {
+      if (!inputEl) return null;
+      const start = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : null;
+      const end = typeof inputEl.selectionEnd === 'number' ? inputEl.selectionEnd : null;
+      const dir = typeof inputEl.selectionDirection === 'string' ? inputEl.selectionDirection : 'none';
+      const scrollTop = typeof inputEl.scrollTop === 'number' ? inputEl.scrollTop : 0;
+      return { start, end, dir, scrollTop };
+    }
+
     function captureTbodyFocusDescriptor() {
       const shadowActive = shadow?.activeElement || null;
       const activeEl = shadowActive || (rootEl.contains?.(doc?.activeElement) ? doc.activeElement : null);
@@ -4776,6 +5007,64 @@
       const detailRow = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-detail-for') != null);
       if (detailRow) {
         const detailKey = detailRow.getAttribute('data-rt-detail-for');
+        const noteEl = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-ann-note') != null);
+        if (noteEl) {
+          return {
+            scope: 'detail',
+            rowKey: detailKey,
+            slot: 'ann-note',
+            selection: captureTextSelectionState(noteEl),
+            node: activeEl
+          };
+        }
+        const customLblEl = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-ann-custom-label') != null);
+        if (customLblEl) {
+          return {
+            scope: 'detail',
+            rowKey: detailKey,
+            slot: 'ann-custom-label',
+            selection: captureTextSelectionState(customLblEl),
+            node: activeEl
+          };
+        }
+        const addLblBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-ann-add-label') != null);
+        if (addLblBtn) return { scope: 'detail', rowKey: detailKey, slot: 'ann-add-label', node: activeEl };
+        const saveBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-ann-save') != null);
+        if (saveBtn) return { scope: 'detail', rowKey: detailKey, slot: 'ann-save', node: activeEl };
+        const delBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-ann-delete') != null);
+        if (delBtn) return { scope: 'detail', rowKey: detailKey, slot: 'ann-delete', node: activeEl };
+        const boolBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-ann-bool') != null);
+        if (boolBtn) {
+          return {
+            scope: 'detail',
+            rowKey: detailKey,
+            slot: 'ann-bool',
+            slotValue: boolBtn.getAttribute('data-rt-ann-bool'),
+            node: activeEl
+          };
+        }
+        const numBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-ann-num') != null);
+        if (numBtn) {
+          return {
+            scope: 'detail',
+            rowKey: detailKey,
+            slot: 'ann-num',
+            slotValue: numBtn.getAttribute('data-rt-ann-num'),
+            node: activeEl
+          };
+        }
+        const chipBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-ann-chip') != null);
+        if (chipBtn) {
+          return {
+            scope: 'detail',
+            rowKey: detailKey,
+            slot: 'ann-chip',
+            slotValue: chipBtn.getAttribute('data-rt-ann-chip'),
+            node: activeEl
+          };
+        }
+        const replayBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-replay-request') != null);
+        if (replayBtn) return { scope: 'detail', rowKey: detailKey, slot: 'replay', node: activeEl };
         const copyBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-copy-id') != null || el.getAttribute?.('data-rt-copy') != null || el.classList?.contains?.('rt-copy-btn'));
         if (copyBtn) return { scope: 'detail', rowKey: detailKey, slot: 'copy', node: activeEl };
         const jumpBtn = findAncestorInTbody(activeEl, (el) => el.getAttribute?.('data-rt-jump-session') != null);
@@ -4821,7 +5110,28 @@
       if (focusDesc.scope === 'detail') {
         const detailRow = findDetailRowByKey(focusDesc.rowKey);
         if (detailRow) {
-          if (focusDesc.slot === 'copy') {
+          if (focusDesc.slot === 'ann-note') {
+            target = detailRow.querySelector?.('[data-rt-ann-note]') || null;
+          } else if (focusDesc.slot === 'ann-custom-label') {
+            target = detailRow.querySelector?.('[data-rt-ann-custom-label]') || null;
+          } else if (focusDesc.slot === 'ann-add-label') {
+            target = detailRow.querySelector?.('[data-rt-ann-add-label]') || null;
+          } else if (focusDesc.slot === 'ann-save') {
+            target = detailRow.querySelector?.('[data-rt-ann-save]') || null;
+          } else if (focusDesc.slot === 'ann-delete') {
+            target = detailRow.querySelector?.('[data-rt-ann-delete]') || null;
+          } else if (focusDesc.slot === 'ann-bool') {
+            const buttons = detailRow.querySelectorAll ? Array.from(detailRow.querySelectorAll('[data-rt-ann-bool]')) : [];
+            target = buttons.find((b) => b.getAttribute?.('data-rt-ann-bool') === focusDesc.slotValue) || buttons[0] || null;
+          } else if (focusDesc.slot === 'ann-num') {
+            const buttons = detailRow.querySelectorAll ? Array.from(detailRow.querySelectorAll('[data-rt-ann-num]')) : [];
+            target = buttons.find((b) => b.getAttribute?.('data-rt-ann-num') === focusDesc.slotValue) || buttons[0] || null;
+          } else if (focusDesc.slot === 'ann-chip') {
+            const buttons = detailRow.querySelectorAll ? Array.from(detailRow.querySelectorAll('[data-rt-ann-chip]')) : [];
+            target = buttons.find((b) => b.getAttribute?.('data-rt-ann-chip') === focusDesc.slotValue) || buttons[0] || null;
+          } else if (focusDesc.slot === 'replay') {
+            target = detailRow.querySelector?.('[data-rt-replay-request]') || null;
+          } else if (focusDesc.slot === 'copy') {
             target = detailRow.querySelector?.('[data-rt-copy-id], [data-rt-copy], .rt-copy-btn') || null;
           } else if (focusDesc.slot === 'jump') {
             target = detailRow.querySelector?.('[data-rt-jump-session]') || null;
@@ -4840,6 +5150,17 @@
       }
       if (target && typeof target.focus === 'function') {
         try { target.focus({ preventScroll: true }); } catch { }
+        if (focusDesc.selection && typeof target.setSelectionRange === 'function') {
+          const valLen = String(target.value || '').length;
+          const s = focusDesc.selection.start !== null ? Math.min(valLen, Math.max(0, focusDesc.selection.start)) : null;
+          const e = focusDesc.selection.end !== null ? Math.min(valLen, Math.max(0, focusDesc.selection.end)) : null;
+          if (s !== null && e !== null) {
+            try { target.setSelectionRange(s, e, focusDesc.selection.dir || 'none'); } catch { }
+          }
+          if (typeof focusDesc.selection.scrollTop === 'number' && focusDesc.selection.scrollTop > 0) {
+            try { target.scrollTop = focusDesc.selection.scrollTop; } catch { }
+          }
+        }
       }
     }
 
@@ -5416,6 +5737,45 @@
       }
       setExportMenuOpen(!state.exportMenuOpen);
     });
+    exportBtn.addEventListener('keydown', (ev) => {
+      if (!ev || state.exportBusy || latestRowCount <= 0) return;
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        if (!state.exportMenuOpen) setExportMenuOpen(true);
+        exportCsvBtn.focus?.({ preventScroll: true });
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        if (!state.exportMenuOpen) setExportMenuOpen(true);
+        exportJsonBtn.focus?.({ preventScroll: true });
+      }
+    });
+    const exportMenuItems = [exportCsvBtn, exportJsonBtn];
+    exportMenu.addEventListener('keydown', (ev) => {
+      if (!ev || !state.exportMenuOpen) return;
+      const activeItem = shadow?.activeElement || doc?.activeElement || null;
+      const idx = exportMenuItems.indexOf(activeItem);
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        const nextIdx = idx >= 0 ? (idx + 1) % exportMenuItems.length : 0;
+        exportMenuItems[nextIdx]?.focus?.({ preventScroll: true });
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        const prevIdx = idx >= 0 ? (idx - 1 + exportMenuItems.length) % exportMenuItems.length : exportMenuItems.length - 1;
+        exportMenuItems[prevIdx]?.focus?.({ preventScroll: true });
+      } else if (ev.key === 'Home') {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        exportMenuItems[0]?.focus?.({ preventScroll: true });
+      } else if (ev.key === 'End') {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        exportMenuItems[exportMenuItems.length - 1]?.focus?.({ preventScroll: true });
+      }
+    });
     exportCsvBtn.addEventListener('click', () => { void handleExportFormat('csv'); });
     exportJsonBtn.addEventListener('click', () => { void handleExportFormat('json'); });
 
@@ -5603,6 +5963,7 @@
       try { latestCostCache.clear(); } catch { }
       try { renderedRecordMap.clear(); } catch { }
       try { rowNodeCache.clear(); } catch { }
+      try { pendingAnnotationDrafts.clear(); } catch { }
       try { hostEl.remove?.(); } catch { }
     }
 
@@ -5679,9 +6040,12 @@
       },
       update(next = {}) {
         if (state.disposed) return;
-        if (Array.isArray(next.records)) latestRecords = next.records.slice();
-        if (next.source !== undefined) state.sourceFilter = normalizeSourceFilter(next.source);
-        if (next.accountScope !== undefined) state.accountScope = String(next.accountScope || 'all');
+        const hadNewRecordsArray = Array.isArray(next.records);
+        if (hadNewRecordsArray) latestRecords = next.records.slice();
+        const scopeChanged = applyScopeChanges({
+          source: next.source,
+          accountScope: next.accountScope
+        });
         let themeChanged = false;
         if (next.theme && next.theme !== state.theme) {
           state.theme = next.theme;
@@ -5700,33 +6064,48 @@
           applyStaticLang();
           langChanged = true;
         }
-        if (!next.force && isTableHiddenOrZeroSize()) {
+        if (typeof options.onQueryLedger === 'function') {
+          if (scopeChanged) {
+            measureWidth(false);
+            if (!isTableHiddenOrZeroSize()) {
+              render({ force: true, preserveScroll: false, skipHiddenCheck: true });
+            } else {
+              state.pendingRenderOnVisible = true;
+            }
+            void runRemoteQuery();
+            return;
+          }
+          const nextWatermark = computeRecordsSignature(getRawRecords());
+          if (
+            hadNewRecordsArray &&
+            nextWatermark !== lastRemoteLocalWatermark &&
+            !state.remoteLoading &&
+            (!isTableHiddenOrZeroSize() || next.force)
+          ) {
+            void runRemoteQuery();
+          }
+        }
+        if (!next.force && !scopeChanged && isTableHiddenOrZeroSize()) {
           state.pendingRenderOnVisible = true;
           perfStats.hiddenSkipCount += 1;
           return;
         }
         const needFlushPending = state.pendingRenderOnVisible;
         measureWidth(false);
-        render({ force: Boolean(next.force) || langChanged || themeChanged || needFlushPending, preserveScroll: true, skipHiddenCheck: true });
+        render({
+          force: Boolean(next.force) || scopeChanged || langChanged || themeChanged || needFlushPending,
+          preserveScroll: !scopeChanged,
+          skipHiddenCheck: true
+        });
       },
       setScope({ source, accountScope } = {}) {
         if (state.disposed) return;
-        let changed = false;
-        if (source !== undefined) {
-          const nextSource = normalizeSourceFilter(source);
-          if (nextSource !== state.sourceFilter) {
-            state.sourceFilter = nextSource;
-            changed = true;
-          }
-        }
-        if (accountScope !== undefined && String(accountScope || 'all') !== state.accountScope) {
-          state.accountScope = String(accountScope || 'all');
-          changed = true;
-        }
+        const changed = applyScopeChanges({ source, accountScope });
         if (changed) {
-          state.loadedCount = PAGE_STEP;
-          state.pageOffset = 0;
           if (typeof options.onQueryLedger === 'function') {
+            if (!isTableHiddenOrZeroSize()) {
+              render({ force: true, preserveScroll: false, skipHiddenCheck: true });
+            }
             void runRemoteQuery();
           } else {
             render({ force: !isTableHiddenOrZeroSize(), preserveScroll: false });

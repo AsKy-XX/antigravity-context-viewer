@@ -27866,6 +27866,10 @@
   const reqLogRemoteState = {
     active: false,
     loading: false,
+    inFlightSig: '',
+    scopeSig: '',
+    querySig: '',
+    localWatermark: '',
     records: [],
     totalCount: 0,
     offset: 0,
@@ -27877,6 +27881,29 @@
   let reqLogQuerySeq = 0;
   let reqLogDebounceTimer = null;
   const reqLogKnownModels = new Set();
+
+  function getReqLogScopeAndFilterSig() {
+    const scopeOnlySig = `${activeTokenSource || 'all'}\x1f${activeTokenAccountFilter || 'all'}`;
+    const fullFilterSig = [
+      scopeOnlySig,
+      reqLogStatusFilter || 'all',
+      reqLogSortBy || 'time_desc',
+      String(reqLogFilterState.query || '').trim(),
+      reqLogFilterState.models.join(','),
+      reqLogFilterState.datePreset || 'all',
+      reqLogFilterState.minCostUsd ?? '',
+      reqLogFilterState.minDurationMs ?? '',
+      reqLogFilterState.maxCacheHitPct ?? ''
+    ].join('\x1f');
+    return { scopeOnlySig, fullFilterSig };
+  }
+
+  function computeReqLogLocalWatermark(rawList) {
+    if (!Array.isArray(rawList) || rawList.length === 0) return '0';
+    const first = rawList[0] || {};
+    const last = rawList[rawList.length - 1] || {};
+    return `${rawList.length}|${first.callId || ''}:${first.status || ''}:${first.outputTokens || 0}|${last.callId || ''}:${last.status || ''}:${last.outputTokens || 0}`;
+  }
 
   function getReqLogEffectiveFilter() {
     const lf = typeof globalThis !== 'undefined' ? globalThis.__AGLedgerFilter : null;
@@ -28066,13 +28093,26 @@
 
   async function runReqLogRemoteQuery() {
     const mySeq = ++reqLogQuerySeq;
+    const { scopeOnlySig, fullFilterSig } = getReqLogScopeAndFilterSig();
+    const requestPayload = getReqLogEffectiveFilter();
     reqLogRemoteState.loading = true;
+    reqLogRemoteState.inFlightSig = fullFilterSig;
     try {
-      const res = await invokeLedgerQueryBridge(getReqLogEffectiveFilter());
+      const res = await invokeLedgerQueryBridge(requestPayload);
       if (mySeq !== reqLogQuerySeq) return false;
+      const latestSigs = getReqLogScopeAndFilterSig();
+      if (scopeOnlySig !== latestSigs.scopeOnlySig || fullFilterSig !== latestSigs.fullFilterSig) {
+        reqLogRemoteState.loading = false;
+        reqLogRemoteState.inFlightSig = '';
+        return false;
+      }
       reqLogRemoteState.loading = false;
+      reqLogRemoteState.inFlightSig = '';
       if (res && res.ok && Array.isArray(res.records)) {
         reqLogRemoteState.active = true;
+        reqLogRemoteState.scopeSig = scopeOnlySig;
+        reqLogRemoteState.querySig = fullFilterSig;
+        reqLogRemoteState.localWatermark = computeReqLogLocalWatermark(collectMergedRawRequestRecords());
         reqLogRemoteState.records = res.records;
         reqLogRemoteState.totalCount = Math.max(0, Number(res.totalCount) || 0);
         reqLogRemoteState.offset = Math.max(0, Number(res.offset) || 0);
@@ -28084,12 +28124,17 @@
         return true;
       }
       reqLogRemoteState.active = false;
+      reqLogRemoteState.records = [];
+      reqLogRemoteState.summary = null;
       renderRequestsLiveView({ force: true });
       return false;
     } catch {
       if (mySeq !== reqLogQuerySeq) return false;
       reqLogRemoteState.loading = false;
+      reqLogRemoteState.inFlightSig = '';
       reqLogRemoteState.active = false;
+      reqLogRemoteState.records = [];
+      reqLogRemoteState.summary = null;
       renderRequestsLiveView({ force: true });
       return false;
     }
@@ -28114,6 +28159,11 @@
   function scheduleReqLogFilterApply() {
     renderReqLogFilterChips();
     if (reqLogDebounceTimer) clearTimeout(reqLogDebounceTimer);
+    if (reqLogRemoteState.loading) {
+      reqLogQuerySeq += 1;
+      reqLogRemoteState.loading = false;
+      reqLogRemoteState.inFlightSig = '';
+    }
     reqLogDebounceTimer = setTimeout(() => {
       reqLogDebounceTimer = null;
       reqLogFilterState.pageOffset = 0;
@@ -28871,7 +28921,7 @@
         if (!api || typeof api.replayRequest !== 'function') {
           return { ok: false, error: 'Replay API unavailable' };
         }
-        return api.replayRequest(payload);
+        return api.replayRequest({ action: 'execute', ...(payload || {}) });
       },
       abortReplay: async (payload) => {
         if (!api || typeof api.abortReplayRequest !== 'function') return { ok: false };
@@ -29108,6 +29158,46 @@
     if (!lookup) {
       syncReqLogModelOptions(merged.rawList || []);
       renderReqLogFilterChips();
+      const { scopeOnlySig, fullFilterSig } = getReqLogScopeAndFilterSig();
+      const nextLocalWatermark = computeReqLogLocalWatermark(merged.rawList || []);
+      const hasStaleActiveRemote =
+        reqLogRemoteState.active &&
+        (reqLogRemoteState.scopeSig !== scopeOnlySig || reqLogRemoteState.querySig !== fullFilterSig);
+      const hasStaleInFlightRemote =
+        reqLogRemoteState.loading &&
+        Boolean(reqLogRemoteState.inFlightSig) &&
+        reqLogRemoteState.inFlightSig !== fullFilterSig;
+      if (hasStaleActiveRemote || hasStaleInFlightRemote) {
+        if (reqLogDebounceTimer) {
+          clearTimeout(reqLogDebounceTimer);
+          reqLogDebounceTimer = null;
+        }
+        const scopeDidChange =
+          Boolean(reqLogRemoteState.scopeSig && reqLogRemoteState.scopeSig !== scopeOnlySig) ||
+          Boolean(hasStaleInFlightRemote && !reqLogRemoteState.inFlightSig.startsWith(`${scopeOnlySig}\x1f`));
+        reqLogQuerySeq += 1;
+        reqLogRemoteState.active = false;
+        reqLogRemoteState.loading = false;
+        reqLogRemoteState.inFlightSig = '';
+        reqLogRemoteState.records = [];
+        reqLogRemoteState.totalCount = 0;
+        reqLogRemoteState.summary = null;
+        if (scopeDidChange) {
+          reqLogFilterState.pageOffset = 0;
+          reqLogPageLimit = 50;
+        }
+        const canRemote = typeof window?.contextMeterAPI?.queryLedger === 'function'
+          || (typeof hasLiveHttpBridge === 'function' && hasLiveHttpBridge() && hasLiveRouteCapability('/query-ledger'));
+        if (canRemote) {
+          void runReqLogRemoteQuery();
+        }
+      } else if (
+        reqLogRemoteState.active &&
+        !reqLogRemoteState.loading &&
+        nextLocalWatermark !== reqLogRemoteState.localWatermark
+      ) {
+        void runReqLogRemoteQuery();
+      }
     }
     const useRemote = !lookup && reqLogRemoteState.active;
     const totalInScope = useRemote ? reqLogRemoteState.totalCount : merged.totalInScope;

@@ -692,7 +692,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
   createUsageBillingCenter = sandbox.createUsageBillingCenter;
   assert.equal(typeof createUsageBillingCenter, 'function');
 
-  // Verify the exported HTML structure and state persistence via lightweight DOM harness
   const nowMs = Date.UTC(2026, 9, 15, 12, 0, 0);
   const rawLedger = {
     usageBilling: {
@@ -746,7 +745,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
     }
   });
 
-  // Verify rendered HTML includes busy lock, aria-busy, and persistent alert banner with Retry/Dismiss
   const { doc } = createMockDom();
   let lastInnerHtml = '';
   const listeners = new Map();
@@ -843,7 +841,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
       }
     };
 
-    // Start in-flight export
     nextMode = 'pending';
     const p1 = dispatchAction('exportUsage:csv');
     assert.equal(fakeTrigger.disabled, true, 'Export trigger must disable while busy');
@@ -858,11 +855,9 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
       'Export trigger must show usageBilling.exporting'
     );
 
-    // Duplicate click while busy is ignored
     await dispatchAction('exportUsage:json');
     assert.equal(exportCalls.length, 1, 'duplicate click must not spawn overlapping export');
 
-    // Background render() during busy preserves aria-busy and Exporting label
     mounted.render({ force: true });
     assert.ok(
       lastInnerHtml.includes('aria-busy="true"'),
@@ -873,7 +868,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
       'render() must preserve Exporting label while busy'
     );
 
-    // Cancel clears busy silently with no error banner
     pendingResolve({ ok: true, canceled: true });
     await p1;
     assert.equal(fakeTrigger.disabled, false);
@@ -881,7 +875,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
     assert.equal(fakeDdText.textContent, 'Export');
     assert.equal(fakeToast.hidden, true, 'cancel must not show error banner');
 
-    // Mapped failure shows persistent role="alert" banner with Retry and Dismiss
     nextMode = 'fail';
     await dispatchAction('exportUsage:json');
     assert.equal(fakeToast.hidden, false);
@@ -891,7 +884,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
     assert.ok(fakeToast.innerHTML.includes('data-action="exportUsageRetry"'));
     assert.ok(fakeToast.innerHTML.includes('data-action="exportUsageDismiss"'));
 
-    // Background render() preserves persistent error alert banner
     mounted.render({ force: true });
     assert.ok(
       lastInnerHtml.includes('role="alert"'),
@@ -899,7 +891,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
     );
     assert.ok(lastInnerHtml.includes('Could not read local usage records. Try again.'));
 
-    // Retry re-runs with original format ('json')
     nextMode = 'ok';
     await dispatchAction('exportUsageRetry');
     assert.equal(exportCalls.length, 3);
@@ -907,7 +898,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
     assert.equal(fakeToast.getAttribute('role'), 'status');
     assert.equal(fakeToast.getAttribute('aria-live'), 'polite');
 
-    // Unrecognized thrown error maps to localized generic fallback, never raw message
     nextMode = 'throw';
     await dispatchAction('exportUsage:csv');
     assert.equal(fakeToast.getAttribute('role'), 'alert');
@@ -916,7 +906,6 @@ test('5. Usage and Billing Center guards busy exports, preserves alert banner ac
       fakeToast.innerHTML.includes('An unexpected error occurred during export. Try again.')
     );
 
-    // Dismiss clears persistent error banner
     await dispatchAction('exportUsageDismiss');
     assert.equal(fakeToast.hidden, true);
   } finally {

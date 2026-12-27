@@ -218,7 +218,6 @@ test('buildReplayGenerationBody redacts secrets across prompts and full outgoing
     redacted.body.tools[0].functionDeclarations[0].parameters.properties.x.examples[2],
     'safe-example'
   );
-  // Input tool schema object must not be mutated in place
   assert.equal(
     inputTools[0].parameters.properties.x.description,
     `Pass header Bearer ${bearerFixture}`
@@ -313,11 +312,9 @@ test('buildReplayGenerationBody preserves field sensitivity across schema defaul
   assert.deepEqual(props.region.examples, ['us-central1', 'europe-west1']);
   assert.equal(redacted.redactionStats.total, 4);
 
-  // Input schema must not be mutated
   assert.equal(inputTools[0].parameters.properties.apiKey.default, opaqueSecret);
   assert.deepEqual(inputTools[0].parameters.properties.apiKey.examples, [opaqueSecret]);
 
-  // Opt-out behavior must remain intact
   const unredacted = replayMod.buildReplayGenerationBody({
     messages: [{ role: 'user', text: 'hi' }],
     tools: inputTools,
@@ -533,7 +530,6 @@ test('ReplayManager aborts an in-flight replay immediately', async () => {
     assert.equal(res.ok, false);
     assert.equal(res.cancelled, true);
     assert.equal(manager.hasActive('sender-1'), false);
-    // Give socket close callback a tick to fire
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(upstreamClosed, true);
   } finally {
@@ -582,7 +578,6 @@ test('renderer replay drawer lifecycle: hydrate, edit, stream, cancel on close',
   const mod = sandbox.AGRequestReplayDrawer;
   assert.ok(mod && typeof mod.createRequestReplayDrawer === 'function');
 
-  // Minimal DOM stub for drawer verification
   function makeEl(tag) {
     const listeners = new Map();
     const attrs = new Map();
@@ -741,14 +736,12 @@ test('renderer replay drawer lifecycle: hydrate, edit, stream, cancel on close',
   assert.equal(drawer.getState().selectedModel, 'cv-gpt4o');
   assert.equal(drawer.getState().messages[0].text, 'Original prompt');
 
-  // Start replay and simulate streaming delta
   const runPromise = drawer.runReplay();
   assert.equal(drawer.getState().running, true);
   const activeId = drawer.getState().activeReplayId;
   eventHandler({ replayId: activeId, type: 'delta', text: 'Hello ', ttftMs: 120 });
   assert.equal(drawer.getState().streamText, 'Hello ');
 
-  // Closing the drawer while running must abort the active replay
   await drawer.close();
   assert.equal(abortedReplayId, activeId);
   assert.equal(drawer.getState().open, false);
@@ -949,7 +942,6 @@ test('renderer replay drawer guards async resolve and reject completions by requ
     }
   });
 
-  // Case 1: Cancel A, start B, then let A's promise resolve
   const runA = drawer.runReplay();
   const idA = drawer.getState().activeReplayId;
   assert.equal(pendingCalls.length, 1);
@@ -963,17 +955,14 @@ test('renderer replay drawer guards async resolve and reject completions by requ
   assert.equal(drawer.getState().running, true);
   assert.equal(pendingCalls.length, 2);
 
-  // Settle A (resolved) while B is running — must NOT clobber B
   pendingCalls[0].resolve({ ok: false, cancelled: true });
   await runA;
   assert.equal(drawer.getState().running, true);
   assert.equal(drawer.getState().activeReplayId, idB);
 
-  // Subsequent events for B must still be accepted
   eventHandler({ replayId: idB, type: 'delta', text: 'Stream B chunk', ttftMs: 42 });
   assert.equal(drawer.getState().streamText, 'Stream B chunk');
 
-  // Case 2: Cancel B, start C, then let B's promise reject — must NOT clobber C
   await drawer.abortActiveReplay();
   const runC = drawer.runReplay();
   const idC = drawer.getState().activeReplayId;
@@ -1024,5 +1013,135 @@ test('replay and annotations follow the active locale, including non-builtin dic
       assert.equal(copy[key], pack['requestReplay.' + key], lang + '/' + key);
     }
     assert.equal(sandbox.__AG_T_FOR_LANG__(lang, 'reqTable.annRating'), pack['reqTable.annRating']);
+  }
+});
+
+test('validateReplayAction whitelist, default secret redaction, output token cap, and total tools byte limit', () => {
+  assert.deepEqual(replayMod.validateReplayAction('list-models'), {
+    ok: true,
+    action: 'list-models'
+  });
+  assert.deepEqual(replayMod.validateReplayAction('execute'), {
+    ok: true,
+    action: 'execute'
+  });
+  const badAct = replayMod.validateReplayAction('arbitrary-exec');
+  assert.equal(badAct.ok, false);
+  assert.equal(badAct.code, 'REPLAY_UNSUPPORTED_ACTION');
+  const emptyAct = replayMod.validateReplayAction('');
+  assert.equal(emptyAct.ok, false);
+  assert.equal(emptyAct.code, 'REPLAY_UNSUPPORTED_ACTION');
+
+  const sampleSecret = 'sk-proj-abcdefghijklmnopqrstuvwxyz1234567890ABCDEF';
+  const defaultBody = replayMod.buildReplayGenerationBody({
+    systemInstruction: `System key ${sampleSecret}`,
+    messages: [{ role: 'user', text: `User key ${sampleSecret}` }],
+    maxOutputTokens: 999999
+  });
+  assert.equal(
+    JSON.stringify(defaultBody.body).includes(sampleSecret),
+    false,
+    'Omitting redactSecrets must redact secrets by default'
+  );
+  assert.ok(defaultBody.redactionStats.total >= 2);
+  assert.equal(
+    defaultBody.body.generationConfig.maxOutputTokens,
+    replayMod.MAX_REPLAY_OUTPUT_TOKENS
+  );
+
+  const oversizedTools = Array.from({ length: 40 }, (_, i) => ({
+    name: `tool_${i}`,
+    description: 'd'.repeat(4000),
+    parameters: {
+      type: 'object',
+      properties: {
+        payload: { type: 'string', description: 'p'.repeat(6000) }
+      }
+    }
+  }));
+  assert.throws(
+    () =>
+      replayMod.buildReplayGenerationBody({
+        messages: [{ role: 'user', text: 'hi' }],
+        tools: oversizedTools
+      }),
+    (err) => err && err.code === 'REPLAY_TOOLS_TOO_LARGE'
+  );
+});
+
+test('executeReplay enforces absolute deadline on slow trickle responses and replayManager.abortAll cleans active sessions', async () => {
+  const trickleTimers = new Set();
+  const srv = await startMockServer((_req, res) => {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive'
+    });
+    res.write(
+      'data: ' +
+        JSON.stringify({
+          id: 'chatcmpl-slow',
+          choices: [{ index: 0, delta: { content: 'chunk ' }, finish_reason: null }]
+        }) +
+        '\n\n'
+    );
+    const iv = setInterval(() => {
+      if (res.destroyed) {
+        clearInterval(iv);
+        trickleTimers.delete(iv);
+        return;
+      }
+      res.write(
+        'data: ' +
+          JSON.stringify({
+            id: 'chatcmpl-slow',
+            choices: [{ index: 0, delta: { content: 'more ' }, finish_reason: null }]
+          }) +
+          '\n\n'
+      );
+    }, 25);
+    trickleTimers.add(iv);
+    res.on('close', () => {
+      clearInterval(iv);
+      trickleTimers.delete(iv);
+    });
+  });
+
+  try {
+    const cfg = buildMockProviderConfig(srv.url);
+    const modelSlug = replayMod.listReplayModels(cfg)[0].slug;
+    const events = [];
+    const res = await replayMod.executeReplay({
+      config: cfg,
+      modelRef: modelSlug,
+      messages: [{ role: 'user', text: 'Slow stream deadline check' }],
+      deadlineMs: 90,
+      onEvent: (e) => events.push(e)
+    });
+    assert.equal(res.ok, false);
+    assert.equal(res.timedOut, true);
+    assert.equal(res.code, 'REPLAY_DEADLINE_EXCEEDED');
+    assert.equal(res.cancelled, false);
+    assert.ok(events.some((e) => e.type === 'error' && e.code === 'REPLAY_DEADLINE_EXCEEDED'));
+
+    const mgr = replayMod.createReplayManager();
+    const runPromise = mgr.runForSender('sender-1', {
+      config: cfg,
+      modelRef: modelSlug,
+      messages: [{ role: 'user', text: 'Abort all check' }],
+      deadlineMs: 5000
+    });
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(mgr.hasActive('sender-1'), true);
+    assert.equal(mgr.abortAll(), 1);
+    assert.equal(mgr.hasActive('sender-1'), false);
+    const aborted = await runPromise;
+    assert.equal(aborted.ok, false);
+    assert.equal(aborted.cancelled, true);
+  } finally {
+    for (const iv of trickleTimers) clearInterval(iv);
+    trickleTimers.clear();
+    srv.server.closeAllConnections?.();
+    await srv.close();
   }
 });
