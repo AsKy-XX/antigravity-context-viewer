@@ -106,7 +106,9 @@ fn blake2s_hex(data: &[u8], digest_size: usize) -> String {
     let mut hasher = Blake2sVar::new(digest_size).expect("valid blake2s digest_size");
     hasher.update(data);
     let mut out = vec![0u8; digest_size];
-    hasher.finalize_variable(&mut out).expect("finalize blake2s");
+    hasher
+        .finalize_variable(&mut out)
+        .expect("finalize blake2s");
     let mut hex = String::with_capacity(digest_size * 2);
     for b in out {
         hex.push_str(&format!("{:02x}", b));
@@ -263,7 +265,12 @@ pub fn parse_tok(tok: Option<&Value>) -> Result<Option<(i64, String)>, Abort> {
 }
 
 pub fn extract_cp_text(rec: &Map<String, Value>) -> String {
-    for key in ["content", "summary", "checkpointSummary", "checkpoint_summary"] {
+    for key in [
+        "content",
+        "summary",
+        "checkpointSummary",
+        "checkpoint_summary",
+    ] {
         let val = rec.get(key);
         let txt = extract_text(val);
         if !txt.is_empty() {
@@ -335,9 +342,10 @@ fn first_truthy_state<'a>(state: &'a Map<String, Value>, keys: &[&str]) -> Optio
 
 pub fn value_as_u64(v: Option<&Value>) -> Option<u64> {
     match v {
-        Some(Value::Number(n)) => n
-            .as_u64()
-            .or_else(|| n.as_i64().and_then(|i| if i >= 0 { Some(i as u64) } else { None })),
+        Some(Value::Number(n)) => n.as_u64().or_else(|| {
+            n.as_i64()
+                .and_then(|i| if i >= 0 { Some(i as u64) } else { None })
+        }),
         _ => None,
     }
 }
@@ -485,8 +493,8 @@ pub fn scan_transcript(
             } => {
                 lines += 1;
                 off = off.saturating_add(bytes_read);
-                bytes_chk = bytes_chk
-                    .saturating_add(bytes_read.min(DEADLINE_CHECK_BYTES as u64) as usize);
+                bytes_chk =
+                    bytes_chk.saturating_add(bytes_read.min(DEADLINE_CHECK_BYTES as u64) as usize);
                 if truncated {
                     continue;
                 }

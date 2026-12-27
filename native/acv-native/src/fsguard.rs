@@ -7,7 +7,7 @@ use crate::py::strs::py_strip;
 
 pub fn is_reserved_name(name: &str) -> bool {
     let base = name.split('.').next().unwrap_or("");
-    let trimmed = base.trim_end_matches(|c| c == ' ' || c == '.');
+    let trimmed = base.trim_end_matches([' ', '.']);
     let upper = trimmed.to_ascii_uppercase();
     matches!(
         upper.as_str(),
@@ -70,11 +70,7 @@ pub fn safe_abs_path(raw: &str) -> bool {
             return false;
         }
     }
-    for (idx, part) in raw
-        .split(|c| c == '/' || c == '\\')
-        .filter(|p| !p.is_empty())
-        .enumerate()
-    {
+    for (idx, part) in raw.split(['/', '\\']).filter(|p| !p.is_empty()).enumerate() {
         #[cfg(windows)]
         {
             let pb = part.as_bytes();
@@ -174,7 +170,8 @@ pub fn open_rb_nofollow(path: &Path) -> io::Result<File> {
             .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
             .open(path)?;
         let meta = file.metadata()?;
-        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 || !meta.file_type().is_file()
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+            || !meta.file_type().is_file()
         {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "not regular"));
         }
@@ -353,7 +350,8 @@ pub fn try_acquire_session_lock(dir: &Path, lock_name: &str) -> Option<SessionFi
             .open(&lock_path)
             .ok()?;
         let meta = file.metadata().ok()?;
-        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 || !meta.file_type().is_file()
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+            || !meta.file_type().is_file()
         {
             return None;
         }

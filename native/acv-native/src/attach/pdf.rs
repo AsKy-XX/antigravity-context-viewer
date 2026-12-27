@@ -245,12 +245,12 @@ fn count_pdf_pages_bytes(raw: &[u8]) -> PdfPageResult {
     }
 
     let re = pdf_res();
-    let is_encrypted = re.encrypt_key.is_match(&raw);
+    let is_encrypted = re.encrypt_key.is_match(raw);
 
     let mut objects: HashMap<u64, Vec<u8>> = HashMap::new();
     let starts: Vec<(u64, usize)> = re
         .obj_start
-        .captures_iter(&raw)
+        .captures_iter(raw)
         .filter_map(|cap| {
             let full = cap.get(0)?;
             let num = parse_u64_ascii(cap.get(1)?.as_bytes())?;
@@ -285,7 +285,7 @@ fn count_pdf_pages_bytes(raw: &[u8]) -> PdfPageResult {
 
     let last_root = re
         .root_ref
-        .captures_iter(&raw)
+        .captures_iter(raw)
         .filter_map(|c| c.get(1).and_then(|m| parse_u64_ascii(m.as_bytes())))
         .last();
 

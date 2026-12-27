@@ -202,10 +202,11 @@ fn parse_tiff(f: &mut File, head: &[u8]) -> Option<(u32, u32)> {
         let count = read_u16(&cnt_buf) as u64;
         let mut entry = [0u8; 12];
         for i in 0..count.min(4096) {
-            let Some(entry_off) = i
-                .checked_mul(12)
-                .and_then(|delta| ifd_off.checked_add(2).and_then(|base| base.checked_add(delta)))
-            else {
+            let Some(entry_off) = i.checked_mul(12).and_then(|delta| {
+                ifd_off
+                    .checked_add(2)
+                    .and_then(|base| base.checked_add(delta))
+            }) else {
                 break;
             };
             if !read_exact_at(f, entry_off, &mut entry) {
@@ -238,10 +239,11 @@ fn parse_tiff(f: &mut File, head: &[u8]) -> Option<(u32, u32)> {
         let count = read_u64(&cnt_buf);
         let mut entry = [0u8; 20];
         for i in 0..count.min(4096) {
-            let Some(entry_off) = i
-                .checked_mul(20)
-                .and_then(|delta| ifd_off.checked_add(8).and_then(|base| base.checked_add(delta)))
-            else {
+            let Some(entry_off) = i.checked_mul(20).and_then(|delta| {
+                ifd_off
+                    .checked_add(8)
+                    .and_then(|base| base.checked_add(delta))
+            }) else {
                 break;
             };
             if !read_exact_at(f, entry_off, &mut entry) {

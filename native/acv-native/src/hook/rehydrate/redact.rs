@@ -144,7 +144,9 @@ where
     let mut search_from = 0usize;
 
     while search_from <= input.len() {
-        let cap_opt = re.captures_from_pos(input, search_from).map_err(|_| Abort)?;
+        let cap_opt = re
+            .captures_from_pos(input, search_from)
+            .map_err(|_| Abort)?;
         let Some(caps) = cap_opt else {
             break;
         };
@@ -187,7 +189,7 @@ pub fn redact(text: &str) -> Result<String, Abort> {
 
         let after_slice = &full[full_m.end()..];
         let rest_8 = py_prefix_chars(after_slice, 8);
-        let rest = rest_8.trim_start_matches(|c| c == ' ' || c == '\t');
+        let rest = rest_8.trim_start_matches([' ', '\t']);
 
         if rest.starts_with('(')
             || rest.starts_with('[')
@@ -273,15 +275,12 @@ fn is_sensitive_check_ext(sfx_low: &str) -> bool {
 fn is_sensitive_token(candidate: &str, roots: Option<&[PathBuf]>) -> bool {
     let m = matchers();
     let no_line = m.line_col_suffix_re.replace(candidate, "");
-    let core = no_line.trim_end_matches(|c| matches!(c, '.' | ':' | ';'));
+    let core = no_line.trim_end_matches(['.', ':', ';']);
     if core.is_empty() {
         return false;
     }
     let low = core.to_lowercase();
-    let leaf = core
-        .rsplit(|c| c == '/' || c == '\\')
-        .next()
-        .unwrap_or(core);
+    let leaf = core.rsplit(['/', '\\']).next().unwrap_or(core);
     let sfx_low = py_purepath_suffix(leaf).to_lowercase();
     let looks_like_path = core.contains('/')
         || core.contains('\\')

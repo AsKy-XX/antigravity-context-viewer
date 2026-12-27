@@ -114,10 +114,7 @@ fn update_phase_anchors(
     git_ctx: Option<&GitContext>,
 ) -> Vec<Value> {
     let mut anchors: Vec<Map<String, Value>> = match prev_anchors {
-        Some(Value::Array(arr)) => arr
-            .iter()
-            .filter_map(|v| v.as_object().cloned())
-            .collect(),
+        Some(Value::Array(arr)) => arr.iter().filter_map(|v| v.as_object().cloned()).collect(),
         _ => Vec::new(),
     };
     let all_prompts: Vec<&str> = segments
@@ -209,11 +206,7 @@ fn update_phase_anchors(
     anchors.retain(|a| strict_int(a.get("cp")) != Some(cp));
     anchors.push(entry);
     let skip = anchors.len().saturating_sub(4);
-    anchors
-        .into_iter()
-        .skip(skip)
-        .map(Value::Object)
-        .collect()
+    anchors.into_iter().skip(skip).map(Value::Object).collect()
 }
 
 fn full_file_sig(full_path: &Path) -> Option<(u64, u64, i64)> {
@@ -301,7 +294,10 @@ fn run_inner(
             state.insert("checked_ino".to_string(), json!(scan.ino));
             state.insert("checked_dev".to_string(), json!(scan.dev));
             state.insert("checked_mtime_ns".to_string(), json!(scan.mtime_ns));
-            state.insert("checked_digest".to_string(), Value::String(scan.digest.clone()));
+            state.insert(
+                "checked_digest".to_string(),
+                Value::String(scan.digest.clone()),
+            );
             state.insert("max_step".to_string(), json!(prev_max.max(scan.max_step)));
         }
         let tail = peek_tail_checkpoint(&t_path);
@@ -340,7 +336,10 @@ fn run_inner(
             if let Some((d_cp, d_uid, tok_out)) = best_cand {
                 let eff_max_step = scan.max_step.max(tail.max_step).max(d_cp);
                 let prev_max = strict_int(state.get("max_step")).unwrap_or(-1);
-                state.insert("latest_cp_token".to_string(), Value::String(tok_out.clone()));
+                state.insert(
+                    "latest_cp_token".to_string(),
+                    Value::String(tok_out.clone()),
+                );
                 state.insert("max_step".to_string(), json!(prev_max.max(eff_max_step)));
 
                 let prev_checked_off = strict_int(state.get("checked_offset"))
@@ -368,8 +367,7 @@ fn run_inner(
                     );
                 }
 
-                let pending_matches =
-                    matches!(state.get("pending_cp_token"), Some(Value::String(s)) if s == &tok_out);
+                let pending_matches = matches!(state.get("pending_cp_token"), Some(Value::String(s)) if s == &tok_out);
                 if !existed && !pending_matches && (eff_max_step - d_cp) > 16 {
                     state.insert("done_cp_token".to_string(), Value::String(tok_out));
                     state.insert("last_cp_step".to_string(), json!(d_cp));
@@ -430,7 +428,10 @@ fn run_inner(
     sb.insert("checked_ino".to_string(), json!(scan.ino));
     sb.insert("checked_dev".to_string(), json!(scan.dev));
     sb.insert("checked_mtime_ns".to_string(), json!(scan.mtime_ns));
-    sb.insert("checked_digest".to_string(), Value::String(scan.digest.clone()));
+    sb.insert(
+        "checked_digest".to_string(),
+        Value::String(scan.digest.clone()),
+    );
     sb.insert("max_step".to_string(), json!(scan.max_step));
     sb.insert(
         "latest_cp_native_has_reqs".to_string(),
@@ -445,7 +446,10 @@ fn run_inner(
         json!(scan.native_summary_bytes),
     );
     if scan.latest_cp_t_offset > 0 {
-        sb.insert("latest_cp_t_offset".to_string(), json!(scan.latest_cp_t_offset));
+        sb.insert(
+            "latest_cp_t_offset".to_string(),
+            json!(scan.latest_cp_t_offset),
+        );
     }
 
     let Some(cp) = scan.latest_cp else {
@@ -461,7 +465,10 @@ fn run_inner(
     let finish_done = |sb: &mut Map<String, Value>, msg: &str| {
         sb.insert("done_cp_token".to_string(), Value::String(tok.clone()));
         if scan.latest_cp_t_offset > 0 {
-            sb.insert("done_cp_t_offset".to_string(), json!(scan.latest_cp_t_offset));
+            sb.insert(
+                "done_cp_t_offset".to_string(),
+                json!(scan.latest_cp_t_offset),
+            );
             sb.insert("done_cp_t_ino".to_string(), json!(scan.ino));
             sb.insert("done_cp_t_dev".to_string(), json!(scan.dev));
             if let Ok(mut tf) = open_rb_nofollow(&t_path) {
@@ -529,7 +536,8 @@ fn run_inner(
         finish_done(&mut sb, "");
         return Ok(());
     }
-    let pending_is_tok = matches!(state.get("pending_cp_token"), Some(Value::String(s)) if s == &tok);
+    let pending_is_tok =
+        matches!(state.get("pending_cp_token"), Some(Value::String(s)) if s == &tok);
     if !existed && !pending_is_tok && scan.max_step - cp > 16 {
         finish_done(&mut sb, "");
         return Ok(());
@@ -580,7 +588,10 @@ fn run_inner(
     let mut last_full_sig = full_file_sig(&full_path);
     let mut seg = if last_full_sig.is_some() {
         let mut sb_in_prog = sb.clone();
-        sb_in_prog.insert("in_progress_cp_token".to_string(), Value::String(tok.clone()));
+        sb_in_prog.insert(
+            "in_progress_cp_token".to_string(),
+            Value::String(tok.clone()),
+        );
         let _ = save_state(&state_path, &sb_in_prog);
         try_stream_full(scan_deadline)?
     } else {
@@ -608,7 +619,10 @@ fn run_inner(
             }
             last_full_sig = Some(cs);
             let mut sb_in_prog = sb.clone();
-            sb_in_prog.insert("in_progress_cp_token".to_string(), Value::String(tok.clone()));
+            sb_in_prog.insert(
+                "in_progress_cp_token".to_string(),
+                Value::String(tok.clone()),
+            );
             let _ = save_state(&state_path, &sb_in_prog);
             seg = try_stream_full(scan_deadline)?;
             if seg.found_target || seg.timed_out || seg.already_done {
@@ -839,8 +853,7 @@ fn run_inner(
     } else {
         any_seg_user
     };
-    let next_is_deleg =
-        !next_has_user && (any_seg_deleg || (is_delta_scan && saved_is_delegated));
+    let next_is_deleg = !next_has_user && (any_seg_deleg || (is_delta_scan && saved_is_delegated));
     let mut merged_known_subs: Vec<String> = Vec::new();
     if is_delta_scan {
         for sc in &saved_known_sub_cids {
@@ -894,8 +907,13 @@ fn run_inner(
         );
     }
 
-    let next_anchors =
-        update_phase_anchors(state.get("phase_anchors"), cp, &uid, &segs, git_ctx.as_ref());
+    let next_anchors = update_phase_anchors(
+        state.get("phase_anchors"),
+        cp,
+        &uid,
+        &segs,
+        git_ctx.as_ref(),
+    );
     sb.insert("phase_anchors".to_string(), Value::Array(next_anchors));
     sb.insert(
         "last_telemetry".to_string(),

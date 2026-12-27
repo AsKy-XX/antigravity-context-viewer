@@ -6,11 +6,29 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import stat
 import sys
 import time
+from pathlib import Path
+
+_RECOVERABLE_ERRORS = (
+    OSError,
+    ValueError,
+    TypeError,
+    KeyError,
+    IndexError,
+    AttributeError,
+    RuntimeError,
+    UnicodeError,
+    LookupError,
+    ArithmeticError,
+    ImportError,
+    RecursionError,
+    MemoryError,
+    BufferError,
+    EOFError,
+)
 
 HOSTS = ("antigravity-cli", "antigravity", "antigravity-ide")
 TAIL_BYTES = 262144
@@ -28,14 +46,16 @@ RECOVERY_GUARD_TAGS = (
     RECOVERY_GUARD_TAG,
     "[EMPTY-RESPONSE RECOVERY GUARD | TRANSIENT ERROR]",
 )
-TERMINAL_HANDOFF_TOOLS = frozenset({
-    "send_message",
-    "finish",
-    "invoke_subagent",
-    "schedule",
-    "delegate_task",
-    "swarm",
-})
+TERMINAL_HANDOFF_TOOLS = frozenset(
+    {
+        "send_message",
+        "finish",
+        "invoke_subagent",
+        "schedule",
+        "delegate_task",
+        "swarm",
+    }
+)
 SUBAGENT_HANDOFF_TOOLS = frozenset({"send_message", "finish"})
 ASYNC_DELEGATION_TOOL_RE = re.compile(
     r"(?:^|_)(?:delegate_task|invoke_subagent|schedule|swarm)$",
@@ -58,17 +78,35 @@ NON_TASK_MSG_PREFIXES = (
     'Task id "',
     "This is a periodic system reminder",
 )
-SYSTEM_MSG_BLOCK_RE = re.compile(r"<SYSTEM_MESSAGE>\s*(.*?)\s*</SYSTEM_MESSAGE>", re.DOTALL | re.IGNORECASE)
-DELEGATED_MSG_RE = re.compile(r"\[Message\][^\r\n]*?\bsender=([^\s\r\n=]+)[^\r\n]*?\bcontent=(.*)", re.DOTALL)
+SYSTEM_MSG_BLOCK_RE = re.compile(
+    r"<SYSTEM_MESSAGE>\s*(.*?)\s*</SYSTEM_MESSAGE>", re.DOTALL | re.IGNORECASE
+)
+DELEGATED_MSG_RE = re.compile(
+    r"\[Message\][^\r\n]*?\bsender=([^\s\r\n=]+)[^\r\n]*?\bcontent=(.*)", re.DOTALL
+)
 SYS_MSG_CLOSE_RE = re.compile(r"\s*</SYSTEM_MESSAGE>\s*$", re.IGNORECASE)
-SUBAGENT_CID_RE = re.compile(r"""(?i)(?:conversation[_-]?id|agent[_-]?id|task[_-]?id|child[_-]?thread[_-]?id)["']?\s*[:=]\s*["']?([A-Za-z0-9._-]{8,64})["']?""")
-UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
-UUID_FULL_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+SUBAGENT_CID_RE = re.compile(
+    r"""(?i)(?:conversation[_-]?id|agent[_-]?id|task[_-]?id|child[_-]?thread[_-]?id)["']?\s*[:=]\s*["']?([A-Za-z0-9._-]{8,64})["']?"""
+)
+UUID_RE = re.compile(
+    r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"
+)
+UUID_FULL_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 UUID_PREFIX_RE = re.compile(r"^[0-9a-fA-F][0-9a-fA-F-]{7,35}$")
-ERROR_TERM_REASONS = frozenset({
-    "NO_TOOL_CALL", "ERROR", "MODEL_ERROR", "STREAM_ERROR",
-    "INTERNAL_ERROR", "NETWORK_ERROR", "TIMEOUT", "UNAVAILABLE",
-})
+ERROR_TERM_REASONS = frozenset(
+    {
+        "NO_TOOL_CALL",
+        "ERROR",
+        "MODEL_ERROR",
+        "STREAM_ERROR",
+        "INTERNAL_ERROR",
+        "NETWORK_ERROR",
+        "TIMEOUT",
+        "UNAVAILABLE",
+    }
+)
 _B = r"(?<![A-Za-z0-9])"
 _E = r"(?![A-Za-z0-9])"
 _HTTP_B = r"(?<![A-Za-z0-9./-])"
@@ -166,11 +204,21 @@ def _safe_cid(cid: object) -> bool:
 
 
 def _safe_abs_path(raw: object) -> bool:
-    if not isinstance(raw, str) or not raw or "\x00" in raw or raw.startswith(("//", "\\\\")):
+    if (
+        not isinstance(raw, str)
+        or not raw
+        or "\x00" in raw
+        or raw.startswith(("//", "\\\\"))
+    ):
         return False
     if os.name == "nt":
         drv, tail = os.path.splitdrive(raw)
-        if not (len(drv) == 2 and drv[0].isalpha() and drv[1] == ":" and tail.startswith(("/", "\\"))):
+        if not (
+            len(drv) == 2
+            and drv[0].isalpha()
+            and drv[1] == ":"
+            and tail.startswith(("/", "\\"))
+        ):
             return False
     elif not raw.startswith("/"):
         return False
@@ -201,7 +249,9 @@ def _is_reg_nosym(path: Path) -> bool:
 
 
 def _open_rb(path: Path):
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+    fd = os.open(
+        path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    )
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise OSError("not regular")
@@ -215,7 +265,11 @@ def _resolve_transcript(payload: dict) -> Path | None:
     raw_tp = payload.get("transcriptPath")
     raw_art = payload.get("artifactDirectoryPath")
     raw_cid = payload.get("conversationId")
-    for val, fn in ((raw_tp, _safe_abs_path), (raw_art, _safe_abs_path), (raw_cid, _safe_cid)):
+    for val, fn in (
+        (raw_tp, _safe_abs_path),
+        (raw_art, _safe_abs_path),
+        (raw_cid, _safe_cid),
+    ):
         if isinstance(val, str) and val.strip() and not fn(val):
             return None
     if isinstance(raw_tp, str) and raw_tp.strip():
@@ -228,18 +282,37 @@ def _resolve_transcript(payload: dict) -> Path | None:
             return p if _is_reg_nosym(p) else None
     if isinstance(raw_cid, str) and raw_cid.strip():
         for host in HOSTS:
-            p = Path.home() / ".gemini" / host / "brain" / raw_cid / ".system_generated" / "logs" / "transcript.jsonl"
+            p = (
+                Path.home()
+                / ".gemini"
+                / host
+                / "brain"
+                / raw_cid
+                / ".system_generated"
+                / "logs"
+                / "transcript.jsonl"
+            )
             if p.exists() or _is_link(p):
                 return p if _is_reg_nosym(p) else None
     return None
 
 
 def _resolve_session_key(payload: dict, t_path: Path) -> str:
-    for key in ("conversationId", "conversation_id", "cascadeId", "cascade_id", "sessionId", "session_id"):
+    for key in (
+        "conversationId",
+        "conversation_id",
+        "cascadeId",
+        "cascade_id",
+        "sessionId",
+        "session_id",
+    ):
         val = payload.get(key)
         if isinstance(val, str) and val.strip():
             return val.strip()[:128]
-    if t_path.parent.name == "logs" and t_path.parent.parent.name == ".system_generated":
+    if (
+        t_path.parent.name == "logs"
+        and t_path.parent.parent.name == ".system_generated"
+    ):
         inferred = t_path.parent.parent.parent.name.strip()
         if inferred:
             return inferred[:128]
@@ -250,7 +323,11 @@ def _extract_visible_text(content: object) -> str:
     if isinstance(content, str):
         return content.strip()
     if isinstance(content, dict):
-        if content.get("thought") is True or content.get("type") in ("thinking", "thought", "reasoning"):
+        if content.get("thought") is True or content.get("type") in (
+            "thinking",
+            "thought",
+            "reasoning",
+        ):
             return ""
         for k in ("text", "message"):
             v = content.get(k)
@@ -269,7 +346,12 @@ def _extract_visible_text(content: object) -> str:
                     parts.append(item.strip())
             elif isinstance(item, dict):
                 if item.get("thought") is True or item.get("type") in (
-                    "thinking", "thought", "reasoning", "tool_use", "tool_call", "function_call"
+                    "thinking",
+                    "thought",
+                    "reasoning",
+                    "tool_use",
+                    "tool_call",
+                    "function_call",
                 ):
                     continue
                 txt = item.get("text")
@@ -280,7 +362,9 @@ def _extract_visible_text(content: object) -> str:
 
 
 def _record_visible_text(rec: dict) -> str:
-    return _extract_visible_text(rec.get("content")) or _extract_visible_text(rec.get("text"))
+    return _extract_visible_text(rec.get("content")) or _extract_visible_text(
+        rec.get("text")
+    )
 
 
 def _is_synthetic_recovery_prompt(rec: dict) -> bool:
@@ -304,9 +388,24 @@ def _collect_error_fragments(val: object, out: list[str], depth: int = 0) -> Non
             out.append(s)
     elif isinstance(val, dict):
         for sk in (
-            "message", "code", "status", "detail", "reason", "error", "details",
-            "httpStatus", "http_status", "statusCode", "status_code",
-            "errorCode", "error_code", "grpcCode", "grpc_code", "type", "cause", "metadata",
+            "message",
+            "code",
+            "status",
+            "detail",
+            "reason",
+            "error",
+            "details",
+            "httpStatus",
+            "http_status",
+            "statusCode",
+            "status_code",
+            "errorCode",
+            "error_code",
+            "grpcCode",
+            "grpc_code",
+            "type",
+            "cause",
+            "metadata",
         ):
             if sk in val:
                 _collect_error_fragments(val.get(sk), out, depth + 1)
@@ -318,7 +417,15 @@ def _collect_error_fragments(val: object, out: list[str], depth: int = 0) -> Non
 def _extract_error_text(rec: dict, payload: dict) -> str:
     parts: list[str] = []
     for src in (rec, payload):
-        for key in ("error", "errorMessage", "error_message", "errorDetail", "detail", "status_detail", "reason"):
+        for key in (
+            "error",
+            "errorMessage",
+            "error_message",
+            "errorDetail",
+            "detail",
+            "status_detail",
+            "reason",
+        ):
             if key in src:
                 _collect_error_fragments(src.get(key), parts, 0)
     return " | ".join(parts)
@@ -329,10 +436,17 @@ def _record_digest_anchor(rec: dict, prefix: str) -> str:
     payload = [
         str(rec.get("type") or "").strip().upper(),
         str(rec.get("role") or "").strip().lower(),
-        str(rec.get("created_at") or rec.get("completed_at") or rec.get("timestamp") or "").strip(),
+        str(
+            rec.get("created_at")
+            or rec.get("completed_at")
+            or rec.get("timestamp")
+            or ""
+        ).strip(),
         norm_text,
     ]
-    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8", errors="replace")
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(
+        "utf-8", errors="replace"
+    )
     return f"{prefix}:{hashlib.blake2s(raw, digest_size=16).hexdigest()}"
 
 
@@ -346,7 +460,11 @@ def _iter_tool_call_items(rec: dict):
     content = rec.get("content")
     if isinstance(content, list):
         for item in content:
-            if isinstance(item, dict) and item.get("type") in ("tool_use", "tool_call", "function_call"):
+            if isinstance(item, dict) and item.get("type") in (
+                "tool_use",
+                "tool_call",
+                "function_call",
+            ):
                 yield item
 
 
@@ -380,14 +498,16 @@ def _parse_tool_call_args(item: dict) -> dict:
     if isinstance(raw_args, str):
         try:
             raw_args = json.loads(raw_args)
-        except Exception:
+        except (ValueError, TypeError):
             return {}
     return raw_args if isinstance(raw_args, dict) else {}
 
 
 def _has_async_background_command(rec: dict) -> bool:
     for item in _iter_tool_call_items(rec):
-        nm = str(item.get("name") or (item.get("function") or {}).get("name") or "").strip()
+        nm = str(
+            item.get("name") or (item.get("function") or {}).get("name") or ""
+        ).strip()
         if nm != "run_command":
             continue
         args = _parse_tool_call_args(item)
@@ -421,14 +541,14 @@ def _read_tail_records(t_path: Path) -> list[dict]:
         nl = raw.find(b"\n")
         if nl == -1:
             return []
-        raw = raw[nl + 1:]
+        raw = raw[nl + 1 :]
     records: list[dict] = []
     for line in raw.splitlines():
         if not line.strip():
             continue
         try:
             obj = json.loads(line.decode("utf-8", errors="replace"))
-        except Exception:
+        except (ValueError, TypeError, UnicodeError):
             continue
         if isinstance(obj, dict):
             records.append(obj)
@@ -442,7 +562,7 @@ def _load_state(path: Path) -> dict:
         with _open_rb(path) as f:
             data = json.loads(f.read().decode("utf-8", errors="replace"))
         return data if isinstance(data, dict) else {}
-    except Exception:
+    except (OSError, ValueError, TypeError, UnicodeError):
         return {}
 
 
@@ -452,7 +572,11 @@ def _save_state(path: Path, state: dict) -> bool:
     tmp = path.parent / f".empty_response_guard.{os.getpid()}.{time.monotonic_ns()}.tmp"
     try:
         raw = (json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        fd = os.open(
+            tmp,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
+            0o600,
+        )
         with os.fdopen(fd, "wb") as wf:
             wf.write(raw)
             wf.flush()
@@ -464,7 +588,7 @@ def _save_state(path: Path, state: dict) -> bool:
             return False
         os.replace(tmp, path)
         return True
-    except Exception:
+    except (OSError, ValueError, TypeError, UnicodeError):
         try:
             tmp.unlink(missing_ok=True)
         except OSError:
@@ -473,7 +597,10 @@ def _save_state(path: Path, state: dict) -> bool:
 
 
 def _is_assistant_record(rtype: str, role: str) -> bool:
-    return rtype in ("PLANNER_RESPONSE", "ASSISTANT", "MODEL_RESPONSE") or role in ("assistant", "model")
+    return rtype in ("PLANNER_RESPONSE", "ASSISTANT", "MODEL_RESPONSE") or role in (
+        "assistant",
+        "model",
+    )
 
 
 def _is_user_record(rtype: str, role: str) -> bool:
@@ -546,7 +673,11 @@ def _load_rehydrate_context(logs_dir: Path | None) -> tuple[bool, set[str]]:
         return False, set()
     has_user = bool(data.get("session_has_user_input"))
     raw_cids = data.get("known_subagent_cids")
-    known = {x.strip() for x in raw_cids if isinstance(x, str) and x.strip()} if isinstance(raw_cids, list) else set()
+    known = (
+        {x.strip() for x in raw_cids if isinstance(x, str) and x.strip()}
+        if isinstance(raw_cids, list)
+        else set()
+    )
     return has_user, known
 
 
@@ -555,7 +686,7 @@ def _collect_own_subagent_cids(records: list[dict], limit_idx: int) -> set[str]:
     by_id: dict[str, bool] = {}
     batch: list[bool] = []
     saw_spawn_no_id = False
-    for idx in range(0, min(limit_idx, len(records))):
+    for idx in range(min(limit_idx, len(records))):
         rec = records[idx]
         rtype = str(rec.get("type") or "").upper()
         role = str(rec.get("role") or "").lower()
@@ -564,13 +695,20 @@ def _collect_own_subagent_cids(records: list[dict], limit_idx: int) -> set[str]:
             batch.clear()
             saw_spawn_no_id = False
             for tc in _iter_tool_call_items(rec):
-                nm = str(tc.get("name") or (tc.get("function") or {}).get("name") or "").strip()
+                nm = str(
+                    tc.get("name") or (tc.get("function") or {}).get("name") or ""
+                ).strip()
                 args = _parse_tool_call_args(tc)
                 is_spawn = _is_spawn_child_tool(nm, args)
                 if is_spawn and nm.lower() == "swarm":
                     for cn in _extract_swarm_add_names(args):
                         out.add(cn)
-                tc_id = tc.get("id") or tc.get("call_id") or tc.get("tool_call_id") or tc.get("toolCallId")
+                tc_id = (
+                    tc.get("id")
+                    or tc.get("call_id")
+                    or tc.get("tool_call_id")
+                    or tc.get("toolCallId")
+                )
                 if isinstance(tc_id, str) and tc_id:
                     by_id[tc_id] = is_spawn
                 else:
@@ -582,7 +720,12 @@ def _collect_own_subagent_cids(records: list[dict], limit_idx: int) -> set[str]:
             batch.clear()
             saw_spawn_no_id = False
         elif not _is_system_record(rtype, role):
-            rcid = rec.get("tool_call_id") or rec.get("call_id") or rec.get("toolCallId") or rec.get("callId")
+            rcid = (
+                rec.get("tool_call_id")
+                or rec.get("call_id")
+                or rec.get("toolCallId")
+                or rec.get("callId")
+            )
             if not rcid and isinstance(rec.get("id"), str) and rec["id"] in by_id:
                 rcid = rec["id"]
             is_spawn_res = False
@@ -621,7 +764,9 @@ def _extract_msg_senders(rec: dict) -> list[str]:
     return senders
 
 
-def _is_delegated_task_system_msg(rec: dict, own_sub_cids: set[str], self_cid: str) -> bool:
+def _is_delegated_task_system_msg(
+    rec: dict, own_sub_cids: set[str], self_cid: str
+) -> bool:
     txt = _record_visible_text(rec)
     if "[Message]" not in txt:
         return False
@@ -700,17 +845,25 @@ def _inspect_trailing_empty_response(
             return None
         if not TRANSIENT_ERROR_RE.search(err_text):
             return None
-        if visible and not has_trunc_content and not MIDSTREAM_DISCONNECT_RE.search(err_text):
+        if (
+            visible
+            and not has_trunc_content
+            and not MIDSTREAM_DISCONNECT_RE.search(err_text)
+        ):
             return None
         recovery_kind = "transient_error"
     else:
         return None
 
     session_has_user = rh_has_user or any(
-        _is_user_record(str(r.get("type") or "").upper(), str(r.get("role") or "").lower())
+        _is_user_record(
+            str(r.get("type") or "").upper(), str(r.get("role") or "").lower()
+        )
         for r in records[:target_idx]
     )
-    own_sub_cids = _collect_own_subagent_cids(records, target_idx) | (rh_known_subs or set())
+    own_sub_cids = _collect_own_subagent_cids(records, target_idx) | (
+        rh_known_subs or set()
+    )
 
     turn_anchor: str = "start"
     turn_start_idx = -1
@@ -725,18 +878,28 @@ def _inspect_trailing_empty_response(
             return None
         if _is_user_record(rtype, role):
             si = rec.get("step_index")
-            turn_anchor = str(si) if _strict_int(si) else _record_digest_anchor(rec, "u")
+            turn_anchor = (
+                str(si) if _strict_int(si) else _record_digest_anchor(rec, "u")
+            )
             turn_start_idx = idx
             break
-        if not session_has_user and _is_system_record(rtype, role) and _is_delegated_task_system_msg(rec, own_sub_cids, self_cid):
+        if (
+            not session_has_user
+            and _is_system_record(rtype, role)
+            and _is_delegated_task_system_msg(rec, own_sub_cids, self_cid)
+        ):
             si = rec.get("step_index")
-            turn_anchor = f"msg:{si}" if _strict_int(si) else _record_digest_anchor(rec, "m")
+            turn_anchor = (
+                f"msg:{si}" if _strict_int(si) else _record_digest_anchor(rec, "m")
+            )
             turn_start_idx = idx
             break
         if rtype == "CHECKPOINT":
             if cp_fallback is None:
                 si = rec.get("step_index")
-                cp_fallback = f"cp:{si}" if _strict_int(si) else _record_digest_anchor(rec, "cp")
+                cp_fallback = (
+                    f"cp:{si}" if _strict_int(si) else _record_digest_anchor(rec, "cp")
+                )
                 last_cp_idx = idx
             continue
 
@@ -765,38 +928,58 @@ def _inspect_trailing_empty_response(
                 step_is_async = False
                 tcs = list(_iter_tool_call_items(rec))
                 for tc in tcs:
-                    nm = str(tc.get("name") or (tc.get("function") or {}).get("name") or "").strip()
+                    nm = str(
+                        tc.get("name") or (tc.get("function") or {}).get("name") or ""
+                    ).strip()
                     low = nm.lower()
                     args = _parse_tool_call_args(tc)
                     is_spawn = False
                     if low == "finish":
                         step_is_handoff = True
                     elif low == "send_message":
-                        recip = str(args.get("Recipient") or args.get("recipient") or "").strip()
-                        if recip and any(_cid_matches(recip, sc) for sc in own_sub_cids):
+                        recip = str(
+                            args.get("Recipient") or args.get("recipient") or ""
+                        ).strip()
+                        if recip and any(
+                            _cid_matches(recip, sc) for sc in own_sub_cids
+                        ):
                             step_is_async = True
                             if recip not in active_sub_cids:
                                 active_sub_cids.append(recip)
                         else:
                             step_is_handoff = True
                     elif low == "swarm":
-                        act = str(args.get("action") or args.get("Action") or "").strip().lower()
+                        act = (
+                            str(args.get("action") or args.get("Action") or "")
+                            .strip()
+                            .lower()
+                        )
                         if act == "add" or not act:
                             step_is_async = True
                             is_spawn = True
                             for cn in _extract_swarm_add_names(args):
                                 if cn not in active_sub_cids:
                                     active_sub_cids.append(cn)
-                    elif low == "invoke_subagent" or bool(DELEGATE_TASK_TOOL_RE.search(nm)):
+                    elif low == "invoke_subagent" or bool(
+                        DELEGATE_TASK_TOOL_RE.search(nm)
+                    ):
                         step_is_async = True
                         is_spawn = True
-                    elif low == "schedule" or (bool(ASYNC_DELEGATION_TOOL_RE.search(nm)) and low != "swarm"):
+                    elif (
+                        low == "schedule"
+                        or (
+                            bool(ASYNC_DELEGATION_TOOL_RE.search(nm)) and low != "swarm"
+                        )
+                        or (low == "run_command" and args.get("IsDaemon") is True)
+                    ):
                         step_is_async = True
                         has_non_sub_async = True
-                    elif low == "run_command" and args.get("IsDaemon") is True:
-                        step_is_async = True
-                        has_non_sub_async = True
-                    tc_id = tc.get("id") or tc.get("call_id") or tc.get("tool_call_id") or tc.get("toolCallId")
+                    tc_id = (
+                        tc.get("id")
+                        or tc.get("call_id")
+                        or tc.get("tool_call_id")
+                        or tc.get("toolCallId")
+                    )
                     if isinstance(tc_id, str) and tc_id:
                         step_by_id[tc_id] = is_spawn
                     else:
@@ -808,7 +991,12 @@ def _inspect_trailing_empty_response(
                 if step_is_async:
                     active_async_wait = True
                     saw_wake_after_async = False
-                elif tcs and saw_wake_after_async and not active_sub_cids and not has_non_sub_async:
+                elif (
+                    tcs
+                    and saw_wake_after_async
+                    and not active_sub_cids
+                    and not has_non_sub_async
+                ):
                     active_async_wait = False
                     saw_wake_after_async = False
             elif _is_system_record(rtype, role):
@@ -819,7 +1007,11 @@ def _inspect_trailing_empty_response(
                             if not active_sub_cids:
                                 saw_wake_after_async = True
                         continue
-                    matched_idx = [i for i, sc in enumerate(active_sub_cids) if _cid_matches(sender, sc)]
+                    matched_idx = [
+                        i
+                        for i, sc in enumerate(active_sub_cids)
+                        if _cid_matches(sender, sc)
+                    ]
                     if matched_idx:
                         for i in reversed(matched_idx):
                             active_sub_cids.pop(i)
@@ -830,8 +1022,17 @@ def _inspect_trailing_empty_response(
                     active_async_wait = True
                     has_non_sub_async = True
                     saw_wake_after_async = False
-                rcid = rec.get("tool_call_id") or rec.get("call_id") or rec.get("toolCallId") or rec.get("callId")
-                if not rcid and isinstance(rec.get("id"), str) and rec["id"] in step_by_id:
+                rcid = (
+                    rec.get("tool_call_id")
+                    or rec.get("call_id")
+                    or rec.get("toolCallId")
+                    or rec.get("callId")
+                )
+                if (
+                    not rcid
+                    and isinstance(rec.get("id"), str)
+                    and rec["id"] in step_by_id
+                ):
                     rcid = rec["id"]
                 is_spawn_res = False
                 if isinstance(rcid, str) and rcid in step_by_id:
@@ -877,8 +1078,14 @@ def _inspect_trailing_empty_response(
             if has_vis or has_prior_handoff:
                 vsi = vrec.get("step_index")
                 vprefix = "v" if has_vis else "h"
-                vanchor = f"{vprefix}:{vsi}" if _strict_int(vsi) else _record_digest_anchor(vrec, vprefix)
-                vcreated = str(vrec.get("created_at") or vrec.get("completed_at") or "").strip()
+                vanchor = (
+                    f"{vprefix}:{vsi}"
+                    if _strict_int(vsi)
+                    else _record_digest_anchor(vrec, vprefix)
+                )
+                vcreated = str(
+                    vrec.get("created_at") or vrec.get("completed_at") or ""
+                ).strip()
                 latest_visible_key = f"{vanchor}|{vcreated}"
                 break
 
@@ -887,7 +1094,9 @@ def _inspect_trailing_empty_response(
         if _strict_int(target_rec.get("step_index"))
         else _record_digest_anchor(target_rec, "s")
     )
-    resp_created = str(target_rec.get("created_at") or target_rec.get("completed_at") or "").strip()
+    resp_created = str(
+        target_rec.get("created_at") or target_rec.get("completed_at") or ""
+    ).strip()
     return {
         "step_key": f"{resp_step}|{resp_created}",
         "turn_key": f"turn:{turn_anchor}",
@@ -915,7 +1124,7 @@ def _run(emit) -> None:
         return emit({})
     try:
         payload = json.loads(raw)
-    except Exception:
+    except (ValueError, TypeError):
         return emit({})
     if not isinstance(payload, dict):
         return emit({})
@@ -926,7 +1135,9 @@ def _run(emit) -> None:
 
     term_reason = str(payload.get("terminationReason") or "").strip().upper()
     recover_error = _env_flag("AGY_EMPTY_GUARD_RECOVER_ERROR", True)
-    allowed_reasons = ERROR_TERM_REASONS if recover_error else frozenset({"NO_TOOL_CALL"})
+    allowed_reasons = (
+        ERROR_TERM_REASONS if recover_error else frozenset({"NO_TOOL_CALL"})
+    )
     if term_reason not in allowed_reasons:
         return emit({})
     if payload.get("fullyIdle") is False or payload.get("continuationActive") is True:
@@ -962,19 +1173,28 @@ def _run(emit) -> None:
 
     raw_sessions = state.get("sessions")
     sessions: dict[str, dict] = (
-        {k: v for k, v in raw_sessions.items() if isinstance(k, str) and isinstance(v, dict)}
+        {
+            k: v
+            for k, v in raw_sessions.items()
+            if isinstance(k, str) and isinstance(v, dict)
+        }
         if isinstance(raw_sessions, dict)
         else {}
     )
     sess = sessions.get(session_key)
     if sess is None:
-        if not sessions and (state.get("last_recovered_step") or state.get("turn_counts")):
+        if not sessions and (
+            state.get("last_recovered_step") or state.get("turn_counts")
+        ):
             sess = {
                 "last_recovered_step": state.get("last_recovered_step"),
                 "last_recovered_turn": state.get("last_recovered_turn"),
                 "last_recovered_at": state.get("last_recovered_at"),
                 "last_visible_key": str(state.get("last_visible_key") or ""),
-                "consecutive_recoveries": state.get("consecutive_recoveries", 1 if state.get("last_recovered_step") else 0),
+                "consecutive_recoveries": state.get(
+                    "consecutive_recoveries",
+                    1 if state.get("last_recovered_step") else 0,
+                ),
                 "turn_counts": _sanitize_turn_counts(state.get("turn_counts")),
             }
         else:
@@ -1029,7 +1249,11 @@ def _run(emit) -> None:
     if not _save_state(state_path, next_state):
         return emit({})
 
-    reason = TRANSIENT_ERROR_RECOVERY_REASON if hit["kind"] == "transient_error" else RECOVERY_REASON
+    reason = (
+        TRANSIENT_ERROR_RECOVERY_REASON
+        if hit["kind"] == "transient_error"
+        else RECOVERY_REASON
+    )
     emit({"decision": "continue", "reason": reason})
 
 
@@ -1051,7 +1275,7 @@ def main() -> None:
 
     try:
         _run(emit)
-    except Exception:
+    except _RECOVERABLE_ERRORS:
         if not wrote_stdout:
             emit({})
 

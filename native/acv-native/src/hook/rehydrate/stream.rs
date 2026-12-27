@@ -376,7 +376,7 @@ pub fn tool_args(tc: &Map<String, Value>) -> Result<Map<String, Value>, Abort> {
     }
 }
 
-fn resolve_tool_name<'a>(tc: &'a Map<String, Value>) -> Result<Option<&'a Value>, Abort> {
+fn resolve_tool_name(tc: &Map<String, Value>) -> Result<Option<&Value>, Abort> {
     if let Some(v) = tc.get("name") {
         if py_truthy(v) {
             return Ok(Some(v));
@@ -515,8 +515,12 @@ pub fn extract_read_targets(
                 let st_v = strict_int(ao.get("StartTime")).filter(|&v| v >= 0);
                 let et_v = strict_int(ao.get("EndTime")).filter(|&v| v >= 0);
                 if st_v.is_some() || et_v.is_some() {
-                    let st_s = st_v.map(|v| v.to_string()).unwrap_or_else(|| "0".to_string());
-                    let et_s = et_v.map(|v| v.to_string()).unwrap_or_else(|| "+".to_string());
+                    let st_s = st_v
+                        .map(|v| v.to_string())
+                        .unwrap_or_else(|| "0".to_string());
+                    let et_s = et_v
+                        .map(|v| v.to_string())
+                        .unwrap_or_else(|| "+".to_string());
                     media_tag = format!("audio:{}-{}", st_s, et_s);
                 }
             }
@@ -526,8 +530,12 @@ pub fn extract_read_targets(
                 let st_v = strict_int(vo.get("StartTime")).filter(|&v| v >= 0);
                 let et_v = strict_int(vo.get("EndTime")).filter(|&v| v >= 0);
                 if st_v.is_some() || et_v.is_some() {
-                    let st_s = st_v.map(|v| v.to_string()).unwrap_or_else(|| "0".to_string());
-                    let et_s = et_v.map(|v| v.to_string()).unwrap_or_else(|| "+".to_string());
+                    let st_s = st_v
+                        .map(|v| v.to_string())
+                        .unwrap_or_else(|| "0".to_string());
+                    let et_s = et_v
+                        .map(|v| v.to_string())
+                        .unwrap_or_else(|| "+".to_string());
                     media_tag = format!("video:{}-{}", st_s, et_s);
                 }
             }
@@ -595,7 +603,11 @@ pub fn extract_read_targets(
                                     strict_int(arr.first()).filter(|&v| v >= 1),
                                     strict_int(arr.get(1)).filter(|&v| v >= 1),
                                 ) {
-                                    targets.push((fp.clone(), Some((a.min(b), a.max(b))), String::new()));
+                                    targets.push((
+                                        fp.clone(),
+                                        Some((a.min(b), a.max(b))),
+                                        String::new(),
+                                    ));
                                     added = true;
                                 }
                             }
@@ -634,7 +646,11 @@ pub fn extract_read_targets(
                             (py_strip(a).parse::<i64>(), py_strip(b).parse::<i64>())
                         {
                             if si >= 1 && ei >= 1 {
-                                targets.push((fp.clone(), Some((si.min(ei), si.max(ei))), String::new()));
+                                targets.push((
+                                    fp.clone(),
+                                    Some((si.min(ei), si.max(ei))),
+                                    String::new(),
+                                ));
                             }
                         }
                     } else if let Ok(si) = seg_t.parse::<i64>() {
@@ -657,7 +673,8 @@ pub fn extract_read_targets(
                 if fp.is_empty() {
                     continue;
                 }
-                let sym_red = redact(py_strip(sym_list)).unwrap_or_else(|_| py_strip(sym_list).to_string());
+                let sym_red =
+                    redact(py_strip(sym_list)).unwrap_or_else(|_| py_strip(sym_list).to_string());
                 let sym_clean = clean_inline(&sym_red, 40);
                 let tag = if sym_clean.is_empty() {
                     "sym".to_string()
@@ -778,9 +795,7 @@ fn is_zero_fail_only(ln: &str) -> bool {
 pub fn extract_error_snippet(raw_text: &str) -> (Option<i64>, String) {
     let sres = stream_res();
     let cleaned_pre = strip_host_meta_prefix(raw_text);
-    let cleaned_cow = sres
-        .task_desc_block_re
-        .replace_all(&cleaned_pre, "");
+    let cleaned_cow = sres.task_desc_block_re.replace_all(&cleaned_pre, "");
     let cleaned = py_strip(&cleaned_cow);
 
     let mut exit_code: Option<i64> = None;
@@ -1458,6 +1473,7 @@ fn record_read_meta(res: &mut Segment, targets: Vec<ReadTarget>) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_tool_result(
     meta: ToolCallMeta,
     rec: &Map<String, Value>,
@@ -1537,7 +1553,10 @@ fn handle_tool_result(
                 }
                 if inc_failures {
                     for (fp, _, _) in &resolved_targets {
-                        remove_ordered(failures_by_key, &format!("read-file:{}", norm_path_key(fp)));
+                        remove_ordered(
+                            failures_by_key,
+                            &format!("read-file:{}", norm_path_key(fp)),
+                        );
                     }
                 }
                 record_read_meta(res, resolved_targets);
@@ -1562,7 +1581,9 @@ fn handle_tool_result(
             "subagent" => {
                 let sres = stream_res();
                 let cid_found = if let Some(caps) = sres.subagent_cid_re.captures(&txt) {
-                    caps.get(1).map(|m| m.as_str().to_string()).unwrap_or_default()
+                    caps.get(1)
+                        .map(|m| m.as_str().to_string())
+                        .unwrap_or_default()
                 } else if let Some(m) = sres.uuid_re.find(&txt) {
                     m.as_str().to_string()
                 } else {
@@ -1637,8 +1658,10 @@ fn handle_tool_result(
             }
             "manage_subagent" => {
                 let act = meta.action.as_str();
-                if matches!(act, "kill_all" | "stop_all" | "cancel_all" | "terminate_all")
-                    || meta.kill_all
+                if matches!(
+                    act,
+                    "kill_all" | "stop_all" | "cancel_all" | "terminate_all"
+                ) || meta.kill_all
                 {
                     subagents_by_key.clear();
                 } else if matches!(
@@ -1666,10 +1689,8 @@ fn handle_tool_result(
                     }
                 }
             }
-            "finish" => {
-                if !res.has_user_input {
-                    *turn_completed = true;
-                }
+            "finish" if !res.has_user_input => {
+                *turn_completed = true;
             }
             _ => {}
         }
@@ -1752,7 +1773,11 @@ fn handle_tool_result(
             } else {
                 String::new()
             };
-            let prefix = if kind == "mod" { "mod-file" } else { "read-file" };
+            let prefix = if kind == "mod" {
+                "mod-file"
+            } else {
+                "read-file"
+            };
             let fkey = if !first_fp.is_empty() {
                 format!("{}:{}", prefix, norm_path_key(&first_fp))
             } else {
@@ -1807,6 +1832,7 @@ fn handle_tool_result(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn stream_full(
     full_path: &Path,
     target_cp: Option<i64>,
@@ -1907,9 +1933,17 @@ pub fn stream_full(
                     .map(|(k, _)| k)
                     .collect();
                 let f_skip = failures_by_key.len().saturating_sub(5);
-                res.failures = failures_by_key.into_iter().skip(f_skip).map(|(_, v)| v).collect();
+                res.failures = failures_by_key
+                    .into_iter()
+                    .skip(f_skip)
+                    .map(|(_, v)| v)
+                    .collect();
                 let s_skip = subagents_by_key.len().saturating_sub(4);
-                res.subagents = subagents_by_key.into_iter().skip(s_skip).map(|(_, v)| v).collect();
+                res.subagents = subagents_by_key
+                    .into_iter()
+                    .skip(s_skip)
+                    .map(|(_, v)| v)
+                    .collect();
                 return Ok(res);
             }
         }
@@ -1942,9 +1976,17 @@ pub fn stream_full(
                     .map(|(k, _)| k)
                     .collect();
                 let f_skip = failures_by_key.len().saturating_sub(5);
-                res.failures = failures_by_key.into_iter().skip(f_skip).map(|(_, v)| v).collect();
+                res.failures = failures_by_key
+                    .into_iter()
+                    .skip(f_skip)
+                    .map(|(_, v)| v)
+                    .collect();
                 let s_skip = subagents_by_key.len().saturating_sub(4);
-                res.subagents = subagents_by_key.into_iter().skip(s_skip).map(|(_, v)| v).collect();
+                res.subagents = subagents_by_key
+                    .into_iter()
+                    .skip(s_skip)
+                    .map(|(_, v)| v)
+                    .collect();
                 return Ok(res);
             }
             BoundedLineRead::Line {
@@ -1954,8 +1996,8 @@ pub fn stream_full(
                 idx += 1;
                 cur_off = cur_off.saturating_add(bytes_read);
                 res.scanned_bytes = res.scanned_bytes.saturating_add(bytes_read);
-                bytes_chk = bytes_chk
-                    .saturating_add(bytes_read.min(DEADLINE_CHECK_BYTES as u64) as usize);
+                bytes_chk =
+                    bytes_chk.saturating_add(bytes_read.min(DEADLINE_CHECK_BYTES as u64) as usize);
                 if truncated {
                     continue;
                 }
@@ -2118,7 +2160,8 @@ pub fn stream_full(
             let prompt = py_strip(&cleaned);
             if !prompt.is_empty() {
                 res.prompts.push(prompt.to_string());
-                res.entries.push(format!("[User | step {}]\n{}", si, prompt));
+                res.entries
+                    .push(format!("[User | step {}]\n{}", si, prompt));
             }
         } else if rtype == Some("PLANNER_RESPONSE") {
             batch.clear();
@@ -2207,7 +2250,8 @@ pub fn stream_full(
                 };
                 let mut meta = ToolCallMeta::new(meta_name, si);
 
-                if MODIFY_TOOLS.contains(&tn.as_str()) || BATCH_MODIFY_TOOLS.contains(&tn.as_str()) {
+                if MODIFY_TOOLS.contains(&tn.as_str()) || BATCH_MODIFY_TOOLS.contains(&tn.as_str())
+                {
                     let fps = if BATCH_MODIFY_TOOLS.contains(&tn.as_str()) {
                         extract_batch_mod_paths(&args, fallback_cwd)
                     } else {
@@ -2441,13 +2485,11 @@ pub fn stream_full(
                 }
             }
         } else if !matches!(rtype, Some("CHECKPOINT") | Some("SYSTEM_MESSAGE")) {
-            let mut cid_opt: Option<String> = match first_truthy(
-                &rec,
-                &["tool_call_id", "call_id", "toolCallId", "callId"],
-            ) {
-                Some(Value::String(s)) => Some(s.clone()),
-                _ => None,
-            };
+            let mut cid_opt: Option<String> =
+                match first_truthy(&rec, &["tool_call_id", "call_id", "toolCallId", "callId"]) {
+                    Some(Value::String(s)) => Some(s.clone()),
+                    _ => None,
+                };
             if cid_opt.is_none() {
                 let any_truthy_cid =
                     first_truthy(&rec, &["tool_call_id", "call_id", "toolCallId", "callId"])
@@ -2521,9 +2563,17 @@ pub fn stream_full(
         .map(|(k, _)| k)
         .collect();
     let f_skip = failures_by_key.len().saturating_sub(5);
-    res.failures = failures_by_key.into_iter().skip(f_skip).map(|(_, v)| v).collect();
+    res.failures = failures_by_key
+        .into_iter()
+        .skip(f_skip)
+        .map(|(_, v)| v)
+        .collect();
     let s_skip = subagents_by_key.len().saturating_sub(4);
-    res.subagents = subagents_by_key.into_iter().skip(s_skip).map(|(_, v)| v).collect();
+    res.subagents = subagents_by_key
+        .into_iter()
+        .skip(s_skip)
+        .map(|(_, v)| v)
+        .collect();
     Ok(res)
 }
 

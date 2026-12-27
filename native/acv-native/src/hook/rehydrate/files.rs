@@ -253,8 +253,8 @@ pub enum RestoreFilesMode {
 }
 
 pub fn restore_files_mode() -> RestoreFilesMode {
-    let raw = std::env::var("AGY_REHYDRATE_RESTORE_FILES")
-        .unwrap_or_else(|_| "pointers".to_string());
+    let raw =
+        std::env::var("AGY_REHYDRATE_RESTORE_FILES").unwrap_or_else(|_| "pointers".to_string());
     let norm = py_strip(&raw).to_lowercase();
     match norm.as_str() {
         "0" | "off" | "none" | "false" => RestoreFilesMode::Off,
@@ -307,7 +307,7 @@ pub fn is_sensitive_path_str(raw: &str, roots: Option<&[PathBuf]>) -> bool {
         }
     }
     let mut parts: Vec<&str> = py_strip(raw)
-        .split(|c| c == '/' || c == '\\')
+        .split(['/', '\\'])
         .filter(|p| !p.is_empty())
         .collect();
     if parts.is_empty() {
@@ -332,12 +332,7 @@ pub fn is_sensitive_path_str(raw: &str, roots: Option<&[PathBuf]>) -> bool {
     {
         return true;
     }
-    is_sensitive_rel_parts(
-        &[],
-        leaf,
-        py_purepath_stem(leaf),
-        py_purepath_suffix(leaf),
-    )
+    is_sensitive_rel_parts(&[], leaf, py_purepath_stem(leaf), py_purepath_suffix(leaf))
 }
 
 pub fn display_path_or_redacted(raw_path: &str, roots: Option<&[PathBuf]>) -> String {
@@ -471,9 +466,7 @@ pub fn summarize_plan_pointer(disp: &str, txt: &str) -> String {
             }
         } else if in_fallback_sec
             && fallback_items.len() < 8
-            && (st.starts_with("- ")
-                || st.starts_with("* ")
-                || pres.numbered_item_re.is_match(st))
+            && (st.starts_with("- ") || st.starts_with("* ") || pres.numbered_item_re.is_match(st))
         {
             let cleaned_fb = clean_inline(st, 118);
             if !cleaned_fb.is_empty() {
@@ -614,6 +607,9 @@ pub fn resolve_workspace_roots(
     (roots, art_roots)
 }
 
+pub type EligibleFilesResult = (Vec<FileSlot>, Vec<WsFileSlot>, Vec<WsFileSlot>);
+type ReadMetaByReal = (PathBuf, Vec<(i64, i64)>, Vec<String>);
+
 pub fn eligible_files(
     segments: &[Segment],
     payload: &Map<String, Value>,
@@ -621,15 +617,23 @@ pub fn eligible_files(
     mode: RestoreFilesMode,
     deadline: Instant,
     git_ctx: Option<&GitContext>,
-) -> Result<(Vec<FileSlot>, Vec<WsFileSlot>, Vec<WsFileSlot>), Abort> {
+) -> Result<EligibleFilesResult, Abort> {
     let (roots, art_roots) = resolve_workspace_roots(payload, deadline);
     let mut seen: Vec<PathBuf> = Vec::new();
     let mut specs: Vec<FileSlot> = Vec::new();
     let mut mods: Vec<WsFileSlot> = Vec::new();
     let mut reads: Vec<WsFileSlot> = Vec::new();
     let plan_limit: usize = 2;
-    let spec_limit: usize = if mode == RestoreFilesMode::Pointers { 6 } else { 3 };
-    let ws_limit: usize = if mode == RestoreFilesMode::Pointers { 8 } else { 3 };
+    let spec_limit: usize = if mode == RestoreFilesMode::Pointers {
+        6
+    } else {
+        3
+    };
+    let ws_limit: usize = if mode == RestoreFilesMode::Pointers {
+        8
+    } else {
+        3
+    };
 
     let mut cut_idx = 0usize;
     for (s_idx, seg) in segments.iter().enumerate() {
@@ -639,7 +643,7 @@ pub fn eligible_files(
     }
     let active_segments = &segments[cut_idx..];
 
-    let mut read_meta_by_real: Vec<(PathBuf, Vec<(i64, i64)>, Vec<String>)> = Vec::new();
+    let mut read_meta_by_real: Vec<ReadMetaByReal> = Vec::new();
     for seg in active_segments {
         for (_, entry) in &seg.read_meta {
             let raw_p = &entry.raw;
@@ -649,8 +653,9 @@ pub fn eligible_files(
             let Ok(rp) = realpath(Path::new(raw_p)) else {
                 continue;
             };
-            if let Some((_, ranges, tags)) =
-                read_meta_by_real.iter_mut().find(|(p, _, _)| paths_equal(p, &rp))
+            if let Some((_, ranges, tags)) = read_meta_by_real
+                .iter_mut()
+                .find(|(p, _, _)| paths_equal(p, &rp))
             {
                 ranges.extend_from_slice(&entry.ranges);
                 for t in &entry.tags {
@@ -771,8 +776,9 @@ pub fn eligible_files(
             seen.push(rp.clone());
             let mut extra = annotation.to_string();
             if extra.is_empty() && is_reads_bucket {
-                if let Some((_, ranges, tags)) =
-                    read_meta_by_real.iter().find(|(p, _, _)| paths_equal(p, &rp))
+                if let Some((_, ranges, tags)) = read_meta_by_real
+                    .iter()
+                    .find(|(p, _, _)| paths_equal(p, &rp))
                 {
                     extra = format_read_annotation(ranges, tags);
                 }
@@ -864,7 +870,16 @@ pub fn eligible_files(
             }
             if is_reg_nosym(probe) {
                 if let Some(raw_s) = probe.to_str() {
-                    try_add(raw_s, &mut specs, &mut dummy_bucket, false, plan_limit, true, "", "")?;
+                    try_add(
+                        raw_s,
+                        &mut specs,
+                        &mut dummy_bucket,
+                        false,
+                        plan_limit,
+                        true,
+                        "",
+                        "",
+                    )?;
                 }
             }
         }
@@ -901,7 +916,9 @@ pub fn eligible_files(
             let cand = gctx.ws_root.join(rel_posix);
             if let Some(cand_s) = cand.to_str() {
                 let t = format!("{}|{}", gkind, stat_s);
-                try_add(cand_s, &mut specs, &mut mods, false, ws_limit, false, &t, "")?;
+                try_add(
+                    cand_s, &mut specs, &mut mods, false, ws_limit, false, &t, "",
+                )?;
             }
         }
         for raw in all_mods.into_iter().rev() {
@@ -922,7 +939,16 @@ pub fn eligible_files(
     } else {
         let allow_art = mode == RestoreFilesMode::Pointers;
         for raw in all_mods.into_iter().rev() {
-            try_add(raw, &mut specs, &mut mods, false, ws_limit, allow_art, "modified|", "")?;
+            try_add(
+                raw,
+                &mut specs,
+                &mut mods,
+                false,
+                ws_limit,
+                allow_art,
+                "modified|",
+                "",
+            )?;
         }
     }
 
@@ -932,7 +958,16 @@ pub fn eligible_files(
         .flat_map(|s| s.reads.iter().map(|x| x.as_str()))
         .collect();
     for raw in all_reads.into_iter().rev() {
-        try_add(raw, &mut specs, &mut reads, true, ws_limit, allow_art_reads, "", "")?;
+        try_add(
+            raw,
+            &mut specs,
+            &mut reads,
+            true,
+            ws_limit,
+            allow_art_reads,
+            "",
+            "",
+        )?;
     }
 
     Ok((specs, mods, reads))

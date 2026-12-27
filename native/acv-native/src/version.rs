@@ -10,11 +10,10 @@ pub const TARGET_TRIPLE: &str = env!("ACV_TARGET");
 pub const BUILD_GIT_SHA: &str = env!("ACV_GIT_SHA");
 pub const BUILD_PROFILE: &str = env!("ACV_PROFILE");
 
-pub const PINNED_REHYDRATE: &str = "ea999abf23a9961e92e2aeaebdb7caae5be732a4f4e3c24968689c688c71d1dd";
-pub const PINNED_NUDGE: &str =
-    "c5e318b918198339cca6da7342f4a338a545be24842aaef876a1c220ea0c6c9f";
-pub const PINNED_ATTACH: &str =
-    "adac1e817a4d5a29dafac73155af98c89795a8178179fcf5ec18d7e0d5bd2678";
+pub const PINNED_REHYDRATE: &str =
+    "18c1679807f2b4a20a29c0d307c44e80b3fd988bb480eae6d7b365166f3acb95";
+pub const PINNED_NUDGE: &str = "5c71acb13f22d55d402121508b7ad744dc99923d8ff870c9d8c1789681288f30";
+pub const PINNED_ATTACH: &str = "e72679104e338b274e4bb21c4f3d53cf30e81e2982ee13a54253073cb749330f";
 
 pub fn version_json_value() -> Value {
     let mut pins = Map::new();
@@ -32,7 +31,10 @@ pub fn version_json_value() -> Value {
     );
 
     let mut build = Map::new();
-    build.insert("gitSha".to_string(), Value::String(BUILD_GIT_SHA.to_string()));
+    build.insert(
+        "gitSha".to_string(),
+        Value::String(BUILD_GIT_SHA.to_string()),
+    );
     build.insert(
         "profile".to_string(),
         Value::String(BUILD_PROFILE.to_string()),
@@ -49,7 +51,10 @@ pub fn version_json_value() -> Value {
         Value::String(PRODUCT_VERSION.to_string()),
     );
     root.insert("protocol".to_string(), json!(PROTOCOL));
-    root.insert("target".to_string(), Value::String(TARGET_TRIPLE.to_string()));
+    root.insert(
+        "target".to_string(),
+        Value::String(TARGET_TRIPLE.to_string()),
+    );
     root.insert(
         "capabilities".to_string(),
         json!([

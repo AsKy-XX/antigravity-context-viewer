@@ -56,10 +56,7 @@ pub fn find_git_top(root: &Path) -> Option<PathBuf> {
     let mut cur = root.to_path_buf();
     for _ in 0..16 {
         let marker = cur.join(".git");
-        let meta = match fs::symlink_metadata(&marker) {
-            Ok(m) => Some(m),
-            Err(_) => None,
-        };
+        let meta = fs::symlink_metadata(&marker).ok();
         if let Some(m) = meta {
             if !is_link(&marker) {
                 if m.file_type().is_file() {
@@ -83,9 +80,7 @@ pub fn find_git_top(root: &Path) -> Option<PathBuf> {
                         .next()
                         .map(py_strip)
                         .unwrap_or("");
-                    if first_line.len() >= 7
-                        && first_line[..7].eq_ignore_ascii_case("gitdir:")
-                    {
+                    if first_line.len() >= 7 && first_line[..7].eq_ignore_ascii_case("gitdir:") {
                         let target = py_strip(&first_line[7..])
                             .trim_matches('"')
                             .trim_matches('\'');
@@ -117,8 +112,8 @@ pub fn find_git_top(root: &Path) -> Option<PathBuf> {
 fn find_git_in_dir(dir: &Path) -> Option<PathBuf> {
     #[cfg(windows)]
     {
-        let pathext = std::env::var("PATHEXT")
-            .unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
+        let pathext =
+            std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
         let mut exts: Vec<String> = Vec::new();
         for ext in pathext.split(';') {
             let e = py_strip(ext);
@@ -225,7 +220,10 @@ fn safe_git_cwd(safe_cwd: Option<&Path>, blocked_roots: &[PathBuf]) -> Option<Pa
         let Ok(c_real) = realpath(&cand) else {
             continue;
         };
-        if blocked_real.iter().any(|r| is_path_within_or_eq(&c_real, r)) {
+        if blocked_real
+            .iter()
+            .any(|r| is_path_within_or_eq(&c_real, r))
+        {
             continue;
         }
         return Some(c_real);
@@ -344,11 +342,7 @@ fn is_safe_git_candidate(candidate: &Path, ws_root: &Path) -> Option<Vec<String>
     Some(rel_parts)
 }
 
-fn collect_safe_untracked_files(
-    dir_path: &Path,
-    ws_root: &Path,
-    max_files: usize,
-) -> Vec<String> {
+fn collect_safe_untracked_files(dir_path: &Path, ws_root: &Path, max_files: usize) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut queue: VecDeque<(PathBuf, usize)> = VecDeque::new();
     queue.push_back((dir_path.to_path_buf(), 0));
@@ -498,8 +492,10 @@ fn safe_diff_rel(rel_p: &str) -> bool {
         && !rel_p.contains('\0')
         && !rel_p.starts_with('/')
         && !rel_p.starts_with('\\')
-        && !rel_p.split(|c| c == '/' || c == '\\').any(|p| p == "..")
+        && !rel_p.split(['/', '\\']).any(|p| p == "..")
 }
+
+type DirtyRecord = (String, String, String, String, PathBuf);
 
 pub fn collect_git_context(
     roots: &[PathBuf],
@@ -526,7 +522,8 @@ pub fn collect_git_context(
     };
 
     let git_deadline = deadline.min(t0 + Duration::from_millis(500));
-    let st_timeout = Duration::from_millis(450).min(git_deadline.saturating_duration_since(Instant::now()));
+    let st_timeout =
+        Duration::from_millis(450).min(git_deadline.saturating_duration_since(Instant::now()));
 
     let mut status_cmd: Vec<String> = vec![
         "-C".to_string(),
@@ -561,7 +558,7 @@ pub fn collect_git_context(
     let mut branch = "HEAD".to_string();
     let mut short_head = String::new();
     let mut dirty_map: HashMap<String, String> = HashMap::new();
-    let mut dirty_records: Vec<(String, String, String, String, PathBuf)> = Vec::new();
+    let mut dirty_records: Vec<DirtyRecord> = Vec::new();
 
     let mut idx = 0usize;
     while idx < tokens.len() {
@@ -738,7 +735,7 @@ pub fn collect_git_context(
                 read_rank.insert(p.as_str(), i);
             }
         }
-        let mut indexed: Vec<(usize, (String, String, String, String, PathBuf))> =
+        let mut indexed: Vec<(usize, DirtyRecord)> =
             dirty_records.into_iter().enumerate().collect();
         indexed.sort_by_key(|(orig_i, rec_t)| {
             #[cfg(windows)]
@@ -867,8 +864,12 @@ pub fn collect_git_context(
                     "--".to_string(),
                 ];
                 cmd_w.extend(diff_paths.iter().cloned());
-                let (ok_w, out_w) =
-                    run_git_cmd(&cmd_w, Duration::from_millis(250).min(rem2), &git_exe, &cwd_path);
+                let (ok_w, out_w) = run_git_cmd(
+                    &cmd_w,
+                    Duration::from_millis(250).min(rem2),
+                    &git_exe,
+                    &cwd_path,
+                );
                 if ok_w {
                     parse_numstat_z(&out_w, &top_path, ws_root, &mut diff_stats);
                 }

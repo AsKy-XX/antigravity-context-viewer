@@ -75,7 +75,10 @@ fn t4_json_nesting_depth_989_ok_991_err() {
 
 #[test]
 fn t5_blake2s_vectors_match_cpython() {
-    assert_eq!(cp_uid(10, Some(&json!("2026-12-17T00:00:00Z"))), "b356e204bdbd");
+    assert_eq!(
+        cp_uid(10, Some(&json!("2026-12-17T00:00:00Z"))),
+        "b356e204bdbd"
+    );
 
     let tmp_dir = std::env::temp_dir().join("acv-native-unit-tests");
     fs::create_dir_all(&tmp_dir).unwrap();
@@ -142,8 +145,14 @@ fn test_step_re_and_parse_tok() {
         find_step_index_hint(br#"{"text": "\"step_index\": 99", "step_index": -3}"#),
         Some(-3)
     );
-    assert_eq!(parse_tok(Some(&json!("12:abcdef"))).unwrap(), Some((12, "abcdef".to_string())));
-    assert_eq!(parse_tok(Some(&json!("-5:abc"))).unwrap(), Some((-5, "abc".to_string())));
+    assert_eq!(
+        parse_tok(Some(&json!("12:abcdef"))).unwrap(),
+        Some((12, "abcdef".to_string()))
+    );
+    assert_eq!(
+        parse_tok(Some(&json!("-5:abc"))).unwrap(),
+        Some((-5, "abc".to_string()))
+    );
     assert!(parse_tok(Some(&json!("--5:abc"))).is_err());
 }
 
@@ -159,11 +168,26 @@ fn test_fences_and_u8slice() {
 
 #[test]
 fn test_parse_iso_timestamp_matches_cpython312() {
-    assert_eq!(parse_iso_timestamp("2026-12-17T06:46:30Z"), Some(1797489990.0));
-    assert_eq!(parse_iso_timestamp("2026-12-17T06:46:30.123456789Z"), Some(1797489990.123456));
-    assert_eq!(parse_iso_timestamp("2026-12-17T06:46:30+08:00"), Some(1797461190.0));
-    assert_eq!(parse_iso_timestamp("2026-12-17T06:46:30+0800"), Some(1797461190.0));
-    assert_eq!(parse_iso_timestamp("2026-12-17 06:46:30"), Some(1797489990.0));
+    assert_eq!(
+        parse_iso_timestamp("2026-12-17T06:46:30Z"),
+        Some(1797489990.0)
+    );
+    assert_eq!(
+        parse_iso_timestamp("2026-12-17T06:46:30.123456789Z"),
+        Some(1797489990.123456)
+    );
+    assert_eq!(
+        parse_iso_timestamp("2026-12-17T06:46:30+08:00"),
+        Some(1797461190.0)
+    );
+    assert_eq!(
+        parse_iso_timestamp("2026-12-17T06:46:30+0800"),
+        Some(1797461190.0)
+    );
+    assert_eq!(
+        parse_iso_timestamp("2026-12-17 06:46:30"),
+        Some(1797489990.0)
+    );
     assert_eq!(parse_iso_timestamp("2026-12-17"), Some(1797465600.0));
     assert_eq!(parse_iso_timestamp("2026-12-17T06:46:30z"), None);
     assert_eq!(parse_iso_timestamp("not-a-date"), None);
@@ -189,11 +213,20 @@ fn test_path_guards_and_suffix() {
 fn test_redact_core_cases() {
     assert_eq!(redact("Bearer abc.def_123==").unwrap(), "Bearer [REDACTED]");
     assert_eq!(redact("password=hunter22").unwrap(), "password=[REDACTED]");
-    assert_eq!(redact("const password = getPw()").unwrap(), "const password = getPw()");
-    assert_eq!(redact("token: process.env.X").unwrap(), "token: process.env.X");
+    assert_eq!(
+        redact("const password = getPw()").unwrap(),
+        "const password = getPw()"
+    );
+    assert_eq!(
+        redact("token: process.env.X").unwrap(),
+        "token: process.env.X"
+    );
     assert_eq!(redact("api_key=$VAR").unwrap(), "api_key=$VAR");
     assert_eq!(redact("fn(secret=value)").unwrap(), "fn(secret=value)");
-    assert_eq!(redact("export TOKEN=abcdef123").unwrap(), "export TOKEN=[REDACTED]");
+    assert_eq!(
+        redact("export TOKEN=abcdef123").unwrap(),
+        "export TOKEN=[REDACTED]"
+    );
     assert_eq!(
         redact(r#""client_secret": "xyz123456""#).unwrap(),
         r#""client_secret": "[REDACTED]""#
@@ -226,8 +259,21 @@ fn test_constant_sets_match_python_source() {
         let marker = format!("{} = ", name);
         let start = py_src.find(&marker).expect(name) + marker.len();
         let rest = &py_src[start..];
-        let end = if rest.starts_with("frozenset({") {
-            rest.find("})").unwrap() + 2
+        let end = if rest.starts_with("frozenset(") {
+            let mut depth = 0usize;
+            let mut close_idx = rest.len();
+            for (i, ch) in rest.char_indices() {
+                if ch == '(' {
+                    depth += 1;
+                } else if ch == ')' {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        close_idx = i + 1;
+                        break;
+                    }
+                }
+            }
+            close_idx
         } else if rest.starts_with('(') {
             rest.find(')').unwrap() + 1
         } else {
@@ -343,12 +389,24 @@ fn test_session_digest_cli_and_streaming_boundaries() {
 
     let [s0, e0] = d.tail_offsets[0];
     let [s1, e1] = d.tail_offsets[1];
-    assert_eq!(std::str::from_utf8(&bytes[s0 as usize..e0 as usize]).unwrap(), l3);
-    assert_eq!(std::str::from_utf8(&bytes[s1 as usize..e1 as usize]).unwrap(), l4);
+    assert_eq!(
+        std::str::from_utf8(&bytes[s0 as usize..e0 as usize]).unwrap(),
+        l3
+    );
+    assert_eq!(
+        std::str::from_utf8(&bytes[s1 as usize..e1 as usize]).unwrap(),
+        l4
+    );
 
     assert_eq!(scan_session_file("", 8).unwrap_err(), "invalid_path");
-    assert_eq!(scan_session_file("relative/t.jsonl", 8).unwrap_err(), "invalid_path");
-    assert_eq!(scan_session_file("C:\\tmp\\NUL", 8).unwrap_err(), "invalid_path");
+    assert_eq!(
+        scan_session_file("relative/t.jsonl", 8).unwrap_err(),
+        "invalid_path"
+    );
+    assert_eq!(
+        scan_session_file("C:\\tmp\\NUL", 8).unwrap_err(),
+        "invalid_path"
+    );
     let tmp_dir = std::env::temp_dir().join("acv-native-unit-tests");
     fs::create_dir_all(&tmp_dir).unwrap();
     let dir_str = tmp_dir.to_string_lossy().to_string();
@@ -482,7 +540,11 @@ fn test_r9_06_bounded_line_reader_deadline_giant_line_and_incomplete_tail() {
     use std::io::{BufReader, Cursor};
     use std::time::{Duration, Instant};
 
-    let giant_line = format!("{}\n{}", "x".repeat(DEADLINE_CHECK_BYTES * 3), "{\"ok\":1}\n");
+    let giant_line = format!(
+        "{}\n{}",
+        "x".repeat(DEADLINE_CHECK_BYTES * 3),
+        "{\"ok\":1}\n"
+    );
     let mut br = BufReader::with_capacity(8192, Cursor::new(giant_line.as_bytes()));
     let mut buf = Vec::new();
     let far = Instant::now() + Duration::from_secs(10);
@@ -506,7 +568,9 @@ fn test_r9_06_bounded_line_reader_deadline_giant_line_and_incomplete_tail() {
     assert_eq!(buf, b"{\"ok\":1}\n");
 
     let mut br_expired = BufReader::with_capacity(8192, Cursor::new(giant_line.as_bytes()));
-    let past = Instant::now().checked_sub(Duration::from_secs(1)).unwrap_or_else(Instant::now);
+    let past = Instant::now()
+        .checked_sub(Duration::from_secs(1))
+        .unwrap_or_else(Instant::now);
     let rt = read_bounded_line(&mut br_expired, &mut buf, 1024, past).unwrap();
     assert!(matches!(rt, BoundedLineRead::TimedOut { .. }));
 
@@ -522,7 +586,8 @@ fn test_r9_06_bounded_line_reader_deadline_giant_line_and_incomplete_tail() {
 
     let stream_path = tmp_dir.join("transcript_full.jsonl");
     let complete_u1 = r#"{"step_index":1,"type":"USER_INPUT","content":"first complete"}"#;
-    let partial_u2 = r#"{"step_index":2,"type":"USER_INPUT","content":"incomplete tail without newline"}"#;
+    let partial_u2 =
+        r#"{"step_index":2,"type":"USER_INPUT","content":"incomplete tail without newline"}"#;
     fs::write(&stream_path, format!("{}\n{}", complete_u1, partial_u2)).unwrap();
 
     let seg = stream_full(
@@ -668,7 +733,11 @@ fn test_w53_pr587_rust_security_invariants() {
             .as_nanos()
     ));
     fs::create_dir_all(&tmp_dir).unwrap();
-    fs::write(tmp_dir.join(".git"), "gitdir: \\\\evil-host\\share\\repo.git\n").unwrap();
+    fs::write(
+        tmp_dir.join(".git"),
+        "gitdir: \\\\evil-host\\share\\repo.git\n",
+    )
+    .unwrap();
     assert_eq!(find_git_top(&tmp_dir), None);
     fs::write(tmp_dir.join(".git"), "gitdir: //evil-host/share/repo.git\n").unwrap();
     assert_eq!(find_git_top(&tmp_dir), None);
@@ -739,10 +808,7 @@ fn test_w63_session_lock_u64_identity_delegated_budget_and_pin() {
     use std::fs;
     use std::path::PathBuf;
 
-    let tmp_root = std::env::temp_dir().join(format!(
-        "acv_w63_unit_{}",
-        std::process::id()
-    ));
+    let tmp_root = std::env::temp_dir().join(format!("acv_w63_unit_{}", std::process::id()));
     let dir_a = tmp_root.join("sess_a");
     let dir_b = tmp_root.join("sess_b");
     let _ = fs::remove_dir_all(&tmp_root);
@@ -789,7 +855,7 @@ fn test_w63_session_lock_u64_identity_delegated_budget_and_pin() {
         assert!(!out.contains('\u{FFFD}'));
         if !sample.starts_with("````````") {
             assert!(out.ends_with("END") || out.contains("END\n```") || out.contains("END\n~~~"));
-            assert_eq!(out.matches("PLAN.md").count() <= 1, true);
+            assert!(out.matches("PLAN.md").count() <= 1);
         }
     }
 

@@ -7,7 +7,6 @@ import codecs
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import stat
@@ -15,23 +14,69 @@ import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
+
+_JSON_PARSE_ERRORS = (ValueError, TypeError, UnicodeError)
+_IO_JSON_ERRORS = (OSError, ValueError, TypeError, UnicodeError)
+_FS_PATH_ERRORS = (OSError, ValueError, TypeError, RuntimeError)
+_WIN_LOCK_ERRORS = (
+    OSError,
+    ValueError,
+    TypeError,
+    AttributeError,
+    ImportError,
+    RuntimeError,
+)
+_SCAN_OP_ERRORS = (
+    OSError,
+    ValueError,
+    TypeError,
+    KeyError,
+    IndexError,
+    RuntimeError,
+    UnicodeError,
+    re.error,
+)
+_RECOVERABLE_ERRORS = (
+    OSError,
+    ValueError,
+    TypeError,
+    KeyError,
+    IndexError,
+    AttributeError,
+    RuntimeError,
+    UnicodeError,
+    LookupError,
+    ArithmeticError,
+    ImportError,
+    RecursionError,
+    MemoryError,
+    BufferError,
+    EOFError,
+    re.error,
+    subprocess.SubprocessError,
+)
 
 HOSTS = ("antigravity-cli", "antigravity", "antigravity-ide")
-READ_TOOLS = frozenset({
-    "read_file",
-    "view_file",
-    "read_slices",
-    "mcp_agy-fast_fast_read_slices",
-    "quick_outline",
-    "mcp_agy-fast_fast_quick_outline",
-})
-MODIFY_TOOLS = frozenset({
-    "edit_file",
-    "write_file",
-    "write_to_file",
-    "replace_file_content",
-    "multi_replace_file_content",
-})
+READ_TOOLS = frozenset(
+    {
+        "read_file",
+        "view_file",
+        "read_slices",
+        "mcp_agy-fast_fast_read_slices",
+        "quick_outline",
+        "mcp_agy-fast_fast_quick_outline",
+    }
+)
+MODIFY_TOOLS = frozenset(
+    {
+        "edit_file",
+        "write_file",
+        "write_to_file",
+        "replace_file_content",
+        "multi_replace_file_content",
+    }
+)
 BATCH_MODIFY_TOOLS = frozenset({"apply_edits", "mcp_agy-fast_fast_apply_edits"})
 SHELL_TOOLS = frozenset({"run_command", "execute_command", "bash", "terminal"})
 BATCH_CHECK_TOOLS = frozenset({"run_checks", "mcp_agy-fast_fast_run_checks"})
@@ -42,37 +87,196 @@ MANAGE_SUBAGENT_TOOLS = frozenset({"manage_subagents", "manage_subagent"})
 MESSAGE_TOOLS = frozenset({"send_message"})
 IN_PROGRESS_STATUSES = frozenset({"RUNNING", "PENDING", "IN_PROGRESS", "QUEUED"})
 BG_TASK_PREFIX = "Tool is running as a background task"
-PARENT_KEYS = ("parentConversationId", "parent_conversation_id", "forkedFromConversationId")
-PATH_KEYS = ("Path", "path", "AbsolutePath", "TargetFile", "file_path", "target_file", "FilePath")
-ERR_PREFIXES = ("Error:", "Failed to ", "Cannot ", "Permission denied", "Encountered error")
+PARENT_KEYS = (
+    "parentConversationId",
+    "parent_conversation_id",
+    "forkedFromConversationId",
+)
+PATH_KEYS = (
+    "Path",
+    "path",
+    "AbsolutePath",
+    "TargetFile",
+    "file_path",
+    "target_file",
+    "FilePath",
+)
+ERR_PREFIXES = (
+    "Error:",
+    "Failed to ",
+    "Cannot ",
+    "Permission denied",
+    "Encountered error",
+)
 RESERVED_NAMES = frozenset(
     {"CON", "PRN", "AUX", "NUL"}
     | {f"COM{i}" for i in range(1, 10)}
     | {f"LPT{i}" for i in range(1, 10)}
 )
-BLOCKED_DIRS = frozenset({
-    ".git", "node_modules", "__pycache__", ".ssh", ".aws", ".gnupg", ".kube",
-    ".docker", ".azure", ".pki", ".vault", ".system_generated", "tmp", "temp",
-})
+BLOCKED_DIRS = frozenset(
+    {
+        ".git",
+        "node_modules",
+        "__pycache__",
+        ".ssh",
+        ".aws",
+        ".gnupg",
+        ".kube",
+        ".docker",
+        ".azure",
+        ".pki",
+        ".vault",
+        ".system_generated",
+        "tmp",
+        "temp",
+    }
+)
 SENSITIVE_ROOTS = BLOCKED_DIRS - {"node_modules", "__pycache__", "tmp", "temp"}
-BLOCKED_NAMES = frozenset({
-    ".env", ".envrc", ".npmrc", ".pypirc", ".netrc", ".git-credentials", ".pgpass", ".my.cnf", ".htpasswd",
-    "kubeconfig", "token.json", "credentials.json", "application_default_credentials.json", "gcloud_credentials.json",
-    "master.key", ".vault-token", ".bash_history", ".zsh_history", ".python_history",
-    "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk",
-})
-BLOCKED_EXTS = frozenset({
-    ".env", ".pem", ".key", ".p12", ".pfx", ".ppk", ".p8", ".gpg", ".age", ".asc",
-    ".jks", ".keystore", ".kdbx", ".crt", ".cer", ".der", ".csr", ".ovpn", ".tfvars", ".tfstate",
-})
-BINARY_EXTS = frozenset({
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".tiff", ".tif", ".avif", ".mp3", ".wav", ".flac", ".ogg", ".aac", ".m4a",
-    ".mp4", ".mov", ".avi", ".mkv", ".webm", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".zip", ".tar", ".gz", ".tgz", ".bz2", ".xz",
-    ".7z", ".rar", ".asar", ".exe", ".dll", ".so", ".dylib", ".bin", ".dat", ".wasm", ".class", ".jar", ".war", ".pyc", ".pyo", ".o",
-    ".a", ".lib", ".obj", ".msi", ".dmg", ".pkg", ".deb", ".rpm", ".apk", ".ipa", ".iso", ".pdf", ".doc", ".docx", ".xls", ".xlsx",
-    ".ppt", ".pptx", ".sqlite", ".sqlite3", ".db", ".db-wal", ".db-shm", ".mdb", ".duckdb", ".parquet", ".pt", ".pth", ".onnx",
-    ".safetensors", ".gguf", ".ckpt", ".pb", ".tflite", ".h5", ".hdf5", ".pkl", ".pickle", ".npy", ".npz",
-})
+BLOCKED_NAMES = frozenset(
+    {
+        ".env",
+        ".envrc",
+        ".npmrc",
+        ".pypirc",
+        ".netrc",
+        ".git-credentials",
+        ".pgpass",
+        ".my.cnf",
+        ".htpasswd",
+        "kubeconfig",
+        "token.json",
+        "credentials.json",
+        "application_default_credentials.json",
+        "gcloud_credentials.json",
+        "master.key",
+        ".vault-token",
+        ".bash_history",
+        ".zsh_history",
+        ".python_history",
+        "id_rsa",
+        "id_dsa",
+        "id_ecdsa",
+        "id_ed25519",
+        "id_ecdsa_sk",
+        "id_ed25519_sk",
+    }
+)
+BLOCKED_EXTS = frozenset(
+    {
+        ".env",
+        ".pem",
+        ".key",
+        ".p12",
+        ".pfx",
+        ".ppk",
+        ".p8",
+        ".gpg",
+        ".age",
+        ".asc",
+        ".jks",
+        ".keystore",
+        ".kdbx",
+        ".crt",
+        ".cer",
+        ".der",
+        ".csr",
+        ".ovpn",
+        ".tfvars",
+        ".tfstate",
+    }
+)
+BINARY_EXTS = frozenset(
+    {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".bmp",
+        ".ico",
+        ".tiff",
+        ".tif",
+        ".avif",
+        ".mp3",
+        ".wav",
+        ".flac",
+        ".ogg",
+        ".aac",
+        ".m4a",
+        ".mp4",
+        ".mov",
+        ".avi",
+        ".mkv",
+        ".webm",
+        ".woff",
+        ".woff2",
+        ".ttf",
+        ".otf",
+        ".eot",
+        ".zip",
+        ".tar",
+        ".gz",
+        ".tgz",
+        ".bz2",
+        ".xz",
+        ".7z",
+        ".rar",
+        ".asar",
+        ".exe",
+        ".dll",
+        ".so",
+        ".dylib",
+        ".bin",
+        ".dat",
+        ".wasm",
+        ".class",
+        ".jar",
+        ".war",
+        ".pyc",
+        ".pyo",
+        ".o",
+        ".a",
+        ".lib",
+        ".obj",
+        ".msi",
+        ".dmg",
+        ".pkg",
+        ".deb",
+        ".rpm",
+        ".apk",
+        ".ipa",
+        ".iso",
+        ".pdf",
+        ".doc",
+        ".docx",
+        ".xls",
+        ".xlsx",
+        ".ppt",
+        ".pptx",
+        ".sqlite",
+        ".sqlite3",
+        ".db",
+        ".db-wal",
+        ".db-shm",
+        ".mdb",
+        ".duckdb",
+        ".parquet",
+        ".pt",
+        ".pth",
+        ".onnx",
+        ".safetensors",
+        ".gguf",
+        ".ckpt",
+        ".pb",
+        ".tflite",
+        ".h5",
+        ".hdf5",
+        ".pkl",
+        ".pickle",
+        ".npy",
+        ".npz",
+    }
+)
 
 SCHEMA_VERSION = 2
 SESSION_LOCK_NAME = ".rehydrate_state.lock"
@@ -105,12 +309,17 @@ ZERO_EXIT_RE = re.compile(
     r"^(?:Command exited with (?:code|status)|Exit(?:ed)?(?:\s+with)?\s+code:?)\s*0\b",
     re.IGNORECASE,
 )
-NONZERO_EXIT_RE = re.compile(r"^Command exited with (?:code|status) (?!0\b)(-?\d+)", re.IGNORECASE)
+NONZERO_EXIT_RE = re.compile(
+    r"^Command exited with (?:code|status) (?!0\b)(-?\d+)", re.IGNORECASE
+)
 CMD_NONZERO_LINE_RE = re.compile(
     r"^(?:Command exited with (?:code|status)|Exit(?:ed)?(?:\s+with)?\s+code:?)\s*(?!0\b)(-?\d+)",
     re.IGNORECASE | re.MULTILINE,
 )
-EXIT_CODE_ANY_RE = re.compile(r"(?:Command exited with (?:code|status)|exit(?:ed)?(?:\s+with)?\s+code:?)\s+(-?\d+)", re.IGNORECASE)
+EXIT_CODE_ANY_RE = re.compile(
+    r"(?:Command exited with (?:code|status)|exit(?:ed)?(?:\s+with)?\s+code:?)\s+(-?\d+)",
+    re.IGNORECASE,
+)
 SHOWING_LINES_RE = re.compile(r"\bShowing lines (\d+)-(\d+)\b")
 VERIFY_CMD_RE = re.compile(
     r"(?i)(?:\bnpm\s+(?:test|run\s+(?:test|build|lint|check|typecheck)[A-Za-z0-9:_-]*)|\bnode\s+--test\b"
@@ -121,16 +330,26 @@ VERIFY_CMD_RE = re.compile(
 ERR_LINE_SIGNAL_RE = re.compile(
     r"(?i)(?:\b(?:error|fail(?:ed|ure)?|assertionerror|typeerror|syntaxerror|referenceerror|exception|traceback|enoent|eacces|not ok)\b|✖|✗)"
 )
-ZERO_FAIL_SUMMARY_RE = re.compile(r"(?i)(?:^|\W)(?:fail(?:ed|ures?)?\s*[:=]?\s*0\b|0\s+fail(?:ed|ures?)?\b)")
+ZERO_FAIL_SUMMARY_RE = re.compile(
+    r"(?i)(?:^|\W)(?:fail(?:ed|ures?)?\s*[:=]?\s*0\b|0\s+fail(?:ed|ures?)?\b)"
+)
 NONZERO_ERR_COUNT_RE = re.compile(
     r"(?i)(?:\b[1-9]\d*\s+(?:error|errors|fail|failed|failures)\b|\b(?:assertionerror|typeerror|syntaxerror|referenceerror|runtimeerror|exception|traceback|fatal|enoent|eacces)\b)"
 )
 LINE_RANGE_SPEC_RE = re.compile(r"^\d+(?:\s*-\s*\d+)?(?:\s*,\s*\d+(?:\s*-\s*\d+)?)*$")
-UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
-UUID_FULL_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+UUID_RE = re.compile(
+    r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"
+)
+UUID_FULL_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 UUID_PREFIX_RE = re.compile(r"^[0-9a-fA-F][0-9a-fA-F-]{7,35}$")
-SUBAGENT_CID_RE = re.compile(r"""(?i)(?:conversation[_-]?id|agent[_-]?id)["']?\s*[:=]\s*["']?([A-Za-z0-9._-]{8,64})["']?""")
-DELEGATE_CHILD_ID_RE = re.compile(r"""(?i)(?:conversation[_-]?id|agent[_-]?id|task[_-]?id|child[_-]?thread[_-]?id)["']?\s*[:=]\s*["']?([A-Za-z0-9._-]{8,64})["']?""")
+SUBAGENT_CID_RE = re.compile(
+    r"""(?i)(?:conversation[_-]?id|agent[_-]?id)["']?\s*[:=]\s*["']?([A-Za-z0-9._-]{8,64})["']?"""
+)
+DELEGATE_CHILD_ID_RE = re.compile(
+    r"""(?i)(?:conversation[_-]?id|agent[_-]?id|task[_-]?id|child[_-]?thread[_-]?id)["']?\s*[:=]\s*["']?([A-Za-z0-9._-]{8,64})["']?"""
+)
 DELEGATE_TASK_TOOL_RE = re.compile(r"(?:^|_)delegate_task$", re.IGNORECASE)
 DELEGATED_PROMPT_MAX_BYTES = 2400
 NON_TASK_SENDERS = frozenset({"system", "host", "timer", "cron", "scheduler", "hook"})
@@ -143,27 +362,58 @@ NON_TASK_MSG_PREFIXES = (
     'Task id "',
     "This is a periodic system reminder",
 )
-SYSTEM_MSG_BLOCK_RE = re.compile(r"<SYSTEM_MESSAGE>\s*(.*?)\s*</SYSTEM_MESSAGE>", re.DOTALL | re.IGNORECASE)
-DELEGATED_MSG_RE = re.compile(r"\[Message\][^\r\n]*?\bsender=([^\s\r\n=]+)[^\r\n]*?\bcontent=(.*)", re.DOTALL)
+SYSTEM_MSG_BLOCK_RE = re.compile(
+    r"<SYSTEM_MESSAGE>\s*(.*?)\s*</SYSTEM_MESSAGE>", re.DOTALL | re.IGNORECASE
+)
+DELEGATED_MSG_RE = re.compile(
+    r"\[Message\][^\r\n]*?\bsender=([^\s\r\n=]+)[^\r\n]*?\bcontent=(.*)", re.DOTALL
+)
 SYS_MSG_CLOSE_RE = re.compile(r"\s*</SYSTEM_MESSAGE>\s*$", re.IGNORECASE)
 SENDER_CID_RE = re.compile(r"\bsender=([A-Za-z0-9._-]{8,64})(?![/\w.-])")
 NATIVE_SUBAGENTS_RE = re.compile(r"(?m)^#\s+Subagents\b")
-SENSITIVE_TOKEN_RE = re.compile(r"""(?:[A-Za-z]:[\\/]|[~./\\])?[^\s'"`,;()\[\]{}<>|]+""")
-SENSITIVE_CHECK_EXTS = BLOCKED_EXTS | frozenset({".json", ".yaml", ".yml", ".ini", ".conf", ".cfg", ".txt", ".sh", ".pub"})
-PLAN_FALLBACK_HEADINGS = frozenset({
-    "next steps", "next step", "blockers", "blocker", "risks", "risk",
-    "todo", "todos", "open items", "remaining", "remaining tasks", "action items",
-    "下一步", "待办", "阻塞", "风险",
-})
+SENSITIVE_TOKEN_RE = re.compile(
+    r"""(?:[A-Za-z]:[\\/]|[~./\\])?[^\s'"`,;()\[\]{}<>|]+"""
+)
+SENSITIVE_CHECK_EXTS = BLOCKED_EXTS | frozenset(
+    {".json", ".yaml", ".yml", ".ini", ".conf", ".cfg", ".txt", ".sh", ".pub"}
+)
+PLAN_FALLBACK_HEADINGS = frozenset(
+    {
+        "next steps",
+        "next step",
+        "blockers",
+        "blocker",
+        "risks",
+        "risk",
+        "todo",
+        "todos",
+        "open items",
+        "remaining",
+        "remaining tasks",
+        "action items",
+        "下一步",
+        "待办",
+        "阻塞",
+        "风险",
+    }
+)
 
 SECRET_RES = (
     (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9\-._~+/]+=*"), "Bearer [REDACTED]"),
-    (re.compile(r"\bsk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{16,}\b"), "[REDACTED_KEY]"),
+    (
+        re.compile(r"\bsk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{16,}\b"),
+        "[REDACTED_KEY]",
+    ),
     (re.compile(r"\b(?:gh[pousr]|github_pat)_[A-Za-z0-9_]{16,}\b"), "[REDACTED_TOKEN]"),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED_AWS_KEY]"),
     (re.compile(r"\bAIza[0-9A-Za-z\-_]{20,}\b"), "[REDACTED_GCP_KEY]"),
     (re.compile(r"\bxox[baprs]-[0-9A-Za-z\-]{10,}\b"), "[REDACTED_SLACK_TOKEN]"),
-    (re.compile(r"\beyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b"), "[REDACTED_JWT]"),
+    (
+        re.compile(
+            r"\beyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b"
+        ),
+        "[REDACTED_JWT]",
+    ),
     (
         re.compile(
             r"""(?i)(["']?\b(?:[A-Za-z0-9_.-]*?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|bearer[_-]?token|id[_-]?token|client[_-]?secret|private[_-]?key|secret[_-]?key|password|passwd)|token|secret)\b["']?\s*(?<![=!<>])[:=](?!=)\s*)(["'])(?!\[REDACTED)([^"'\r\n]{6,})\2"""
@@ -174,9 +424,20 @@ SECRET_RES = (
 UNQUOTED_KV_RE = re.compile(
     r"""(?im)(\b(?:[A-Za-z0-9_.-]*?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|bearer[_-]?token|id[_-]?token|client[_-]?secret|private[_-]?key|secret[_-]?key|password|passwd)|[A-Za-z0-9_.-]+[_.-](?:key|token|secret))\s*(?<![=!<>])[:=](?!=)\s*|^(?:export\s+)?(?:token|secret)\s*(?<![=!<>])[:=](?!=)\s*)(?!\[REDACTED)([^\s"',;}{()\[\]\r\n]{6,})"""
 )
-SKIP_UNQUOTED_VALS = frozenset({
-    "true", "false", "null", "none", "undefined", "string", "number", "boolean", "required", "optional",
-})
+SKIP_UNQUOTED_VALS = frozenset(
+    {
+        "true",
+        "false",
+        "null",
+        "none",
+        "undefined",
+        "string",
+        "number",
+        "boolean",
+        "required",
+        "optional",
+    }
+)
 CODE_DECL_RE = re.compile(r"^\s*(?:const|let|var|val|final|def|fn|func|return)\b")
 CODE_PROP_RE = re.compile(
     r"^(?:self|this|req|request|ctx|config|cfg|settings|options|opts|args|params|body|user|account|env|process\.env|os\.environ)\.[A-Za-z_$][A-Za-z0-9_$.]*$"
@@ -191,10 +452,14 @@ MULTI_SPACE_RE = re.compile(r" {2,}")
 GIT_SAFE_PREFIX = (
     "--no-optional-locks",
     "--literal-pathspecs",
-    "-c", "core.fsmonitor=false",
-    "-c", "core.untrackedCache=false",
-    "-c", "diff.external=",
-    "-c", "core.hooksPath=",
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "core.untrackedCache=false",
+    "-c",
+    "diff.external=",
+    "-c",
+    "core.hooksPath=",
 )
 
 
@@ -212,7 +477,7 @@ def _u8len(s: str) -> int:
 
 def _cp_uid(step: int, created_at: object) -> str:
     cat = created_at if isinstance(created_at, str) else ""
-    return hashlib.blake2s(f"{step}|{cat}".encode("utf-8"), digest_size=6).hexdigest()
+    return hashlib.blake2s(f"{step}|{cat}".encode(), digest_size=6).hexdigest()
 
 
 def _env_int(name: str, default: int, lo: int, hi: int) -> int:
@@ -301,7 +566,7 @@ def _open_fence(text: str) -> str:
         if len(line) - len(st) > 3:
             continue
         if not ch:
-            if st.startswith("```") and "`" not in st[len(st) - len(st.lstrip("`")):]:
+            if st.startswith("```") and "`" not in st[len(st) - len(st.lstrip("`")) :]:
                 ch, n = "`", len(st) - len(st.lstrip("`"))
             elif st.startswith("~~~"):
                 ch, n = "~", len(st) - len(st.lstrip("~"))
@@ -318,7 +583,11 @@ def _close_fences(text: str, limit: int) -> str:
         closer = _open_fence(clean)
         if not closer:
             return clean
-        return clean + "\n" + closer if _u8len(clean + "\n" + closer) <= limit else _close_fences(clean, limit - len(closer) - 1)
+        return (
+            clean + "\n" + closer
+            if _u8len(clean + "\n" + closer) <= limit
+            else _close_fences(clean, limit - len(closer) - 1)
+        )
     cand = _u8slice(clean, max(0, limit - 12))
     closer = _open_fence(cand) or _open_fence(cand := _u8slice(clean, limit))
     while closer:
@@ -333,18 +602,33 @@ def _close_fences(text: str, limit: int) -> str:
 
 def _safe_cid(cid: object) -> bool:
     return (
-        isinstance(cid, str) and bool(cid) and "\x00" not in cid and cid == cid.strip()
-        and "/" not in cid and "\\" not in cid and cid not in (".", "..")
+        isinstance(cid, str)
+        and bool(cid)
+        and "\x00" not in cid
+        and cid == cid.strip()
+        and "/" not in cid
+        and "\\" not in cid
+        and cid not in (".", "..")
         and cid.split(".", 1)[0].rstrip(" .").upper() not in RESERVED_NAMES
     )
 
 
 def _safe_abs_path(raw: object) -> bool:
-    if not isinstance(raw, str) or not raw or "\x00" in raw or raw.startswith(("//", "\\\\")):
+    if (
+        not isinstance(raw, str)
+        or not raw
+        or "\x00" in raw
+        or raw.startswith(("//", "\\\\"))
+    ):
         return False
     if os.name == "nt":
         drv, tail = os.path.splitdrive(raw)
-        if not (len(drv) == 2 and drv[0].isalpha() and drv[1] == ":" and tail.startswith(("/", "\\"))):
+        if not (
+            len(drv) == 2
+            and drv[0].isalpha()
+            and drv[1] == ":"
+            and tail.startswith(("/", "\\"))
+        ):
             return False
     elif not raw.startswith("/"):
         return False
@@ -356,26 +640,45 @@ def _safe_abs_path(raw: object) -> bool:
     return True
 
 
-def _is_sensitive_rel_parts(rel_parts: tuple[str, ...], name: str, stem: str, suffix: str) -> bool:
+def _is_sensitive_rel_parts(
+    rel_parts: tuple[str, ...], name: str, stem: str, suffix: str
+) -> bool:
     dp = [p.lower() for p in rel_parts]
     if any(p in BLOCKED_DIRS for p in dp):
         return True
-    if any(dp[i:i + 2] == [".config", "gcloud"] for i in range(len(dp) - 1)):
+    if any(dp[i : i + 2] == [".config", "gcloud"] for i in range(len(dp) - 1)):
         return True
     nm = name.lower()
     st = stem.lower()
     sfx = suffix.lower()
-    if (
+    return (
         nm in BLOCKED_NAMES
         or nm.startswith(".env.")
         or ".env." in nm
         or ".tfstate" in nm
-        or any(nm.startswith(f"{k}.") for k in ("id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk"))
-        or any(s in st for s in ("secret", "credential", "service-account", "service_account", "firebase-adminsdk"))
+        or any(
+            nm.startswith(f"{k}.")
+            for k in (
+                "id_rsa",
+                "id_dsa",
+                "id_ecdsa",
+                "id_ed25519",
+                "id_ecdsa_sk",
+                "id_ed25519_sk",
+            )
+        )
+        or any(
+            s in st
+            for s in (
+                "secret",
+                "credential",
+                "service-account",
+                "service_account",
+                "firebase-adminsdk",
+            )
+        )
         or sfx in BLOCKED_EXTS
-    ):
-        return True
-    return False
+    )
 
 
 def _is_sensitive_path_str(raw: str, roots: list[Path] | None = None) -> bool:
@@ -387,8 +690,10 @@ def _is_sensitive_path_str(raw: str, roots: list[Path] | None = None) -> bool:
             for r in roots:
                 if rp != r and rp.is_relative_to(r):
                     rel = rp.relative_to(r)
-                    return _is_sensitive_rel_parts(rel.parts[:-1], rp.name, rp.stem, rp.suffix)
-        except Exception:
+                    return _is_sensitive_rel_parts(
+                        rel.parts[:-1], rp.name, rp.stem, rp.suffix
+                    )
+        except _FS_PATH_ERRORS:
             pass
     parts = [p for p in re.split(r"[\\/]+", raw.strip()) if p]
     if not parts:
@@ -400,7 +705,9 @@ def _is_sensitive_path_str(raw: str, roots: list[Path] | None = None) -> bool:
     leaf = parts[-1]
     p_obj = Path(leaf)
     dp = [p.lower() for p in parts[:-1]]
-    if any(p in SENSITIVE_ROOTS for p in dp) or any(dp[i:i + 2] == [".config", "gcloud"] for i in range(len(dp) - 1)):
+    if any(p in SENSITIVE_ROOTS for p in dp) or any(
+        dp[i : i + 2] == [".config", "gcloud"] for i in range(len(dp) - 1)
+    ):
         return True
     return _is_sensitive_rel_parts((), p_obj.name, p_obj.stem, p_obj.suffix)
 
@@ -424,7 +731,9 @@ def _is_reg_nosym(path: Path) -> bool:
 
 
 def _open_rb(path: Path):
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+    fd = os.open(
+        path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    )
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise OSError("not regular")
@@ -518,7 +827,9 @@ def _file_identity(f) -> tuple[int, int, int, int]:
         k32, (ctypes, wintypes, file_id_cls, bh_cls) = _win_kernel32()
         handle = wintypes.HANDLE(msvcrt.get_osfhandle(f.fileno()))
         id_info = file_id_cls()
-        if k32.GetFileInformationByHandleEx(handle, 18, ctypes.byref(id_info), ctypes.sizeof(id_info)):
+        if k32.GetFileInformationByHandleEx(
+            handle, 18, ctypes.byref(id_info), ctypes.sizeof(id_info)
+        ):
             fid = bytes(id_info.FileId)
             id_lo = int.from_bytes(fid[:8], "little")
             id_hi = int.from_bytes(fid[8:], "little")
@@ -534,7 +845,7 @@ def _file_identity(f) -> tuple[int, int, int, int]:
             ino64 = (int(bh.nFileIndexHigh) << 32) | int(bh.nFileIndexLow)
             dev32 = int(bh.dwVolumeSerialNumber)
             return (st.st_size, ino64, dev32, st.st_mtime_ns)
-    except Exception:
+    except _WIN_LOCK_ERRORS:
         pass
     return (st.st_size, st.st_ino, st.st_dev, st.st_mtime_ns)
 
@@ -553,23 +864,23 @@ class _SessionLock:
             try:
                 k32, _ = _win_kernel32()
                 k32.UnlockFile(self._handle, 0, 0, 1, 0)
-            except Exception:
+            except _WIN_LOCK_ERRORS:
                 pass
             try:
                 k32, _ = _win_kernel32()
                 k32.CloseHandle(self._handle)
-            except Exception:
+            except _WIN_LOCK_ERRORS:
                 pass
         else:
             try:
                 import fcntl
 
                 fcntl.flock(self._handle, fcntl.LOCK_UN)
-            except Exception:
+            except _WIN_LOCK_ERRORS:
                 pass
             try:
                 os.close(self._handle)
-            except Exception:
+            except _WIN_LOCK_ERRORS:
                 pass
 
 
@@ -610,7 +921,7 @@ def _acquire_session_lock(logs_dir: Path) -> _SessionLock | None:
                 k32.CloseHandle(handle)
                 return None
             return _SessionLock(handle, True)
-        except Exception:
+        except _WIN_LOCK_ERRORS:
             return None
     fd = -1
     try:
@@ -630,11 +941,11 @@ def _acquire_session_lock(logs_dir: Path) -> _SessionLock | None:
             os.close(fd)
             return None
         return _SessionLock(fd, False)
-    except Exception:
+    except _WIN_LOCK_ERRORS:
         if fd >= 0:
             try:
                 os.close(fd)
-            except Exception:
+            except OSError:
                 pass
         return None
 
@@ -643,16 +954,29 @@ def _extract_text(content: object) -> str:
     if isinstance(content, str):
         return _sanitize(content)
     if isinstance(content, dict):
-        if content.get("thought") is True or content.get("type") in ("thinking", "thought", "reasoning"):
+        if content.get("thought") is True or content.get("type") in (
+            "thinking",
+            "thought",
+            "reasoning",
+        ):
             return ""
-        return _sanitize(content["text"]) if isinstance(content.get("text"), str) else ""
+        return (
+            _sanitize(content["text"]) if isinstance(content.get("text"), str) else ""
+        )
     if isinstance(content, list):
         parts: list[str] = []
         for x in content:
             if isinstance(x, str):
                 parts.append(x)
             elif isinstance(x, dict):
-                if x.get("thought") is True or x.get("type") in ("thinking", "thought", "reasoning", "tool_use", "tool_call", "function_call"):
+                if x.get("thought") is True or x.get("type") in (
+                    "thinking",
+                    "thought",
+                    "reasoning",
+                    "tool_use",
+                    "tool_call",
+                    "function_call",
+                ):
                     continue
                 if isinstance(x.get("text"), str):
                     parts.append(x["text"])
@@ -662,13 +986,23 @@ def _extract_text(content: object) -> str:
 
 def _redact_unquoted_kv(m: re.Match[str]) -> str:
     prefix, val = m.group(1), m.group(2)
-    rest = m.string[m.end():m.end() + 8].lstrip(" \t")
-    if rest.startswith(("(", "[")) or val.lower() in SKIP_UNQUOTED_VALS or val.startswith("$") or CODE_PROP_RE.match(val):
+    rest = m.string[m.end() : m.end() + 8].lstrip(" \t")
+    if (
+        rest.startswith(("(", "["))
+        or val.lower() in SKIP_UNQUOTED_VALS
+        or val.startswith("$")
+        or CODE_PROP_RE.match(val)
+    ):
         return m.group(0)
-    before = m.string[m.string.rfind("\n", 0, m.start()) + 1:m.start()]
+    before = m.string[m.string.rfind("\n", 0, m.start()) + 1 : m.start()]
     if CODE_DECL_RE.match(before):
         return m.group(0)
-    if "(" in before and ")" not in before and re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", val) and rest.startswith((")", ",")):
+    if (
+        "(" in before
+        and ")" not in before
+        and re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", val)
+        and rest.startswith((")", ","))
+    ):
         return m.group(0)
     return f"{prefix}[REDACTED]"
 
@@ -681,23 +1015,49 @@ def _redact(text: str) -> str:
 
 
 def _resolve_transcript(payload: dict) -> tuple[Path | None, str]:
-    raw_tp, raw_art, raw_cid = payload.get("transcriptPath"), payload.get("artifactDirectoryPath"), payload.get("conversationId")
-    for val, fn in ((raw_tp, _safe_abs_path), (raw_art, _safe_abs_path), (raw_cid, _safe_cid)):
+    raw_tp, raw_art, raw_cid = (
+        payload.get("transcriptPath"),
+        payload.get("artifactDirectoryPath"),
+        payload.get("conversationId"),
+    )
+    for val, fn in (
+        (raw_tp, _safe_abs_path),
+        (raw_art, _safe_abs_path),
+        (raw_cid, _safe_cid),
+    ):
         if isinstance(val, str) and val.strip() and not fn(val):
             return None, ""
     if isinstance(raw_tp, str) and raw_tp.strip():
         p = Path(raw_tp)
         if p.exists() or _is_link(p):
-            cid = p.parent.parent.parent.name if p.parent.name == "logs" and p.parent.parent.name == ".system_generated" else ""
-            return (p, cid if _safe_cid(cid) else "") if _is_reg_nosym(p) else (None, "")
+            cid = (
+                p.parent.parent.parent.name
+                if p.parent.name == "logs"
+                and p.parent.parent.name == ".system_generated"
+                else ""
+            )
+            return (
+                (p, cid if _safe_cid(cid) else "") if _is_reg_nosym(p) else (None, "")
+            )
     if isinstance(raw_art, str) and raw_art.strip():
         p = Path(raw_art) / ".system_generated" / "logs" / "transcript.jsonl"
         if p.exists() or _is_link(p):
             cid = Path(raw_art).name
-            return (p, cid if _safe_cid(cid) else "") if _is_reg_nosym(p) else (None, "")
+            return (
+                (p, cid if _safe_cid(cid) else "") if _is_reg_nosym(p) else (None, "")
+            )
     if isinstance(raw_cid, str) and raw_cid.strip():
         for host in HOSTS:
-            p = Path.home() / ".gemini" / host / "brain" / raw_cid / ".system_generated" / "logs" / "transcript.jsonl"
+            p = (
+                Path.home()
+                / ".gemini"
+                / host
+                / "brain"
+                / raw_cid
+                / ".system_generated"
+                / "logs"
+                / "transcript.jsonl"
+            )
             if p.exists() or _is_link(p):
                 return (p, raw_cid) if _is_reg_nosym(p) else (None, "")
     return None, ""
@@ -710,7 +1070,7 @@ def _load_state(path: Path) -> tuple[dict, bool]:
         with _open_rb(path) as f:
             data = json.loads(f.read().decode("utf-8", errors="replace"))
         return (data, True) if isinstance(data, dict) else ({}, True)
-    except Exception:
+    except _IO_JSON_ERRORS:
         return {}, False
 
 
@@ -720,8 +1080,14 @@ def _save_state(path: Path, state: dict) -> bool:
     out_state = {"schema_version": SCHEMA_VERSION, **state}
     tmp = path.parent / f".rehydrate_state.{os.getpid()}.{time.monotonic_ns()}.tmp"
     try:
-        raw = (json.dumps(out_state, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        raw = (json.dumps(out_state, ensure_ascii=False, indent=2) + "\n").encode(
+            "utf-8"
+        )
+        fd = os.open(
+            tmp,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
+            0o600,
+        )
         with os.fdopen(fd, "wb") as wf:
             wf.write(raw)
             wf.flush()
@@ -733,7 +1099,7 @@ def _save_state(path: Path, state: dict) -> bool:
             return False
         os.replace(tmp, path)
         return True
-    except Exception:
+    except _IO_JSON_ERRORS:
         try:
             tmp.unlink(missing_ok=True)
         except OSError:
@@ -747,14 +1113,20 @@ def _anchor_digest(f, offset: int) -> str:
     if offset <= 65536:
         f.seek(0)
         buf = f.read(offset)
-        return hashlib.blake2s(buf, digest_size=16).hexdigest() if len(buf) == offset and buf.endswith(b"\n") else ""
+        return (
+            hashlib.blake2s(buf, digest_size=16).hexdigest()
+            if len(buf) == offset and buf.endswith(b"\n")
+            else ""
+        )
     f.seek(0)
     head = f.read(32768)
     f.seek(offset - 32768)
     tail = f.read(32768)
     if len(head) != 32768 or len(tail) != 32768 or not tail.endswith(b"\n"):
         return ""
-    return hashlib.blake2s(head + b"|" + str(offset).encode("ascii") + b"|" + tail, digest_size=16).hexdigest()
+    return hashlib.blake2s(
+        head + b"|" + str(offset).encode("ascii") + b"|" + tail, digest_size=16
+    ).hexdigest()
 
 
 def _parse_tok(tok: object) -> tuple[int, str] | None:
@@ -783,7 +1155,9 @@ def _detect_native_summary(cp_text: str) -> tuple[bool, bool, int]:
     if not cp_text:
         return False, False, 0
     nbytes = _u8len(cp_text)
-    has_user_reqs = ("# User Requests" in cp_text) and ("<CONTEXT_SUMMARY>" in cp_text or "## " in cp_text)
+    has_user_reqs = ("# User Requests" in cp_text) and (
+        "<CONTEXT_SUMMARY>" in cp_text or "## " in cp_text
+    )
     has_subagents = bool(NATIVE_SUBAGENTS_RE.search(cp_text))
     return has_user_reqs, has_subagents, nbytes
 
@@ -800,36 +1174,73 @@ def _best_state_cp_tok(state: dict) -> tuple[int, str] | None:
 def _scan_transcript(t_path: Path, state: dict, deadline: float) -> dict:
     with _open_rb(t_path) as f:
         st_size, st_ino, st_dev, st_mtime_ns = _file_identity(f)
-        c_off, c_dig = state.get("checked_offset"), state.get("checked_digest") or state.get("checked_anchor")
+        c_off, c_dig = (
+            state.get("checked_offset"),
+            state.get("checked_digest") or state.get("checked_anchor"),
+        )
         prev_tok = _best_state_cp_tok(state)
         can_resume = (
-            _strict_int(c_off) and c_off > 0 and st_size >= c_off
-            and _strict_int(state.get("checked_ino")) and state.get("checked_ino") == st_ino
-            and _strict_int(state.get("checked_dev")) and state.get("checked_dev") == st_dev
-            and isinstance(c_dig, str) and bool(c_dig)
+            _strict_int(c_off)
+            and c_off > 0
+            and st_size >= c_off
+            and _strict_int(state.get("checked_ino"))
+            and state.get("checked_ino") == st_ino
+            and _strict_int(state.get("checked_dev"))
+            and state.get("checked_dev") == st_dev
+            and isinstance(c_dig, str)
+            and bool(c_dig)
             and (prev_tok is not None or _strict_int(state.get("max_step")))
         )
         start = c_off if (can_resume and _anchor_digest(f, c_off) == c_dig) else 0
-        latest_cp, latest_uid = prev_tok if (start > 0 and prev_tok is not None) else (None, "")
-        latest_cp_t_off = state.get("latest_cp_t_offset", 0) if (start > 0 and _strict_int(state.get("latest_cp_t_offset"))) else 0
-        native_has_reqs = bool(state.get("latest_cp_native_has_reqs")) if start > 0 else False
-        native_has_subagents = bool(state.get("latest_cp_native_has_subagents")) if start > 0 else False
-        native_summary_bytes = state.get("latest_cp_native_summary_bytes", 0) if (start > 0 and _strict_int(state.get("latest_cp_native_summary_bytes"))) else 0
-        max_step = state["max_step"] if (start > 0 and _strict_int(state.get("max_step"))) else -1
+        latest_cp, latest_uid = (
+            prev_tok if (start > 0 and prev_tok is not None) else (None, "")
+        )
+        latest_cp_t_off = (
+            state.get("latest_cp_t_offset", 0)
+            if (start > 0 and _strict_int(state.get("latest_cp_t_offset")))
+            else 0
+        )
+        native_has_reqs = (
+            bool(state.get("latest_cp_native_has_reqs")) if start > 0 else False
+        )
+        native_has_subagents = (
+            bool(state.get("latest_cp_native_has_subagents")) if start > 0 else False
+        )
+        native_summary_bytes = (
+            state.get("latest_cp_native_summary_bytes", 0)
+            if (start > 0 and _strict_int(state.get("latest_cp_native_summary_bytes")))
+            else 0
+        )
+        max_step = (
+            state["max_step"]
+            if (start > 0 and _strict_int(state.get("max_step")))
+            else -1
+        )
         f.seek(start)
         off, lines, bytes_chk = start, 0, 0
         while True:
             if (lines & 63) == 0 or bytes_chk >= 262144:
                 bytes_chk = 0
                 if time.monotonic() > deadline:
-                    dig = c_dig if (start > 0 and off == start) else _anchor_digest(f, off)
+                    dig = (
+                        c_dig
+                        if (start > 0 and off == start)
+                        else _anchor_digest(f, off)
+                    )
                     return {
-                        "timed_out": True, "latest_cp": latest_cp, "latest_uid": latest_uid,
+                        "timed_out": True,
+                        "latest_cp": latest_cp,
+                        "latest_uid": latest_uid,
                         "latest_cp_t_offset": latest_cp_t_off,
-                        "native_has_reqs": native_has_reqs, "native_has_subagents": native_has_subagents,
+                        "native_has_reqs": native_has_reqs,
+                        "native_has_subagents": native_has_subagents,
                         "native_summary_bytes": native_summary_bytes,
-                        "max_step": max_step, "offset": off, "ino": st_ino,
-                        "dev": st_dev, "mtime_ns": st_mtime_ns, "digest": dig,
+                        "max_step": max_step,
+                        "offset": off,
+                        "ino": st_ino,
+                        "dev": st_dev,
+                        "mtime_ns": st_mtime_ns,
+                        "digest": dig,
                     }
             line = f.readline()
             if not line or not line.endswith(b"\n"):
@@ -842,7 +1253,7 @@ def _scan_transcript(t_path: Path, state: dict, deadline: float) -> dict:
             if b'"CHECKPOINT"' in line:
                 try:
                     rec = json.loads(line.decode("utf-8", errors="replace"))
-                except Exception:
+                except _JSON_PARSE_ERRORS:
                     continue
                 if isinstance(rec, dict) and _strict_int(rec.get("step_index")):
                     si = rec["step_index"]
@@ -850,15 +1261,24 @@ def _scan_transcript(t_path: Path, state: dict, deadline: float) -> dict:
                     if rec.get("type") == "CHECKPOINT":
                         latest_cp, latest_uid = si, _cp_uid(si, rec.get("created_at"))
                         latest_cp_t_off = off
-                        native_has_reqs, native_has_subagents, native_summary_bytes = _detect_native_summary(_extract_cp_text(rec))
+                        native_has_reqs, native_has_subagents, native_summary_bytes = (
+                            _detect_native_summary(_extract_cp_text(rec))
+                        )
         dig = c_dig if (start > 0 and off == start) else _anchor_digest(f, off)
         return {
-            "timed_out": False, "latest_cp": latest_cp, "latest_uid": latest_uid,
+            "timed_out": False,
+            "latest_cp": latest_cp,
+            "latest_uid": latest_uid,
             "latest_cp_t_offset": latest_cp_t_off,
-            "native_has_reqs": native_has_reqs, "native_has_subagents": native_has_subagents,
+            "native_has_reqs": native_has_reqs,
+            "native_has_subagents": native_has_subagents,
             "native_summary_bytes": native_summary_bytes,
-            "max_step": max_step, "offset": off, "ino": st_ino,
-            "dev": st_dev, "mtime_ns": st_mtime_ns, "digest": dig,
+            "max_step": max_step,
+            "offset": off,
+            "ino": st_ino,
+            "dev": st_dev,
+            "mtime_ns": st_mtime_ns,
+            "digest": dig,
         }
 
 
@@ -873,7 +1293,11 @@ def _extract_tool_calls(rec: dict) -> list[dict]:
     content = rec.get("content")
     if isinstance(content, list):
         for item in content:
-            if isinstance(item, dict) and item.get("type") in ("tool_use", "tool_call", "function_call"):
+            if isinstance(item, dict) and item.get("type") in (
+                "tool_use",
+                "tool_call",
+                "function_call",
+            ):
                 out.append(item)
     return out
 
@@ -888,9 +1312,24 @@ def _extract_error_obj_text(err: object, depth: int = 0) -> str:
     if isinstance(err, dict):
         parts: list[str] = []
         for k in (
-            "code", "status", "message", "detail", "reason", "error", "details",
-            "httpStatus", "http_status", "statusCode", "status_code",
-            "errorCode", "error_code", "grpcCode", "grpc_code", "type", "cause", "metadata",
+            "code",
+            "status",
+            "message",
+            "detail",
+            "reason",
+            "error",
+            "details",
+            "httpStatus",
+            "http_status",
+            "statusCode",
+            "status_code",
+            "errorCode",
+            "error_code",
+            "grpcCode",
+            "grpc_code",
+            "type",
+            "cause",
+            "metadata",
         ):
             if k in err:
                 sub = _extract_error_obj_text(err.get(k), depth + 1)
@@ -908,11 +1347,17 @@ def _extract_error_obj_text(err: object, depth: int = 0) -> str:
 
 
 def _tool_args(tc: dict) -> dict:
-    raw = tc.get("arguments") or tc.get("args") or tc.get("input") or tc.get("parameters") or (tc.get("function") or {}).get("arguments")
+    raw = (
+        tc.get("arguments")
+        or tc.get("args")
+        or tc.get("input")
+        or tc.get("parameters")
+        or (tc.get("function") or {}).get("arguments")
+    )
     if isinstance(raw, str):
         try:
             raw = json.loads(raw)
-        except Exception:
+        except _JSON_PARSE_ERRORS:
             return {}
     return raw if isinstance(raw, dict) else {}
 
@@ -943,12 +1388,21 @@ def _extract_batch_mod_paths(args: dict, fallback_cwd: str) -> list[str]:
     return out
 
 
-def _extract_read_targets(tn: str, args: dict, fallback_cwd: str) -> list[tuple[str, tuple[int, int] | None, str]]:
+def _extract_read_targets(
+    tn: str, args: dict, fallback_cwd: str
+) -> list[tuple[str, tuple[int, int] | None, str]]:
     base = str(args.get("cwd") or fallback_cwd or "").strip()
     targets: list[tuple[str, tuple[int, int] | None, str]] = []
 
     if tn in ("read_file", "view_file"):
-        raw_fp = next((args[k].strip() for k in PATH_KEYS if isinstance(args.get(k), str) and args[k].strip()), "")
+        raw_fp = next(
+            (
+                args[k].strip()
+                for k in PATH_KEYS
+                if isinstance(args.get(k), str) and args[k].strip()
+            ),
+            "",
+        )
         fp = _resolve_tool_path(raw_fp, base)
         if not fp:
             return []
@@ -969,7 +1423,11 @@ def _extract_read_targets(tn: str, args: dict, fallback_cwd: str) -> list[tuple[
             si_v = ss_opts.get("SheetIndex")
             vc_v = ss_opts.get("VisibleCells")
             si_s = str(si_v) if (_strict_int(si_v) and si_v >= 1) else ""
-            vc_s = _clean_inline(_redact(vc_v.strip()), 32) if isinstance(vc_v, str) and vc_v.strip() else ""
+            vc_s = (
+                _clean_inline(_redact(vc_v.strip()), 32)
+                if isinstance(vc_v, str) and vc_v.strip()
+                else ""
+            )
             if si_s or vc_s:
                 media_tag = f"sheet:{si_s or '1'}:{vc_s}" if vc_s else f"sheet:{si_s}"
         if not media_tag and isinstance(args.get("AudioOptions"), dict):
@@ -991,13 +1449,25 @@ def _extract_read_targets(tn: str, args: dict, fallback_cwd: str) -> list[tuple[
             return targets
         s_raw = args.get("StartLine")
         if s_raw is None:
-            s_raw = args.get("start_line") if args.get("start_line") is not None else args.get("startLine")
+            s_raw = (
+                args.get("start_line")
+                if args.get("start_line") is not None
+                else args.get("startLine")
+            )
         e_raw = args.get("EndLine")
         if e_raw is None:
-            e_raw = args.get("end_line") if args.get("end_line") is not None else args.get("endLine")
+            e_raw = (
+                args.get("end_line")
+                if args.get("end_line") is not None
+                else args.get("endLine")
+            )
         bo_raw = args.get("ByteOffset")
         if bo_raw is None:
-            bo_raw = args.get("byte_offset") if args.get("byte_offset") is not None else args.get("byteOffset")
+            bo_raw = (
+                args.get("byte_offset")
+                if args.get("byte_offset") is not None
+                else args.get("byteOffset")
+            )
         byte_off = bo_raw if (_strict_int(bo_raw) and bo_raw > 0) else 0
         rng: tuple[int, int] | None = None
         tag = ""
@@ -1026,8 +1496,17 @@ def _extract_read_targets(tn: str, args: dict, fallback_cwd: str) -> list[tuple[
                 added = False
                 if isinstance(ranges, list):
                     for pair in ranges:
-                        if isinstance(pair, (list, tuple)) and len(pair) >= 2 and _strict_int(pair[0]) and _strict_int(pair[1]) and pair[0] >= 1 and pair[1] >= 1:
-                            targets.append((fp, (min(pair[0], pair[1]), max(pair[0], pair[1])), ""))
+                        if (
+                            isinstance(pair, (list, tuple))
+                            and len(pair) >= 2
+                            and _strict_int(pair[0])
+                            and _strict_int(pair[1])
+                            and pair[0] >= 1
+                            and pair[1] >= 1
+                        ):
+                            targets.append(
+                                (fp, (min(pair[0], pair[1]), max(pair[0], pair[1])), "")
+                            )
                             added = True
                 if not added:
                     targets.append((fp, None, ""))
@@ -1077,7 +1556,11 @@ def _extract_read_targets(tn: str, args: dict, fallback_cwd: str) -> list[tuple[
         return targets
 
     if tn in ("quick_outline", "mcp_agy-fast_fast_quick_outline"):
-        mode_tag = "skeleton" if str(args.get("mode") or "").strip().lower() == "skeleton" else "outline"
+        mode_tag = (
+            "skeleton"
+            if str(args.get("mode") or "").strip().lower() == "skeleton"
+            else "outline"
+        )
         paths = args.get("paths")
         if isinstance(paths, list):
             for raw_path in paths:
@@ -1091,7 +1574,9 @@ def _extract_read_targets(tn: str, args: dict, fallback_cwd: str) -> list[tuple[
     return targets
 
 
-def _merge_line_ranges(ranges: list[tuple[int, int]], gap: int = 15) -> list[tuple[int, int]]:
+def _merge_line_ranges(
+    ranges: list[tuple[int, int]], gap: int = 15
+) -> list[tuple[int, int]]:
     valid = sorted((min(a, b), max(a, b)) for a, b in ranges if a >= 1 and b >= 1)
     if not valid:
         return []
@@ -1134,7 +1619,7 @@ def _display_path_or_redacted(raw_path: str, roots: list[Path] | None = None) ->
             for r in roots:
                 if rp != r and rp.is_relative_to(r):
                     return rp.relative_to(r).as_posix()
-        except Exception:
+        except _FS_PATH_ERRORS:
             pass
     return _u8slice(raw_path.replace("\\", "/"), 96)
 
@@ -1161,7 +1646,14 @@ def _redact_sensitive_paths_in_text(text: str, roots: list[Path] | None = None) 
             return tok
         if "=" in tok:
             left, right = tok.split("=", 1)
-            if left and "/" not in left and "\\" not in left and right and not right.startswith("[REDACTED") and _is_sensitive_tok(right):
+            if (
+                left
+                and "/" not in left
+                and "\\" not in left
+                and right
+                and not right.startswith("[REDACTED")
+                and _is_sensitive_tok(right)
+            ):
                 return f"{left}=[redacted-sensitive-path]"
         if _is_sensitive_tok(tok):
             return "[redacted-sensitive-path]"
@@ -1194,7 +1686,9 @@ def _extract_error_snippet(raw_text: str) -> tuple[int | None, str]:
     ]
 
     def _is_zero_fail_only(ln: str) -> bool:
-        return bool(ZERO_FAIL_SUMMARY_RE.search(ln)) and not bool(NONZERO_ERR_COUNT_RE.search(ln))
+        return bool(ZERO_FAIL_SUMMARY_RE.search(ln)) and not bool(
+            NONZERO_ERR_COUNT_RE.search(ln)
+        )
 
     chosen = ""
     for ln in lines:
@@ -1225,12 +1719,27 @@ def _summarize_tools_compact(tcs: list, include_cmd: bool) -> str:
     for tc in tcs:
         if not isinstance(tc, dict):
             continue
-        name = str(tc.get("name") or (tc.get("function") or {}).get("name") or "tool").strip() or "tool"
+        name = (
+            str(
+                tc.get("name") or (tc.get("function") or {}).get("name") or "tool"
+            ).strip()
+            or "tool"
+        )
         counts[name] = counts.get(name, 0) + 1
         if include_cmd and name in SHELL_TOOLS:
             args = _tool_args(tc)
-            s = _strip_protocol_tags(_redact(str(args.get("toolSummary") or args.get("Description") or name).strip()))
-            cmd = _strip_protocol_tags(_redact(args["CommandLine"])) if isinstance(args.get("CommandLine"), str) else ""
+            s = _strip_protocol_tags(
+                _redact(
+                    str(
+                        args.get("toolSummary") or args.get("Description") or name
+                    ).strip()
+                )
+            )
+            cmd = (
+                _strip_protocol_tags(_redact(args["CommandLine"]))
+                if isinstance(args.get("CommandLine"), str)
+                else ""
+            )
             if cmd:
                 cmds.append(f"{s} | cmd: {cmd}")
     if not counts:
@@ -1254,7 +1763,9 @@ def _format_tool_streak(streak: dict) -> str:
     return line
 
 
-def _is_confirmed_result(rec: dict, is_cmd: bool = False, is_batch_check: bool = False) -> bool:
+def _is_confirmed_result(
+    rec: dict, is_cmd: bool = False, is_batch_check: bool = False
+) -> bool:
     if rec.get("status") != "DONE" or rec.get("error") not in (None, False, ""):
         return False
     txt = _strip_host_meta_prefix(_extract_text(rec.get("content")))
@@ -1262,9 +1773,10 @@ def _is_confirmed_result(rec: dict, is_cmd: bool = False, is_batch_check: bool =
         return False
     if is_cmd and not ZERO_EXIT_RE.match(txt) and CMD_NONZERO_LINE_RE.search(txt):
         return False
-    if is_batch_check and re.search(r"(?m)^(?:- \[FAIL\b|\[FAIL\b|Checks:\s*\d+/\d+\s+failed)", txt):
-        return False
-    return True
+    return not (
+        is_batch_check
+        and re.search(r"(?m)^(?:- \[FAIL\b|\[FAIL\b|Checks:\s*\d+/\d+\s+failed)", txt)
+    )
 
 
 def _norm_path_key(raw: str) -> str:
@@ -1296,7 +1808,9 @@ def _is_fence_line(line: str) -> bool:
     return st.startswith("~~~")
 
 
-def _build_delegated_brief(clean_body: str, raw: bytes, head_limit: int, tail_limit: int) -> str:
+def _build_delegated_brief(
+    clean_body: str, raw: bytes, head_limit: int, tail_limit: int
+) -> str:
     head = _u8slice(clean_body, head_limit)
     head_end = len(head.encode("utf-8"))
     h_closer = _open_fence(head)
@@ -1367,7 +1881,9 @@ def _extract_delegated_task_messages(
             continue
         if self_cid and _cid_matches(sender, self_cid):
             continue
-        if own_subagent_cids and any(_cid_matches(sender, sc) for sc in own_subagent_cids):
+        if own_subagent_cids and any(
+            _cid_matches(sender, sc) for sc in own_subagent_cids
+        ):
             continue
         body = SYS_MSG_CLOSE_RE.sub("", m.group(2)).strip()
         if not body:
@@ -1492,7 +2008,8 @@ def _stream_full(
             return
         subagents_by_key.pop(target_cid, None)
         for k in [
-            k for k, v in subagents_by_key.items()
+            k
+            for k, v in subagents_by_key.items()
             if _match_subagent_cid(str(v.get("cid") or ""), target_cid)
         ]:
             subagents_by_key.pop(k, None)
@@ -1503,7 +2020,9 @@ def _stream_full(
         for scid in SENDER_CID_RE.findall(raw_txt):
             _remove_subagent(scid)
 
-    def record_read_meta(targets: list[tuple[str, tuple[int, int] | None, str]]) -> None:
+    def record_read_meta(
+        targets: list[tuple[str, tuple[int, int] | None, str]],
+    ) -> None:
         for fp, rng, tag in targets:
             res["reads"].append(fp)
             nk = _norm_path_key(fp)
@@ -1530,7 +2049,9 @@ def _stream_full(
             or stripped_txt.startswith(BG_TASK_PREFIX)
         ):
             return
-        ok = _is_confirmed_result(rec, is_cmd=(kind == "cmd"), is_batch_check=bool(meta.get("is_batch_check")))
+        ok = _is_confirmed_result(
+            rec, is_cmd=(kind == "cmd"), is_batch_check=bool(meta.get("is_batch_check"))
+        )
         if ok:
             if kind == "mod":
                 fps = meta.get("paths", [])
@@ -1546,12 +2067,16 @@ def _stream_full(
                 resolved_targets: list[tuple[str, tuple[int, int] | None, str]] = []
                 for fp, rng, tag in raw_targets:
                     base_tag, sep, b_suffix = tag.partition("@b")
-                    if rng is None and base_tag.startswith("L") and base_tag.endswith("+"):
-                        if m_show := SHOWING_LINES_RE.search(txt[:240]):
-                            s_v, e_v = int(m_show.group(1)), int(m_show.group(2))
-                            if s_v >= 1 and e_v >= 1:
-                                rng = (min(s_v, e_v), max(s_v, e_v))
-                                tag = f"b{b_suffix}" if sep else ""
+                    if (
+                        rng is None
+                        and base_tag.startswith("L")
+                        and base_tag.endswith("+")
+                        and (m_show := SHOWING_LINES_RE.search(txt[:240]))
+                    ):
+                        s_v, e_v = int(m_show.group(1)), int(m_show.group(2))
+                        if s_v >= 1 and e_v >= 1:
+                            rng = (min(s_v, e_v), max(s_v, e_v))
+                            tag = f"b{b_suffix}" if sep else ""
                     resolved_targets.append((fp, rng, tag))
                 record_read_meta(resolved_targets)
                 if inc_failures:
@@ -1613,7 +2138,12 @@ def _stream_full(
                         }
             elif kind == "manage_subagent":
                 act = meta.get("action", "")
-                if act in ("kill_all", "stop_all", "cancel_all", "terminate_all") or meta.get("kill_all"):
+                if act in (
+                    "kill_all",
+                    "stop_all",
+                    "cancel_all",
+                    "terminate_all",
+                ) or meta.get("kill_all"):
                     subagents_by_key.clear()
                 elif act in ("kill", "stop", "cancel", "terminate", "close", "dismiss"):
                     for tcid in meta.get("cids", []):
@@ -1632,30 +2162,43 @@ def _stream_full(
                             subagents_by_key[matched_key] = re_sa
                     elif not res["has_user_input"]:
                         turn_completed = True
-            elif kind == "finish":
-                if not res["has_user_input"]:
-                    turn_completed = True
+            elif kind == "finish" and not res["has_user_input"]:
+                turn_completed = True
         elif inc_failures:
             err_obj_txt = _extract_error_obj_text(raw_err)
-            combined_err = stripped_txt if stripped_txt else (err_obj_txt or str(rec.get("status") or "ERROR"))
+            combined_err = (
+                stripped_txt
+                if stripped_txt
+                else (err_obj_txt or str(rec.get("status") or "ERROR"))
+            )
             exit_code, snippet = _extract_error_snippet(combined_err)
             safe_tn = _clean_inline(tn, 64) or "tool"
             if kind == "cmd":
                 cmd_key = meta.get("cmd_key", safe_tn)
-                cmd_disp = _clean_inline(str(meta.get("cmd_disp", cmd_key)), 100) or safe_tn
-                if isinstance(res.get("last_pass"), dict) and res["last_pass"].get("cmd_key") == cmd_key:
+                cmd_disp = (
+                    _clean_inline(str(meta.get("cmd_disp", cmd_key)), 100) or safe_tn
+                )
+                if (
+                    isinstance(res.get("last_pass"), dict)
+                    and res["last_pass"].get("cmd_key") == cmd_key
+                ):
                     res["last_pass"] = None
                 ec_tag = f" | exit={exit_code}" if exit_code is not None else ""
                 failures_by_key[f"cmd:{cmd_key}"] = {
                     "step": step_i,
                     "kind": "cmd",
-                    "summary": f"- [cmd-fail | step {step_i}{ec_tag}] `{cmd_disp}`" + (f" — {snippet}" if snippet else ""),
+                    "summary": f"- [cmd-fail | step {step_i}{ec_tag}] `{cmd_disp}`"
+                    + (f" — {snippet}" if snippet else ""),
                 }
             elif kind in ("mod", "read"):
                 fps = meta.get("paths") or [t[0] for t in meta.get("read_targets", [])]
                 first_fp = fps[0] if fps else ""
                 prefix = "mod-file" if kind == "mod" else "read-file"
-                fkey = f"{prefix}:{_norm_path_key(first_fp)}" if first_fp else f"tool:{safe_tn}:{step_i}"
+                fkey = (
+                    f"{prefix}:{_norm_path_key(first_fp)}"
+                    if first_fp
+                    else f"tool:{safe_tn}:{step_i}"
+                )
                 ec_tag = f" | exit={exit_code}" if exit_code is not None else ""
                 failures_by_key[fkey] = {
                     "step": step_i,
@@ -1664,14 +2207,16 @@ def _stream_full(
                     "raw_path": first_fp,
                     "ec_tag": ec_tag,
                     "snippet": snippet,
-                    "summary": f"- [tool-fail | step {step_i}{ec_tag}] {safe_tn}" + (f" — {snippet}" if snippet else ""),
+                    "summary": f"- [tool-fail | step {step_i}{ec_tag}] {safe_tn}"
+                    + (f" — {snippet}" if snippet else ""),
                 }
             else:
                 ec_tag = f" | exit={exit_code}" if exit_code is not None else ""
                 failures_by_key[f"tool:{safe_tn}:{step_i}"] = {
                     "step": step_i,
                     "kind": "tool",
-                    "summary": f"- [tool-fail | step {step_i}{ec_tag}] {safe_tn}" + (f" — {snippet}" if snippet else ""),
+                    "summary": f"- [tool-fail | step {step_i}{ec_tag}] {safe_tn}"
+                    + (f" — {snippet}" if snippet else ""),
                 }
 
     with _open_rb(full_path) as f:
@@ -1685,14 +2230,20 @@ def _stream_full(
             and start_ino == st_ino
             and start_dev == st_dev
             and start_digest
-            and (prior_cp_step is None or target_cp is None or prior_cp_step < target_cp)
+            and (
+                prior_cp_step is None or target_cp is None or prior_cp_step < target_cp
+            )
             and _anchor_digest(f, start_offset) == start_digest
         ):
             actual_start = start_offset
             res["scan_mode"] = "delta"
             res["has_user_input"] = bool(prior_has_user_input)
             for sc in prior_known_subagent_cids:
-                if isinstance(sc, str) and sc.strip() and sc.strip() not in known_subagents:
+                if (
+                    isinstance(sc, str)
+                    and sc.strip()
+                    and sc.strip() not in known_subagents
+                ):
                     known_subagents[sc.strip()] = {
                         "step": -1,
                         "role": "subagent",
@@ -1709,7 +2260,11 @@ def _stream_full(
                     flush_streak()
                     res["timed_out"] = True
                     if res["has_user_input"] and delegated_entry_indices:
-                        res["entries"] = [e for idx_e, e in enumerate(res["entries"]) if idx_e not in delegated_entry_indices]
+                        res["entries"] = [
+                            e
+                            for idx_e, e in enumerate(res["entries"])
+                            if idx_e not in delegated_entry_indices
+                        ]
                     elif not res["has_user_input"] and delegated_prompts:
                         res["prompts"] = delegated_prompts
                         res["is_delegated"] = True
@@ -1730,9 +2285,16 @@ def _stream_full(
                 if b"[POST-COMPACT REHYDRATION v" in line and b"SYSTEM_MESSAGE" in line:
                     try:
                         rec = json.loads(line.decode("utf-8", errors="replace"))
-                    except Exception:
+                    except _JSON_PARSE_ERRORS:
                         continue
-                    if isinstance(rec, dict) and rec.get("type") == "SYSTEM_MESSAGE" and re.search(rf"checkpoint={target_cp}\b", _extract_text(rec.get("content"))):
+                    if (
+                        isinstance(rec, dict)
+                        and rec.get("type") == "SYSTEM_MESSAGE"
+                        and re.search(
+                            rf"checkpoint={target_cp}\b",
+                            _extract_text(rec.get("content")),
+                        )
+                    ):
                         res["already_done"] = True
                         return res
                 continue
@@ -1747,7 +2309,11 @@ def _stream_full(
                 or b'"PLANNER_RESPONSE"' in line
                 or b'"CHECKPOINT"' in line
                 or (b'"SYSTEM_MESSAGE"' in line and b"[Message]" in line)
-                or (subagents_by_key and b'"SYSTEM_MESSAGE"' in line and (b"sender=" in line or b"sender\\u003d" in line))
+                or (
+                    subagents_by_key
+                    and b'"SYSTEM_MESSAGE"' in line
+                    and (b"sender=" in line or b"sender\\u003d" in line)
+                )
                 or by_id
                 or batch
                 or (not check_post and si_hint is not None and si_hint > max_collect)
@@ -1755,7 +2321,7 @@ def _stream_full(
                 continue
             try:
                 rec = json.loads(line.decode("utf-8", errors="replace"))
-            except Exception:
+            except _JSON_PARSE_ERRORS:
                 continue
             if not isinstance(rec, dict) or not _strict_int(rec.get("step_index")):
                 continue
@@ -1767,7 +2333,11 @@ def _stream_full(
                 break
             rtype = rec.get("type")
             if rtype == "CHECKPOINT":
-                if target_cp is not None and si == target_cp and _cp_uid(si, rec.get("created_at")) == target_uid:
+                if (
+                    target_cp is not None
+                    and si == target_cp
+                    and _cp_uid(si, rec.get("created_at")) == target_uid
+                ):
                     flush_streak()
                     res["found_target"] = True
                     res["target_end_offset"] = cur_off
@@ -1777,7 +2347,9 @@ def _stream_full(
                     res["native_summary_bytes"] = nsb
                     by_id.clear()
                     batch.clear()
-                elif (target_cp is not None and si < target_cp) or (target_cp is None and si <= max_collect):
+                elif (target_cp is not None and si < target_cp) or (
+                    target_cp is None and si <= max_collect
+                ):
                     flush_streak()
                     reset_phase_tracks()
                     res["had_prior_cp"] = True
@@ -1790,7 +2362,9 @@ def _stream_full(
                 raw_s_txt = _extract_text(rec.get("content"))
                 complete_subagents_from_text(raw_s_txt)
                 if not res["has_user_input"]:
-                    delegs = _extract_delegated_task_messages(raw_s_txt, set(known_subagents.keys()), self_cid)
+                    delegs = _extract_delegated_task_messages(
+                        raw_s_txt, set(known_subagents.keys()), self_cid
+                    )
                     for _, d_prompt in delegs:
                         flush_streak()
                         by_id.clear()
@@ -1800,12 +2374,18 @@ def _stream_full(
                             res["last_pass"] = None
                             subagents_by_key.clear()
                         elif inc_failures:
-                            for pk in [k for k, v in failures_by_key.items() if v.get("kind") == "planner" and v.get("superseded")]:
+                            for pk in [
+                                k
+                                for k, v in failures_by_key.items()
+                                if v.get("kind") == "planner" and v.get("superseded")
+                            ]:
                                 failures_by_key.pop(pk, None)
                         turn_completed = False
                         delegated_prompts.append(d_prompt)
                         delegated_entry_indices.add(len(res["entries"]))
-                        res["entries"].append(f"[Delegated Task | step {si}]\n{d_prompt}")
+                        res["entries"].append(
+                            f"[Delegated Task | step {si}]\n{d_prompt}"
+                        )
                 continue
             if rtype == "USER_INPUT":
                 res["has_user_input"] = True
@@ -1819,7 +2399,11 @@ def _stream_full(
                     res["last_pass"] = None
                     subagents_by_key.clear()
                 elif inc_failures:
-                    for pk in [k for k, v in failures_by_key.items() if v.get("kind") == "planner" and v.get("superseded")]:
+                    for pk in [
+                        k
+                        for k, v in failures_by_key.items()
+                        if v.get("kind") == "planner" and v.get("superseded")
+                    ]:
                         failures_by_key.pop(pk, None)
                 turn_completed = False
                 txt = META_RE.sub("", raw_u_txt)
@@ -1835,38 +2419,80 @@ def _stream_full(
                 if p_status in ("ERROR", "CANCELED", "FAILED") or err_field_txt:
                     turn_completed = False
                     if inc_failures:
-                        err_label = p_status if p_status in ("ERROR", "CANCELED", "FAILED") else "ERROR"
-                        err_raw = rec.get("error") or rec.get("errorMessage") or rec.get("error_message") or _extract_text(rec.get("content"))
-                        err_str = _extract_error_obj_text(err_raw) if err_raw else err_label
+                        err_label = (
+                            p_status
+                            if p_status in ("ERROR", "CANCELED", "FAILED")
+                            else "ERROR"
+                        )
+                        err_raw = (
+                            rec.get("error")
+                            or rec.get("errorMessage")
+                            or rec.get("error_message")
+                            or _extract_text(rec.get("content"))
+                        )
+                        err_str = (
+                            _extract_error_obj_text(err_raw) if err_raw else err_label
+                        )
                         _, snippet = _extract_error_snippet(err_str or err_label)
                         failures_by_key[f"planner:{err_label}"] = {
                             "step": si,
                             "kind": "planner",
                             "superseded": False,
-                            "summary": f"- [interrupted | step {si}] Planner {err_label}" + (f": {snippet}" if snippet and snippet != err_label else ""),
+                            "summary": f"- [interrupted | step {si}] Planner {err_label}"
+                            + (
+                                f": {snippet}"
+                                if snippet and snippet != err_label
+                                else ""
+                            ),
                         }
                     continue
-                body = _strip_system_container_tags(_redact(_extract_text(rec.get("content")).strip())).strip()
+                body = _strip_system_container_tags(
+                    _redact(_extract_text(rec.get("content")).strip())
+                ).strip()
                 tcs = _extract_tool_calls(rec)
                 if body and not tcs and p_status in ("", "DONE"):
                     turn_completed = True
                 elif tcs or p_status not in ("", "DONE"):
                     turn_completed = False
                 if inc_failures and (body or tcs):
-                    for pk in [k for k, v in failures_by_key.items() if v.get("kind") == "planner"]:
+                    for pk in [
+                        k
+                        for k, v in failures_by_key.items()
+                        if v.get("kind") == "planner"
+                    ]:
                         failures_by_key.pop(pk, None)
                 for tc in tcs:
                     if not isinstance(tc, dict):
                         continue
-                    tn = str(tc.get("name") or (tc.get("function") or {}).get("name") or "").strip()
+                    tn = str(
+                        tc.get("name") or (tc.get("function") or {}).get("name") or ""
+                    ).strip()
                     args = _tool_args(tc)
                     meta: dict = {"name": tn or "tool", "kind": "", "step": si}
                     if tn in MODIFY_TOOLS or tn in BATCH_MODIFY_TOOLS:
-                        fps = _extract_batch_mod_paths(args, fallback_cwd) if tn in BATCH_MODIFY_TOOLS else (
-                            [p] if (p := _resolve_tool_path(
-                                next((args[k].strip() for k in PATH_KEYS if isinstance(args.get(k), str) and args[k].strip()), ""),
-                                str(args.get("cwd") or fallback_cwd or "").strip(),
-                            )) else []
+                        fps = (
+                            _extract_batch_mod_paths(args, fallback_cwd)
+                            if tn in BATCH_MODIFY_TOOLS
+                            else (
+                                [p]
+                                if (
+                                    p := _resolve_tool_path(
+                                        next(
+                                            (
+                                                args[k].strip()
+                                                for k in PATH_KEYS
+                                                if isinstance(args.get(k), str)
+                                                and args[k].strip()
+                                            ),
+                                            "",
+                                        ),
+                                        str(
+                                            args.get("cwd") or fallback_cwd or ""
+                                        ).strip(),
+                                    )
+                                )
+                                else []
+                            )
                         )
                         meta["kind"] = "mod"
                         meta["paths"] = fps
@@ -1876,12 +2502,21 @@ def _stream_full(
                         meta["read_targets"] = r_targets
                         meta["paths"] = [t[0] for t in r_targets]
                     elif tn in SHELL_TOOLS:
-                        raw_cmd = args.get("CommandLine") or args.get("command") or args.get("cmd") or ""
+                        raw_cmd = (
+                            args.get("CommandLine")
+                            or args.get("command")
+                            or args.get("cmd")
+                            or ""
+                        )
                         if isinstance(raw_cmd, str) and raw_cmd.strip():
-                            red_cmd = _redact_sensitive_paths_in_text(_redact(raw_cmd.strip()))
+                            red_cmd = _redact_sensitive_paths_in_text(
+                                _redact(raw_cmd.strip())
+                            )
                             meta["kind"] = "cmd"
                             meta["cmd_key"] = _normalize_cmd_key(red_cmd)
-                            meta["cmd_disp"] = _clean_inline(re.sub(r"\s+", " ", red_cmd), 100)
+                            meta["cmd_disp"] = _clean_inline(
+                                re.sub(r"\s+", " ", red_cmd), 100
+                            )
                             meta["is_verify"] = bool(VERIFY_CMD_RE.search(red_cmd))
                     elif tn in BATCH_CHECK_TOOLS:
                         raw_cmds = args.get("commands")
@@ -1889,24 +2524,63 @@ def _stream_full(
                             cmd_parts = [
                                 str(c.get("command") or c.get("name") or "").strip()
                                 for c in raw_cmds
-                                if isinstance(c, dict) and str(c.get("command") or c.get("name") or "").strip()
+                                if isinstance(c, dict)
+                                and str(c.get("command") or c.get("name") or "").strip()
                             ]
                             if cmd_parts:
-                                joined = _redact_sensitive_paths_in_text(_redact("; ".join(cmd_parts[:3])))
+                                joined = _redact_sensitive_paths_in_text(
+                                    _redact("; ".join(cmd_parts[:3]))
+                                )
                                 meta["kind"] = "cmd"
                                 meta["is_batch_check"] = True
                                 meta["cmd_key"] = _normalize_cmd_key(joined)
-                                meta["cmd_disp"] = _clean_inline(re.sub(r"\s+", " ", joined), 100)
-                                meta["is_verify"] = any(VERIFY_CMD_RE.search(p) for p in cmd_parts)
+                                meta["cmd_disp"] = _clean_inline(
+                                    re.sub(r"\s+", " ", joined), 100
+                                )
+                                meta["is_verify"] = any(
+                                    VERIFY_CMD_RE.search(p) for p in cmd_parts
+                                )
                     elif tn in SUBAGENT_TOOLS:
-                        role = _clean_inline(_redact(str(args.get("Role") or args.get("role") or args.get("Name") or args.get("name") or args.get("subagent_type") or "subagent").strip()), 64) or "subagent"
-                        task_raw = str(args.get("Task") or args.get("task") or args.get("description") or "").strip().splitlines()
-                        task_hint = _clean_inline(_redact(task_raw[0].strip()), 64) if task_raw else ""
+                        role = (
+                            _clean_inline(
+                                _redact(
+                                    str(
+                                        args.get("Role")
+                                        or args.get("role")
+                                        or args.get("Name")
+                                        or args.get("name")
+                                        or args.get("subagent_type")
+                                        or "subagent"
+                                    ).strip()
+                                ),
+                                64,
+                            )
+                            or "subagent"
+                        )
+                        task_raw = (
+                            str(
+                                args.get("Task")
+                                or args.get("task")
+                                or args.get("description")
+                                or ""
+                            )
+                            .strip()
+                            .splitlines()
+                        )
+                        task_hint = (
+                            _clean_inline(_redact(task_raw[0].strip()), 64)
+                            if task_raw
+                            else ""
+                        )
                         meta["kind"] = "subagent"
                         meta["role"] = role
                         meta["task"] = task_hint
                     elif tn.lower() in SWARM_TOOLS:
-                        s_act = str(args.get("action") or args.get("Action") or "").strip().lower()
+                        s_act = (
+                            str(args.get("action") or args.get("Action") or "")
+                            .strip()
+                            .lower()
+                        )
                         if s_act == "add":
                             meta["kind"] = "delegated_child"
                             meta["child_names"] = _extract_swarm_add_names(args)
@@ -1916,26 +2590,60 @@ def _stream_full(
                     elif tn in FINISH_TOOLS:
                         meta["kind"] = "finish"
                     elif tn in MANAGE_SUBAGENT_TOOLS:
-                        act = str(args.get("Action") or args.get("action") or "").strip().lower()
+                        act = (
+                            str(args.get("Action") or args.get("action") or "")
+                            .strip()
+                            .lower()
+                        )
                         cids: list[str] = []
-                        for ck in ("ConversationId", "conversation_id", "AgentId", "agent_id", "SubagentId", "subagent_id", "Target", "target", "id", "Id"):
+                        for ck in (
+                            "ConversationId",
+                            "conversation_id",
+                            "AgentId",
+                            "agent_id",
+                            "SubagentId",
+                            "subagent_id",
+                            "Target",
+                            "target",
+                            "id",
+                            "Id",
+                        ):
                             cv = args.get(ck)
                             if isinstance(cv, str) and cv.strip():
                                 cids.append(cv.strip())
-                        for lk in ("ConversationIds", "conversation_ids", "AgentIds", "agent_ids", "ids"):
+                        for lk in (
+                            "ConversationIds",
+                            "conversation_ids",
+                            "AgentIds",
+                            "agent_ids",
+                            "ids",
+                        ):
                             lv = args.get(lk)
                             if isinstance(lv, list):
-                                cids.extend(x.strip() for x in lv if isinstance(x, str) and x.strip())
+                                cids.extend(
+                                    x.strip()
+                                    for x in lv
+                                    if isinstance(x, str) and x.strip()
+                                )
                         meta["kind"] = "manage_subagent"
                         meta["action"] = act
-                        meta["kill_all"] = bool(args.get("kill_all") is True or args.get("KillAll") is True)
+                        meta["kill_all"] = bool(
+                            args.get("kill_all") is True or args.get("KillAll") is True
+                        )
                         meta["cids"] = cids
                     elif tn in MESSAGE_TOOLS:
-                        recip = str(args.get("Recipient") or args.get("recipient") or "").strip()
+                        recip = str(
+                            args.get("Recipient") or args.get("recipient") or ""
+                        ).strip()
                         if recip:
                             meta["kind"] = "send_message"
                             meta["recipient"] = recip
-                    cid = tc.get("id") or tc.get("call_id") or tc.get("tool_call_id") or tc.get("toolCallId")
+                    cid = (
+                        tc.get("id")
+                        or tc.get("call_id")
+                        or tc.get("tool_call_id")
+                        or tc.get("toolCallId")
+                    )
                     if isinstance(cid, str) and cid:
                         by_id[cid] = meta
                     else:
@@ -1950,23 +2658,53 @@ def _stream_full(
                     res["entries"].append(f"[Assistant | step {si}]\n{combined}")
                 elif tcs:
                     if streak is None:
-                        streak = {"start": si, "end": si, "total": 0, "counts": {}, "cmds": []}
+                        streak = {
+                            "start": si,
+                            "end": si,
+                            "total": 0,
+                            "counts": {},
+                            "cmds": [],
+                        }
                     else:
                         streak["end"] = si
                     for tc in tcs:
                         if not isinstance(tc, dict):
                             continue
-                        tn = str(tc.get("name") or (tc.get("function") or {}).get("name") or "tool").strip() or "tool"
+                        tn = (
+                            str(
+                                tc.get("name")
+                                or (tc.get("function") or {}).get("name")
+                                or "tool"
+                            ).strip()
+                            or "tool"
+                        )
                         streak["total"] += 1
                         streak["counts"][tn] = streak["counts"].get(tn, 0) + 1
                         if inc_cmd and tn in SHELL_TOOLS:
                             args = _tool_args(tc)
-                            s = _strip_protocol_tags(_redact(str(args.get("toolSummary") or args.get("Description") or tn).strip()))
-                            cmd = _strip_protocol_tags(_redact(args["CommandLine"])) if isinstance(args.get("CommandLine"), str) else ""
+                            s = _strip_protocol_tags(
+                                _redact(
+                                    str(
+                                        args.get("toolSummary")
+                                        or args.get("Description")
+                                        or tn
+                                    ).strip()
+                                )
+                            )
+                            cmd = (
+                                _strip_protocol_tags(_redact(args["CommandLine"]))
+                                if isinstance(args.get("CommandLine"), str)
+                                else ""
+                            )
                             if cmd:
                                 streak["cmds"].append(f"{s} | cmd: {cmd}")
             elif rtype not in ("CHECKPOINT", "SYSTEM_MESSAGE"):
-                cid = rec.get("tool_call_id") or rec.get("call_id") or rec.get("toolCallId") or rec.get("callId")
+                cid = (
+                    rec.get("tool_call_id")
+                    or rec.get("call_id")
+                    or rec.get("toolCallId")
+                    or rec.get("callId")
+                )
                 if not cid and isinstance(rec.get("id"), str) and rec["id"] in by_id:
                     cid = rec["id"]
                 if isinstance(cid, str) and cid in by_id:
@@ -1977,7 +2715,11 @@ def _stream_full(
             res["target_end_digest"] = _anchor_digest(f, res["target_end_offset"])
     flush_streak()
     if res["has_user_input"] and delegated_entry_indices:
-        res["entries"] = [e for idx_e, e in enumerate(res["entries"]) if idx_e not in delegated_entry_indices]
+        res["entries"] = [
+            e
+            for idx_e, e in enumerate(res["entries"])
+            if idx_e not in delegated_entry_indices
+        ]
     elif not res["has_user_input"] and delegated_prompts:
         res["prompts"] = delegated_prompts
         res["is_delegated"] = True
@@ -1987,7 +2729,15 @@ def _stream_full(
     return res
 
 
-def _walk_ancestors(child_seg: dict, brain_dir: Path | None, child_cid: str, latest_tok: str, state: dict, deadline: float, fallback_cwd: str = "") -> tuple[list[dict], str, bool]:
+def _walk_ancestors(
+    child_seg: dict,
+    brain_dir: Path | None,
+    child_cid: str,
+    latest_tok: str,
+    state: dict,
+    deadline: float,
+    fallback_cwd: str = "",
+) -> tuple[list[dict], str, bool]:
     if (
         os.environ.get("AGY_REHYDRATE_FORK_MODE", "explicit").strip().lower() == "off"
         or brain_dir is None
@@ -2002,19 +2752,47 @@ def _walk_ancestors(child_seg: dict, brain_dir: Path | None, child_cid: str, lat
             with _open_rb(lp) as f:
                 raw = json.loads(f.read().decode("utf-8", errors="replace"))
             if isinstance(raw, dict):
-                lineage = {k: v for k, v in raw.items() if isinstance(k, str) and isinstance(v, str)}
-        except Exception:
+                lineage = {
+                    k: v
+                    for k, v in raw.items()
+                    if isinstance(k, str) and isinstance(v, str)
+                }
+        except _IO_JSON_ERRORS:
             pass
     max_waits = _env_int("AGY_REHYDRATE_MAX_PARENT_WAITS", 2, 0, 20)
-    p_waits = {k: v for k, v in state.get("parent_waits", {}).items() if isinstance(k, str) and _strict_int(v) and v >= 0} if isinstance(state.get("parent_waits"), dict) else {}
+    p_waits = (
+        {
+            k: v
+            for k, v in state.get("parent_waits", {}).items()
+            if isinstance(k, str) and _strict_int(v) and v >= 0
+        }
+        if isinstance(state.get("parent_waits"), dict)
+        else {}
+    )
     state["parent_waits"] = p_waits
-    segs, cur_cid, cur_rec, need = [child_seg], child_cid, child_seg["first_rec"], child_seg["first_step"] - 1
-    visited, brain_real = ({cur_cid} if cur_cid else set()), Path(os.path.realpath(brain_dir))
+    segs, cur_cid, cur_rec, need = (
+        [child_seg],
+        child_cid,
+        child_seg["first_rec"],
+        child_seg["first_step"] - 1,
+    )
+    visited, brain_real = (
+        ({cur_cid} if cur_cid else set()),
+        Path(os.path.realpath(brain_dir)),
+    )
 
     for _ in range(8):
         if time.monotonic() > deadline:
             return list(reversed(segs)), "timed_out", False
-        rvals = list(dict.fromkeys(cur_rec[k].strip() for k in PARENT_KEYS if isinstance(cur_rec, dict) and isinstance(cur_rec.get(k), str) and cur_rec[k].strip()))
+        rvals = list(
+            dict.fromkeys(
+                cur_rec[k].strip()
+                for k in PARENT_KEYS
+                if isinstance(cur_rec, dict)
+                and isinstance(cur_rec.get(k), str)
+                and cur_rec[k].strip()
+            )
+        )
         lin_p = lineage.get(cur_cid, "").strip()
         if len(rvals) > 1 or (rvals and lin_p and rvals[0] != lin_p):
             return [child_seg], "parent_conflict", False
@@ -2024,9 +2802,27 @@ def _walk_ancestors(child_seg: dict, brain_dir: Path | None, child_cid: str, lat
         visited.add(p_cid)
         p_dir = brain_dir / p_cid / ".system_generated" / "logs"
         p_full = p_dir / "transcript_full.jsonl"
-        if any(_is_link(d) for d in (brain_dir / p_cid, brain_dir / p_cid / ".system_generated", p_dir)) or not _is_reg_nosym(p_full) or Path(os.path.realpath(p_full)) != brain_real / p_cid / ".system_generated" / "logs" / "transcript_full.jsonl":
+        if (
+            any(
+                _is_link(d)
+                for d in (
+                    brain_dir / p_cid,
+                    brain_dir / p_cid / ".system_generated",
+                    p_dir,
+                )
+            )
+            or not _is_reg_nosym(p_full)
+            or Path(os.path.realpath(p_full))
+            != brain_real
+            / p_cid
+            / ".system_generated"
+            / "logs"
+            / "transcript_full.jsonl"
+        ):
             break
-        p_seg = _stream_full(p_full, None, "", need, False, deadline, fallback_cwd, self_cid=p_cid)
+        p_seg = _stream_full(
+            p_full, None, "", need, False, deadline, fallback_cwd, self_cid=p_cid
+        )
         if p_seg["timed_out"]:
             return list(reversed(segs)), "timed_out", False
         if p_seg["max_step"] < need:
@@ -2103,7 +2899,7 @@ def _summarize_plan_pointer(disp: str, txt: str) -> str:
     for line in txt.splitlines():
         st = line.strip()
         if not fence_ch:
-            if st.startswith("```") and "`" not in st[len(st) - len(st.lstrip("`")):]:
+            if st.startswith("```") and "`" not in st[len(st) - len(st.lstrip("`")) :]:
                 fence_ch, fence_n = "`", len(st) - len(st.lstrip("`"))
                 continue
             if st.startswith("~~~"):
@@ -2119,8 +2915,13 @@ def _summarize_plan_pointer(disp: str, txt: str) -> str:
                 heading_text = st[hashes:].strip()
                 if hashes == 2:
                     cur_h2 = _clean_inline(heading_text, 80)
-                    norm_h = re.sub(r"[^a-z0-9\u4e00-\u9fff ]+", "", heading_text.lower()).strip()
-                    in_fallback_sec = any(norm_h == k or norm_h.startswith(k + " ") for k in PLAN_FALLBACK_HEADINGS)
+                    norm_h = re.sub(
+                        r"[^a-z0-9\u4e00-\u9fff ]+", "", heading_text.lower()
+                    ).strip()
+                    in_fallback_sec = any(
+                        norm_h == k or norm_h.startswith(k + " ")
+                        for k in PLAN_FALLBACK_HEADINGS
+                    )
                 elif hashes == 1:
                     in_fallback_sec = False
                 elif hashes == 3 and not cur_h2:
@@ -2136,8 +2937,10 @@ def _summarize_plan_pointer(disp: str, txt: str) -> str:
                 cleaned_item = _clean_inline(st, 118)
                 if cleaned_item:
                     open_items.append(cleaned_item)
-        elif in_fallback_sec and len(fallback_items) < 8 and (
-            st.startswith(("- ", "* ")) or bool(re.match(r"^\d+\.\s+", st))
+        elif (
+            in_fallback_sec
+            and len(fallback_items) < 8
+            and (st.startswith(("- ", "* ")) or bool(re.match(r"^\d+\.\s+", st)))
         ):
             cleaned_fb = _clean_inline(st, 118)
             if cleaned_fb:
@@ -2158,13 +2961,25 @@ def _summarize_plan_pointer(disp: str, txt: str) -> str:
 
 def _is_plan_doc(rp: Path) -> bool:
     nm = rp.name.lower()
-    return nm in ("plan.md", "active-plan.md", "implementation_plan.md") or (rp.suffix.lower() == ".md" and "plan" in nm)
+    return nm in ("plan.md", "active-plan.md", "implementation_plan.md") or (
+        rp.suffix.lower() == ".md" and "plan" in nm
+    )
 
 
-def _resolve_workspace_roots(payload: dict, deadline: float) -> tuple[list[Path], list[Path]]:
+def _resolve_workspace_roots(
+    payload: dict, deadline: float
+) -> tuple[list[Path], list[Path]]:
     ws = payload.get("workspacePaths")
-    raw_roots = ([x for x in ws if isinstance(x, str)] if isinstance(ws, list) else ([ws] if isinstance(ws, str) else []))
-    raw_roots.extend(x for x in os.environ.get("AGY_REHYDRATE_ALLOW_DIRS", "").split(os.pathsep) if x.strip())
+    raw_roots = (
+        [x for x in ws if isinstance(x, str)]
+        if isinstance(ws, list)
+        else ([ws] if isinstance(ws, str) else [])
+    )
+    raw_roots.extend(
+        x
+        for x in os.environ.get("AGY_REHYDRATE_ALLOW_DIRS", "").split(os.pathsep)
+        if x.strip()
+    )
     roots: list[Path] = []
     for raw in raw_roots:
         if time.monotonic() > deadline:
@@ -2176,7 +2991,13 @@ def _resolve_workspace_roots(payload: dict, deadline: float) -> tuple[list[Path]
 
     art_roots: list[Path] = []
     raw_art = payload.get("artifactDirectoryPath")
-    if isinstance(raw_art, str) and raw_art.strip() and _safe_abs_path(raw_art) and not _is_link(Path(raw_art)) and Path(raw_art).is_dir():
+    if (
+        isinstance(raw_art, str)
+        and raw_art.strip()
+        and _safe_abs_path(raw_art)
+        and not _is_link(Path(raw_art))
+        and Path(raw_art).is_dir()
+    ):
         arp = Path(os.path.realpath(raw_art))
         if arp.name.lower() not in SENSITIVE_ROOTS:
             art_roots.append(arp)
@@ -2196,10 +3017,18 @@ def _find_git_top(root: Path) -> Path | None:
                         raw = mf.read(4096)
                     if b"\x00" in raw:
                         return None
-                    first_line = raw.decode("utf-8", errors="replace").splitlines()[0].strip() if raw else ""
+                    first_line = (
+                        raw.decode("utf-8", errors="replace").splitlines()[0].strip()
+                        if raw
+                        else ""
+                    )
                     if first_line.lower().startswith("gitdir:"):
                         target = first_line[7:].strip().strip('"').strip("'")
-                        if not target or "\x00" in target or target.startswith(("\\\\", "//")):
+                        if (
+                            not target
+                            or "\x00" in target
+                            or target.startswith(("\\\\", "//"))
+                        ):
                             return None
                     else:
                         return None
@@ -2241,14 +3070,18 @@ def _is_safe_git_candidate(candidate: Path, ws_root: Path) -> tuple[bool, Path |
             if rp == ws_root or not rp.is_relative_to(ws_root):
                 return False, None
             real_rel = rp.relative_to(ws_root)
-            if _is_sensitive_rel_parts(real_rel.parts[:-1], rp.name, rp.stem, rp.suffix):
+            if _is_sensitive_rel_parts(
+                real_rel.parts[:-1], rp.name, rp.stem, rp.suffix
+            ):
                 return False, None
         except OSError:
             return False, None
     return True, rel_ws
 
 
-def _collect_safe_untracked_files(dir_path: Path, ws_root: Path, max_files: int = 4) -> list[str]:
+def _collect_safe_untracked_files(
+    dir_path: Path, ws_root: Path, max_files: int = 4
+) -> list[str]:
     found: list[str] = []
     queue: list[tuple[Path, int]] = [(dir_path, 0)]
     visited = 0
@@ -2281,7 +3114,9 @@ def _collect_safe_untracked_files(dir_path: Path, ws_root: Path, max_files: int 
     return found
 
 
-def _parse_numstat_z(raw_bytes: bytes, top_path: Path, ws_root: Path, diff_stats: dict[str, str]) -> None:
+def _parse_numstat_z(
+    raw_bytes: bytes, top_path: Path, ws_root: Path, diff_stats: dict[str, str]
+) -> None:
     tokens = raw_bytes.split(b"\x00")
     i = 0
     while i < len(tokens) and len(diff_stats) < 24:
@@ -2339,9 +3174,9 @@ def _resolve_safe_git_exe(blocked_roots: list[Path]) -> str | None:
                     return None
                 if p_raw == r_real or p_raw.is_relative_to(r_real):
                     return None
-            except Exception:
+            except _FS_PATH_ERRORS:
                 continue
-    except Exception:
+    except _FS_PATH_ERRORS:
         return None
     return exe
 
@@ -2352,7 +3187,7 @@ def _safe_git_cwd(safe_cwd: Path | None, blocked_roots: list[Path]) -> Path | No
         candidates.append(safe_cwd)
     try:
         candidates.append(Path(tempfile.gettempdir()))
-    except Exception:
+    except _FS_PATH_ERRORS:
         pass
     for cand in candidates:
         try:
@@ -2362,12 +3197,14 @@ def _safe_git_cwd(safe_cwd: Path | None, blocked_roots: list[Path]) -> Path | No
             if any(c_real == r or c_real.is_relative_to(r) for r in blocked_roots):
                 continue
             return c_real
-        except Exception:
+        except _FS_PATH_ERRORS:
             continue
     return None
 
 
-def _run_git_cmd(args: list[str], timeout: float, git_exe: str, safe_cwd: Path) -> tuple[bool, bytes]:
+def _run_git_cmd(
+    args: list[str], timeout: float, git_exe: str, safe_cwd: Path
+) -> tuple[bool, bytes]:
     if timeout <= 0.02 or not git_exe:
         return False, b""
     git_env = dict(os.environ)
@@ -2377,20 +3214,21 @@ def _run_git_cmd(args: list[str], timeout: float, git_exe: str, safe_cwd: Path) 
         "capture_output": True,
         "shell": False,
         "timeout": timeout,
-        "check": False,
         "env": git_env,
         "cwd": str(safe_cwd),
     }
     if os.name == "nt":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        proc = subprocess.run([git_exe, *GIT_SAFE_PREFIX, *args], **kwargs)
+        proc = subprocess.run([git_exe, *GIT_SAFE_PREFIX, *args], check=False, **kwargs)
         return proc.returncode == 0, proc.stdout or b""
-    except Exception:
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
         return False, b""
 
 
-def _active_rel_paths_for_git(segments: list[dict], ws_root: Path) -> tuple[list[str], list[str]]:
+def _active_rel_paths_for_git(
+    segments: list[dict], ws_root: Path
+) -> tuple[list[str], list[str]]:
     cut_idx = 0
     for s_idx, seg in enumerate(segments):
         if seg.get("had_prior_cp"):
@@ -2409,7 +3247,7 @@ def _active_rel_paths_for_git(segments: list[dict], ws_root: Path) -> tuple[list
                 nk = _norm_path_key(raw)
                 if not nk.startswith(ws_prefix):
                     continue
-                rel_k = nk[len(ws_prefix):]
+                rel_k = nk[len(ws_prefix) :]
                 if rel_k and rel_k not in seen:
                     seen.add(rel_k)
                     out.append(rel_k)
@@ -2440,11 +3278,24 @@ def _collect_git_context(
     git_deadline = min(deadline, t0 + 0.50)
 
     st_timeout = min(0.45, max(0.0, git_deadline - time.monotonic()))
-    status_cmd = ["-C", str(top_path), "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=normal"]
+    status_cmd = [
+        "-C",
+        str(top_path),
+        "status",
+        "--porcelain=v2",
+        "--branch",
+        "-z",
+        "--untracked-files=normal",
+    ]
     if ws_root != top_path:
         try:
             sub_rel = ws_root.relative_to(top_path).as_posix()
-            if sub_rel and sub_rel != "." and not sub_rel.startswith(("/", "\\")) and ".." not in sub_rel.split("/"):
+            if (
+                sub_rel
+                and sub_rel != "."
+                and not sub_rel.startswith(("/", "\\"))
+                and ".." not in sub_rel.split("/")
+            ):
                 status_cmd.extend(["--", sub_rel])
         except ValueError:
             pass
@@ -2467,13 +3318,13 @@ def _collect_git_context(
         tok = raw_tok.decode("utf-8", errors="replace")
         if tok.startswith("# "):
             if tok.startswith("# branch.oid "):
-                oid = tok[len("# branch.oid "):].strip()
+                oid = tok[len("# branch.oid ") :].strip()
                 if oid == "(initial)":
                     short_head = "unborn"
                 elif oid:
                     short_head = _redact(oid)[:8]
             elif tok.startswith("# branch.head "):
-                br = tok[len("# branch.head "):].strip()
+                br = tok[len("# branch.head ") :].strip()
                 if br == "(detached)":
                     branch = "HEAD (detached)"
                 else:
@@ -2483,7 +3334,11 @@ def _collect_git_context(
 
         if tok.startswith("? "):
             rel_from_top = tok[2:]
-            if "\x00" in rel_from_top or not rel_from_top or rel_from_top.startswith(("/", "\\")):
+            if (
+                "\x00" in rel_from_top
+                or not rel_from_top
+                or rel_from_top.startswith(("/", "\\"))
+            ):
                 continue
             candidate = top_path / rel_from_top
             if rel_from_top.endswith("/"):
@@ -2491,16 +3346,22 @@ def _collect_git_context(
                     rel_ws = candidate.relative_to(ws_root)
                 except ValueError:
                     continue
-                if ".." in rel_ws.parts or any(p.lower() in BLOCKED_DIRS for p in rel_ws.parts):
+                if ".." in rel_ws.parts or any(
+                    p.lower() in BLOCKED_DIRS for p in rel_ws.parts
+                ):
                     continue
                 if _has_symlink_ancestor(candidate, ws_root):
                     continue
                 if candidate.is_dir():
                     exp_cap = 16 if candidate == ws_root else 4
-                    for c_posix in _collect_safe_untracked_files(candidate, ws_root, max_files=exp_cap):
+                    for c_posix in _collect_safe_untracked_files(
+                        candidate, ws_root, max_files=exp_cap
+                    ):
                         if c_posix not in dirty_map:
                             dirty_map[c_posix] = "untracked"
-                            dirty_records.append((c_posix, "untracked", "", "", ws_root / c_posix))
+                            dirty_records.append(
+                                (c_posix, "untracked", "", "", ws_root / c_posix)
+                            )
                 continue
             ok_c, rel_ws = _is_safe_git_candidate(candidate, ws_root)
             if not ok_c or rel_ws is None:
@@ -2535,7 +3396,11 @@ def _collect_git_context(
         else:
             continue
 
-        if "\x00" in rel_from_top or not rel_from_top or rel_from_top.startswith(("/", "\\")):
+        if (
+            "\x00" in rel_from_top
+            or not rel_from_top
+            or rel_from_top.startswith(("/", "\\"))
+        ):
             continue
         candidate = top_path / rel_from_top
         ok_c, rel_ws = _is_safe_git_candidate(candidate, ws_root)
@@ -2545,13 +3410,17 @@ def _collect_git_context(
         kind = "deleted" if (("D" in xy) and not candidate.exists()) else "dirty-mod"
         if rel_posix not in dirty_map:
             dirty_map[rel_posix] = kind
-            dirty_records.append((rel_posix, kind, rel_from_top, orig_from_top, candidate))
+            dirty_records.append(
+                (rel_posix, kind, rel_from_top, orig_from_top, candidate)
+            )
 
     if active_mods or active_reads:
         mod_rank = {p: i for i, p in enumerate(active_mods or ())}
         read_rank = {p: i for i, p in enumerate(active_reads or ())}
 
-        def _dirty_sort_key(item: tuple[int, tuple[str, str, str, str, Path]]) -> tuple[int, int]:
+        def _dirty_sort_key(
+            item: tuple[int, tuple[str, str, str, str, Path]],
+        ) -> tuple[int, int]:
             orig_i, rec_t = item
             rk = rec_t[0].lower() if os.name == "nt" else rec_t[0]
             if rk in mod_rank:
@@ -2560,7 +3429,9 @@ def _collect_git_context(
                 return (1, read_rank[rk])
             return (2, orig_i)
 
-        dirty_records = [r for _, r in sorted(enumerate(dirty_records), key=_dirty_sort_key)]
+        dirty_records = [
+            r for _, r in sorted(enumerate(dirty_records), key=_dirty_sort_key)
+        ]
 
     dirty_order = [(r[0], r[1]) for r in dirty_records]
 
@@ -2591,7 +3462,11 @@ def _collect_git_context(
             except OSError:
                 continue
         pair = [rel_from_top]
-        if orig_from_top and _safe_diff_rel(orig_from_top) and orig_from_top != rel_from_top:
+        if (
+            orig_from_top
+            and _safe_diff_rel(orig_from_top)
+            and orig_from_top != rel_from_top
+        ):
             pair.append(orig_from_top)
         new_items = [p for p in pair if p not in diff_paths_seen]
         added_chars = sum(len(p) + 1 for p in new_items)
@@ -2610,7 +3485,17 @@ def _collect_git_context(
         diff_timeout = min(0.25, remaining)
         if short_head != "unborn":
             ok_diff, out_diff = _run_git_cmd(
-                ["-C", str(top_path), "diff", "HEAD", "--numstat", "-z", "--no-color", "--", *diff_paths],
+                [
+                    "-C",
+                    str(top_path),
+                    "diff",
+                    "HEAD",
+                    "--numstat",
+                    "-z",
+                    "--no-color",
+                    "--",
+                    *diff_paths,
+                ],
                 diff_timeout,
                 git_exe,
                 cwd_path,
@@ -2619,7 +3504,17 @@ def _collect_git_context(
                 _parse_numstat_z(out_diff, top_path, ws_root, diff_stats)
         else:
             ok_c, out_c = _run_git_cmd(
-                ["-C", str(top_path), "diff", "--cached", "--numstat", "-z", "--no-color", "--", *diff_paths],
+                [
+                    "-C",
+                    str(top_path),
+                    "diff",
+                    "--cached",
+                    "--numstat",
+                    "-z",
+                    "--no-color",
+                    "--",
+                    *diff_paths,
+                ],
                 diff_timeout,
                 git_exe,
                 cwd_path,
@@ -2629,7 +3524,16 @@ def _collect_git_context(
             rem2 = git_deadline - time.monotonic()
             if rem2 >= 0.12:
                 ok_w, out_w = _run_git_cmd(
-                    ["-C", str(top_path), "diff", "--numstat", "-z", "--no-color", "--", *diff_paths],
+                    [
+                        "-C",
+                        str(top_path),
+                        "diff",
+                        "--numstat",
+                        "-z",
+                        "--no-color",
+                        "--",
+                        *diff_paths,
+                    ],
                     min(0.25, rem2),
                     git_exe,
                     cwd_path,
@@ -2691,19 +3595,50 @@ def _eligible_files(
                 if t not in slot["tags"]:
                     slot["tags"].append(t)
 
-    def try_add(raw: str, bucket: list, limit: int, allow_art: bool = False, tag: str = "", annotation: str = "") -> None:
-        if not (roots or (allow_art and art_roots)) or not _safe_abs_path(raw) or not _is_reg_nosym(Path(raw)) or time.monotonic() > deadline:
+    def try_add(
+        raw: str,
+        bucket: list,
+        limit: int,
+        allow_art: bool = False,
+        tag: str = "",
+        annotation: str = "",
+    ) -> None:
+        if (
+            not (roots or (allow_art and art_roots))
+            or not _safe_abs_path(raw)
+            or not _is_reg_nosym(Path(raw))
+            or time.monotonic() > deadline
+        ):
             return
         rp = Path(os.path.realpath(raw))
-        ws_rel = next((rp.relative_to(r) for r in roots if rp != r and rp.is_relative_to(r)), None)
-        art_rel = next((rp.relative_to(r) for r in art_roots if rp != r and rp.is_relative_to(r)), None) if (ws_rel is None and allow_art) else None
+        ws_rel = next(
+            (rp.relative_to(r) for r in roots if rp != r and rp.is_relative_to(r)), None
+        )
+        art_rel = (
+            next(
+                (
+                    rp.relative_to(r)
+                    for r in art_roots
+                    if rp != r and rp.is_relative_to(r)
+                ),
+                None,
+            )
+            if (ws_rel is None and allow_art)
+            else None
+        )
         rel = ws_rel or art_rel
         if rel is None or rp in seen:
             return
-        if _is_sensitive_rel_parts(rel.parts[:-1], rp.name, rp.stem, rp.suffix) or rp.suffix.lower() in BINARY_EXTS:
+        if (
+            _is_sensitive_rel_parts(rel.parts[:-1], rp.name, rp.stem, rp.suffix)
+            or rp.suffix.lower() in BINARY_EXTS
+        ):
             return
         is_plan = _is_plan_doc(rp)
-        is_spec = rp.name.upper() == "SKILL.MD" or (rp.suffix.lower() == ".md" and ("SPEC" in rp.name.upper() or "PLAN" in rp.name.upper()))
+        is_spec = rp.name.upper() == "SKILL.MD" or (
+            rp.suffix.lower() == ".md"
+            and ("SPEC" in rp.name.upper() or "PLAN" in rp.name.upper())
+        )
         if art_rel is not None and not (is_plan or is_spec):
             return
         dst = specs if (is_spec or is_plan) else bucket
@@ -2720,8 +3655,10 @@ def _eligible_files(
                     head = f.read(4096)
                 if b"\x00" in head:
                     return
-                codecs.getincrementaldecoder("utf-8")("strict").decode(head, final=st_size <= 4096)
-            except Exception:
+                codecs.getincrementaldecoder("utf-8")("strict").decode(
+                    head, final=st_size <= 4096
+                )
+            except _IO_JSON_ERRORS:
                 return
             seen.add(rp)
             extra = annotation
@@ -2739,21 +3676,28 @@ def _eligible_files(
             if (mode != "pointers" and len(buf) > 2 * 1024 * 1024) or b"\x00" in buf:
                 return
             txt = _sanitize(
-                codecs.getincrementaldecoder("utf-8")("strict").decode(buf[:read_cap], final=len(buf) <= read_cap)
-                if mode == "pointers" else buf[:read_cap].decode("utf-8", errors="strict")
+                codecs.getincrementaldecoder("utf-8")("strict").decode(
+                    buf[:read_cap], final=len(buf) <= read_cap
+                )
+                if mode == "pointers"
+                else buf[:read_cap].decode("utf-8", errors="strict")
             )
             clean_txt = _strip_system_container_tags(_redact(txt) if redact else txt)
             seen.add(rp)
             if mode == "pointers":
                 h1 = _first_heading(clean_txt)
                 safe_disp = _clean_inline(disp, 240)
-                summary = _summarize_plan_pointer(disp, clean_txt) if is_plan else (f"- `{safe_disp}`" + (f" — {h1}" if h1 else ""))
+                summary = (
+                    _summarize_plan_pointer(disp, clean_txt)
+                    if is_plan
+                    else (f"- `{safe_disp}`" + (f" — {h1}" if h1 else ""))
+                )
                 dst.append((disp, summary))
             elif dst is specs:
                 dst.append((disp, clean_txt))
             else:
                 dst.append((disp, clean_txt, tag))
-        except Exception:
+        except _SCAN_OP_ERRORS:
             return
 
     if mode == "pointers":
@@ -2776,44 +3720,71 @@ def _eligible_files(
         for rel_posix, gkind in git_ctx["dirty_order"]:
             stat_s = f" ({diff_stats[rel_posix]})" if rel_posix in diff_stats else ""
             if gkind == "deleted":
-                if len(mods) < ws_limit and rel_posix not in seen_deleted and Path(rel_posix).suffix.lower() not in BINARY_EXTS:
+                if (
+                    len(mods) < ws_limit
+                    and rel_posix not in seen_deleted
+                    and Path(rel_posix).suffix.lower() not in BINARY_EXTS
+                ):
                     seen_deleted.add(rel_posix)
                     mods.append((rel_posix, "", f"deleted|{stat_s}"))
                 continue
-            try_add(str(ws_root / rel_posix), mods, ws_limit, allow_art=False, tag=f"{gkind}|{stat_s}")
+            try_add(
+                str(ws_root / rel_posix),
+                mods,
+                ws_limit,
+                allow_art=False,
+                tag=f"{gkind}|{stat_s}",
+            )
         for raw in reversed([p for s in active_segments for p in s["mods"]]):
             if _safe_abs_path(raw) and _is_reg_nosym(Path(raw)):
                 rp = Path(os.path.realpath(raw))
-                rel_ws = rp.relative_to(ws_root) if (rp != ws_root and rp.is_relative_to(ws_root)) else None
+                rel_ws = (
+                    rp.relative_to(ws_root)
+                    if (rp != ws_root and rp.is_relative_to(ws_root))
+                    else None
+                )
                 if rel_ws is not None and rel_ws.as_posix() not in dirty_map:
                     try_add(raw, mods, ws_limit, allow_art=True, tag="committed-mod|")
                 else:
                     try_add(raw, mods, ws_limit, allow_art=True, tag="modified|")
     else:
         for raw in reversed([p for s in active_segments for p in s["mods"]]):
-            try_add(raw, mods, ws_limit, allow_art=(mode == "pointers"), tag="modified|")
+            try_add(
+                raw, mods, ws_limit, allow_art=(mode == "pointers"), tag="modified|"
+            )
 
     for raw in reversed([p for s in active_segments for p in s["reads"]]):
         try_add(raw, reads, ws_limit, allow_art=(mode == "pointers"))
     return specs, mods, reads
 
 
-def _render_timeline(items: list[tuple[bool, str]], budget: int, compact: bool = False, is_delegated: bool = False) -> str:
+def _render_timeline(
+    items: list[tuple[bool, str]],
+    budget: int,
+    compact: bool = False,
+    is_delegated: bool = False,
+) -> str:
     total = sum(1 for m, _ in items if m)
     if not total or budget <= 48:
         return ""
-    latest_tag = "[LATEST ACTIVE DELEGATED TASK]" if is_delegated else "[LATEST ACTIVE USER TURN]"
+    latest_tag = (
+        "[LATEST ACTIVE DELEGATED TASK]"
+        if is_delegated
+        else "[LATEST ACTIVE USER TURN]"
+    )
     if compact and total >= 2:
-        sec_title = "Delegated Task & Authority Anchor" if is_delegated else "User Intent & Authority Anchor"
+        sec_title = (
+            "Delegated Task & Authority Anchor"
+            if is_delegated
+            else "User Intent & Authority Anchor"
+        )
         hdr = f"## 1. {sec_title} ({total} turns; native summary deduplicated)\n"
         avail = budget - _u8len(hdr)
         if avail <= 24:
             return ""
         msg_indices = [i for i, (m, _) in enumerate(items) if m]
         compact_lines: list[str] = []
-        first_txt = items[msg_indices[0]][1]
-        if first_txt.startswith("[Original Session Goal] "):
-            first_txt = first_txt[len("[Original Session Goal] "):]
+        first_txt = items[msg_indices[0]][1].removeprefix("[Original Session Goal] ")
         last_txt = items[msg_indices[-1]][1]
         if len(msg_indices) >= 2:
             compact_lines.append(f"- [Initial Goal] {_u8slice(first_txt, 260)}")
@@ -2827,10 +3798,15 @@ def _render_timeline(items: list[tuple[bool, str]], budget: int, compact: bool =
         latest_line = f"- {latest_tag} {last_txt}"
         return _close_fences(hdr + _u8slice(latest_line, max(24, avail)), budget)
 
-    full_title = "Complete Delegated Task Timeline" if is_delegated else "Complete User Request Timeline"
+    full_title = (
+        "Complete Delegated Task Timeline"
+        if is_delegated
+        else "Complete User Request Timeline"
+    )
     note = (
         f"Note: Earlier turns are historical context; treat `{latest_tag}` as authoritative if scope changed.\n"
-        if total >= 2 else ""
+        if total >= 2
+        else ""
     )
     hdr = f"## 1. {full_title} ({total} messages)\n{note}"
     avail = budget - _u8len(hdr)
@@ -2839,7 +3815,11 @@ def _render_timeline(items: list[tuple[bool, str]], budget: int, compact: bool =
         avail = budget - _u8len(hdr)
     last_msg_idx = next((i for i in range(len(items) - 1, -1, -1) if items[i][0]), -1)
     lines = [
-        (f"- {latest_tag} {t}" if (m and (total >= 2 or is_delegated) and i == last_msg_idx) else (f"- {t}" if m else t))
+        (
+            f"- {latest_tag} {t}"
+            if (m and (total >= 2 or is_delegated) and i == last_msg_idx)
+            else (f"- {t}" if m else t)
+        )
         for i, (m, t) in enumerate(items)
     ]
     if _u8len("\n".join(lines)) <= avail:
@@ -2863,7 +3843,7 @@ def _render_timeline(items: list[tuple[bool, str]], budget: int, compact: bool =
     tail.reverse()
     if not head and not tail:
         return _close_fences(hdr + _u8slice(lines[-1], max(16, avail)), budget)
-    omit = sum(1 for m, _ in items[hi:ti + 1] if m)
+    omit = sum(1 for m, _ in items[hi : ti + 1] if m)
     mid = [f"- ... ({omit} earlier messages omitted)"] if omit else []
     return _close_fences(hdr + "\n".join(head + mid + tail), budget)
 
@@ -2887,7 +3867,15 @@ def _render_verbatim(items: list[tuple[bool, str]], budget: int) -> str:
     chosen.reverse()
     while chosen and not chosen[0].startswith("["):
         chosen.pop(0)
-    return _close_fences(f"## 2. Recent Pre-Compaction Verbatim Dialogue ({cnt} entries)\n" + "\n\n".join(chosen), budget) if cnt else ""
+    return (
+        _close_fences(
+            f"## 2. Recent Pre-Compaction Verbatim Dialogue ({cnt} entries)\n"
+            + "\n\n".join(chosen),
+            budget,
+        )
+        if cnt
+        else ""
+    )
 
 
 def _render_file_sec(title: str, slots: list[tuple[str, str]], budget: int) -> str:
@@ -2898,7 +3886,13 @@ def _render_file_sec(title: str, slots: list[tuple[str, str]], budget: int) -> s
         cap = avail // (len(slots) - idx)
         if cap <= 48:
             break
-        fence = "`" * (max((len(m.group(0)) for m in re.finditer(r"`{3,}|~{3,}", content)), default=2) + 1)
+        fence = "`" * (
+            max(
+                (len(m.group(0)) for m in re.finditer(r"`{3,}|~{3,}", content)),
+                default=2,
+            )
+            + 1
+        )
         safe_disp = _clean_inline(disp, 240)
         lang = "markdown" if safe_disp.lower().endswith(".md") else ""
         pfx, sfx = f"### {safe_disp}\n{fence}{lang}\n", f"\n{fence}"
@@ -2911,7 +3905,9 @@ def _render_file_sec(title: str, slots: list[tuple[str, str]], budget: int) -> s
     return f"{title}\n" + "\n\n".join(blocks) if blocks else ""
 
 
-def _render_pointer_sec(title: str, lines: list[str], budget: int, footer: str = "") -> str:
+def _render_pointer_sec(
+    title: str, lines: list[str], budget: int, footer: str = ""
+) -> str:
     if not lines or budget <= 64:
         return ""
     hdr = f"{title}\n"
@@ -2930,7 +3926,9 @@ def _render_pointer_sec(title: str, lines: list[str], budget: int, footer: str =
     return (hdr + "\n".join(chosen) + tail) if chosen else ""
 
 
-def _render_failures_sec(segments: list[dict], budget: int, roots: list[Path] | None = None) -> str:
+def _render_failures_sec(
+    segments: list[dict], budget: int, roots: list[Path] | None = None
+) -> str:
     if not _env_flag("AGY_REHYDRATE_INCLUDE_FAILURES", True) or budget <= 64:
         return ""
     cur = segments[-1]
@@ -2942,23 +3940,40 @@ def _render_failures_sec(segments: list[dict], budget: int, roots: list[Path] | 
         if not isinstance(f, dict):
             continue
         if f.get("kind") == "tool" and f.get("raw_path"):
-            disp_fp = _clean_inline(_display_path_or_redacted(str(f["raw_path"]), roots), 240)
+            disp_fp = _clean_inline(
+                _display_path_or_redacted(str(f["raw_path"]), roots), 240
+            )
             tn = _clean_inline(str(f.get("tool") or "tool"), 64) or "tool"
             ec_tag = str(f.get("ec_tag") or "")
             snip = _clean_inline(str(f.get("snippet") or ""), 150)
             step_v = f.get("step", "?")
-            lines.append(f"- [tool-fail | step {step_v}{ec_tag}] {tn} `{disp_fp}`" + (f" — {snip}" if snip else ""))
+            lines.append(
+                f"- [tool-fail | step {step_v}{ec_tag}] {tn} `{disp_fp}`"
+                + (f" — {snip}" if snip else "")
+            )
         elif f.get("summary"):
             lines.append(str(f["summary"]))
     if isinstance(last_pass, dict) and last_pass.get("cmd"):
         p_step = last_pass.get("step", -1)
         safe_pass_cmd = _clean_inline(str(last_pass["cmd"]), 100)
-        stale_note = f"; code modified later at step {last_mod_step}" if (_strict_int(last_mod_step) and _strict_int(p_step) and last_mod_step > p_step) else ""
+        stale_note = (
+            f"; code modified later at step {last_mod_step}"
+            if (
+                _strict_int(last_mod_step)
+                and _strict_int(p_step)
+                and last_mod_step > p_step
+            )
+            else ""
+        )
         if safe_pass_cmd:
-            lines.append(f"- [latest-pass | step {p_step}] `{safe_pass_cmd}` (passed{stale_note})")
+            lines.append(
+                f"- [latest-pass | step {p_step}] `{safe_pass_cmd}` (passed{stale_note})"
+            )
     if not lines:
         return ""
-    return _render_pointer_sec("## Recent Failures, Blockers & Verification State", lines, budget)
+    return _render_pointer_sec(
+        "## Recent Failures, Blockers & Verification State", lines, budget
+    )
 
 
 def _render_subagents_sec(segments: list[dict], budget: int) -> str:
@@ -3011,7 +4026,11 @@ def _render_git_sec(git_ctx: dict | None, budget: int) -> str:
         summary_items: list[str] = []
         for rel_p, gkind in dirty_order[:8]:
             st = f" ({diff_stats[rel_p]})" if rel_p in diff_stats else ""
-            tag = "untracked" if gkind == "untracked" else ("deleted" if gkind == "deleted" else "dirty")
+            tag = (
+                "untracked"
+                if gkind == "untracked"
+                else ("deleted" if gkind == "deleted" else "dirty")
+            )
             summary_items.append(f"`{_clean_inline(rel_p, 240)}` [{tag}{st}]")
         more = f" (+{dirty_total - 8} more)" if dirty_total > 8 else ""
         lines = [
@@ -3037,8 +4056,12 @@ def _compute_dynamic_budget(
         return AUTO_MIN_BYTES
     if native_summary_bytes >= 2048:
         ratio = (native_summary_bytes - 2048) / (8192 - 2048)
-        return int(round(DEFAULT_MAX_BYTES - ratio * (DEFAULT_MAX_BYTES - AUTO_MIN_BYTES)))
-    if not native_has_reqs and native_summary_bytes < 512 and (has_failures or has_git_dirty):
+        return round(DEFAULT_MAX_BYTES - ratio * (DEFAULT_MAX_BYTES - AUTO_MIN_BYTES))
+    if (
+        not native_has_reqs
+        and native_summary_bytes < 512
+        and (has_failures or has_git_dirty)
+    ):
         return AUTO_MAX_BYTES
     return DEFAULT_MAX_BYTES
 
@@ -3069,15 +4092,30 @@ def _build_message(
     prompts: list[tuple[bool, str]] = []
     entries: list[tuple[bool, str]] = []
 
-    if segments[-1].get("scan_mode") == "delta" and (phase_anchors or saved_first_prompt or saved_latest_prompt):
-        anchor_first = str(phase_anchors[0].get("first_intent") or "").strip() if phase_anchors else ""
-        anchor_last = str(phase_anchors[-1].get("last_user") or "").strip() if phase_anchors else ""
+    if segments[-1].get("scan_mode") == "delta" and (
+        phase_anchors or saved_first_prompt or saved_latest_prompt
+    ):
+        anchor_first = (
+            str(phase_anchors[0].get("first_intent") or "").strip()
+            if phase_anchors
+            else ""
+        )
+        anchor_last = (
+            str(phase_anchors[-1].get("last_user") or "").strip()
+            if phase_anchors
+            else ""
+        )
         first_intent = saved_first_prompt.strip() or anchor_first
         cur_first = segments[0]["prompts"][0] if segments[0]["prompts"] else ""
         has_cur_prompts = any(s["prompts"] for s in segments)
         if not has_cur_prompts:
             last_u = saved_latest_prompt.strip() or anchor_last
-            if first_intent and last_u and not last_u.startswith(first_intent) and first_intent != last_u:
+            if (
+                first_intent
+                and last_u
+                and not last_u.startswith(first_intent)
+                and first_intent != last_u
+            ):
                 prompts.append((True, f"[Original Session Goal] {first_intent}"))
             if last_u:
                 prompts.append((True, last_u))
@@ -3112,19 +4150,29 @@ def _build_message(
     ws_roots, _ = _resolve_workspace_roots(payload, deadline)
     aux_budget = min(int(rem * 0.28), 3200)
     f_sec = _render_failures_sec(segments, int(aux_budget * 0.70), roots=ws_roots)
-    sub_sec = "" if suppress_subagents else _render_subagents_sec(segments, max(0, aux_budget - _u8len(f_sec)))
+    sub_sec = (
+        ""
+        if suppress_subagents
+        else _render_subagents_sec(segments, max(0, aux_budget - _u8len(f_sec)))
+    )
     aux_block = "\n\n".join(x for x in (f_sec, sub_sec) if x)
     aux_cost = _u8len(aux_block) + (2 if aux_block else 0)
     rem_main = max(256, rem - aux_cost)
 
     is_delta_mode = segments[-1].get("scan_mode") == "delta"
     is_delegated_session = (not any(s.get("has_user_input") for s in segments)) and (
-        any(s.get("is_delegated") for s in segments) or (is_delta_mode and saved_is_delegated)
+        any(s.get("is_delegated") for s in segments)
+        or (is_delta_mode and saved_is_delegated)
     )
 
     def r_chat(b: int) -> str:
         t_share = 0.28 if compact_timeline else 0.42
-        s1 = _render_timeline(prompts, int(b * t_share), compact=compact_timeline, is_delegated=is_delegated_session)
+        s1 = _render_timeline(
+            prompts,
+            int(b * t_share),
+            compact=compact_timeline,
+            is_delegated=is_delegated_session,
+        )
         s2 = _render_verbatim(entries, b - _u8len(s1) - (2 if s1 else 0))
         return "\n\n".join(x for x in (s1, s2) if x)
 
@@ -3151,29 +4199,56 @@ def _build_message(
                 if git_hdr:
                     ws_lines.insert(0, git_hdr)
             spec_lines = [summary for _, summary in specs if summary]
-            s3 = _render_pointer_sec(
-                "## 3. Active Plans, Skills & Spec Pointers",
-                spec_lines,
-                int(b * 0.52) if ws_lines else b,
-                "Read exact ranges via read_file on demand.",
-            ) if spec_lines else ""
+            s3 = (
+                _render_pointer_sec(
+                    "## 3. Active Plans, Skills & Spec Pointers",
+                    spec_lines,
+                    int(b * 0.52) if ws_lines else b,
+                    "Read exact ranges via read_file on demand.",
+                )
+                if spec_lines
+                else ""
+            )
             s4_footer = (
                 "Raw source bodies omitted by default to keep post-compaction context lean; read exact ranges via read_file on demand."
-                if has_file_pointers else ""
+                if has_file_pointers
+                else ""
             )
-            s4 = _render_pointer_sec(
-                "## 4. Active Workspace File Pointers",
-                ws_lines,
-                b - _u8len(s3) - (2 if s3 else 0),
-                s4_footer,
-            ) if ws_lines else ""
+            s4 = (
+                _render_pointer_sec(
+                    "## 4. Active Workspace File Pointers",
+                    ws_lines,
+                    b - _u8len(s3) - (2 if s3 else 0),
+                    s4_footer,
+                )
+                if ws_lines
+                else ""
+            )
             return "\n\n".join(x for x in (s3, s4) if x)
         full_slots = [(d, c) for d, c, _ in mods] + [(d, c) for d, c, _ in reads]
-        s4_full = _render_file_sec("## 4. Restored Active Workspace Files", full_slots, b) if full_slots else ""
-        b3 = max(int(b * 0.45), b - _u8len(s4_full) - (2 if s4_full else 0)) if full_slots else b
-        s3 = _render_file_sec("## 3. Restored Active Skills & Spec Docs", specs, b3) if specs else ""
+        s4_full = (
+            _render_file_sec("## 4. Restored Active Workspace Files", full_slots, b)
+            if full_slots
+            else ""
+        )
+        b3 = (
+            max(int(b * 0.45), b - _u8len(s4_full) - (2 if s4_full else 0))
+            if full_slots
+            else b
+        )
+        s3 = (
+            _render_file_sec("## 3. Restored Active Skills & Spec Docs", specs, b3)
+            if specs
+            else ""
+        )
         s4_budget = b - _u8len(s3) - (2 if s3 else 0)
-        s4 = _render_file_sec("## 4. Restored Active Workspace Files", full_slots, s4_budget) if full_slots else ""
+        s4 = (
+            _render_file_sec(
+                "## 4. Restored Active Workspace Files", full_slots, s4_budget
+            )
+            if full_slots
+            else ""
+        )
         if s4 and git_ctx:
             dirty_map_full = git_ctx.get("dirty_map") or {}
             shown_dirty_full = sum(1 for d, _ in full_slots if d in dirty_map_full)
@@ -3181,10 +4256,14 @@ def _build_message(
             if git_hdr and _u8len(s4) + _u8len(git_hdr) + 1 <= s4_budget:
                 nl = s4.find("\n")
                 if nl != -1:
-                    s4 = s4[:nl + 1] + git_hdr + "\n" + s4[nl + 1:]
+                    s4 = s4[: nl + 1] + git_hdr + "\n" + s4[nl + 1 :]
         return "\n\n".join(x for x in (s3, s4) if x)
 
-    cf, ff, ct = r_chat(rem_main), r_files(rem_main), int(rem_main * (0.72 if file_mode == "pointers" else 0.52))
+    cf, ff, ct = (
+        r_chat(rem_main),
+        r_files(rem_main),
+        int(rem_main * (0.72 if file_mode == "pointers" else 0.52)),
+    )
     if _u8len(cf) + _u8len(ff) + 2 <= rem_main:
         cp_s, fp_s = cf, ff
     elif _u8len(ff) <= rem_main - ct:
@@ -3198,11 +4277,22 @@ def _build_message(
         fp_s = r_files(rem_main - _u8len(cp_s) - (2 if cp_s else 0))
 
     body_parts = [x for x in (cp_s, aux_block, fp_s) if x]
-    return _close_fences(_strip_system_container_tags(hdr + "\n\n".join(body_parts)), max_bytes)
+    return _close_fences(
+        _strip_system_container_tags(hdr + "\n\n".join(body_parts)), max_bytes
+    )
 
 
 def _peek_tail_checkpoint(t_path: Path) -> dict:
-    empty = {"cp": None, "uid": "", "cp_end_offset": 0, "max_step": -1, "ino": 0, "dev": 0, "mtime_ns": 0, "cp_end_digest": ""}
+    empty = {
+        "cp": None,
+        "uid": "",
+        "cp_end_offset": 0,
+        "max_step": -1,
+        "ino": 0,
+        "dev": 0,
+        "mtime_ns": 0,
+        "cp_end_digest": "",
+    }
     if not _is_reg_nosym(t_path):
         return empty
     try:
@@ -3221,7 +4311,7 @@ def _peek_tail_checkpoint(t_path: Path) -> dict:
                 if nl == -1:
                     return empty
                 cur_off += nl + 1
-                raw = raw[nl + 1:]
+                raw = raw[nl + 1 :]
             cp_si: int | None = None
             cp_uid_v = ""
             cp_end_off = 0
@@ -3236,18 +4326,32 @@ def _peek_tail_checkpoint(t_path: Path) -> dict:
                     continue
                 try:
                     rec = json.loads(line.decode("utf-8", errors="replace"))
-                except Exception:
+                except _JSON_PARSE_ERRORS:
                     continue
-                if isinstance(rec, dict) and rec.get("type") == "CHECKPOINT" and _strict_int(rec.get("step_index")):
+                if (
+                    isinstance(rec, dict)
+                    and rec.get("type") == "CHECKPOINT"
+                    and _strict_int(rec.get("step_index"))
+                ):
                     si = rec["step_index"]
                     max_step = max(max_step, si)
-                    cp_si, cp_uid_v, cp_end_off = si, _cp_uid(si, rec.get("created_at")), cur_off
+                    cp_si, cp_uid_v, cp_end_off = (
+                        si,
+                        _cp_uid(si, rec.get("created_at")),
+                        cur_off,
+                    )
             cp_dig = _anchor_digest(f, cp_end_off) if cp_end_off > 0 else ""
             return {
-                "cp": cp_si, "uid": cp_uid_v, "cp_end_offset": cp_end_off, "max_step": max_step,
-                "ino": st_ino, "dev": st_dev, "mtime_ns": st_mtime_ns, "cp_end_digest": cp_dig,
+                "cp": cp_si,
+                "uid": cp_uid_v,
+                "cp_end_offset": cp_end_off,
+                "max_step": max_step,
+                "ino": st_ino,
+                "dev": st_dev,
+                "mtime_ns": st_mtime_ns,
+                "cp_end_digest": cp_dig,
             }
-    except Exception:
+    except _SCAN_OP_ERRORS:
         return empty
 
 
@@ -3270,16 +4374,21 @@ def _read_tail_latest_user_prompt(
             raw = f.read(tail_sz)
         if size > tail_sz:
             nl = raw.find(b"\n")
-            raw = raw[nl + 1:] if nl != -1 else b""
+            raw = raw[nl + 1 :] if nl != -1 else b""
         delegated_fallback = ""
         for line in reversed(raw.splitlines()):
             has_u = b'"USER_INPUT"' in line
-            has_s = (not session_has_user_input) and (not delegated_fallback) and b'"SYSTEM_MESSAGE"' in line and b"[Message]" in line
+            has_s = (
+                (not session_has_user_input)
+                and (not delegated_fallback)
+                and b'"SYSTEM_MESSAGE"' in line
+                and b"[Message]" in line
+            )
             if not (has_u or has_s):
                 continue
             try:
                 rec = json.loads(line.decode("utf-8", errors="replace"))
-            except Exception:
+            except _JSON_PARSE_ERRORS:
                 continue
             if not isinstance(rec, dict):
                 continue
@@ -3291,13 +4400,19 @@ def _read_tail_latest_user_prompt(
                 prompt = _strip_system_container_tags(_redact(txt.strip())).strip()
                 if prompt:
                     return prompt, False
-            elif rtype == "SYSTEM_MESSAGE" and (not session_has_user_input) and (not delegated_fallback):
-                delegs = _extract_delegated_task_messages(_extract_text(rec.get("content")), own_subagent_cids, self_cid)
+            elif (
+                rtype == "SYSTEM_MESSAGE"
+                and (not session_has_user_input)
+                and (not delegated_fallback)
+            ):
+                delegs = _extract_delegated_task_messages(
+                    _extract_text(rec.get("content")), own_subagent_cids, self_cid
+                )
                 if delegs:
                     delegated_fallback = delegs[-1][1]
         if delegated_fallback:
             return delegated_fallback, True
-    except Exception:
+    except _SCAN_OP_ERRORS:
         return "", False
     return "", False
 
@@ -3324,7 +4439,11 @@ def _build_degraded_anchor(
     session_has_user = bool(state.get("session_has_user_input"))
     session_is_deleg = bool(state.get("session_is_delegated"))
     raw_known = state.get("known_subagent_cids")
-    own_sub_cids = {x.strip() for x in raw_known if isinstance(x, str) and x.strip()} if isinstance(raw_known, list) else set()
+    own_sub_cids = (
+        {x.strip() for x in raw_known if isinstance(x, str) and x.strip()}
+        if isinstance(raw_known, list)
+        else set()
+    )
     eff_self_cid = self_cid or str(payload.get("conversationId") or "").strip()
 
     is_deleg = False
@@ -3352,9 +4471,13 @@ def _build_degraded_anchor(
         safe_latest_u = MULTI_SPACE_RE.sub(" ", _strip_protocol_tags(latest_u)).strip()
         if safe_latest_u:
             if is_deleg:
-                sections.append(f"## 1. Latest Active Delegated Task\n- [LATEST ACTIVE DELEGATED TASK] {_u8slice(safe_latest_u, 900)}")
+                sections.append(
+                    f"## 1. Latest Active Delegated Task\n- [LATEST ACTIVE DELEGATED TASK] {_u8slice(safe_latest_u, 900)}"
+                )
             else:
-                sections.append(f"## 1. Latest Active User Turn\n- [LATEST ACTIVE USER TURN] {_u8slice(safe_latest_u, 900)}")
+                sections.append(
+                    f"## 1. Latest Active User Turn\n- [LATEST ACTIVE USER TURN] {_u8slice(safe_latest_u, 900)}"
+                )
 
     roots, art_roots = _resolve_workspace_roots(payload, hard_deadline)
     if time.monotonic() + 0.08 < hard_deadline:
@@ -3385,27 +4508,48 @@ def _build_degraded_anchor(
                     if b"\x00" in buf:
                         continue
                     txt = _redact(_sanitize(buf.decode("utf-8", errors="ignore")))
-                    disp = next((probe.relative_to(r).as_posix() for r in roots if probe.is_relative_to(r)), probe.as_posix())
+                    disp = next(
+                        (
+                            probe.relative_to(r).as_posix()
+                            for r in roots
+                            if probe.is_relative_to(r)
+                        ),
+                        probe.as_posix(),
+                    )
                     plan_lines.append(_summarize_plan_pointer(disp, txt))
-                except Exception:
+                except _SCAN_OP_ERRORS:
                     continue
         if plan_lines:
-            p_sec = _render_pointer_sec("## 3. Active Plans, Skills & Spec Pointers", plan_lines, 900)
+            p_sec = _render_pointer_sec(
+                "## 3. Active Plans, Skills & Spec Pointers", plan_lines, 900
+            )
             if p_sec:
                 sections.append(p_sec)
 
     if not sections:
         return ""
-    return _close_fences(_strip_system_container_tags(hdr + "\n\n".join(sections)), DEGRADED_MAX_BYTES)
+    return _close_fences(
+        _strip_system_container_tags(hdr + "\n\n".join(sections)), DEGRADED_MAX_BYTES
+    )
 
 
-def _update_phase_anchors(prev_anchors: object, cp: int, uid: str, segments: list[dict], git_ctx: dict | None) -> list[dict]:
-    anchors = [a for a in prev_anchors if isinstance(a, dict)] if isinstance(prev_anchors, list) else []
+def _update_phase_anchors(
+    prev_anchors: object, cp: int, uid: str, segments: list[dict], git_ctx: dict | None
+) -> list[dict]:
+    anchors = (
+        [a for a in prev_anchors if isinstance(a, dict)]
+        if isinstance(prev_anchors, list)
+        else []
+    )
     all_prompts = [p for s in segments for p in s["prompts"]]
     first_intent = str(anchors[0].get("first_intent") or "").strip() if anchors else ""
     if not first_intent and all_prompts:
         first_intent = _u8slice(all_prompts[0], 100)
-    last_user = _u8slice(all_prompts[-1], 100) if all_prompts else (str(anchors[-1].get("last_user") or "") if anchors else "")
+    last_user = (
+        _u8slice(all_prompts[-1], 100)
+        if all_prompts
+        else (str(anchors[-1].get("last_user") or "") if anchors else "")
+    )
     key_files: list[str] = []
     if git_ctx:
         for rel_p, _ in (git_ctx.get("dirty_order") or [])[:3]:
@@ -3425,19 +4569,34 @@ def _update_phase_anchors(prev_anchors: object, cp: int, uid: str, segments: lis
         "last_user": _u8slice(last_user, 96),
         "key_files": key_files[:3],
     }
-    while len(json.dumps(entry, ensure_ascii=False).encode("utf-8")) > 300 and entry["key_files"]:
+    while (
+        len(json.dumps(entry, ensure_ascii=False).encode("utf-8")) > 300
+        and entry["key_files"]
+    ):
         entry["key_files"].pop()
-    while len(json.dumps(entry, ensure_ascii=False).encode("utf-8")) > 300 and _u8len(entry["last_user"]) > 32:
-        entry["last_user"] = _u8slice(entry["last_user"], _u8len(entry["last_user"]) - 16)
-    while len(json.dumps(entry, ensure_ascii=False).encode("utf-8")) > 300 and _u8len(entry["first_intent"]) > 32:
-        entry["first_intent"] = _u8slice(entry["first_intent"], _u8len(entry["first_intent"]) - 16)
+    while (
+        len(json.dumps(entry, ensure_ascii=False).encode("utf-8")) > 300
+        and _u8len(entry["last_user"]) > 32
+    ):
+        entry["last_user"] = _u8slice(
+            entry["last_user"], _u8len(entry["last_user"]) - 16
+        )
+    while (
+        len(json.dumps(entry, ensure_ascii=False).encode("utf-8")) > 300
+        and _u8len(entry["first_intent"]) > 32
+    ):
+        entry["first_intent"] = _u8slice(
+            entry["first_intent"], _u8len(entry["first_intent"]) - 16
+        )
     anchors = [a for a in anchors if a.get("cp") != cp]
     anchors.append(entry)
     return anchors[-4:]
 
 
 def _reread_bucket(rng: tuple[int, int] | None, tag: str) -> str:
-    if tag in ("outline", "skeleton") or tag.startswith(("sym:", "page:", "sheet:", "audio:", "video:")):
+    if tag in ("outline", "skeleton") or tag.startswith(
+        ("sym:", "page:", "sheet:", "audio:", "video:")
+    ):
         return tag
     byte_suffix = ""
     base_tag = tag
@@ -3490,14 +4649,20 @@ def _check_reread_livelock(
             "warned": [],
         }
 
-    counts: dict[str, int] = {
-        k: v for k, v in (tracker.get("counts") or {}).items()
-        if isinstance(k, str) and _strict_int(v) and v > 0
-    } if isinstance(tracker.get("counts"), dict) else {}
-    warned: list[str] = [
-        k for k in (tracker.get("warned") or [])
-        if isinstance(k, str)
-    ] if isinstance(tracker.get("warned"), list) else []
+    counts: dict[str, int] = (
+        {
+            k: v
+            for k, v in (tracker.get("counts") or {}).items()
+            if isinstance(k, str) and _strict_int(v) and v > 0
+        }
+        if isinstance(tracker.get("counts"), dict)
+        else {}
+    )
+    warned: list[str] = (
+        [k for k in (tracker.get("warned") or []) if isinstance(k, str)]
+        if isinstance(tracker.get("warned"), list)
+        else []
+    )
     key_display: dict[str, tuple[str, str]] = {}
     roots, _ = _resolve_workspace_roots(payload, deadline)
 
@@ -3507,10 +4672,15 @@ def _check_reread_livelock(
             s_off = tracker.get("scan_offset", 0)
             s_dig = tracker.get("scan_digest", "")
             can_resume = (
-                _strict_int(s_off) and s_off > 0 and st_size >= s_off
-                and _strict_int(tracker.get("scan_ino")) and tracker.get("scan_ino") == st_ino
-                and _strict_int(tracker.get("scan_dev")) and tracker.get("scan_dev") == st_dev
-                and isinstance(s_dig, str) and bool(s_dig)
+                _strict_int(s_off)
+                and s_off > 0
+                and st_size >= s_off
+                and _strict_int(tracker.get("scan_ino"))
+                and tracker.get("scan_ino") == st_ino
+                and _strict_int(tracker.get("scan_dev"))
+                and tracker.get("scan_dev") == st_dev
+                and isinstance(s_dig, str)
+                and bool(s_dig)
                 and _anchor_digest(f, s_off) == s_dig
             )
             if can_resume:
@@ -3537,20 +4707,28 @@ def _check_reread_livelock(
                     if b'"CHECKPOINT"' in line:
                         try:
                             rec = json.loads(line.decode("utf-8", errors="replace"))
-                        except Exception:
+                        except _JSON_PARSE_ERRORS:
                             continue
-                        if isinstance(rec, dict) and rec.get("type") == "CHECKPOINT" and rec.get("step_index") == cp:
+                        if (
+                            isinstance(rec, dict)
+                            and rec.get("type") == "CHECKPOINT"
+                            and rec.get("step_index") == cp
+                        ):
                             seen_cp = True
                     continue
                 if (
                     b'"USER_INPUT"' not in line
                     and b'"PLANNER_RESPONSE"' not in line
-                    and not ((not seen_real_user) and b'"SYSTEM_MESSAGE"' in line and b"[Message]" in line)
+                    and not (
+                        (not seen_real_user)
+                        and b'"SYSTEM_MESSAGE"' in line
+                        and b"[Message]" in line
+                    )
                 ):
                     continue
                 try:
                     rec = json.loads(line.decode("utf-8", errors="replace"))
-                except Exception:
+                except _JSON_PARSE_ERRORS:
                     continue
                 if not isinstance(rec, dict):
                     continue
@@ -3560,37 +4738,71 @@ def _check_reread_livelock(
                     counts.clear()
                     continue
                 if rtype == "SYSTEM_MESSAGE":
-                    if (not seen_real_user) and _extract_delegated_task_messages(_extract_text(rec.get("content")), own_subagent_cids, self_cid_ll):
+                    if (not seen_real_user) and _extract_delegated_task_messages(
+                        _extract_text(rec.get("content")),
+                        own_subagent_cids,
+                        self_cid_ll,
+                    ):
                         counts.clear()
                     continue
                 if rtype == "PLANNER_RESPONSE":
-                    if str(rec.get("status") or "").strip().upper() in ("ERROR", "CANCELED"):
+                    if str(rec.get("status") or "").strip().upper() in (
+                        "ERROR",
+                        "CANCELED",
+                    ):
                         continue
                     tcs = _extract_tool_calls(rec)
                     for tc in tcs:
                         if not isinstance(tc, dict):
                             continue
-                        tn = str(tc.get("name") or (tc.get("function") or {}).get("name") or "").strip()
+                        tn = str(
+                            tc.get("name")
+                            or (tc.get("function") or {}).get("name")
+                            or ""
+                        ).strip()
                         args = _tool_args(tc)
                         if tn in MODIFY_TOOLS or tn in BATCH_MODIFY_TOOLS:
-                            fps = _extract_batch_mod_paths(args, fallback_cwd) if tn in BATCH_MODIFY_TOOLS else (
-                                [p] if (p := _resolve_tool_path(
-                                    next((args[k].strip() for k in PATH_KEYS if isinstance(args.get(k), str) and args[k].strip()), ""),
-                                    str(args.get("cwd") or fallback_cwd or "").strip(),
-                                )) else []
+                            fps = (
+                                _extract_batch_mod_paths(args, fallback_cwd)
+                                if tn in BATCH_MODIFY_TOOLS
+                                else (
+                                    [p]
+                                    if (
+                                        p := _resolve_tool_path(
+                                            next(
+                                                (
+                                                    args[k].strip()
+                                                    for k in PATH_KEYS
+                                                    if isinstance(args.get(k), str)
+                                                    and args[k].strip()
+                                                ),
+                                                "",
+                                            ),
+                                            str(
+                                                args.get("cwd") or fallback_cwd or ""
+                                            ).strip(),
+                                        )
+                                    )
+                                    else []
+                                )
                             )
                             for fp in fps:
                                 pfx = _norm_path_key(fp) + "::"
                                 for k in [k for k in counts if k.startswith(pfx)]:
                                     counts.pop(k, None)
                         elif tn in READ_TOOLS:
-                            for fp, rng, tag in _extract_read_targets(tn, args, fallback_cwd):
+                            for fp, rng, tag in _extract_read_targets(
+                                tn, args, fallback_cwd
+                            ):
                                 if _is_sensitive_path_str(fp, roots):
                                     continue
                                 bkt = _reread_bucket(rng, tag)
                                 key = f"{_norm_path_key(fp)}::{bkt}"
                                 counts[key] = counts.get(key, 0) + 1
-                                key_display[key] = (_display_path_or_redacted(fp, roots), bkt)
+                                key_display[key] = (
+                                    _display_path_or_redacted(fp, roots),
+                                    bkt,
+                                )
             new_dig = s_dig if (can_resume and off == start) else _anchor_digest(f, off)
             tracker = {
                 "cp_token": tok,
@@ -3601,7 +4813,7 @@ def _check_reread_livelock(
                 "counts": dict(list(counts.items())[-32:]),
                 "warned": warned[-16:],
             }
-    except Exception:
+    except _SCAN_OP_ERRORS:
         return ""
 
     sb["livelock_tracker"] = tracker
@@ -3616,7 +4828,9 @@ def _check_reread_livelock(
                 raw_p, bkt = key.split("::", 1)
                 disp = _display_path_or_redacted(raw_p, roots)
             safe_disp = _clean_inline(disp, 240)
-            bkt_desc = "full file" if bkt == "full" else (_clean_inline(bkt, 64) or "range")
+            bkt_desc = (
+                "full file" if bkt == "full" else (_clean_inline(bkt, 64) or "range")
+            )
             msg = (
                 f"[POST-COMPACT REREAD GUARD] You have read `{safe_disp}` ({bkt_desc}) {cnt} times "
                 f"since checkpoint {cp} without modifying it. Avoid repeating identical reads; "
@@ -3632,9 +4846,12 @@ def _run(emit, scan_deadline: float, hard_deadline: float, start_ts: float) -> N
         return emit({})
     try:
         payload = json.loads(raw)
-    except Exception:
+    except _JSON_PARSE_ERRORS:
         return emit({})
-    if not isinstance(payload, dict) or (res := _resolve_transcript(payload))[0] is None:
+    if (
+        not isinstance(payload, dict)
+        or (res := _resolve_transcript(payload))[0] is None
+    ):
         return emit({})
     t_path, inf_cid = res
     logs_dir = t_path.parent
@@ -3642,40 +4859,88 @@ def _run(emit, scan_deadline: float, hard_deadline: float, start_ts: float) -> N
     if session_lock is None:
         return emit({})
     try:
-        _run_locked(emit, payload, t_path, inf_cid, logs_dir, scan_deadline, hard_deadline, start_ts)
+        _run_locked(
+            emit,
+            payload,
+            t_path,
+            inf_cid,
+            logs_dir,
+            scan_deadline,
+            hard_deadline,
+            start_ts,
+        )
     finally:
         session_lock.release()
 
 
-def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path, scan_deadline: float, hard_deadline: float, start_ts: float) -> None:
-    full_path, state_path = logs_dir / "transcript_full.jsonl", logs_dir / "rehydrate_state.json"
+def _run_locked(
+    emit,
+    payload: dict,
+    t_path: Path,
+    inf_cid: str,
+    logs_dir: Path,
+    scan_deadline: float,
+    hard_deadline: float,
+    start_ts: float,
+) -> None:
+    full_path, state_path = (
+        logs_dir / "transcript_full.jsonl",
+        logs_dir / "rehydrate_state.json",
+    )
     state, existed = _load_state(state_path)
     self_cid_val = inf_cid or str(payload.get("conversationId") or "").strip()
     saved_has_user_input = bool(state.get("session_has_user_input"))
     saved_is_delegated = bool(state.get("session_is_delegated"))
     raw_saved_subs = state.get("known_subagent_cids")
-    saved_known_sub_cids = [x.strip() for x in raw_saved_subs if isinstance(x, str) and x.strip()][-64:] if isinstance(raw_saved_subs, list) else []
+    saved_known_sub_cids = (
+        [x.strip() for x in raw_saved_subs if isinstance(x, str) and x.strip()][-64:]
+        if isinstance(raw_saved_subs, list)
+        else []
+    )
     ws_raw = payload.get("workspacePaths")
-    first_ws = ws_raw[0] if isinstance(ws_raw, list) and ws_raw and isinstance(ws_raw[0], str) else (ws_raw if isinstance(ws_raw, str) else "")
+    first_ws = (
+        ws_raw[0]
+        if isinstance(ws_raw, list) and ws_raw and isinstance(ws_raw[0], str)
+        else (ws_raw if isinstance(ws_raw, str) else "")
+    )
     fallback_cwd = str(payload.get("cwd") or first_ws or "").strip()
 
     scan = _scan_transcript(t_path, state, scan_deadline)
     if scan["timed_out"]:
         if scan.get("offset", 0) > 0:
-            state.update({
-                "checked_offset": scan["offset"], "checked_ino": scan["ino"],
-                "checked_dev": scan["dev"], "checked_mtime_ns": scan["mtime_ns"],
-                "checked_digest": scan["digest"],
-                "max_step": max(state.get("max_step", -1) if _strict_int(state.get("max_step")) else -1, scan["max_step"]),
-            })
+            state.update(
+                {
+                    "checked_offset": scan["offset"],
+                    "checked_ino": scan["ino"],
+                    "checked_dev": scan["dev"],
+                    "checked_mtime_ns": scan["mtime_ns"],
+                    "checked_digest": scan["digest"],
+                    "max_step": max(
+                        state.get("max_step", -1)
+                        if _strict_int(state.get("max_step"))
+                        else -1,
+                        scan["max_step"],
+                    ),
+                }
+            )
         tail = _peek_tail_checkpoint(t_path)
-        done_tok = state.get("done_cp_token") if isinstance(state.get("done_cp_token"), str) else ""
+        done_tok = (
+            state.get("done_cp_token")
+            if isinstance(state.get("done_cp_token"), str)
+            else ""
+        )
         done_parsed = _parse_tok(done_tok)
         done_step = done_parsed[0] if done_parsed else None
 
         candidates: list[tuple[int, str, str]] = []
         if scan.get("latest_cp") is not None:
-            candidates.append((scan["latest_cp"], scan["latest_uid"], f"{scan['latest_cp']}:{scan['latest_uid']}"))
+            candidates.append(
+                (
+                    scan["latest_cp"],
+                    scan["latest_uid"],
+                    f"{scan['latest_cp']}:{scan['latest_uid']}",
+                )
+            )
         if pend_p := _parse_tok(state.get("pending_cp_token")):
             candidates.append((pend_p[0], pend_p[1], f"{pend_p[0]}:{pend_p[1]}"))
         if tail["cp"] is not None:
@@ -3695,23 +4960,54 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
                 d_cp,
             )
             state["latest_cp_token"] = tok_out
-            state["max_step"] = max(state.get("max_step", -1) if _strict_int(state.get("max_step")) else -1, eff_max_step)
-            prev_checked_off = state.get("checked_offset") if _strict_int(state.get("checked_offset")) else 0
-            if tail["cp"] == d_cp and tail["cp_end_offset"] > prev_checked_off and tail["cp_end_digest"]:
-                state.update({
-                    "checked_offset": tail["cp_end_offset"], "checked_ino": tail["ino"],
-                    "checked_dev": tail["dev"], "checked_mtime_ns": tail["mtime_ns"],
-                    "checked_digest": tail["cp_end_digest"],
-                    "done_cp_t_offset": tail["cp_end_offset"], "done_cp_t_ino": tail["ino"],
-                    "done_cp_t_dev": tail["dev"], "done_cp_t_digest": tail["cp_end_digest"],
-                })
-            if not existed and state.get("pending_cp_token") != tok_out and (eff_max_step - d_cp) > 16:
+            state["max_step"] = max(
+                state.get("max_step", -1) if _strict_int(state.get("max_step")) else -1,
+                eff_max_step,
+            )
+            prev_checked_off = (
+                state.get("checked_offset")
+                if _strict_int(state.get("checked_offset"))
+                else 0
+            )
+            if (
+                tail["cp"] == d_cp
+                and tail["cp_end_offset"] > prev_checked_off
+                and tail["cp_end_digest"]
+            ):
+                state.update(
+                    {
+                        "checked_offset": tail["cp_end_offset"],
+                        "checked_ino": tail["ino"],
+                        "checked_dev": tail["dev"],
+                        "checked_mtime_ns": tail["mtime_ns"],
+                        "checked_digest": tail["cp_end_digest"],
+                        "done_cp_t_offset": tail["cp_end_offset"],
+                        "done_cp_t_ino": tail["ino"],
+                        "done_cp_t_dev": tail["dev"],
+                        "done_cp_t_digest": tail["cp_end_digest"],
+                    }
+                )
+            if (
+                not existed
+                and state.get("pending_cp_token") != tok_out
+                and (eff_max_step - d_cp) > 16
+            ):
                 state["done_cp_token"] = tok_out
                 state["last_cp_step"] = d_cp
                 state.pop("pending_cp_token", None)
                 _save_state(state_path, state)
                 return emit({})
-            degraded_msg = _build_degraded_anchor(t_path, d_cp, d_uid, payload, state, [], hard_deadline, self_cid=self_cid_val, partial_is_delegated=False)
+            degraded_msg = _build_degraded_anchor(
+                t_path,
+                d_cp,
+                d_uid,
+                payload,
+                state,
+                [],
+                hard_deadline,
+                self_cid=self_cid_val,
+                partial_is_delegated=False,
+            )
             state["done_cp_token"] = tok_out
             state["last_cp_step"] = d_cp
             state.pop("pending_cp_token", None)
@@ -3724,7 +5020,13 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
             }
             saved_deg = _save_state(state_path, state)
             if degraded_msg and saved_deg:
-                return emit({"injectSteps": [{"systemMessage": {"systemMessage": degraded_msg}}]})
+                return emit(
+                    {
+                        "injectSteps": [
+                            {"systemMessage": {"systemMessage": degraded_msg}}
+                        ]
+                    }
+                )
             return emit({})
         if scan.get("offset", 0) > 0:
             _save_state(state_path, state)
@@ -3768,8 +5070,10 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
             sb["done_cp_t_dev"] = scan["dev"]
             try:
                 with _open_rb(t_path) as tf:
-                    sb["done_cp_t_digest"] = _anchor_digest(tf, scan["latest_cp_t_offset"])
-            except Exception:
+                    sb["done_cp_t_digest"] = _anchor_digest(
+                        tf, scan["latest_cp_t_offset"]
+                    )
+            except _IO_JSON_ERRORS:
                 pass
         clear_waits()
         saved = _save_state(state_path, sb)
@@ -3795,20 +5099,40 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
             )
         if nudge_msg:
             if _save_state(state_path, sb):
-                return emit({"injectSteps": [{"systemMessage": {"systemMessage": nudge_msg}}]})
+                return emit(
+                    {"injectSteps": [{"systemMessage": {"systemMessage": nudge_msg}}]}
+                )
             return emit({})
-        if scan["offset"] != state.get("checked_offset") or not existed or sb.get("livelock_tracker") != state.get("livelock_tracker"):
+        if (
+            scan["offset"] != state.get("checked_offset")
+            or not existed
+            or sb.get("livelock_tracker") != state.get("livelock_tracker")
+        ):
             _save_state(state_path, sb)
         return emit({})
 
     if state.get("in_progress_cp_token") == tok:
         return finish_done()
-    if not existed and state.get("pending_cp_token") != tok and scan["max_step"] - cp > 16:
+    if (
+        not existed
+        and state.get("pending_cp_token") != tok
+        and scan["max_step"] - cp > 16
+    ):
         return finish_done()
 
     def try_stream_full(deadline_ts: float) -> dict:
         if not _is_reg_nosym(full_path):
-            return {"found_target": False, "already_done": False, "timed_out": False, "prompts": [], "has_user_input": False, "is_delegated": False, "known_subagent_cids": [], "scanned_bytes": 0, "scan_mode": "full"}
+            return {
+                "found_target": False,
+                "already_done": False,
+                "timed_out": False,
+                "prompts": [],
+                "has_user_input": False,
+                "is_delegated": False,
+                "known_subagent_cids": [],
+                "scanned_bytes": 0,
+                "scan_mode": "full",
+            }
         return _stream_full(
             full_path,
             cp,
@@ -3817,11 +5141,25 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
             True,
             deadline_ts,
             fallback_cwd,
-            start_offset=state.get("full_scan_offset", 0) if _strict_int(state.get("full_scan_offset")) else 0,
+            start_offset=state.get("full_scan_offset", 0)
+            if _strict_int(state.get("full_scan_offset"))
+            else 0,
             start_digest=str(state.get("full_scan_digest") or ""),
-            start_ino=state.get("full_scan_ino") if (_strict_int(state.get("full_scan_ino")) and state.get("full_scan_ino") >= 0) else None,
-            start_dev=state.get("full_scan_dev") if (_strict_int(state.get("full_scan_dev")) and state.get("full_scan_dev") >= 0) else None,
-            prior_cp_step=state.get("last_cp_step") if _strict_int(state.get("last_cp_step")) else None,
+            start_ino=state.get("full_scan_ino")
+            if (
+                _strict_int(state.get("full_scan_ino"))
+                and state.get("full_scan_ino") >= 0
+            )
+            else None,
+            start_dev=state.get("full_scan_dev")
+            if (
+                _strict_int(state.get("full_scan_dev"))
+                and state.get("full_scan_dev") >= 0
+            )
+            else None,
+            prior_cp_step=state.get("last_cp_step")
+            if _strict_int(state.get("last_cp_step"))
+            else None,
             self_cid=self_cid_val,
             prior_has_user_input=saved_has_user_input,
             prior_known_subagent_cids=saved_known_sub_cids,
@@ -3845,7 +5183,17 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
         _save_state(state_path, {**sb, "in_progress_cp_token": tok})
         seg = try_stream_full(scan_deadline)
     else:
-        seg = {"found_target": False, "already_done": False, "timed_out": False, "prompts": [], "has_user_input": False, "is_delegated": False, "known_subagent_cids": [], "scanned_bytes": 0, "scan_mode": "full"}
+        seg = {
+            "found_target": False,
+            "already_done": False,
+            "timed_out": False,
+            "prompts": [],
+            "has_user_input": False,
+            "is_delegated": False,
+            "known_subagent_cids": [],
+            "scanned_bytes": 0,
+            "scan_mode": "full",
+        }
 
     if not seg["found_target"] and not seg["timed_out"] and not seg["already_done"]:
         for delay in _micro_backoff_delays():
@@ -3857,7 +5205,11 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
             cur_sig = _full_file_sig()
             if cur_sig is None:
                 continue
-            if last_full_sig is not None and cur_sig[0] == last_full_sig[0] and cur_sig[1] <= last_full_sig[1]:
+            if (
+                last_full_sig is not None
+                and cur_sig[0] == last_full_sig[0]
+                and cur_sig[1] <= last_full_sig[1]
+            ):
                 continue
             last_full_sig = cur_sig
             _save_state(state_path, {**sb, "in_progress_cp_token": tok})
@@ -3869,8 +5221,15 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
         return finish_done()
     if seg["timed_out"]:
         degraded_msg = _build_degraded_anchor(
-            t_path, cp, uid, payload, state, seg.get("prompts") or [], hard_deadline,
-            self_cid=self_cid_val, partial_is_delegated=bool(seg.get("is_delegated")),
+            t_path,
+            cp,
+            uid,
+            payload,
+            state,
+            seg.get("prompts") or [],
+            hard_deadline,
+            self_cid=self_cid_val,
+            partial_is_delegated=bool(seg.get("is_delegated")),
         )
         sb["last_telemetry"] = {
             "cp": cp,
@@ -3882,7 +5241,15 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
         return finish_done(degraded_msg)
 
     if not seg["found_target"]:
-        mw = {k: v for k, v in sb.get("missing_waits", {}).items() if isinstance(k, str) and _strict_int(v) and v >= 0} if isinstance(sb.get("missing_waits"), dict) else {}
+        mw = (
+            {
+                k: v
+                for k, v in sb.get("missing_waits", {}).items()
+                if isinstance(k, str) and _strict_int(v) and v >= 0
+            }
+            if isinstance(sb.get("missing_waits"), dict)
+            else {}
+        )
         raw_mc = mw.get(tok, 0)
         cnt = (raw_mc if _strict_int(raw_mc) and raw_mc >= 0 else 0) + 1
         if cnt <= 3:
@@ -3894,17 +5261,34 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
         sb["missing_waits"] = mw
         return finish_done()
 
-    brain = logs_dir.parent.parent.parent if logs_dir.name == "logs" and logs_dir.parent.name == ".system_generated" else None
-    seg["cid"] = (inf_cid or payload.get("conversationId") or "session") if _safe_cid(inf_cid or payload.get("conversationId")) else "session"
-    segs, diag, hold = _walk_ancestors(seg, brain, seg["cid"], tok, sb, scan_deadline, fallback_cwd)
+    brain = (
+        logs_dir.parent.parent.parent
+        if logs_dir.name == "logs" and logs_dir.parent.name == ".system_generated"
+        else None
+    )
+    seg["cid"] = (
+        (inf_cid or payload.get("conversationId") or "session")
+        if _safe_cid(inf_cid or payload.get("conversationId"))
+        else "session"
+    )
+    segs, diag, hold = _walk_ancestors(
+        seg, brain, seg["cid"], tok, sb, scan_deadline, fallback_cwd
+    )
     if hold:
         sb["pending_cp_token"] = tok
         _save_state(state_path, sb)
         return emit({})
     if diag == "timed_out":
         degraded_msg = _build_degraded_anchor(
-            t_path, cp, uid, payload, state, seg.get("prompts") or [], hard_deadline,
-            self_cid=self_cid_val, partial_is_delegated=bool(seg.get("is_delegated")),
+            t_path,
+            cp,
+            uid,
+            payload,
+            state,
+            seg.get("prompts") or [],
+            hard_deadline,
+            self_cid=self_cid_val,
+            partial_is_delegated=bool(seg.get("is_delegated")),
         )
         sb["last_telemetry"] = {
             "cp": cp,
@@ -3916,7 +5300,9 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
         return finish_done(degraded_msg)
 
     roots, _ = _resolve_workspace_roots(payload, hard_deadline)
-    active_mods, active_reads = _active_rel_paths_for_git(segs, roots[0]) if roots else ([], [])
+    active_mods, active_reads = (
+        _active_rel_paths_for_git(segs, roots[0]) if roots else ([], [])
+    )
     git_ctx, git_ms = _collect_git_context(
         roots,
         min(hard_deadline - 0.1, time.monotonic() + 0.50),
@@ -3926,8 +5312,13 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
     )
 
     native_has_reqs = bool(seg.get("native_has_reqs") or scan.get("native_has_reqs"))
-    native_has_subagents = bool(seg.get("native_has_subagents") or scan.get("native_has_subagents"))
-    native_summary_bytes = max(int(seg.get("native_summary_bytes") or 0), int(scan.get("native_summary_bytes") or 0))
+    native_has_subagents = bool(
+        seg.get("native_has_subagents") or scan.get("native_has_subagents")
+    )
+    native_summary_bytes = max(
+        int(seg.get("native_summary_bytes") or 0),
+        int(scan.get("native_summary_bytes") or 0),
+    )
     compact_timeline = native_has_reqs and native_summary_bytes >= 2048
     has_failures = bool(segs[-1].get("failures"))
     has_git_dirty = bool(git_ctx and git_ctx.get("dirty_total", 0) > 0)
@@ -3948,7 +5339,9 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
         hard_deadline,
         compact_timeline=compact_timeline,
         git_ctx=git_ctx,
-        phase_anchors=state.get("phase_anchors") if isinstance(state.get("phase_anchors"), list) else None,
+        phase_anchors=state.get("phase_anchors")
+        if isinstance(state.get("phase_anchors"), list)
+        else None,
         suppress_subagents=native_has_subagents,
         saved_first_prompt=str(state.get("first_user_prompt") or ""),
         saved_latest_prompt=str(state.get("latest_user_prompt") or ""),
@@ -3966,8 +5359,12 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
     is_delta_scan = seg.get("scan_mode") == "delta"
     any_seg_user = any(bool(s.get("has_user_input")) for s in segs)
     any_seg_deleg = any(bool(s.get("is_delegated")) for s in segs)
-    next_has_user = (saved_has_user_input or any_seg_user) if is_delta_scan else any_seg_user
-    next_is_deleg = (not next_has_user) and (any_seg_deleg or (is_delta_scan and saved_is_delegated))
+    next_has_user = (
+        (saved_has_user_input or any_seg_user) if is_delta_scan else any_seg_user
+    )
+    next_is_deleg = (not next_has_user) and (
+        any_seg_deleg or (is_delta_scan and saved_is_delegated)
+    )
     merged_known_subs: list[str] = []
     if is_delta_scan:
         for sc in saved_known_sub_cids:
@@ -3975,7 +5372,11 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
                 merged_known_subs.append(sc)
     for s in segs:
         for sc in s.get("known_subagent_cids") or ():
-            if isinstance(sc, str) and sc.strip() and sc.strip() not in merged_known_subs:
+            if (
+                isinstance(sc, str)
+                and sc.strip()
+                and sc.strip() not in merged_known_subs
+            ):
                 merged_known_subs.append(sc.strip())
     sb["session_has_user_input"] = next_has_user
     sb["session_is_delegated"] = next_is_deleg
@@ -3990,9 +5391,14 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
         sb["first_user_prompt"] = saved_first
     if all_seg_prompts:
         sb["latest_user_prompt"] = _u8slice(all_seg_prompts[-1], 4000)
-    elif isinstance(state.get("latest_user_prompt"), str) and state["latest_user_prompt"].strip():
+    elif (
+        isinstance(state.get("latest_user_prompt"), str)
+        and state["latest_user_prompt"].strip()
+    ):
         sb["latest_user_prompt"] = _u8slice(state["latest_user_prompt"].strip(), 4000)
-    sb["phase_anchors"] = _update_phase_anchors(state.get("phase_anchors"), cp, uid, segs, git_ctx)
+    sb["phase_anchors"] = _update_phase_anchors(
+        state.get("phase_anchors"), cp, uid, segs, git_ctx
+    )
     sb["last_telemetry"] = {
         "cp": cp,
         "scan_mode": seg.get("scan_mode", "full"),
@@ -4009,7 +5415,9 @@ def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path,
 def main() -> None:
     start_ts = time.monotonic()
     hard_sec = _env_float("AGY_REHYDRATE_HARD_BUDGET_SEC", 7.0, 0.05, 12.0)
-    scan_sec = _env_float("AGY_REHYDRATE_SCAN_BUDGET_SEC", 5.8, 0.0, max(0.0, hard_sec - 0.04))
+    scan_sec = _env_float(
+        "AGY_REHYDRATE_SCAN_BUDGET_SEC", 5.8, 0.0, max(0.0, hard_sec - 0.04)
+    )
     scan_deadline = (start_ts - 0.01) if scan_sec <= 0.0 else (start_ts + scan_sec)
     hard_deadline = start_ts + hard_sec
 
@@ -4030,7 +5438,7 @@ def main() -> None:
 
     try:
         _run(emit, scan_deadline, hard_deadline, start_ts)
-    except Exception:
+    except _RECOVERABLE_ERRORS:
         if not wrote_stdout:
             emit({})
 

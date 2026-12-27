@@ -74,6 +74,7 @@ fn upsert_count(counts: &mut Vec<(String, i64)>, key: String) -> i64 {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn check_reread_livelock(
     t_path: &Path,
     cp: i64,
@@ -267,7 +268,8 @@ pub fn check_reread_livelock(
                     Ok(m) => m,
                     Err(_) => continue,
                 };
-                if MODIFY_TOOLS.contains(&tn.as_str()) || BATCH_MODIFY_TOOLS.contains(&tn.as_str()) {
+                if MODIFY_TOOLS.contains(&tn.as_str()) || BATCH_MODIFY_TOOLS.contains(&tn.as_str())
+                {
                     let fps = if BATCH_MODIFY_TOOLS.contains(&tn.as_str()) {
                         extract_batch_mod_paths(&args, fallback_cwd)
                     } else {
@@ -364,12 +366,12 @@ pub fn check_reread_livelock(
             let (disp, bkt) = if let Some((d, b)) = key_display.get(key) {
                 (d.clone(), b.clone())
             } else if let Some((raw_p, b)) = key.split_once("::") {
-                (
-                    display_path_or_redacted(raw_p, Some(&roots)),
-                    b.to_string(),
-                )
+                (display_path_or_redacted(raw_p, Some(&roots)), b.to_string())
             } else {
-                (display_path_or_redacted(key, Some(&roots)), "full".to_string())
+                (
+                    display_path_or_redacted(key, Some(&roots)),
+                    "full".to_string(),
+                )
             };
             let safe_disp = clean_inline(&disp, 240);
             let bkt_desc = if bkt == "full" {

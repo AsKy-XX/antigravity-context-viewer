@@ -67,7 +67,7 @@ pub fn open_fence(text: &str) -> String {
     }
 
     match ch {
-        Some(fc) => std::iter::repeat(fc).take(n).collect(),
+        Some(fc) => std::iter::repeat_n(fc, n).collect(),
         None => String::new(),
     }
 }
@@ -207,10 +207,7 @@ pub fn render_timeline(
     let mut used: isize = 0;
     let mut seen_m: usize = 0;
     let mut hi: usize = 0;
-    while hi < items.len()
-        && seen_m < 5
-        && used + (u8len(&lines[hi]) as isize) + 42 <= avail
-    {
+    while hi < items.len() && seen_m < 5 && used + (u8len(&lines[hi]) as isize) + 42 <= avail {
         head.push(lines[hi].clone());
         used += (u8len(&lines[hi]) as isize) + if head.len() > 1 { 1 } else { 0 };
         if items[hi].0 {
@@ -320,7 +317,7 @@ pub fn render_file_sec(title: &str, slots: &[FileSlot], budget: isize) -> String
             .map(|m| m.as_str().len())
             .max()
             .unwrap_or(2);
-        let fence: String = std::iter::repeat('`').take(max_run + 1).collect();
+        let fence: String = "`".repeat(max_run + 1);
         let safe_disp = clean_inline(disp, 240);
         let lang = if safe_disp.to_lowercase().ends_with(".md") {
             "markdown"
@@ -400,7 +397,10 @@ fn render_failures_sec(segments: &[Segment], budget: isize, roots: &[PathBuf]) -
             };
             let snip = clean_inline(&f.snippet, 150);
             let ln = if snip.is_empty() {
-                format!("- [tool-fail | step {}{}] {} `{}`", f.step, f.ec_tag, tn, disp_fp)
+                format!(
+                    "- [tool-fail | step {}{}] {} `{}`",
+                    f.step, f.ec_tag, tn, disp_fp
+                )
             } else {
                 format!(
                     "- [tool-fail | step {}{}] {} `{}` \u{2014} {}",
@@ -524,7 +524,10 @@ fn render_git_sec(git_ctx: Option<&GitContext>, budget: isize) -> String {
     };
     let hd = clean_inline(&gc.head, 24);
     let lines: Vec<String> = if gc.dirty_order.is_empty() {
-        vec![format!("- Branch: `{}` @ `{}` (working tree clean)", br, hd)]
+        vec![format!(
+            "- Branch: `{}` @ `{}` (working tree clean)",
+            br, hd
+        )]
     } else {
         let mut summary_items: Vec<String> = Vec::new();
         for (rel_p, gkind) in gc.dirty_order.iter().take(8) {
@@ -547,7 +550,10 @@ fn render_git_sec(git_ctx: Option<&GitContext>, budget: isize) -> String {
             String::new()
         };
         vec![
-            format!("- Branch: `{}` @ `{}` | dirty files: {}", br, hd, gc.dirty_total),
+            format!(
+                "- Branch: `{}` @ `{}` | dirty files: {}",
+                br, hd, gc.dirty_total
+            ),
             format!("- Workspace changes: {}{}", summary_items.join(", "), more),
         ]
     };
@@ -562,12 +568,15 @@ pub fn compute_dynamic_budget(
 ) -> isize {
     if let Ok(explicit) = std::env::var("AGY_REHYDRATE_MAX_BYTES") {
         if !py_strip(&explicit).is_empty() {
-            return env_int("AGY_REHYDRATE_MAX_BYTES", DEFAULT_MAX_BYTES as i64, 4_096, 48_000)
-                as isize;
+            return env_int(
+                "AGY_REHYDRATE_MAX_BYTES",
+                DEFAULT_MAX_BYTES as i64,
+                4_096,
+                48_000,
+            ) as isize;
         }
     }
-    let mode = std::env::var("AGY_REHYDRATE_BUDGET_MODE")
-        .unwrap_or_else(|_| "auto".to_string());
+    let mode = std::env::var("AGY_REHYDRATE_BUDGET_MODE").unwrap_or_else(|_| "auto".to_string());
     if py_strip(&mode).to_lowercase() == "fixed" {
         return DEFAULT_MAX_BYTES;
     }
@@ -576,8 +585,8 @@ pub fn compute_dynamic_budget(
     }
     if native_summary_bytes >= 2048 {
         let ratio = ((native_summary_bytes - 2048) as f64) / ((8192 - 2048) as f64);
-        let val = (DEFAULT_MAX_BYTES as f64)
-            - ratio * ((DEFAULT_MAX_BYTES - AUTO_MIN_BYTES) as f64);
+        let val =
+            (DEFAULT_MAX_BYTES as f64) - ratio * ((DEFAULT_MAX_BYTES - AUTO_MIN_BYTES) as f64);
         return val.round_ties_even() as isize;
     }
     if !native_has_reqs && native_summary_bytes < 512 && (has_failures || has_git_dirty) {
@@ -605,6 +614,7 @@ pub struct BuildMessageOpts<'a> {
     pub saved_is_delegated: bool,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn build_message(
     segments: &[Segment],
     cp: i64,
@@ -631,7 +641,10 @@ pub fn build_message(
     let mut prompts: Vec<(bool, String)> = Vec::new();
     let mut entries: Vec<(bool, String)> = Vec::new();
 
-    let is_delta = segments.last().map(|s| s.scan_mode == "delta").unwrap_or(false);
+    let is_delta = segments
+        .last()
+        .map(|s| s.scan_mode == "delta")
+        .unwrap_or(false);
     let has_anchors = opts.phase_anchors.map(|a| !a.is_empty()).unwrap_or(false);
     if is_delta
         && (has_anchors
@@ -774,7 +787,14 @@ pub fn build_message(
             for (disp, _, tag) in &mods {
                 let (label, suffix) = match tag.split_once('|') {
                     Some((l, s)) => (l, s),
-                    None => (if tag.is_empty() { "modified" } else { tag.as_str() }, ""),
+                    None => (
+                        if tag.is_empty() {
+                            "modified"
+                        } else {
+                            tag.as_str()
+                        },
+                        "",
+                    ),
                 };
                 if matches!(label, "dirty-mod" | "untracked" | "deleted") {
                     shown_dirty += 1;
@@ -848,9 +868,8 @@ pub fn build_message(
             String::new()
         };
         let b3 = if !full_slots.is_empty() {
-            (((b as f64) * 0.45) as isize).max(
-                b - (u8len(&s4_full) as isize) - if !s4_full.is_empty() { 2 } else { 0 },
-            )
+            (((b as f64) * 0.45) as isize)
+                .max(b - (u8len(&s4_full) as isize) - if !s4_full.is_empty() { 2 } else { 0 })
         } else {
             b
         };
@@ -861,7 +880,11 @@ pub fn build_message(
         };
         let s4_budget = b - (u8len(&s3) as isize) - if !s3.is_empty() { 2 } else { 0 };
         let mut s4 = if !full_slots.is_empty() {
-            render_file_sec("## 4. Restored Active Workspace Files", &full_slots, s4_budget)
+            render_file_sec(
+                "## 4. Restored Active Workspace Files",
+                &full_slots,
+                s4_budget,
+            )
         } else {
             String::new()
         };
@@ -873,7 +896,7 @@ pub fn build_message(
                     .count();
                 let git_hdr = format_git_header_line(Some(gc), shown_dirty_full);
                 if !git_hdr.is_empty()
-                    && (u8len(&s4) as isize) + (u8len(&git_hdr) as isize) + 1 <= s4_budget
+                    && (u8len(&s4) as isize) + (u8len(&git_hdr) as isize) < s4_budget
                 {
                     if let Some(nl) = s4.find('\n') {
                         let mut next_s4 = String::with_capacity(s4.len() + git_hdr.len() + 1);
@@ -931,6 +954,7 @@ pub fn build_message(
     Ok(close_fences(&full_body, max_bytes))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn build_degraded_anchor(
     t_path: &Path,
     cp: Option<i64>,
@@ -1058,8 +1082,7 @@ pub fn build_degraded_anchor(
             if is_reg_nosym(probe) {
                 if let Ok(mut f) = open_rb_nofollow(probe) {
                     let mut buf = Vec::new();
-                    if f.by_ref().take(32_768).read_to_end(&mut buf).is_ok()
-                        && !buf.contains(&0u8)
+                    if f.by_ref().take(32_768).read_to_end(&mut buf).is_ok() && !buf.contains(&0u8)
                     {
                         let decoded = String::from_utf8_lossy(&buf);
                         let txt = redact(&decoded).unwrap_or_else(|_| decoded.into_owned());
@@ -1073,8 +1096,12 @@ pub fn build_degraded_anchor(
             }
         }
         if !plan_lines.is_empty() {
-            let p_sec =
-                render_pointer_sec("## 3. Active Plans, Skills & Spec Pointers", &plan_lines, 900, "");
+            let p_sec = render_pointer_sec(
+                "## 3. Active Plans, Skills & Spec Pointers",
+                &plan_lines,
+                900,
+                "",
+            );
             if !p_sec.is_empty() {
                 sections.push(p_sec);
             }

@@ -553,17 +553,18 @@
   --ag-cbs-seg-active-bg: rgba(56, 189, 248, 0.15);
   --ag-cbs-seg-active-fg: #e0f2fe;
   --ag-cbs-seg-active-border: rgba(56, 189, 248, 0.42);
-  --ag-cbs-btn-primary-bg: #0284c7;
-  --ag-cbs-btn-primary-hover: #0369a1;
-  --ag-cbs-btn-primary-fg: #ffffff;
+  --ag-cbs-btn-primary-bg: var(--ag-host-accent, #0369a1);
+  --ag-cbs-btn-primary-hover: var(--ag-host-accent-hover, #075985);
+  --ag-cbs-btn-primary-fg: var(--ag-host-accent-fg, #ffffff);
   overflow: visible;
 }
 
-:host([data-theme="light"]:not([data-panel-tone="dark"])) #ag-ns-sec-config-sync,
+:host([data-theme="light"]:not([data-panel-tone="dark"])) #ag-ns-sec-config-sync:not([data-panel-tone="dark"]),
 :host([data-panel-tone="light"]) #ag-ns-sec-config-sync,
-.ag-ns-page[data-theme="light"] #ag-ns-sec-config-sync,
+:root[data-theme="light"]:not([data-ag-popover-tone="dark"]) #ag-ns-sec-config-sync:not([data-panel-tone="dark"]),
 .ag-ns-page[data-panel-tone="light"] #ag-ns-sec-config-sync,
-#ag-ns-sec-config-sync[data-theme="light"] {
+#ag-ns-sec-config-sync[data-panel-tone="light"],
+#ag-ns-sec-config-sync[data-theme="light"]:not([data-panel-tone="dark"]) {
   --ag-cbs-surface: var(--ag-ns-surface, #ffffff);
   --ag-cbs-inset: rgba(15, 23, 42, 0.028);
   --ag-cbs-border: var(--ag-ns-border-card, #e2e8f0);
@@ -571,26 +572,26 @@
   --ag-cbs-control-border: var(--ag-ns-border-control, #cbd5e1);
   --ag-cbs-fg: var(--ag-ns-text-primary, #0f172a);
   --ag-cbs-fg-sub: var(--ag-ns-text-secondary, #334155);
-  --ag-cbs-muted: var(--ag-ns-text-muted, #64748b);
-  --ag-cbs-sky: #0284c7;
-  --ag-cbs-sky-bg: rgba(2, 132, 199, 0.09);
-  --ag-cbs-sky-border: rgba(2, 132, 199, 0.28);
-  --ag-cbs-emerald: #059669;
-  --ag-cbs-emerald-bg: rgba(5, 150, 105, 0.09);
-  --ag-cbs-emerald-border: rgba(5, 150, 105, 0.28);
-  --ag-cbs-amber: #b45309;
-  --ag-cbs-amber-bg: rgba(217, 119, 6, 0.09);
-  --ag-cbs-amber-border: rgba(217, 119, 6, 0.28);
-  --ag-cbs-danger: #dc2626;
-  --ag-cbs-danger-bg: rgba(220, 38, 38, 0.08);
-  --ag-cbs-danger-border: rgba(220, 38, 38, 0.28);
+  --ag-cbs-muted: var(--ag-ns-text-muted, #52525b);
+  --ag-cbs-sky: #0369a1;
+  --ag-cbs-sky-bg: rgba(3, 105, 161, 0.09);
+  --ag-cbs-sky-border: rgba(3, 105, 161, 0.28);
+  --ag-cbs-emerald: #047857;
+  --ag-cbs-emerald-bg: rgba(4, 120, 87, 0.09);
+  --ag-cbs-emerald-border: rgba(4, 120, 87, 0.28);
+  --ag-cbs-amber: #92400e;
+  --ag-cbs-amber-bg: rgba(146, 64, 14, 0.09);
+  --ag-cbs-amber-border: rgba(146, 64, 14, 0.28);
+  --ag-cbs-danger: #b91c1c;
+  --ag-cbs-danger-bg: rgba(185, 28, 28, 0.08);
+  --ag-cbs-danger-border: rgba(185, 28, 28, 0.28);
   --ag-cbs-seg-track: rgba(15, 23, 42, 0.045);
   --ag-cbs-seg-active-bg: #ffffff;
   --ag-cbs-seg-active-fg: #0369a1;
-  --ag-cbs-seg-active-border: rgba(2, 132, 199, 0.36);
-  --ag-cbs-btn-primary-bg: #0284c7;
-  --ag-cbs-btn-primary-hover: #0369a1;
-  --ag-cbs-btn-primary-fg: #ffffff;
+  --ag-cbs-seg-active-border: rgba(3, 105, 161, 0.36);
+  --ag-cbs-btn-primary-bg: var(--ag-host-accent, #0369a1);
+  --ag-cbs-btn-primary-hover: var(--ag-host-accent-hover, #075985);
+  --ag-cbs-btn-primary-fg: var(--ag-host-accent-fg, #ffffff);
 }
 
 .ag-cbs-ico {
@@ -795,6 +796,11 @@
 
 .ag-cbs-input.has-eye {
   padding-inline-end: 34px;
+}
+
+.ag-cbs-input::placeholder {
+  color: var(--ag-cbs-muted);
+  opacity: 1;
 }
 
 .ag-cbs-input:focus {
@@ -1258,6 +1264,27 @@
   border-color: var(--ag-cbs-sky-border);
 }
 
+:host([data-ag-lite-mode="true"]) #ag-ns-sec-config-sync *,
+:host-context(html[data-ag-lite-mode="true"]) #ag-ns-sec-config-sync *,
+:root[data-ag-lite-mode="true"] #ag-ns-sec-config-sync *,
+#ag-ns-sec-config-sync[data-ag-lite-mode="true"] * {
+  transition: none !important;
+  animation: none !important;
+}
+
+:host([data-ag-lite-mode="true"]) #ag-ns-sec-config-sync .ag-cbs-btn:active:not(:disabled),
+:host([data-ag-lite-mode="true"]) #ag-ns-sec-config-sync .ag-cbs-seg-btn:active:not(:disabled),
+:host([data-ag-lite-mode="true"]) #ag-ns-sec-config-sync .ag-cbs-eye-btn:active:not(:disabled),
+:host([data-ag-lite-mode="true"]) #ag-ns-sec-config-sync .ag-cbs-collapse-btn:active,
+:host([data-ag-lite-mode="true"]) #ag-ns-sec-config-sync .ag-cbs-check-row input[type="checkbox"]:active:not(:disabled),
+#ag-ns-sec-config-sync[data-ag-lite-mode="true"] .ag-cbs-btn:active:not(:disabled),
+#ag-ns-sec-config-sync[data-ag-lite-mode="true"] .ag-cbs-seg-btn:active:not(:disabled),
+#ag-ns-sec-config-sync[data-ag-lite-mode="true"] .ag-cbs-eye-btn:active:not(:disabled),
+#ag-ns-sec-config-sync[data-ag-lite-mode="true"] .ag-cbs-collapse-btn:active,
+#ag-ns-sec-config-sync[data-ag-lite-mode="true"] .ag-cbs-check-row input[type="checkbox"]:active:not(:disabled) {
+  transform: none !important;
+}
+
 .ag-cbs-remote-row .ag-ns-switch:active:not(:disabled) {
   transform: scale(0.97);
 }
@@ -1283,7 +1310,6 @@
   <div id="ag-ns-sec-config-sync" class="ag-ns-group" data-section-id="settings-config-sync-card" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="about" hidden>
     <h2 class="ag-ns-group-title" data-i18n="cfgSync.secTitle">${tx('cfgSync.secTitle')}</h2>
     <div class="ag-ns-card ag-cbs-card">
-      <!-- 区块一：一键备份导出与导入 -->
       <div id="ag-cbs-block-backup" class="ag-cbs-block">
         <div class="ag-cbs-block-head">
           <div class="ag-cbs-block-title-wrap">
@@ -1378,7 +1404,6 @@
         <div id="ag-cbs-backup-feedback" class="ag-cbs-feedback" role="status" aria-live="polite" hidden></div>
       </div>
 
-      <!-- 区块二：跨设备云同步 -->
       <div id="ag-cbs-block-sync" class="ag-cbs-block">
         <div class="ag-cbs-block-head">
           <div class="ag-cbs-block-title-wrap">
@@ -1411,7 +1436,6 @@
           </button>
         </div>
 
-        <!-- 渠道 1：本地云盘目录 -->
         <div id="ag-cbs-pane-folder" class="ag-cbs-provider-pane" data-cbs-pane="folder">
           <div class="ag-cbs-field">
             <label class="ag-cbs-field-label" for="ag-cbs-inp-folder-path" data-i18n="cfgSync.folderPathLabel">${tx('cfgSync.folderPathLabel')}</label>
@@ -1427,7 +1451,6 @@
           </div>
         </div>
 
-        <!-- 渠道 2：GitHub 私有 Gist -->
         <div id="ag-cbs-pane-gist" class="ag-cbs-provider-pane" data-cbs-pane="gist" hidden>
           <div class="ag-cbs-field">
             <label class="ag-cbs-field-label" for="ag-cbs-inp-gist-id" data-i18n="cfgSync.gistIdLabel">${tx('cfgSync.gistIdLabel')}</label>
@@ -1458,7 +1481,6 @@
           </div>
         </div>
 
-        <!-- 渠道 3：WebDAV -->
         <div id="ag-cbs-pane-webdav" class="ag-cbs-provider-pane" data-cbs-pane="webdav" hidden>
           <div class="ag-cbs-field">
             <label class="ag-cbs-field-label" for="ag-cbs-inp-webdav-url" data-i18n="cfgSync.webdavUrlLabel">${tx('cfgSync.webdavUrlLabel')}</label>
@@ -1543,7 +1565,6 @@
         <div id="ag-cbs-sync-feedback" class="ag-cbs-feedback" role="status" aria-live="polite" hidden></div>
       </div>
 
-      <!-- 区块三：本地安全快照回滚（默认紧凑折叠） -->
       <div id="ag-cbs-block-snapshots" class="ag-cbs-block">
         <button
           type="button"
@@ -1577,7 +1598,6 @@
         </div>
       </div>
 
-      <!-- 区块四：手机端 Remote Control 多账号 MCP 联动 (#242) -->
       <div id="ag-cbs-remote-mcp-card" class="ag-cbs-block">
         <div class="ag-cbs-block-head">
           <div class="ag-cbs-block-title-wrap">
@@ -1655,6 +1675,9 @@
       canReuseCommunityGithubToken: false,
       hasWebdavPassword: false,
       syncDirty: false,
+      syncEditEpoch: 0,
+      passphraseDirty: false,
+      passphraseEditEpoch: 0,
       syncState: {
         lastPushAt: null,
         lastPullAt: null,
@@ -1688,6 +1711,109 @@
     const getWin = () => {
       const d = getDoc();
       return (d && d.defaultView) || callbacks.window || (typeof window !== 'undefined' ? window : null);
+    };
+    const isLiteModeActive = () => {
+      const d = getDoc();
+      return Boolean(
+        d?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true'
+        || d?.body?.getAttribute?.('data-ag-lite-mode') === 'true'
+        || root?.host?.getAttribute?.('data-ag-lite-mode') === 'true'
+        || section.getAttribute?.('data-ag-lite-mode') === 'true'
+        || d?.getElementById?.('ag-context-meter')?.getAttribute?.('data-ag-lite-mode') === 'true'
+      );
+    };
+    const resolveEffectiveCbsPanelTone = (fallbackIsLight = null) => {
+      const d = getDoc();
+      const hostTone = root?.host?.getAttribute?.('data-panel-tone');
+      if (hostTone === 'light' || hostTone === 'dark') return hostTone;
+      const ancTone = section.closest?.('[data-panel-tone]')?.getAttribute?.('data-panel-tone');
+      if (ancTone === 'light' || ancTone === 'dark') return ancTone;
+      const meterTone = d?.getElementById?.('ag-context-meter')?.getAttribute?.('data-panel-tone');
+      if (meterTone === 'light' || meterTone === 'dark') return meterTone;
+      const popTone = d?.documentElement?.getAttribute?.('data-ag-popover-tone');
+      if (popTone === 'light' || popTone === 'dark') return popTone;
+      if (typeof fallbackIsLight === 'boolean') return fallbackIsLight ? 'light' : 'dark';
+      const hostTheme = root?.host?.getAttribute?.('data-theme') || d?.documentElement?.getAttribute?.('data-theme');
+      if (hostTheme === 'light' || hostTheme === 'dark') return hostTheme;
+      return 'dark';
+    };
+    const syncSectionPanelTone = (fallbackIsLight = null) => {
+      const tone = resolveEffectiveCbsPanelTone(fallbackIsLight);
+      try {
+        section.setAttribute?.('data-panel-tone', tone);
+        section.setAttribute?.('data-theme', tone);
+      } catch { }
+      return tone;
+    };
+    const cancelSectionAnimations = () => {
+      try {
+        const anims = typeof section.getAnimations === 'function'
+          ? section.getAnimations({ subtree: true })
+          : (typeof root?.getAnimations === 'function' ? root.getAnimations() : []);
+        for (const a of (anims || [])) {
+          try { a.cancel(); } catch { }
+        }
+      } catch { }
+    };
+    const syncSectionLiteMode = (explicitEnabled = null) => {
+      const d = getDoc();
+      const enabledLite = typeof explicitEnabled === 'boolean'
+        ? explicitEnabled
+        : Boolean(
+          d?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true'
+          || d?.body?.getAttribute?.('data-ag-lite-mode') === 'true'
+          || root?.host?.getAttribute?.('data-ag-lite-mode') === 'true'
+          || d?.getElementById?.('ag-context-meter')?.getAttribute?.('data-ag-lite-mode') === 'true'
+        );
+      try {
+        if (enabledLite) {
+          section.setAttribute?.('data-ag-lite-mode', 'true');
+          cancelSectionAnimations();
+        } else {
+          section.removeAttribute?.('data-ag-lite-mode');
+        }
+      } catch { }
+    };
+    const onThemePaletteChange = () => {
+      if (disposed) return;
+      syncSectionPanelTone();
+    };
+    const onLiteModeChange = (ev) => {
+      if (disposed) return;
+      const flag = typeof ev?.detail?.enabled === 'boolean' ? ev.detail.enabled : null;
+      syncSectionLiteMode(flag);
+    };
+    const winRef = getWin();
+    if (winRef && typeof winRef.addEventListener === 'function') {
+      try { winRef.addEventListener('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
+      try { winRef.addEventListener('ag-lite-mode-change', onLiteModeChange); } catch { }
+    }
+    syncSectionPanelTone();
+    syncSectionLiteMode();
+    const getActiveElInRoot = () => {
+      const d = getDoc();
+      return root?.activeElement || d?.activeElement || null;
+    };
+    const syncInputValuePreservingFocus = (inp, nextVal) => {
+      if (!inp || typeof nextVal !== 'string') return;
+      if (inp.value === nextVal) return;
+      const activeEl = getActiveElInRoot();
+      if (activeEl !== inp) {
+        inp.value = nextVal;
+        return;
+      }
+      const savedStart = typeof inp.selectionStart === 'number' ? inp.selectionStart : null;
+      const savedEnd = typeof inp.selectionEnd === 'number' ? inp.selectionEnd : null;
+      const savedDir = typeof inp.selectionDirection === 'string' ? inp.selectionDirection : 'none';
+      const savedScrollLeft = Number(inp.scrollLeft || 0);
+      inp.value = nextVal;
+      if (savedStart !== null && savedEnd !== null && typeof inp.setSelectionRange === 'function') {
+        const maxLen = nextVal.length;
+        const s = Math.max(0, Math.min(maxLen, savedStart));
+        const e = Math.max(s, Math.min(maxLen, savedEnd));
+        try { inp.setSelectionRange(s, e, savedDir); } catch { try { inp.setSelectionRange(s, e); } catch { } }
+      }
+      try { inp.scrollLeft = savedScrollLeft; } catch { }
     };
     const msg = (k, p) => tr(currentT, k, p);
 
@@ -1936,9 +2062,22 @@
     };
 
     const renderSnapshotsList = () => {
-      renderSnapshotToggleLabel();
       const listEl = byId(root, 'ag-cbs-snapshots-list');
       const doc = getDoc();
+      let focusedSnapId = '';
+      let focusWasInList = false;
+      try {
+        const activeEl = getActiveElInRoot();
+        if (listEl && activeEl && (activeEl === listEl || listEl.contains?.(activeEl))) {
+          focusWasInList = true;
+          focusedSnapId = String(
+            activeEl.getAttribute?.('data-snapshot-restore')
+            || activeEl.closest?.('[data-snapshot-id]')?.getAttribute?.('data-snapshot-id')
+            || ''
+          );
+        }
+      } catch { }
+      renderSnapshotToggleLabel();
       if (!listEl || !doc) return;
       const visible = state.snapshots.slice(0, MAX_VISIBLE_SNAPSHOTS);
       if (visible.length === 0) {
@@ -1949,6 +2088,10 @@
         else {
           listEl.innerHTML = '';
           listEl.appendChild(empty);
+        }
+        if (focusWasInList) {
+          const refreshBtn = byId(root, 'ag-cbs-btn-refresh-snapshots');
+          try { refreshBtn?.focus?.({ preventScroll: true }); } catch { try { refreshBtn?.focus?.(); } catch { } }
         }
         return;
       }
@@ -2035,6 +2178,19 @@
         else {
           listEl.innerHTML = '';
           rows.forEach((r) => listEl.appendChild(r));
+        }
+        if (focusWasInList) {
+          let targetFocus = null;
+          if (focusedSnapId && typeof listEl.querySelector === 'function') {
+            targetFocus = listEl.querySelector(`[data-snapshot-restore="${focusedSnapId}"]`);
+          }
+          if (!targetFocus && typeof listEl.querySelector === 'function') {
+            targetFocus = listEl.querySelector('[data-snapshot-restore]');
+          }
+          if (!targetFocus) targetFocus = byId(root, 'ag-cbs-btn-refresh-snapshots');
+          if (targetFocus && typeof targetFocus.focus === 'function') {
+            try { targetFocus.focus({ preventScroll: true }); } catch { try { targetFocus.focus(); } catch { } }
+          }
         }
       }
     };
@@ -2148,13 +2304,13 @@
           if (chk) chk.checked = state.includeCredentials;
 
           const folderInp = byId(root, 'ag-cbs-inp-folder-path');
-          if (folderInp && typeof cfg.folderPath === 'string') folderInp.value = cfg.folderPath;
+          if (folderInp && typeof cfg.folderPath === 'string') syncInputValuePreservingFocus(folderInp, cfg.folderPath);
           const gistIdInp = byId(root, 'ag-cbs-inp-gist-id');
-          if (gistIdInp && typeof cfg.gistId === 'string') gistIdInp.value = cfg.gistId;
+          if (gistIdInp && typeof cfg.gistId === 'string') syncInputValuePreservingFocus(gistIdInp, cfg.gistId);
           const webdavUrlInp = byId(root, 'ag-cbs-inp-webdav-url');
-          if (webdavUrlInp && typeof cfg.webdavUrl === 'string') webdavUrlInp.value = cfg.webdavUrl;
+          if (webdavUrlInp && typeof cfg.webdavUrl === 'string') syncInputValuePreservingFocus(webdavUrlInp, cfg.webdavUrl);
           const webdavUserInp = byId(root, 'ag-cbs-inp-webdav-user');
-          if (webdavUserInp && typeof cfg.webdavUsername === 'string') webdavUserInp.value = cfg.webdavUsername;
+          if (webdavUserInp && typeof cfg.webdavUsername === 'string') syncInputValuePreservingFocus(webdavUserInp, cfg.webdavUsername);
           state.syncDirty = false;
         }
       }
@@ -2228,7 +2384,12 @@
           return { ok: false, error: err?.message || String(err || '') };
         }
       })();
-      const spinPromise = (spinOnBtn && typeof globalThis !== 'undefined' && typeof globalThis.__agSpinRefreshIcon === 'function')
+      const spinPromise = (
+        spinOnBtn
+        && !isLiteModeActive()
+        && typeof globalThis !== 'undefined'
+        && typeof globalThis.__agSpinRefreshIcon === 'function'
+      )
         ? globalThis.__agSpinRefreshIcon(refreshBtn, workPromise)
         : null;
       try {
@@ -2374,11 +2535,22 @@
         const appliedCount = Array.isArray(res.appliedSections)
           ? res.appliedSections.length
           : (res.appliedSections && typeof res.appliedSections === 'object' ? Object.keys(res.appliedSections).length : 0);
+        const previewBoxEl = byId(root, 'ag-cbs-import-preview');
+        const activeBeforeHide = getActiveElInRoot();
+        const focusWasInPreview = Boolean(
+          previewBoxEl
+          && activeBeforeHide
+          && (activeBeforeHide === previewBoxEl || previewBoxEl.contains?.(activeBeforeHide))
+        );
         state.pendingImportBundle = null;
         state.pendingImportPreview = null;
         const fileInp = byId(root, 'ag-cbs-import-file');
         if (fileInp) fileInp.value = '';
         renderImportPreview();
+        if (focusWasInPreview) {
+          const pickBtn = byId(root, 'ag-cbs-btn-pick-import');
+          try { pickBtn?.focus?.({ preventScroll: true }); } catch { try { pickBtn?.focus?.(); } catch { } }
+        }
         setFeedback('ag-cbs-backup-feedback', 'backup', 'ok', {
           key: 'cfgSync.importSuccess',
           params: {
@@ -2404,17 +2576,39 @@
       if (shouldLock && state.busy) return null;
       if (shouldLock) setBusy(true);
       try {
+        const reqEpoch = state.syncEditEpoch;
         const payload = collectSyncFormPayload();
+        const submittedGistToken = String(payload.gistToken || '');
+        const submittedWebdavPass = String(payload.webdavPassword || '');
         const res = await transport.request('/config-sync-save', payload);
+        if (disposed) return res;
         if (!res || !res.ok) {
           setFeedback('ag-cbs-sync-feedback', 'sync', 'error', resolveErrorMessage(res));
           return res;
         }
-        state.syncDirty = false;
+        const editedWhileInFlight = state.syncEditEpoch !== reqEpoch;
+        if (!editedWhileInFlight) {
+          state.syncDirty = false;
+        }
+        const activeNow = getActiveElInRoot();
         const gistTokInp = byId(root, 'ag-cbs-inp-gist-token');
-        if (gistTokInp && payload.gistToken) gistTokInp.value = '';
+        if (
+          gistTokInp
+          && submittedGistToken
+          && activeNow !== gistTokInp
+          && String(gistTokInp.value || '').trim() === submittedGistToken
+        ) {
+          gistTokInp.value = '';
+        }
         const webdavPassInp = byId(root, 'ag-cbs-inp-webdav-pass');
-        if (webdavPassInp && payload.webdavPassword) webdavPassInp.value = '';
+        if (
+          webdavPassInp
+          && submittedWebdavPass
+          && activeNow !== webdavPassInp
+          && String(webdavPassInp.value || '') === submittedWebdavPass
+        ) {
+          webdavPassInp.value = '';
+        }
         if (res.config || res.state) {
           applySyncStatusPayload(res);
         } else {
@@ -2562,6 +2756,12 @@
 
     const passToggleBtn = byId(root, 'ag-cbs-btn-toggle-passphrase');
     const passInp = byId(root, 'ag-cbs-inp-passphrase');
+    if (passInp) {
+      passInp.addEventListener('input', () => {
+        state.passphraseDirty = true;
+        state.passphraseEditEpoch += 1;
+      });
+    }
     if (passToggleBtn && passInp) {
       passToggleBtn.addEventListener('click', () => {
         const reveal = passInp.type === 'password';
@@ -2577,6 +2777,7 @@
     const includeCredsChk = byId(root, 'ag-cbs-chk-include-creds');
     includeCredsChk?.addEventListener?.('change', () => {
       state.includeCredentials = Boolean(includeCredsChk.checked);
+      state.syncEditEpoch += 1;
       state.syncDirty = true;
     });
 
@@ -2596,11 +2797,22 @@
       if (state.pendingImportBundle) void handlePreviewBundle(state.pendingImportBundle);
     });
     byId(root, 'ag-cbs-btn-cancel-import')?.addEventListener?.('click', () => {
+      const previewBoxEl = byId(root, 'ag-cbs-import-preview');
+      const activeBeforeHide = getActiveElInRoot();
+      const focusWasInPreview = Boolean(
+        previewBoxEl
+        && activeBeforeHide
+        && (activeBeforeHide === previewBoxEl || previewBoxEl.contains?.(activeBeforeHide))
+      );
       state.pendingImportBundle = null;
       state.pendingImportPreview = null;
       if (importFileInp) importFileInp.value = '';
       renderImportPreview();
       setFeedback('ag-cbs-backup-feedback', 'backup', 'idle', null);
+      if (focusWasInPreview) {
+        const pickBtn = byId(root, 'ag-cbs-btn-pick-import');
+        try { pickBtn?.focus?.({ preventScroll: true }); } catch { try { pickBtn?.focus?.(); } catch { } }
+      }
     });
 
     const providerTabs = section.querySelectorAll ? Array.from(section.querySelectorAll('[data-cbs-provider]')) : [];
@@ -2609,6 +2821,7 @@
         const nextProvider = tab.getAttribute?.('data-cbs-provider');
         if (!nextProvider) return;
         applyProviderTabs(nextProvider);
+        state.syncEditEpoch += 1;
         state.syncDirty = true;
       });
     }
@@ -2633,6 +2846,7 @@
         const nextProvider = nextTab.getAttribute?.('data-cbs-provider');
         if (nextProvider) {
           applyProviderTabs(nextProvider);
+          state.syncEditEpoch += 1;
           state.syncDirty = true;
         }
         nextTab.focus?.({ preventScroll: true });
@@ -2648,6 +2862,7 @@
     ];
     for (const fid of syncFieldIds) {
       byId(root, fid)?.addEventListener?.('input', () => {
+        state.syncEditEpoch += 1;
         state.syncDirty = true;
       });
     }
@@ -2657,6 +2872,7 @@
       if (state.busy) return;
       state.autoSync = !state.autoSync;
       setSwitchDom(autoSyncSw, state.autoSync);
+      state.syncEditEpoch += 1;
       state.syncDirty = true;
       void handleSaveSyncConfig();
     });
@@ -2724,8 +2940,9 @@
         }
       },
       setTheme(isLight) {
-        section.setAttribute?.('data-theme', isLight ? 'light' : 'dark');
+        syncSectionPanelTone(typeof isLight === 'boolean' ? isLight : null);
       },
+      syncLiteMode: syncSectionLiteMode,
       refresh: async () => {
         const [syncRes, snapRes] = await Promise.all([loadSyncStatus(), loadSnapshots()]);
         return { syncRes, snapRes };
@@ -2746,6 +2963,10 @@
       }),
       dispose() {
         disposed = true;
+        if (winRef && typeof winRef.removeEventListener === 'function') {
+          try { winRef.removeEventListener('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
+          try { winRef.removeEventListener('ag-lite-mode-change', onLiteModeChange); } catch { }
+        }
       }
     };
 
@@ -2764,8 +2985,30 @@
     const section = byId(root, 'ag-ns-sec-config-sync');
     if (!section) return false;
     const ctrl = section.__agCbsCtrl || null;
-    if (typeof opts.isLightTheme === 'boolean') {
-      section.setAttribute?.('data-theme', opts.isLightTheme ? 'light' : 'dark');
+    if (ctrl && typeof ctrl.setTheme === 'function') {
+      ctrl.setTheme(typeof opts.isLightTheme === 'boolean' ? opts.isLightTheme : null);
+    } else {
+      const doc = section.ownerDocument || (typeof document !== 'undefined' ? document : null);
+      const hostTone = root?.host?.getAttribute?.('data-panel-tone');
+      const ancTone = section.closest?.('[data-panel-tone]')?.getAttribute?.('data-panel-tone');
+      const meterTone = doc?.getElementById?.('ag-context-meter')?.getAttribute?.('data-panel-tone');
+      const popTone = doc?.documentElement?.getAttribute?.('data-ag-popover-tone');
+      const resolvedTone = (hostTone === 'light' || hostTone === 'dark')
+        ? hostTone
+        : ((ancTone === 'light' || ancTone === 'dark')
+          ? ancTone
+          : ((meterTone === 'light' || meterTone === 'dark')
+            ? meterTone
+            : ((popTone === 'light' || popTone === 'dark')
+              ? popTone
+              : (typeof opts.isLightTheme === 'boolean' ? (opts.isLightTheme ? 'light' : 'dark') : null))));
+      if (resolvedTone) {
+        section.setAttribute?.('data-panel-tone', resolvedTone);
+        section.setAttribute?.('data-theme', resolvedTone);
+      }
+    }
+    if (ctrl && typeof ctrl.syncLiteMode === 'function') {
+      ctrl.syncLiteMode();
     }
     if (ctrl) {
       if (opts.settings && typeof opts.settings === 'object') {
