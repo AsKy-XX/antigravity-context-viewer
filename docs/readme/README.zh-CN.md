@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.17 (2026-12-28)</b> · 修复个人用量主页套餐设置被全屏隐藏规则误伤的问题, 恢复套餐详情与自定义实付订阅表单直达展开和切换体验. 新增 Electron 主进程 SQLite 非阻塞渐进分片回填与游标续跑机制, 并为轻量省内存模式补齐主循环自适应降频与打字预测观察器自动休眠以显著减轻主线程开销 (#616) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.18 (2026-12-28)</b> · 修复 Antigravity 2.43.1 冷启动左栏单锚点渲染导致上下文汇总并排挤压与社区讨论漏挂的问题. 升级纵向列表容器判定与单列全宽行包裹样式, 全特征清扫 React 水合无 ID 克隆节点并新增跨 World DOM 实例接管自毁. 补齐社区讨论外层侧栏门控观察器、挂载事件节流补发与冷启动自愈脉冲闭环, 无需按 Ctrl+R 即可稳定单列显示. · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

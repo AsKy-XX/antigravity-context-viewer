@@ -1,20 +1,20 @@
-# v1.2.17
+# v1.2.18
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.17_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.17_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.17_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.17.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.18_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.18_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.18_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.18.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **恢复个人用量主页套餐设置完整选项与自定义实付表单直达交互**. 为 `src/renderer/styles.css` 与 `src/renderer/main.js` 的全屏隐藏 `:host-context(html[data-om-fullpage-active="true"])` 规则豁免 `[data-om-plan-portal="true"]`, 并在 `mountPlanEditorPortal` 中补齐高特异性可见样式与自定义模式自动展开逻辑. 同步修复 `src/renderer/insights-and-views.js` 中 `switchMode` 在已处于自定义模式时短路拦截的问题, 点击自定义实付按钮始终展开并平滑滚动至 `#plan-custom-form`, 切回参考价自动收起.
-- **新增 Electron 主进程 SQLite 非阻塞渐进分片回填 (`#616`)**. 在 `lib/meter-storage.js` 中对 Electron 主进程未显式指定预算的旧大库升级回填自动启用单次 4,000 行分片限制, 持久化 `calls_cache_saved_backfill_rowid` 单调续跑游标并通过 `scheduleIdleLedgerBackfill` 在后台空闲定时器中继续分批补完与重建汇总, 未补完前保持 `twoTierReady = false` 安全回退, 避免 `asar` 主进程首次打开旧大库同步卡顿窗口; 独立 Node 进程、CLI 与测试保持完整同步回填不变.
-- **强化轻量省内存模式主线程 CPU 与观察器减负 (`#616`)**. 将渲染层固定 500ms `setInterval(tick)` 升级为自适应自调度循环, 在开启轻量省内存模式后空闲周期放宽至 2,800ms、窗口失焦放宽至 5,000ms、最小化/隐藏放宽至 6,000ms, 同步放宽空闲轮询退避并在焦点恢复、路由切换或退出轻量模式时即时重排响应. 为 `src/renderer/typing-predictor.js` 接入 `ag-lite-mode-change` 动态休眠机制, 开启轻量模式时自动断开编辑器 `MutationObserver` 并解绑高频输入监听, 关闭轻量模式后即时恢复, 继续优化.
+- **修复 Antigravity 2.43.1 冷启动左栏出现双排挤压「上下文汇总」的问题**. 升级 `src/renderer/insights-and-views.js` 与 `src/renderer/community-lounge.js` 的纵向列表容器提升判定, 当冷启动首帧仅挂载单个导航锚点或锚点处于横向 `flex-row` 单行包装内时自动上探纵向列表父容器并启用独立单列行包裹, 补充单列全宽 CSS 规则与行类清洗过滤, 防止侧栏入口落入宿主横向行容器造成左右并排截断.
+- **加固 React 水合去重清扫与跨 World DOM 级实例自决**. 将侧栏入口明暗主题与布局样式同步覆盖 `.ag-sidebar-insights-nav-btn` 与 `.ag-sidebar-community-nav-btn` 类选择器, 扩展去重扫描范围以清理被 React 水合剥离 `id` 与 `data-*` 属性的无 ID 克隆节点并在 `fastStableMount` 及侧栏观察器中校验属性完整性与横向挤压态. 新增 `data-ag-si-ctrl-owner` / `data-ag-cl-ctrl-owner` 与 `ag-context-meter:cross-world-supersede` 跨隔离世界接管自毁机制, 避免 Electron Preload 与原生 Sidecar 跨 World 并发挂载冲突.
+- **补齐冷启动「社区讨论」必达挂载与顺序自愈闭环**. 在 `src/renderer/community-lounge.js` 仅当绑定至外层侧栏根节点且位置健康时才断开 `bodyAnchorObserver`, 并在 `sidebarObserver` 与 `ag-sidebar-insights-mounted` 回调中校验重复节点及相对顺序; 同步在 `src/renderer/insights-and-views.js` 快速稳定路径按节流补发挂载事件, 在 `src/renderer/main.js` 强化 `ensureSidebarCustomNavEntriesMounted()` 的重复与几何校验并加入冷启动有界自愈脉冲及低频主循环守护, 无需按 `Ctrl+R` 即可稳定单列挂出, 继续优化.
 
 ### 致谢
 
@@ -22,27 +22,39 @@
 
 </details>
 
-<details id="v1217-en">
+<details id="v1218-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.17_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.17_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.17_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.17.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.18_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.18_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.18_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.18.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Restored Full Personal Stats Plan Settings and Custom Paid Form Interaction**. Exempted `[data-om-plan-portal="true"]` from the `:host-context(html[data-om-fullpage-active="true"])` hide rules in `src/renderer/styles.css` and `src/renderer/main.js`, reinforced portal host visibility styles, and auto-expanded `#plan-custom-form` when opening the standalone Plan Settings tab under custom mode. Fixed `switchMode` in `src/renderer/insights-and-views.js` so clicking Custom Paid while already in custom mode still reveals and scrolls `#plan-custom-form` into view instead of short-circuiting, while switching back to preset collapses the form cleanly.
-- **Added Non-Blocking Progressive SQLite Backfill Chunking in Electron Main Process (`#616`)**. Scoped `lib/meter-storage.js` synchronous Wave 1 and `cache_saved_usd` backfills to 4,000-row chunks inside Electron browser main processes when no explicit budget is passed, persisting a monotonic `calls_cache_saved_backfill_rowid` resume cursor and finishing remaining chunks plus rollup rebuilds via `scheduleIdleLedgerBackfill` background idle timers while keeping `twoTierReady = false` safely until completion. Standalone Node processes, CLI commands, and tests retain full immediate synchronous backfills.
-- **Upgraded Lite Low-Memory Mode with Real Main-Thread CPU and Observer Relief (`#616`)**. Replaced the fixed 500ms `setInterval(tick)` loop in `src/renderer/main.js` with an adaptive self-scheduled loop that relaxes idle polling to 2,800ms in Lite Mode, 5,000ms when blurred, and 6,000ms when hidden, widens idle request/scan backoff, and reschedules immediately on focus, route changes, or mode exit. Wired `ag-lite-mode-change` suspension into `src/renderer/typing-predictor.js` to detach its editor `MutationObserver` and unbind input listeners during Lite Mode and restore seamlessly on exit, with continued optimizations.
+- **Fixed Cold-Start Side-by-Side Squeezed Insights Entries on Antigravity 2.43.1**. Upgraded vertical list container promotion in `src/renderer/insights-and-views.js` and `src/renderer/community-lounge.js` so single-anchor cold starts and horizontal `flex-row` item wrappers automatically promote into the vertical navigation list with dedicated single-column row wrappers, full-width column CSS rules, and horizontal flex class sanitization.
+- **Hardened Hydration Clone Cleanup and Cross-World DOM Ownership Takeover**. Mirrored sidebar button layout and dark/light theme styles onto `.ag-sidebar-insights-nav-btn` and `.ag-sidebar-community-nav-btn`, expanded deduplication to sweep attribute-stripped hydration clones, and added attribute, duplicate, and horizontal-squeeze health checks to `fastStableMount` and sidebar observers. Added `data-ag-si-ctrl-owner` / `data-ag-cl-ctrl-owner` DOM ownership attributes and `ag-context-meter:cross-world-supersede` self-disposal across Electron isolated and main worlds.
+- **Closed Cold-Start Missing Community Entry and Ordering Self-Heal Loop**. Gated `bodyAnchorObserver` disconnection in `src/renderer/community-lounge.js` on a verified outer sidebar root with healthy vertical ordering, throttled `ag-sidebar-insights-mounted` re-dispatch in `fastStableMount` when the community button is absent, and upgraded `ensureSidebarCustomNavEntriesMounted()` in `src/renderer/main.js` with duplicate and geometry checks plus bounded cold-start heal pulses and low-frequency main-loop checks so both entries appear cleanly on first launch without `Ctrl+R`, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.18 - 2026-12-28
+
+### 简体中文
+- 修复 Antigravity 2.43.1 冷启动首帧单锚点分阶段渲染导致「上下文汇总」落入横向 `flex-row` 容器并排挤压的问题: 升级纵向列表容器向上判定与单列全宽行包裹 CSS, 自动过滤行包裹中的横向 flex 类.
+- 加固 React 水合属性剥离与跨隔离世界并发挂载保护: 类选择器双兜底同步明暗主题与布局样式, 全特征清扫无 ID 克隆节点并补全属性与挤压健康校验, 新增 `data-ag-si-ctrl-owner` / `data-ag-cl-ctrl-owner` 与 `ag-context-meter:cross-world-supersede` 跨 World 自毁接管.
+- 补齐冷启动「社区讨论」必达挂载与顺序自愈: 外层侧栏根节点门控 `bodyAnchorObserver` 防过早断开, 节流补发 `ag-sidebar-insights-mounted` 事件, 并为 `main.js` 补齐重复/几何校验与有界冷启动自愈脉冲, 无需 `Ctrl+R` 即可稳定单列显示, 继续优化.
+
+### English
+- Fixed cold-start squeezed duplicate Insights buttons on Antigravity 2.43.1 by promoting single-anchor and horizontal `flex-row` wrappers into the vertical navigation list with dedicated single-column row CSS and horizontal class sanitization.
+- Hardened React hydration recovery and cross-world takeover by mirroring styles onto button class selectors, sweeping attribute-stripped hydration clones, validating health in `fastStableMount` and observers, and adding `data-ag-si-ctrl-owner` / `data-ag-cl-ctrl-owner` plus `ag-context-meter:cross-world-supersede` self-disposal.
+- Closed cold-start missing Community entry and ordering gaps by gating `bodyAnchorObserver` disconnect on outer sidebar roots, throttling `ag-sidebar-insights-mounted` re-dispatch when absent, and adding duplicate/geometry checks plus bounded cold-start heal pulses in `main.js`, with continued optimizations.
 
 ## v1.2.17 - 2026-12-28
 
