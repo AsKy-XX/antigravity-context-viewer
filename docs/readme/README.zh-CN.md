@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.5 (2026-12-27)</b> · 支持官方原生多语言自动让位与推理深度档位对齐 (#598, 感谢 @zhanghf170-dotcom), 加固 agy-dart 等第三方插件共存冷启动挂载 (#161), 修复顶栏额度与热力图按钮抢焦回跳, 新增创世 Star 铭牌设置搜索与 40+10 页双向校验扩容及更新失败直达 Release 入口 (#599), 并为关闭态与轻量模式下的可选视觉增强模块引入全局 MutationObserver 动态休眠 (#572) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.6 (2026-12-27)</b> · 存储清理中心 v2 三页签重构与侧栏原生归档箱对齐 (#601 / #600, 感谢 @Leon40818), 整合会话空间分析、重媒体明细抽屉、可逆隔离箱管理与侧栏 O(1) 零回流归档同步, 并补强隔离箱单次状态化确认令牌 (previewEmptyVault / agcap_v2_)、活跃与置顶及归档会话零误伤围栏、brain 根目录与符号链接链全异步非阻塞校验、护盾单行锁定、四极性 ≥ 4.5:1 高对比度与 IDE 轻量构建体积控制 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

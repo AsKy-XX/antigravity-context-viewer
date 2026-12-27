@@ -1079,7 +1079,6 @@ test('P1-04 session-batch-manager: uses AGSidebarRecent/AGSidebarStatus globals,
   });
 
   try {
-
     const draftCacheKey = 'ag_composer_drafts_local_cache_v1';
     win.localStorage.setItem(
       draftCacheKey,
@@ -1445,7 +1444,13 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
   assert.equal(pvEmpty1.ok, true);
   assert.ok(String(pvEmpty1.confirmToken || '').startsWith('agcap_v2_'));
   const emptyRes = await service.handleSessionStorageReclaim(
-    { action: 'emptyVault', confirmed: true, confirmToken: pvEmpty1.confirmToken, appDataDir, stateDir },
+    {
+      action: 'emptyVault',
+      confirmed: true,
+      confirmToken: pvEmpty1.confirmToken,
+      appDataDir,
+      stateDir
+    },
     { senderKey: 'ipc:7' }
   );
   assert.equal(emptyRes.ok, true);
@@ -2102,7 +2107,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
           return { ok: true };
         }
         if (method === 'DeleteConversation') {
-
           const bkRoot = path.join(stateDir, 'session_batch_backups');
           const bkExists = fs.existsSync(bkRoot) && fs.readdirSync(bkRoot).length > 0;
           orderLog.push(`LS_DEL_DISK_BACKUP_PRESENT:${body.conversationId}:${bkExists}`);
@@ -2296,7 +2300,13 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
   );
   assert.equal(pvEmpty2.ok, true);
   const emptyRes = await svc.handleSessionStorageReclaim(
-    { action: 'emptyVault', confirmed: true, confirmToken: pvEmpty2.confirmToken, appDataDir, stateDir },
+    {
+      action: 'emptyVault',
+      confirmed: true,
+      confirmToken: pvEmpty2.confirmToken,
+      appDataDir,
+      stateDir
+    },
     { senderKey: 'ipc:11', allowTestOverrides: true }
   );
   assert.equal(emptyRes.ok, true);

@@ -1,56 +1,62 @@
-# v1.2.5
+# v1.2.6
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.5_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.5_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.5_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.5.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.6_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.6_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.6_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.6.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **官方原生多语言共存让位与推理深度档位对齐 (`#598`, 感谢 @zhanghf170-dotcom)**. 当宿主启用官方原生多语言时平滑让位避免文本覆盖冲突, 同步将推理深度档位文案对齐官方基准, 并补强 React Fiber `enabled=false` 状态识别防误判与 `meter-core` 新旧档位双向解析.
-- **第三方原生插件共存冷启动加固 (`#161`)**. 针对与 `agy-dart` 等第三方插件并存场景, Sidecar 启动前 20 秒保持 `1.2s` 高频快扫挂载, 兼容 `vscode-webview://` 等扩展面板占据右侧栏时的主窗口匹配, 并加固双模共存下的启动守护逻辑.
-- **顶栏胶囊与右栏页签防冒泡抢焦回跳修复 (`#161`)**. 修复点击对话右上角额度、完整面板或热力图按钮时触发宿主焦点回跳并重置页签的问题, 点击时隔离事件冒泡并自动展开锁定目标页签.
-- **创世 Star 铭牌设置搜索、校验扩容与更新逃生入口 (`#599`)**. 在设置搜索框新增 `star` / `github` / `铭牌` / `创世` 直达索引, 将 Star 双向分页检索扩容至 40+10 页, 并在应用内更新失败时提供直达官方最新 Release 页面的逃生入口.
-- **可选视觉增强模块休眠减负 (`#572`)**. 当视觉增强模块处于关闭态或开启轻量省内存模式时, 动态断开全局 `MutationObserver` 监听进入休眠, 减少前台空闲 DOM 遍历开销, 继续优化.
+- **存储清理中心 v2 三页签重构与侧栏原生归档箱对齐 (`#601` / `#600`, 感谢 @Leon40818)**. 全新三页签工作台整合会话空间分析、重媒体明细抽屉与可逆隔离箱管理, 补齐 32 语种界面文案; 左侧栏原生归档箱入口支持自动抬升挂载、零弹窗原生归档视图双向切换与 `O(1)` 零回流增量同步.
+- **隔离箱单次状态化确认令牌与零误伤围栏 (`#601`)**. 清空隔离箱引入 `previewEmptyVault` 与 `agcap_v2_` 单次状态化确认令牌, 严格限定仅清理已删除的隔离项, 为活跃、置顶与归档会话建立零误伤保护围栏, 阻断误清与重放风险.
+- **brain 根目录与符号链接链全异步非阻塞防护 (`#601`)**. 将 `brain` 根目录边界核验与符号链接链解析迁移至全异步非阻塞流式管道, 同步加固近 7 天保护护盾单行锁定与后端强制校验, 消除大目录扫描对主线程的卡顿影响.
+- **四极性高对比度校准与 IDE 轻量构建体积控制 (`#601`)**. 统一校准原生深色、原生浅色与自定义主题四极性 `>= 4.5:1` WCAG AA 对比度表现, 并收敛 IDE 扩展打包依赖与产物边界以稳定控制轻量构建体积, 继续优化.
 
 ### 致谢
 
-- 感谢 @zhanghf170-dotcom 提交官方原生多语言共存让位与推理深度档位对齐修复 (`#598`).
-- 感谢 @cupsouls、@2746785916-max、@HXHXXYXH、@jeterleezreo 与 @jasonslg 反馈更新路径、冷启动共存、顶栏交互与主线程性能线索 (`#599`, `#161`, `#572`).
+- 感谢 @Leon40818 贡献存储清理中心 v2 三页签重构、重媒体明细抽屉、可逆隔离箱与侧栏原生归档箱对齐 (`#601` / `#600`).
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v125-en">
+<details id="v126-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.5_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.5_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.5_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.5.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.6_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.6_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.6_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.6.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Native Host i18n Coexistence Yield & Effort-Level Alignment (`#598`, thanks to @zhanghf170-dotcom)**. Yielded cleanly to official host localization to prevent text collisions, aligned reasoning effort labels with the official baseline, and added React Fiber `enabled=false` false-positive guards plus bidirectional legacy/new effort parsing in `meter-core`.
-- **Third-Party Native Plugin Cold-Start Coexistence Hardening (`#161`)**. Kept Sidecar on a `1.2s` fast-scan attach cadence during the first 20s of startup, matched the main workbench cleanly alongside third-party `vscode-webview://` panes such as `agy-dart`, and hardened dual-mode startup guards.
-- **Titlebar Capsule & Right-Pane Tab Focus-Steal Fix (`#161`)**. Blocked host event bubbling and focus bounce-backs when clicking titlebar quota, full panel, or heatmap buttons, automatically expanding and locking onto the requested tab.
-- **Founders Star Badge Settings Search, Lookup Expansion & Update Escape Link (`#599`)**. Added `star` / `github` / badge / founders settings search indexing, expanded bidirectional Star verification to 40+10 pages, and added a direct link to the latest official Release page when in-app updates fail.
-- **Optional Visual Enhancement Observer Hibernation (`#572`)**. Dynamically disconnected global `MutationObserver` instances in optional visual enhancement modules while disabled or in Lite Mode to eliminate idle DOM traversal overhead, with continued optimizations.
+- **Storage Cleanup Center v2 Three-Tab Redesign & Native Sidebar Archive Box Alignment (`#601` / `#600`, thanks to @Leon40818)**. Rebuilt the cleanup workspace into three tabs uniting session storage analytics, a heavy media breakdown drawer, and reversible quarantine vault management across all 32 locales, while aligning the native sidebar archive box with zero-modal view switching and `O(1)` reflow-free incremental sync.
+- **One-Shot Stateful Vault Confirmation Tokens & Zero-Collateral Fences (`#601`)**. Added `previewEmptyVault` and `agcap_v2_` single-use stateful confirmation tokens for emptying the vault, strictly scoping permanent cleanup to deleted quarantined items and enforcing zero-collateral protection fences around active, pinned, and archived sessions.
+- **Async Non-Blocking Brain Root & Symlink Guards with Shield Enforcement (`#601`)**. Hardened `brain` root boundary and symlink chain resolution on an async non-blocking pipeline, alongside single-row shield locking and backend validation to keep large storage scans responsive.
+- **Four-Polarity High-Contrast Calibration & IDE Bundle Budget Control (`#601`)**. Calibrated four-polarity `>= 4.5:1` WCAG AA contrast across native dark, native light, and custom themes while tightening IDE lightweight build size budgets, with continued optimizations.
 
 ### Credits
 
-- Thanks to @zhanghf170-dotcom for contributing native host i18n coexistence yield and effort-level label alignment (`#598`).
-- Thanks to @cupsouls, @2746785916-max, @HXHXXYXH, @jeterleezreo, and @jasonslg for reporting update paths, plugin coexistence startup, titlebar interaction, and main-thread performance feedback (`#599`, `#161`, `#572`).
+- Thanks to @Leon40818 for contributing the Storage Cleanup Center v2 three-tab redesign, heavy media drawer, reversible quarantine vault, and native sidebar archive box alignment (`#601` / `#600`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.6 - 2026-12-27
+
+### 简体中文
+- 重构存储清理中心 v2 三页签工作台并对齐侧栏原生归档箱, 整合会话空间分析、重媒体明细抽屉、可逆隔离箱管理与 32 语种支持, 同步落地侧栏归档入口 `O(1)` 零回流增量同步 (`#601` / `#600`, 感谢 @Leon40818).
+- 加固隔离箱与生命周期数据安全, 引入 `previewEmptyVault` 与 `agcap_v2_` 单次状态化确认令牌、仅限已删除隔离项清理及活跃/置顶/归档会话零误伤围栏, 补齐 `brain` 根目录路径与符号链接链全异步非阻塞防护、护盾单行锁定与后端校验, 并完成四极性 `>= 4.5:1` 高对比度校准与 IDE 轻量构建体积控制, 继续优化 (`#601`).
+
+### English
+- Redesigned Storage Cleanup Center v2 with a three-tab workspace and aligned the native sidebar archive box, integrating session storage analytics, a heavy media drawer, reversible quarantine vault management across 32 locales, and `O(1)` reflow-free sidebar archive sync (`#601` / `#600`, thanks to @Leon40818).
+- Hardened quarantine vault and session lifecycle safety with `previewEmptyVault` / `agcap_v2_` one-shot stateful confirmation tokens, strict deleted-item-only cleanup with zero-collateral fences for active/pinned/archived sessions, async non-blocking `brain` root and symlink chain guards, single-row shield locking with backend validation, four-polarity `>= 4.5:1` contrast calibration, and IDE lightweight build budget control, with continued optimizations (`#601`).
 
 ## v1.2.5 - 2026-12-27
 
