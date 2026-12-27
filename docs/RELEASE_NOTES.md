@@ -1,50 +1,62 @@
-# v1.2.7
+# v1.2.8
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.7_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.7_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.7_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.7.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.8_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.8_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.8_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.8.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **安全跨项目会话改属与侧栏右键四段原生菜单融合 (`#605` / `#602`, 感谢 @Leon40818)**. 新增 Session Rehome 跨项目会话改属能力, 支持预检分轨 (Lane A / B1 / B2)、`PREPARED` 事务日志与子代理及产物目录无损迁移、一键撤销回滚与统计索引联动; 将侧栏右键升级为四段原生菜单融合并统一最近对话与完整列表右键菜单一致性及原生视觉对齐.
-- **跨项目改属事务与写围栏安全加固 (`#605`)**. 补强宿主表结构漂移与流式热态会话 Fail-Closed 保护、跨进程双锁互斥 (与存储隔离箱协同防撕裂)、UUID 与符号链接链路径围栏、macOS 系统目录大小写不敏感禁区与 AutoGuard G-08 写工具相对路径围栏扩展, 并将迁移选择控件升级为主题化无障碍下拉框且校准四极性 `>= 4.5:1` 对比度.
-- **窗口右缘提问导航胶囊与悬浮概览卡垂直避让停靠 (`#604` / `#603`, 感谢 @Leon40818)**. 当右上角悬浮圆角概览卡片向下延伸越过中线时, 右缘提问导航胶囊优先停靠在卡片下方并保持贴紧窗口右缘; 下方空间不足或遇到通高侧栏时自动回退横向避让, 书签抽屉维持独立安全右距并随卡片高度自适应重算, 继续优化.
+- **Language Server 冻结检测与作用域热重启恢复 (`#607` / `#606`, 感谢 @Leon40818)**. 引入基于单调时钟的 LS 冻结看门狗以防系统休眠误报, 仅向目标窗口定向推送恢复横幅提醒, 不自动强杀活跃进程; 支持作用域热重启、新端口 HTTP/HTTPS 双协议 ConnectRPC 实机验活与 `cloudcode-proxy` 即时重绑, 并通过同用户进程身份校验避免误伤外部进程.
+- **待发送草稿保险箱 (Pending-Send Vault) 隐私与生命周期加固 (`#607`)**. 严格遵循草稿持久化与附件隐私开关, 结合高熵指纹防跨会话误清, 并在发送成功与超时过期时同步回收关联二进制载荷.
+- **Desktop 2.0 侧边栏位置参数 RPC 适配与账本写锁加固 (`#607`)**. 新增 Desktop 2.0 侧边栏位置参数 RPC 兼容适配与乐观回滚保护, 同步升级本地账本为异步文件锁、孤儿心跳清理与非阻塞账户分区同步, 继续优化.
 
 ### 致谢
 
-- 感谢 @Leon40818 贡献安全跨项目会话改属与侧栏右键四段原生菜单融合 (`#605` / `#602`), 以及窗口右缘提问导航胶囊垂直避让停靠修复 (`#604` / `#603`).
+- 感谢 @Leon40818 贡献 Language Server 冻结检测与作用域热重启恢复、待发送草稿保险箱、Desktop 2.0 侧边栏 RPC 适配及账本写锁加固 (`#607` / `#606`).
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v127-en">
+<details id="v128-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.7_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.7_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.7_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.7.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.8_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.8_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.8_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.8.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Safe Cross-Project Session Rehome & Four-Segment Native Sidebar Context Menu Fusion (`#605` / `#602`, thanks to @Leon40818)**. Added safe cross-project session rehoming with preflight lane routing (Lane A / B1 / B2), `PREPARED` transaction logs, lossless subagent and artifact directory migration, one-click undo rollback, and analytics/index sync; upgraded sidebar context menus to a four-segment native fusion with recent-vs-full list menu parity and native visual alignment.
-- **Rehome Transaction & Write-Fence Security Hardening (`#605`)**. Added Fail-Closed guards for host schema drift and live-streaming sessions, cross-process dual-lock exclusion coordinated with the storage quarantine vault to prevent state tearing, UUID and symlink chain path fences, case-insensitive macOS system root exclusions, AutoGuard G-08 relative write-tool path fence expansion, and themed accessible dropdowns with four-polarity `>= 4.5:1` contrast calibration.
-- **Right-Edge Question Navigation Capsule Vertical Docking Below Floating Overview Cards (`#604` / `#603`, thanks to @Leon40818)**. Docked the right-edge question navigation capsule vertically below floating overview cards when they extend past the viewport midline while staying flush with the window right edge, automatically falling back to horizontal avoidance when vertical space is tight or a full-height pane is open, with independent bookmark drawer clearance and dynamic card-height resizing, with continued optimizations.
+- **Language Server Freeze Detection & Scoped Hot-Restart Recovery (`#607` / `#606`, thanks to @Leon40818)**. Added a monotonic-clock LS freeze watchdog to prevent sleep-induced false positives with targeted banner alerts in the affected window without auto-killing live processes; supports scoped hot-restart, dual-protocol HTTP/HTTPS ConnectRPC liveness probing on the rebound port, immediate `cloudcode-proxy` rebinding, and same-user process identity checks.
+- **Pending-Send Vault Privacy & Lifecycle Hardening (`#607`)**. Enforced draft persistence and attachment privacy toggles across the Pending-Send Vault, added high-entropy fingerprinting to prevent cross-session mis-clearing, and synchronized binary payload reclamation on send completion and expiry.
+- **Desktop 2.0 Sidebar Positional RPC Adaptation & Ledger Lock Hardening (`#607`)**. Added positional-argument RPC compatibility with optimistic rollback protection for the Desktop 2.0 sidebar, alongside async ledger file locking, orphan heartbeat cleanup, and non-blocking partition sync, with continued optimizations.
 
 ### Credits
 
-- Thanks to @Leon40818 for contributing safe cross-project Session Rehome and four-segment native sidebar context menu fusion (`#605` / `#602`), and right-edge question navigation capsule vertical overview docking (`#604` / `#603`).
+- Thanks to @Leon40818 for contributing Language Server freeze detection and scoped hot-restart recovery, Pending-Send Vault, Desktop 2.0 sidebar RPC adaptation, and ledger write-lock hardening (`#607` / `#606`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.8 - 2026-12-27
+
+### 简体中文
+- 新增 Language Server 冻结检测与作用域热重启恢复, 引入单调时钟防休眠误报、目标窗口定向横幅提醒、新端口双协议 ConnectRPC 实机验活与 `cloudcode-proxy` 即时重绑, 并通过同用户进程身份安全校验避免误伤外部进程 (`#607` / `#606`, 感谢 @Leon40818).
+- 加固待发送草稿保险箱 (Pending-Send Vault) 隐私与生命周期保护, 严格遵循草稿持久化与附件隐私开关, 引入高熵指纹防跨会话误清, 并在发送成功与过期时同步回收二进制载荷 (`#607`).
+- 适配 Desktop 2.0 侧边栏位置参数 RPC 兼容调用与乐观回滚保护, 同步升级本地账本异步文件锁、孤儿心跳清理与非阻塞分区同步, 继续优化 (`#607`).
+
+### English
+- Added Language Server freeze detection and scoped hot-restart recovery with a monotonic-clock sleep-safe watchdog, targeted window recovery banners, dual-protocol ConnectRPC liveness verification on the rebound port, immediate `cloudcode-proxy` rebinding, and same-user process identity checks (`#607` / `#606`, thanks to @Leon40818).
+- Hardened Pending-Send Vault privacy and lifecycle management by enforcing draft persistence and attachment privacy toggles, adding high-entropy fingerprinting against cross-session mis-clearing, and reclaiming binary payloads on send completion and expiry (`#607`).
+- Added Desktop 2.0 sidebar positional-argument RPC compatibility with optimistic rollback protection alongside async ledger file locking, orphan heartbeat cleanup, and non-blocking partition sync, with continued optimizations (`#607`).
 
 ## v1.2.7 - 2026-12-27
 
