@@ -2131,6 +2131,8 @@ function createHostSettingsController(deps = {}) {
       tid === 'ag-context-meter-csb-float-host' ||
       tid === 'ag-context-meter-modal-host' ||
       tid === 'ag-sidebar-account-host' ||
+      tid === 'ag-community-lounge-page' ||
+      tid === 'ag-community-floating-card' ||
       tid.startsWith('ag-cm-host-') ||
       tid === NAV_ID ||
       tid === NAV_COMPACT_ID ||
@@ -2154,6 +2156,8 @@ function createHostSettingsController(deps = {}) {
       target.getAttribute?.('data-ag-search-result') === 'true' ||
       target.getAttribute?.('data-ag-search-fallback-list') === 'true' ||
       target.getAttribute?.('data-ag-fastpick-section') === 'true' ||
+      target.getAttribute?.('data-ag-ws-owned') === 'true' ||
+      target.getAttribute?.('data-ag-meter-ui') === 'true' ||
       target.getAttribute?.('data-ag-plugin-i18n') === 'true' ||
       target.getAttribute?.('data-ag-glisse-svg-defs') === '1' ||
       target.classList?.contains?.('ag-seg-hover-pill') ||
@@ -2161,7 +2165,7 @@ function createHostSettingsController(deps = {}) {
     ) return true;
     return Boolean(
       typeof target.closest === 'function' &&
-      target.closest(`.ag-personal-instructions, [id^="ag-cm-host-"], [data-ag-plugin-i18n="true"], [data-ag-fastpick-section="true"], #ag-context-meter, #ag-context-meter-radial-host, #ag-context-meter-csb-float-host, #ag-context-meter-modal-host, #ag-sidebar-account-host, #${NAV_ID}, #${NAV_COMPACT_ID}, #${NAV_ACCOUNTS_ID}, #${NAV_MODELS_ID}, #${NAV_USAGE_BILLING_ID}, #${NAV_GLOW_ID}, #${NAV_GROUP_HEADER_ID}, #${PAGE_ID}, #${PAGE_COMPACT_ID}, #${PAGE_ACCOUNTS_ID}, #${PAGE_MODELS_ID}, #${PAGE_USAGE_BILLING_ID}, #${PAGE_GLOW_ID}, [${NAV_GROUP_SECTION_ATTR}="true"], [${NAV_GROUP_LIST_ATTR}="true"], [${NAV_WRAPPER_ATTR}="true"], [${NAV_COMPACT_WRAPPER_ATTR}="true"], [${NAV_ACCOUNTS_WRAPPER_ATTR}="true"], [${NAV_MODELS_WRAPPER_ATTR}="true"], [${NAV_USAGE_BILLING_WRAPPER_ATTR}="true"], [${NAV_GLOW_WRAPPER_ATTR}="true"], [data-ag-search-result="true"], [data-ag-search-fallback-list="true"], svg[data-ag-glisse-svg-defs="1"]`)
+      target.closest(`.ag-personal-instructions, [id^="ag-cm-host-"], [data-ag-ws-owned="true"], [data-ag-meter-ui="true"], [data-ag-plugin-i18n="true"], [data-ag-fastpick-section="true"], #ag-context-meter, #ag-context-meter-radial-host, #ag-context-meter-csb-float-host, #ag-context-meter-modal-host, #ag-sidebar-account-host, #ag-community-lounge-page, #ag-community-floating-card, #${NAV_ID}, #${NAV_COMPACT_ID}, #${NAV_ACCOUNTS_ID}, #${NAV_MODELS_ID}, #${NAV_USAGE_BILLING_ID}, #${NAV_GLOW_ID}, #${NAV_GROUP_HEADER_ID}, #${PAGE_ID}, #${PAGE_COMPACT_ID}, #${PAGE_ACCOUNTS_ID}, #${PAGE_MODELS_ID}, #${PAGE_USAGE_BILLING_ID}, #${PAGE_GLOW_ID}, [${NAV_GROUP_SECTION_ATTR}="true"], [${NAV_GROUP_LIST_ATTR}="true"], [${NAV_WRAPPER_ATTR}="true"], [${NAV_COMPACT_WRAPPER_ATTR}="true"], [${NAV_ACCOUNTS_WRAPPER_ATTR}="true"], [${NAV_MODELS_WRAPPER_ATTR}="true"], [${NAV_USAGE_BILLING_WRAPPER_ATTR}="true"], [${NAV_GLOW_WRAPPER_ATTR}="true"], [data-ag-search-result="true"], [data-ag-search-fallback-list="true"], svg[data-ag-glisse-svg-defs="1"]`)
     );
   }
 

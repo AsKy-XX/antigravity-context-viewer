@@ -683,6 +683,8 @@
       'ag-meter-root': true,
       'ag-context-meter-panel': true,
       'ag-community-lounge-page': true,
+      'ag-community-floating-card': true,
+      'ag-community-lounge-style': true,
       'ag-context-insights-page': true,
       'ag-profile-home-page': true,
       'ag-compact-right-pane-root': true,
@@ -698,7 +700,7 @@
         ? node
         : (node.parentElement || node.parentNode || null);
       var guard = 0;
-      while (cur && guard < 16) {
+      while (cur && guard < 28) {
         var id = typeof cur.id === 'string' ? cur.id : '';
         if (id && (
           HIGH_FREQ_PLUGIN_ROOT_IDS[id] === true ||
@@ -710,6 +712,7 @@
         }
         if (typeof cur.getAttribute === 'function') {
           try {
+            if (cur.getAttribute('data-ag-ws-owned') === 'true') return true;
             if (cur.getAttribute('data-ag-meter-ui') === 'true') return true;
             if (cur.getAttribute('data-ag-plugin-i18n') === 'true') return true;
             if (cur.getAttribute('data-ag-code-collapse-bar') === 'true') return true;

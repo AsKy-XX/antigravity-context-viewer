@@ -21911,6 +21911,7 @@
     'ag-context-meter',
     'ag-community-lounge-page',
     'ag-community-floating-card',
+    'ag-community-lounge-style',
     'ag-sidebar-community-btn',
     'ag-context-insights-page',
     'ag-profile-home-page',
@@ -21950,7 +21951,7 @@
   function isPluginOwnedExternalDomNode(node) {
     let cur = node && node.nodeType === 1 ? node : node?.parentElement;
     let steps = 0;
-    while (cur && cur.nodeType === 1 && cur !== document.body && cur !== document.documentElement && steps < 16) {
+    while (cur && cur.nodeType === 1 && cur !== document.body && cur !== document.documentElement && steps < 28) {
       if (cur === host) return true;
       const id = typeof cur.id === 'string' ? cur.id : '';
       if (id && (PLUGIN_OWNED_EXTERNAL_IDS.has(id) || id.startsWith('ag-cm-host-'))) return true;
@@ -21960,6 +21961,9 @@
         cur.getAttribute?.('data-ag-ws-owned') === 'true'
         || cur.getAttribute?.('data-ag-meter-ui') === 'true'
         || cur.getAttribute?.('data-ag-plugin-i18n') === 'true'
+        || cur.hasAttribute?.('data-ag-community-page')
+        || cur.hasAttribute?.('data-ag-floating-card')
+        || cur.hasAttribute?.('data-ag-lightbox')
         || cur.hasAttribute?.('data-ag-theme-wash')
         || cur.hasAttribute?.('data-ag-dynamic-bg')
         || cur.hasAttribute?.('data-ag-typing-fx')
@@ -22118,6 +22122,10 @@
     for (let mi = startMi; mi < mutations.length; mi++) {
       const m = mutations[mi];
       if (!m) continue;
+      const tgtEl = m.target && m.target.nodeType === 1 ? m.target : m.target?.parentElement;
+      if (tgtEl && (tgtEl === host || (typeof host.contains === 'function' && host.contains(tgtEl)) || isPluginOwnedExternalDomNode(tgtEl))) {
+        continue;
+      }
       if (m.type === 'characterData') {
         const txt = String(m.target?.data || '');
         if (txt.length >= 4 && txt.length <= 240 && HOST_COMPACTION_FAST_HINT_RE.test(txt)) return true;
@@ -22128,6 +22136,7 @@
         if (added && added.length) {
           const startIdx = added.length > 12 ? (added.length - 12) : 0;
           for (let i = startIdx; i < added.length; i++) {
+            if (isPluginOwnedExternalDomNode(added[i])) continue;
             const raw = extractShortNodeTextForCompaction(added[i], 240);
             if (raw.length >= 4 && HOST_COMPACTION_FAST_HINT_RE.test(raw)) return true;
           }
@@ -22137,6 +22146,7 @@
           if (removed && removed.length) {
             const startRem = removed.length > 12 ? (removed.length - 12) : 0;
             for (let i = startRem; i < removed.length; i++) {
+              if (isPluginOwnedExternalDomNode(removed[i])) continue;
               const raw = extractShortNodeTextForCompaction(removed[i], 240);
               if (raw.length >= 4 && HOST_COMPACTION_FAST_HINT_RE.test(raw)) return true;
             }
@@ -22830,7 +22840,7 @@
           hostSettingsModalMutated = true;
         }
         const isAuxSideNodeMutated = (node) => {
-          if (!node || node.nodeType !== 1) return false;
+          if (!node || node.nodeType !== 1 || isPluginOwnedExternalDomNode(node)) return false;
           if (node.hasAttribute?.('data-side-panel-open') || node.hasAttribute?.('data-aux-pane-open') || node.hasAttribute?.('data-side-panel-focus-scope') || node.hasAttribute?.('data-aux-pane-focus-scope')) return true;
           try {
             return Boolean(node.querySelector?.('[data-side-panel-open], [data-aux-pane-open], [data-side-panel-focus-scope], [data-aux-pane-focus-scope]'));
@@ -22840,13 +22850,16 @@
         };
         const isUrgentSideOrWidthMutation = Array.isArray(mutations) && mutations.some(m => {
           if (!m) return false;
+          const tgt = m.target;
+          const tgtEl = tgt && tgt.nodeType === 1 ? tgt : tgt?.parentElement;
+          if (tgtEl && (tgtEl === host || (typeof host.contains === 'function' && host.contains(tgtEl)) || isPluginOwnedExternalDomNode(tgtEl))) {
+            return false;
+          }
           if (m.type === 'attributes') {
             if (m.attributeName === 'data-side-panel-open' || m.attributeName === 'data-aux-pane-open') return true;
             return false;
           }
           if (m.type === 'childList') {
-            const tgt = m.target;
-            const tgtEl = tgt && tgt.nodeType === 1 ? tgt : tgt?.parentElement;
             if (tgtEl && (
               (cachedConvViewEl && cachedConvViewEl.isConnected && typeof cachedConvViewEl.contains === 'function' && cachedConvViewEl.contains(tgtEl))
               || containsInCachedConvViewEls(tgtEl)

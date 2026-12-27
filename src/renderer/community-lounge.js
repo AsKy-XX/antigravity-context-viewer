@@ -41,9 +41,19 @@
   const THREAD_PER_PAGE = 100;
   const MAX_THREAD_PAGES = 15;
   const THREAD_CACHE_COMMENT_LIMIT = 200;
+  const MAX_MEMORY_CACHED_THREADS = 24;
+  const THREAD_STORAGE_MAX_THREADS = 6;
+  const THREAD_STORAGE_COMMENT_LIMIT = 60;
+  const THREAD_STORAGE_OP_BODY_MAX_LEN = 2400;
+  const THREAD_STORAGE_COMMENT_BODY_MAX_LEN = 1600;
+  const THREAD_STORAGE_MAX_BYTES = 256 * 1024;
+  const INDEX_STORAGE_MAX_BYTES = 240 * 1024;
   const LEFT_LIST_PAGE_SIZE = 80;
-  const PROGRESSIVE_LIST_THRESHOLD = 60;
-  const PROGRESSIVE_INITIAL_BATCH = 50;
+  const PROGRESSIVE_LIST_THRESHOLD = 24;
+  const PROGRESSIVE_INITIAL_BATCH = 24;
+  const THREAD_LIST_RAF_BUDGET_MS = 5;
+  const THREAD_LIST_RAF_MIN_STEP = 12;
+  const THREAD_LIST_RAF_MAX_STEP = 20;
   const COMMENTS_INITIAL_SYNC_BATCH = 40;
   const COMMENTS_SYNC_ALL_THRESHOLD = 45;
   const COMMENTS_RAF_BUDGET_MS = 6;
@@ -5107,6 +5117,8 @@
     const st = doc.createElement('style');
     st.id = COMMUNITY_STYLE_ID;
     st.setAttribute('data-ag-ws-owned', 'true');
+    st.setAttribute('data-ag-meter-ui', 'true');
+    st.setAttribute('data-ag-plugin-i18n', 'true');
     st.textContent = COMMUNITY_LOUNGE_CSS;
     doc.head.appendChild(st);
   }
@@ -5381,6 +5393,39 @@
     }
   }
 
+  function computeUtf8ByteLength(str) {
+    const text = typeof str === 'string' ? str : '';
+    if (!text) return 0;
+    if (typeof Buffer !== 'undefined' && typeof Buffer.byteLength === 'function') {
+      return Buffer.byteLength(text, 'utf8');
+    }
+    if (typeof TextEncoder === 'function') {
+      try {
+        return new TextEncoder().encode(text).length;
+      } catch { }
+    }
+    let bytes = 0;
+    for (let i = 0; i < text.length; i += 1) {
+      const code = text.charCodeAt(i);
+      if (code < 0x80) bytes += 1;
+      else if (code < 0x800) bytes += 2;
+      else if (code >= 0xd800 && code <= 0xdbff) {
+        bytes += 4;
+        i += 1;
+      } else bytes += 3;
+    }
+    return bytes;
+  }
+
+  function safeStorageSetRaw(storage, key, serialized) {
+    try {
+      storage?.setItem?.(key, serialized);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function safeStorageSet(storage, key, val) {
     try {
       storage?.setItem?.(key, JSON.stringify(val));
@@ -5471,6 +5516,9 @@
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
           a.style.display = 'none';
+          a.setAttribute('data-ag-ws-owned', 'true');
+          a.setAttribute('data-ag-meter-ui', 'true');
+          a.setAttribute('data-ag-plugin-i18n', 'true');
           const container = doc.body || doc.documentElement;
           container.appendChild(a);
           a.click();
@@ -5575,6 +5623,28 @@
       : [];
 
     const threadDetailsMap = new Map();
+    let lastPersistedIndexCacheJson = '';
+    let lastPersistedThreadCacheJson = '';
+
+    function pruneThreadDetailsMemoryCache(activeNumberHint = null) {
+      if (threadDetailsMap.size <= MAX_MEMORY_CACHED_THREADS) return;
+      const keepActive = Number(activeNumberHint || storeState?.activeThreadNumber || 0);
+      const candidates = Array.from(threadDetailsMap.entries())
+        .filter(([num]) => num !== ISSUE_NUMBER && num !== keepActive)
+        .sort((a, b) => (Number(a[1]?.syncedAt) || 0) - (Number(b[1]?.syncedAt) || 0));
+      let idx = 0;
+      while (threadDetailsMap.size > MAX_MEMORY_CACHED_THREADS && idx < candidates.length) {
+        threadDetailsMap.delete(candidates[idx][0]);
+        idx += 1;
+      }
+    }
+
+    function setThreadDetailsEntry(num, entry) {
+      if (!Number.isInteger(num) || num <= 0 || !entry || typeof entry !== 'object') return;
+      threadDetailsMap.set(num, entry);
+      pruneThreadDetailsMemoryCache(num);
+    }
+
     if (cachedThreadsMapRaw && typeof cachedThreadsMapRaw === 'object') {
       for (const [k, v] of Object.entries(cachedThreadsMapRaw)) {
         const num = Number(k);
@@ -5593,6 +5663,7 @@
           });
         }
       }
+      pruneThreadDetailsMemoryCache(ISSUE_NUMBER);
     }
 
     const defaultActiveNum = hydratedThreads.some((t) => t.number === ISSUE_NUMBER)
@@ -5683,7 +5754,7 @@
       cardHeight: Number.isFinite(Number(persistedGeom.height)) ? Number(persistedGeom.height) : 540
     };
 
-    function persistIndexCache() {
+    function buildCompactIndexPayload(bodyMaxLen = null) {
       const activeNum = Number(storeState.activeThreadNumber || 0);
       const compactThreads = storeState.threads.slice(0, 120).map((t) => {
         if (!t || typeof t !== 'object') return t;
@@ -5693,48 +5764,127 @@
         if (!keepFullBody) {
           entry.body = '';
           entry.markdownBody = '';
+        } else if (typeof bodyMaxLen === 'number' && bodyMaxLen >= 0) {
+          if (typeof entry.body === 'string' && entry.body.length > bodyMaxLen) {
+            entry.body = bodyMaxLen > 0 ? entry.body.slice(0, bodyMaxLen) : '';
+          }
+          if (typeof entry.markdownBody === 'string' && entry.markdownBody.length > bodyMaxLen) {
+            entry.markdownBody = bodyMaxLen > 0 ? entry.markdownBody.slice(0, bodyMaxLen) : '';
+          }
         }
         return entry;
       });
-      safeStorageSet(storage, STORAGE_KEYS.INDEX_CACHE, {
+      const compactRecent = storeState.recentComments.slice(0, 30).map((c) => {
+        if (!c || typeof c !== 'object') return c;
+        if (typeof bodyMaxLen !== 'number' || bodyMaxLen < 0) return c;
+        const out = { ...c };
+        const cap = Math.min(bodyMaxLen, 480);
+        if (typeof out.body === 'string' && out.body.length > cap) out.body = out.body.slice(0, cap);
+        if (typeof out.markdownBody === 'string' && out.markdownBody.length > cap) out.markdownBody = out.markdownBody.slice(0, cap);
+        return out;
+      });
+      return {
         syncedAt: storeState.syncedAt,
         indexEtag: storeState.indexEtag,
         openIssuesCount: storeState.openIssuesCount,
         openPrsCount: storeState.openPrsCount,
         threads: compactThreads,
-        recentComments: storeState.recentComments.slice(0, 30)
+        recentComments: compactRecent
+      };
+    }
+
+    function persistIndexCache() {
+      let serialized = JSON.stringify(buildCompactIndexPayload(null));
+      if (computeUtf8ByteLength(serialized) > INDEX_STORAGE_MAX_BYTES) {
+        for (const cap of [6000, 2000, 600, 0]) {
+          serialized = JSON.stringify(buildCompactIndexPayload(cap));
+          if (computeUtf8ByteLength(serialized) <= INDEX_STORAGE_MAX_BYTES) break;
+        }
+      }
+      if (serialized === lastPersistedIndexCacheJson) return;
+      if (safeStorageSetRaw(storage, STORAGE_KEYS.INDEX_CACHE, serialized)) {
+        lastPersistedIndexCacheJson = serialized;
+      }
+    }
+
+    function serializeSingleThreadEntryForStorage(entry, commentLimit, opBodyMaxLen, commentBodyMaxLen) {
+      let compactThread = entry.thread;
+      if (compactThread && typeof compactThread === 'object') {
+        compactThread = { ...compactThread };
+        delete compactThread._searchText;
+        if (typeof compactThread.markdownBody === 'string' && compactThread.markdownBody.length > opBodyMaxLen) {
+          compactThread.markdownBody = compactThread.markdownBody.slice(0, opBodyMaxLen);
+        }
+        if (typeof compactThread.body === 'string' && compactThread.body.length > opBodyMaxLen) {
+          compactThread.body = compactThread.body.slice(0, opBodyMaxLen);
+        }
+      }
+      const maxComments = Math.max(0, Math.min(THREAD_CACHE_COMMENT_LIMIT, commentLimit));
+      const compactComments = (entry.comments || []).slice(-maxComments).map((c) => {
+        if (!c || typeof c !== 'object') return c;
+        const out = { ...c };
+        if (typeof out.markdownBody === 'string' && out.markdownBody) {
+          if (out.markdownBody.length > commentBodyMaxLen) {
+            out.markdownBody = out.markdownBody.slice(0, commentBodyMaxLen);
+          }
+          delete out.body;
+          delete out.rawBody;
+        } else if (typeof out.body === 'string' && out.body.length > commentBodyMaxLen) {
+          out.body = out.body.slice(0, commentBodyMaxLen);
+        }
+        delete out._rawBodySrc;
+        return out;
       });
+      return {
+        thread: compactThread,
+        comments: compactComments,
+        totalComments: entry.totalComments || 0,
+        syncedAt: entry.syncedAt || 0,
+        etag: entry.etag || ''
+      };
     }
 
     function persistThreadCache() {
-      const entries = Array.from(threadDetailsMap.entries())
-        .sort((a, b) => (b[1].syncedAt || 0) - (a[1].syncedAt || 0))
-        .slice(0, MAX_CACHED_THREADS);
-      const obj = {};
-      for (const [num, entry] of entries) {
-        let compactThread = entry.thread;
-        if (compactThread && typeof compactThread === 'object') {
-          compactThread = { ...compactThread };
-          delete compactThread._searchText;
+      const activeNum = Number(storeState.activeThreadNumber || 0);
+      const sortedEntries = Array.from(threadDetailsMap.entries())
+        .sort((a, b) => {
+          const aActive = activeNum > 0 && a[0] === activeNum;
+          const bActive = activeNum > 0 && b[0] === activeNum;
+          if (aActive !== bActive) return aActive ? -1 : 1;
+          return (Number(b[1]?.syncedAt) || 0) - (Number(a[1]?.syncedAt) || 0);
+        })
+        .slice(0, Math.min(MAX_CACHED_THREADS, THREAD_STORAGE_MAX_THREADS));
+
+      const buildPayloadObj = (list, commentLimit, opCap, commentCap) => {
+        const out = {};
+        for (const [num, entry] of list) {
+          out[String(num)] = serializeSingleThreadEntryForStorage(entry, commentLimit, opCap, commentCap);
         }
-        const compactComments = (entry.comments || []).slice(-THREAD_CACHE_COMMENT_LIMIT).map((c) => {
-          if (!c || typeof c !== 'object') return c;
-          const out = { ...c };
-          if (typeof out.markdownBody === 'string' && out.markdownBody) {
-            delete out.body;
-            delete out.rawBody;
-          }
-          return out;
-        });
-        obj[String(num)] = {
-          thread: compactThread,
-          comments: compactComments,
-          totalComments: entry.totalComments || 0,
-          syncedAt: entry.syncedAt || 0,
-          etag: entry.etag || ''
-        };
+        return out;
+      };
+
+      let kept = sortedEntries.slice();
+      let commentLimit = THREAD_STORAGE_COMMENT_LIMIT;
+      let opCap = THREAD_STORAGE_OP_BODY_MAX_LEN;
+      let commentCap = THREAD_STORAGE_COMMENT_BODY_MAX_LEN;
+      let serialized = JSON.stringify(buildPayloadObj(kept, commentLimit, opCap, commentCap));
+
+      while (kept.length > 1 && computeUtf8ByteLength(serialized) > THREAD_STORAGE_MAX_BYTES) {
+        kept.pop();
+        serialized = JSON.stringify(buildPayloadObj(kept, commentLimit, opCap, commentCap));
       }
-      safeStorageSet(storage, STORAGE_KEYS.THREAD_CACHE, obj);
+
+      while (kept.length === 1 && computeUtf8ByteLength(serialized) > THREAD_STORAGE_MAX_BYTES && (commentLimit > 8 || commentCap > 240 || opCap > 480)) {
+        commentLimit = Math.max(8, Math.floor(commentLimit / 2));
+        commentCap = Math.max(240, Math.floor(commentCap / 2));
+        opCap = Math.max(480, Math.floor(opCap / 2));
+        serialized = JSON.stringify(buildPayloadObj(kept, commentLimit, opCap, commentCap));
+      }
+
+      if (serialized === lastPersistedThreadCacheJson) return;
+      if (safeStorageSetRaw(storage, STORAGE_KEYS.THREAD_CACHE, serialized)) {
+        lastPersistedThreadCacheJson = serialized;
+      }
     }
 
     function persistLocalLikes() {
@@ -6739,7 +6889,7 @@
                 isPinned: true
               });
               if (fallback161) threads = [fallback161];
-              threadDetailsMap.set(ISSUE_NUMBER, {
+              setThreadDetailsEntry(ISSUE_NUMBER, {
                 thread: fallback161,
                 comments: [...legacyComments].sort((a, b) => a.createdMs - b.createdMs),
                 totalComments: Number(res.totalComments) || legacyComments.length,
@@ -7054,7 +7204,7 @@
             upsertThreadInList(normThread);
           }
 
-          threadDetailsMap.set(num, {
+          setThreadDetailsEntry(num, {
             thread: normThread || latestExisting?.thread || null,
             comments: normComments,
             totalComments,
@@ -7086,7 +7236,7 @@
             ? res.comments.map((c, idx) => normalizeRealComment(c, idx + 1, num)).filter(Boolean)
             : [];
           if (normFallbackThread) {
-            threadDetailsMap.set(num, {
+            setThreadDetailsEntry(num, {
               thread: normFallbackThread,
               comments: normFallbackComments,
               totalComments: Math.max(normFallbackComments.length, Number(res.totalComments ?? normFallbackThread.commentsCount ?? 0) || 0),
@@ -7683,7 +7833,7 @@
               storeState.threads = sortThreadsList(storeState.threads);
             }
           }
-          threadDetailsMap.set(targetNum, prevEntry);
+          setThreadDetailsEntry(targetNum, prevEntry);
 
           storeState.recentComments = [norm, ...storeState.recentComments.filter((c) => c.id !== norm.id)].slice(0, 35);
           storeState.syncedAt = Date.now();
@@ -7829,7 +7979,7 @@
             expiresAt: Date.now() + RECENTLY_CREATED_TTL_MS
           });
           upsertThreadInList(createdThread);
-          threadDetailsMap.set(createdThread.number, {
+          setThreadDetailsEntry(createdThread.number, {
             thread: createdThread,
             comments: [],
             totalComments: 0,
@@ -7982,7 +8132,7 @@
             expiresAt: Date.now() + RECENTLY_CREATED_TTL_MS
           });
           upsertThreadInList(createdPr);
-          threadDetailsMap.set(createdPr.number, {
+          setThreadDetailsEntry(createdPr.number, {
             thread: createdPr,
             comments: [],
             totalComments: 0,
@@ -9047,7 +9197,10 @@
       const insetVal = pickMatchingSurface(hasCustomPanel ? ['--ag-panel-inset', '--ag-host-surface-inset'] : ['--ag-host-surface-inset', '--ag-panel-inset']);
       const elevVal = pickMatchingSurface(hasCustomPanel ? ['--ag-panel-elevated', '--ag-host-surface-elevated'] : ['--ag-host-surface-elevated', '--ag-panel-elevated']);
       const borderVal = readVar('--ag-host-border');
+      const controlBorderVal = readVar('--ag-host-control-border');
       const accentVal = readVar('--ag-host-accent');
+      const popoverBgVal = pickMatchingSurface(['--ag-panel-popover-bg', '--ag-panel-elevated', '--ag-host-surface-elevated']);
+      const rowBgVal = pickMatchingSurface(['--ag-panel-row-bg', '--ag-panel-surface', '--ag-host-surface']);
 
       const primaryHoverRgba = mixRgbColors(fgRgba, bgRgba, panelIsLight ? 0.14 : 0.12);
       const primaryFgHex = solveReadableTextColor(
@@ -9082,10 +9235,14 @@
         '--ag-host-surface-inset': insetVal,
         '--ag-host-surface-elevated': elevVal,
         '--ag-host-border': borderVal,
+        '--ag-host-control-border': controlBorderVal,
         '--ag-host-fg': fgHex,
         '--ag-host-fg-secondary': fgSecHex,
         '--ag-host-fg-muted': fgMutedHex,
-        '--ag-host-accent': accentVal
+        '--ag-host-accent': accentVal,
+        '--ag-panel-popover-bg': popoverBgVal || effectiveSurfaceBg,
+        '--ag-panel-popover-fg': fgHex,
+        '--ag-panel-row-bg': rowBgVal
       };
 
       const resolved = {
@@ -9123,10 +9280,14 @@
         '--ag-host-surface-inset',
         '--ag-host-surface-elevated',
         '--ag-host-border',
+        '--ag-host-control-border',
         '--ag-host-fg',
         '--ag-host-fg-secondary',
         '--ag-host-fg-muted',
-        '--ag-host-accent'
+        '--ag-host-accent',
+        '--ag-panel-popover-bg',
+        '--ag-panel-popover-fg',
+        '--ag-panel-row-bg'
       ];
       const palSig = `${surfaceKind}|${nextThemeAttr}|${resolved.hasCustomPanel ? 1 : 0}|${resolved.effectiveSurfaceBg}|` + tokenNames.map((n) => resolved.vars[n] || '').join('|');
       if (surfaceEl._agLastPaletteSig === palSig) return;
@@ -10103,6 +10264,53 @@
       return card;
     }
 
+    const threadCardCache = new Map();
+    let threadCardCacheLang = '';
+
+    function computeThreadCardFp(thread) {
+      const labelSig = Array.isArray(thread.labels)
+        ? thread.labels.slice(0, 3).map((l) => `${l.name}:${l.color}`).join(',')
+        : '';
+      return [
+        lang,
+        thread.number,
+        thread.kind,
+        thread.state,
+        thread.isPinned ? 1 : 0,
+        thread.isFresh ? 1 : 0,
+        thread.title,
+        thread.author,
+        thread.avatarUrl || '',
+        thread.commentsCount,
+        thread.updatedMs,
+        thread.headLabel || '',
+        thread.baseRef || '',
+        labelSig
+      ].join('\u0001');
+    }
+
+    function resolveThreadCardNode(thread) {
+      if (threadCardCacheLang !== lang) {
+        threadCardCache.clear();
+        threadCardCacheLang = lang;
+      }
+      const fp = computeThreadCardFp(thread);
+      const cached = threadCardCache.get(thread.number);
+      const selected = storeState.rightMode === 'thread' && storeState.activeThreadNumber === thread.number;
+      if (cached && cached.fp === fp && cached.el) {
+        cached.el.classList.toggle('is-selected', selected);
+        cached.el.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        return cached.el;
+      }
+      const built = buildThreadCard(thread);
+      if (threadCardCache.size >= LEFT_LIST_PAGE_SIZE * 4 && !threadCardCache.has(thread.number)) {
+        const oldestKey = threadCardCache.keys().next().value;
+        if (oldestKey !== undefined) threadCardCache.delete(oldestKey);
+      }
+      threadCardCache.set(thread.number, { fp, el: built });
+      return built;
+    }
+
     function createLoadMoreThreadsBtn(shown, total, listEl, countBadgeEl) {
       const moreBtn = doc.createElement('button');
       moreBtn.type = 'button';
@@ -10179,7 +10387,7 @@
         const oldMoreBtn = listEl.querySelector?.('[data-action="load-more-threads"]') || null;
         const frag = doc.createDocumentFragment();
         for (let i = prevShown; i < targetVisibleCount; i++) {
-          frag.appendChild(buildThreadCard(filtered[i]));
+          frag.appendChild(resolveThreadCardNode(filtered[i]));
         }
         if (oldMoreBtn && oldMoreBtn.parentElement === listEl) {
           listEl.insertBefore(frag, oldMoreBtn);
@@ -10241,7 +10449,7 @@
 
         const frag = doc.createDocumentFragment();
         for (let i = 0; i < initialCount; i++) {
-          frag.appendChild(buildThreadCard(filtered[i]));
+          frag.appendChild(resolveThreadCardNode(filtered[i]));
         }
         let moreBtn = null;
         if (initialCount < filtered.length) {
@@ -10255,48 +10463,59 @@
 
         if (useProgressive && initialCount < targetVisibleCount) {
           const myToken = progressiveRenderToken;
-          const finishRemaining = () => {
-            progressiveRenderHandle = null;
-            progressiveRenderKind = '';
-            if (disposed || myToken !== progressiveRenderToken || !viewState.fullPageOpen) return;
-            if (!listEl.isConnected || listEl._agListDataFp !== dataFp) return;
-            const curShown = listEl._agRenderedCount || initialCount;
-            if (curShown >= targetVisibleCount) return;
-            const keepScrollTop = listEl.scrollTop || 0;
-            const tailFrag = doc.createDocumentFragment();
-            for (let i = curShown; i < targetVisibleCount; i++) {
-              tailFrag.appendChild(buildThreadCard(filtered[i]));
-            }
-            const curMoreBtn = listEl.querySelector?.('[data-action="load-more-threads"]') || moreBtn;
-            if (curMoreBtn && curMoreBtn.parentElement === listEl) {
-              listEl.insertBefore(tailFrag, curMoreBtn);
-              if (targetVisibleCount < filtered.length) {
-                curMoreBtn.textContent = ex('loadMoreThreads', { shown: targetVisibleCount, total: filtered.length });
+          const nowPerf = () => (typeof win?.performance?.now === 'function' ? win.performance.now() : Date.now());
+          const scheduleNextBatch = () => {
+            const runBatch = () => {
+              progressiveRenderHandle = null;
+              progressiveRenderKind = '';
+              if (disposed || myToken !== progressiveRenderToken || !viewState.fullPageOpen) return;
+              if (!listEl.isConnected || listEl._agListDataFp !== dataFp) return;
+              const curShown = listEl._agRenderedCount || initialCount;
+              if (curShown >= targetVisibleCount) return;
+              const keepScrollTop = listEl.scrollTop || 0;
+              const frameStart = nowPerf();
+              const tailFrag = doc.createDocumentFragment();
+              let cursor = curShown;
+              let builtInFrame = 0;
+              while (cursor < targetVisibleCount && builtInFrame < THREAD_LIST_RAF_MAX_STEP) {
+                tailFrag.appendChild(resolveThreadCardNode(filtered[cursor]));
+                cursor += 1;
+                builtInFrame += 1;
+                if (builtInFrame >= THREAD_LIST_RAF_MIN_STEP && (nowPerf() - frameStart) >= THREAD_LIST_RAF_BUDGET_MS) {
+                  break;
+                }
+              }
+              const curMoreBtn = listEl.querySelector?.('[data-action="load-more-threads"]') || moreBtn;
+              if (curMoreBtn && curMoreBtn.parentElement === listEl) {
+                listEl.insertBefore(tailFrag, curMoreBtn);
+                if (cursor < filtered.length) {
+                  curMoreBtn.textContent = ex('loadMoreThreads', { shown: cursor, total: filtered.length });
+                } else {
+                  curMoreBtn.remove();
+                }
               } else {
-                curMoreBtn.remove();
+                listEl.appendChild(tailFrag);
+                if (cursor < filtered.length) {
+                  listEl.appendChild(createLoadMoreThreadsBtn(cursor, filtered.length, listEl, countBadgeEl));
+                }
               }
+              listEl._agRenderedCount = cursor;
+              listEl._agRenderedNums = filtered.slice(0, cursor).map((t) => t.number);
+              syncThreadCardSelectionInPlace(listEl);
+              listEl.scrollTop = keepScrollTop;
+              if (cursor < targetVisibleCount) {
+                scheduleNextBatch();
+              }
+            };
+            if (typeof win?.requestAnimationFrame === 'function') {
+              progressiveRenderKind = 'raf';
+              progressiveRenderHandle = win.requestAnimationFrame(runBatch);
             } else {
-              listEl.appendChild(tailFrag);
-              if (targetVisibleCount < filtered.length) {
-                listEl.appendChild(createLoadMoreThreadsBtn(targetVisibleCount, filtered.length, listEl, countBadgeEl));
-              }
+              progressiveRenderKind = 'timeout';
+              progressiveRenderHandle = setTimeout(runBatch, 0);
             }
-            listEl._agRenderedCount = targetVisibleCount;
-            listEl._agRenderedNums = targetSlice.map((t) => t.number);
-            syncThreadCardSelectionInPlace(listEl);
-            listEl.scrollTop = keepScrollTop;
           };
-
-          if (typeof win?.requestIdleCallback === 'function') {
-            progressiveRenderKind = 'idle';
-            progressiveRenderHandle = win.requestIdleCallback(finishRemaining, { timeout: 40 });
-          } else if (typeof win?.requestAnimationFrame === 'function') {
-            progressiveRenderKind = 'raf';
-            progressiveRenderHandle = win.requestAnimationFrame(finishRemaining);
-          } else {
-            progressiveRenderKind = 'timeout';
-            progressiveRenderHandle = setTimeout(finishRemaining, 0);
-          }
+          scheduleNextBatch();
         }
         return;
       }
@@ -10469,6 +10688,9 @@
       popover.className = direction === 'down' ? 'ag-cl-ch-popover is-down' : 'ag-cl-ch-popover';
       popover.setAttribute('role', 'listbox');
       popover.setAttribute('aria-label', ariaLabel);
+      popover.setAttribute('data-ag-ws-owned', 'true');
+      popover.setAttribute('data-ag-meter-ui', 'true');
+      popover.setAttribute('data-ag-plugin-i18n', 'true');
       popover.hidden = true;
 
       const closeSelf = () => {
@@ -13406,6 +13628,9 @@
       toast.className = 'ag-cl-toast';
       toast.setAttribute('role', 'status');
       toast.setAttribute('aria-live', 'polite');
+      toast.setAttribute('data-ag-ws-owned', 'true');
+      toast.setAttribute('data-ag-meter-ui', 'true');
+      toast.setAttribute('data-ag-plugin-i18n', 'true');
 
       pg.replaceChildren(head, resilienceBar, banner, chBar, tickerWrap, hubGrid, lbRoot, toast);
 
@@ -15875,6 +16100,8 @@
       }
       cancelProgressiveThreadRender();
       cancelProgressiveCommentRender();
+      threadCardCache.clear();
+      threadCardCacheLang = '';
       cancelPendingTickerRafs();
       closeMediaLightbox({ restoreFocus: false });
       closeOpenDropdown({ restoreFocus: false });

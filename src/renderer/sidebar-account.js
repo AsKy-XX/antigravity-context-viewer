@@ -1286,8 +1286,28 @@ function createSidebarAccountController(deps = {}) {
 
   function isPluginOwned(node) {
     if (!node) return false;
-    if (node.id === HOST_ID || node.id === POPOVER_HOST_ID || node.id === QUOTA_PORTAL_HOST_ID || node.id === 'ag-context-meter' || node.id === 'ag-context-meter-radial-host' || node.id === 'ag-context-meter-csb-float-host' || node.id === 'ag-context-meter-modal-host') return true;
-    return Boolean(typeof node.closest === 'function' && node.closest(`#${HOST_ID}, #${POPOVER_HOST_ID}, #${QUOTA_PORTAL_HOST_ID}, #ag-context-meter, #ag-context-meter-radial-host, #ag-context-meter-csb-float-host, #ag-context-meter-modal-host`));
+    const el = node.nodeType === 1 ? node : (node.parentElement || node.parentNode || null);
+    if (!el || el.nodeType !== 1) return false;
+    if (
+      el.id === HOST_ID
+      || el.id === POPOVER_HOST_ID
+      || el.id === QUOTA_PORTAL_HOST_ID
+      || el.id === 'ag-context-meter'
+      || el.id === 'ag-context-meter-radial-host'
+      || el.id === 'ag-context-meter-csb-float-host'
+      || el.id === 'ag-context-meter-modal-host'
+      || el.id === 'ag-community-lounge-page'
+      || el.id === 'ag-community-floating-card'
+      || el.id === 'ag-context-insights-page'
+      || el.id === 'ag-profile-home-page'
+      || el.getAttribute?.('data-ag-ws-owned') === 'true'
+      || el.getAttribute?.('data-ag-meter-ui') === 'true'
+      || el.getAttribute?.('data-ag-plugin-i18n') === 'true'
+    ) return true;
+    return Boolean(
+      typeof el.closest === 'function'
+      && el.closest(`#${HOST_ID}, #${POPOVER_HOST_ID}, #${QUOTA_PORTAL_HOST_ID}, #ag-context-meter, #ag-context-meter-radial-host, #ag-context-meter-csb-float-host, #ag-context-meter-modal-host, #ag-community-lounge-page, #ag-community-floating-card, #ag-context-insights-page, #ag-profile-home-page, [data-ag-ws-owned="true"], [data-ag-meter-ui="true"], [data-ag-plugin-i18n="true"]`)
+    );
   }
 
   function getPopEl(id) {

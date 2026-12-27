@@ -8523,14 +8523,25 @@
 
     function isCompactPluginOwnedNode(node) {
       if (!node || typeof node !== 'object') return false;
-      if (node === rootEl) return true;
-      const id = String(node.id || '');
+      const el = node.nodeType === 1 ? node : (node.parentElement || node.parentNode || null);
+      if (!el || el.nodeType !== 1) return false;
+      if (el === rootEl) return true;
+      const id = String(el.id || '');
       if (id.startsWith('ag-') || id.startsWith('acv-')) return true;
       if (
-        node.hasAttribute?.('data-ag-ws-owned')
-        || node.hasAttribute?.('data-ag-compact-right-pane')
-        || node.hasAttribute?.('data-ag-overview-mode-toggle')
+        el.hasAttribute?.('data-ag-ws-owned')
+        || el.hasAttribute?.('data-ag-meter-ui')
+        || el.hasAttribute?.('data-ag-plugin-i18n')
+        || el.hasAttribute?.('data-ag-compact-right-pane')
+        || el.hasAttribute?.('data-ag-overview-mode-toggle')
       ) return true;
+      if (typeof el.closest === 'function') {
+        try {
+          if (el.closest('[data-ag-ws-owned="true"], [data-ag-meter-ui="true"], [data-ag-plugin-i18n="true"], #ag-community-lounge-page, #ag-community-floating-card, #ag-context-meter')) {
+            return true;
+          }
+        } catch { }
+      }
       return false;
     }
 

@@ -52,6 +52,9 @@
     'ag-meter-root',
     'ag-context-meter-panel',
     'ag-community-lounge-page',
+    'ag-community-floating-card',
+    'ag-community-lounge-style',
+    'acv-quick-submit-modal',
     'ag-context-insights-page',
     'ag-profile-home-page',
     'ag-compact-right-pane-root',
@@ -69,7 +72,7 @@
     if (!node) return false;
     let cur = node.nodeType === 1 ? node : (node.parentElement || node.parentNode);
     let guard = 0;
-    while (cur && guard < 20) {
+    while (cur && guard < 28) {
       if (cur.nodeType === 1) {
         const id = cur.id;
         if (id && (PLUGIN_PANEL_ROOT_IDS.has(id) || id.startsWith('ag-cm-host-') || id.startsWith('ag-sidebar-account-') || id.startsWith('ag-sidebar-quota-'))) {
@@ -87,6 +90,13 @@
       }
       cur = cur.parentElement || cur.parentNode;
       guard += 1;
+    }
+    if (cur && cur.nodeType === 1 && typeof cur.closest === 'function') {
+      try {
+        if (cur.closest('[data-ag-ws-owned="true"], [data-ag-meter-ui="true"], [data-ag-plugin-i18n="true"], #ag-community-lounge-page, #ag-community-floating-card, #ag-context-meter')) {
+          return true;
+        }
+      } catch { }
     }
     return false;
   }
