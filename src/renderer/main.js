@@ -3354,7 +3354,10 @@
         ? (scopedPane.getAttribute?.('data-cascade-id') || scopedPane.getAttribute?.('data-conversation-id') || scopedPane.getAttribute?.('data-session-id') || '')
         : '';
       const activeSid = normalizeSessionStatusId(scopedSid || resolveActiveConversationIdForStatusPill?.() || state.route || '');
-      if (activeSid) noteSessionCancelObserved(activeSid);
+      if (activeSid) {
+        noteSessionCancelObserved(activeSid);
+        try { sessionErrorRecoveryCtrl?.noteUserCancel?.(activeSid); } catch { }
+      }
     };
     document.addEventListener('pointerdown', onAutoStatusReadInteraction, true);
     document.addEventListener('wheel', onAutoStatusReadInteraction, { capture: true, passive: true });
@@ -35721,7 +35724,7 @@
   let compactDispatchSeq = 0;
   let compactDispatchEpoch = 0;
   let autoCompactEnabled = false;
-  let autoRetryOnTransientError = true;
+  let autoRetryOnTransientError = false;
   let sessionErrorRecoveryCtrl = null;
   let autoCompactThreshold = 85;
   let autoCompactIdleMinutes = AUTO_COMPACT_DEFAULT_IDLE_MINUTES;
@@ -38181,7 +38184,9 @@
 
     const processOutgoingBody = (rawBody, channel, urlOrProc, contentType = '') => {
       if (urlOrProc && /CancelCascade|AbortCascade/i.test(String(urlOrProc))) {
-        noteSessionCancelObserved(extractCancelCascadeIdFromBody(rawBody) || state.route);
+        const cancelSid = extractCancelCascadeIdFromBody(rawBody) || state.route;
+        noteSessionCancelObserved(cancelSid);
+        try { sessionErrorRecoveryCtrl?.noteUserCancel?.(cancelSid); } catch { }
       }
       if (urlOrProc && /CancelCascade|DeleteQueued|RemoveQueued|AbortCascade/i.test(String(urlOrProc))) {
         cancelOrEditQueuedPendingRequest('rpc_cancel');
@@ -38319,7 +38324,9 @@
             ? resource
             : (resource && resource.url ? resource.url : String(resource || ''));
           if (urlStr && /CancelCascade|AbortCascade/i.test(urlStr)) {
-            noteSessionCancelObserved(extractCancelCascadeIdFromBody(init?.body) || state.route);
+            const cancelSid = extractCancelCascadeIdFromBody(init?.body) || state.route;
+            noteSessionCancelObserved(cancelSid);
+            try { sessionErrorRecoveryCtrl?.noteUserCancel?.(cancelSid); } catch { }
           }
           if (urlStr && /CancelCascade|DeleteQueued|RemoveQueued|AbortCascade/i.test(urlStr)) {
             cancelOrEditQueuedPendingRequest('rpc_cancel');
@@ -38402,6 +38409,11 @@
         let rec = null;
         try {
           const urlStr = this.__agRequestUrl || '';
+          if (urlStr && /CancelCascade|AbortCascade/i.test(urlStr)) {
+            const cancelSid = extractCancelCascadeIdFromBody(body) || state.route;
+            noteSessionCancelObserved(cancelSid);
+            try { sessionErrorRecoveryCtrl?.noteUserCancel?.(cancelSid); } catch { }
+          }
           if (body && urlStr && matchHostFileUriRpcSpec(urlStr)) {
             const uriFix = normalizeHostFileRpcPayload(body, urlStr, this.__agRequestHeaders?.['content-type'] || '');
             if (uriFix.modified) body = uriFix.body;
@@ -50571,7 +50583,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (!compactPrefsEditInFlight) {
           const p = settingsRes.uiPreferences || {};
           autoCompactEnabled = p.autoCompactEnabled === true;
-          autoRetryOnTransientError = (p.autoRetryOnTransientError ?? settingsRes.autoRetryOnTransientError) !== false;
+          autoRetryOnTransientError = (p.autoRetryOnTransientError ?? settingsRes.autoRetryOnTransientError) === true;
           autoCompactThreshold = normalizeAutoCompactThreshold(p.autoCompactThreshold);
           autoCompactIdleMinutes = normalizeAutoCompactIdleMinutes(p.autoCompactIdleMinutes);
           const savedSpeedMode = p.speedDisplayMode ?? settingsRes.speedDisplayMode;
@@ -59004,7 +59016,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             nextPromptEnabled: Boolean(nextPromptEnabled),
             workStepsTranslateEnabled: workStepsTranslateEnabled !== false,
             autoCompactEnabled: Boolean(autoCompactEnabled),
-            autoRetryOnTransientError: autoRetryOnTransientError !== false,
+            autoRetryOnTransientError: autoRetryOnTransientError === true,
             antiSilenceNudgeEnabled: Boolean(ndEnabled),
             visualExplainEnabled: currentVisualExplain?.enabled === true,
             visualExplainMode: currentVisualExplain?.mode || 'lite',
@@ -78343,7 +78355,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       }
       enrichCompletedCompactionMetrics(id, { skipRender: true });
       if (sessionErrorRecoveryCtrl && typeof sessionErrorRecoveryCtrl.observeActiveScanSnapshot === 'function') {
-        try { void sessionErrorRecoveryCtrl.observeActiveScanSnapshot({ cascadeId: id, cascadeStatus: result.data.cascadeStatus, currentError: result.data.session?.currentError || null, latest: result.data.latest || state.latest || null, lastUserStepIndex: result.data.session?.lastUserAt, numTotalSteps: result.data.session?.steps, isQuotaAutoStartProbe: result.data.isQuotaAutoStartProbe === true }).catch(() => { }); } catch { }
+        try { void sessionErrorRecoveryCtrl.observeActiveScanSnapshot({ cascadeId: id, cascadeStatus: result.data.cascadeStatus, currentError: result.data.session?.currentError || null, latest: result.data.latest || state.latest || null, lastUserStepIndex: result.data.session?.lastUserAt, numTotalSteps: result.data.session?.steps, isQuotaAutoStartProbe: result.data.isQuotaAutoStartProbe === true, isSubagent: result.data.isSubagent === true, isArchived: result.data.isArchived === true }).catch(() => { }); } catch { }
       }
       if (isContextPanelDomVisible()) renderFiles(result.data.session);
       else deferredContextPanelRenderDirty = true;
@@ -89172,7 +89184,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       sessionErrorRecoveryCtrl = createSessionErrorRecoveryController({
         window, document, t,
         isSuppressed: () => Boolean(state.disposed || state.pluginSuspended || pluginToggleGate?.isSuspended?.()),
-        isAutoRetryEnabled: () => autoRetryOnTransientError !== false,
+        isAutoRetryEnabled: () => autoRetryOnTransientError === true,
         getCurrentRoute: () => state.route || '',
         getCurrentModel: () => state.selectedModelId || state.latest?.model || '',
         getActiveModelEndpoint: () => {
@@ -89187,7 +89199,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         },
         getProviderKey: () => [typeof hashAccountIdentifier === 'function' ? hashAccountIdentifier(accountsUiState?.overview?.activeAccountEmail || ANTIGRAVITY_TOKEN_DATA?.planStatus?.email || '') : '', String(state.selectedModelId || state.latest?.model || '').trim()].filter(Boolean).join(':'),
         getDomScope: (sid) => (typeof resolveActiveConversationDomScope === 'function' ? resolveActiveConversationDomScope(sid) : { aligned: true }),
-        isSessionCanceled: (sid) => { const rt = sessionAutoStatusRuntime.get(normalizeSessionStatusId(sid)); return Boolean(rt && rt.cancelObservedInEpoch > 0 && rt.cancelObservedInEpoch === rt.runEpoch); },
+        hasKnownSession: (sid) => { const h = readHostLiveTrajectoryState(); return !h?.hasHostStore || h.knownIds.size === 0 || h.knownIds.has(normalizeSessionStatusId(sid)); },
         navigateToConversation: (sid) => { try { SIDEBAR_STATUS_MOD?.navigateToConversation?.(document, window, sid); } catch { } },
         onStatusUpdated: () => { try { renderComposerStatusBar?.(); } catch { } },
         getTurnState: async (sid, opts) => { const r = typeof window.contextMeterAPI?.getTurnState === 'function' ? await window.contextMeterAPI.getTurnState(sid, opts) : await invokeRecoveryBridge('/turn-state', { id: sid, ...(opts || {}) }); return r?.ok !== false ? (r?.data || r) : null; },

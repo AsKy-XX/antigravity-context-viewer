@@ -1658,6 +1658,51 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
     if (docObj && !docObj.__agTopAlertEscBound && typeof docObj.addEventListener === 'function') {
       docObj.__agTopAlertEscBound = true;
       docObj.__agLsAlertEscBound = true;
+      const isNodeVisibleForEscYield = (node, winObj) => {
+        if (!node || node.hidden === true || node.isConnected === false) return false;
+        if (node.getAttribute?.('aria-hidden') === 'true') return false;
+        if (String(node.tagName || '').toUpperCase() === 'DIALOG' && node.open === false && !node.hasAttribute?.('open')) {
+          return false;
+        }
+        try {
+          if (node.classList?.contains?.('ag-ns-dd-menu')) {
+            const wrap = node.closest?.('.ag-ns-dd-wrap');
+            if (wrap && !wrap.classList?.contains?.('is-open')) return false;
+          }
+          const style = typeof winObj?.getComputedStyle === 'function' ? winObj.getComputedStyle(node) : node.style;
+          if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) {
+            return false;
+          }
+        } catch { }
+        return true;
+      };
+      const isExternalEditableFocused = (activeNode, stackNode) => {
+        if (!activeNode || activeNode.isConnected === false) return false;
+        if (stackNode && typeof stackNode.contains === 'function' && stackNode.contains(activeNode)) return false;
+        const tag = String(activeNode.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+        if (activeNode.isContentEditable === true) return true;
+        if (activeNode.hasAttribute?.('contenteditable')) {
+          const ce = String(activeNode.getAttribute?.('contenteditable') || '').trim().toLowerCase();
+          if (ce !== 'false') return true;
+        }
+        const role = String(activeNode.getAttribute?.('role') || '').trim().toLowerCase();
+        if (role === 'textbox' || role === 'combobox' || role === 'searchbox') return true;
+        return false;
+      };
+      const hasBlockingHigherLayer = (dObj, stackNode, winObj) => {
+        if (typeof dObj.querySelectorAll !== 'function') return false;
+        const sel = 'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"], [role="listbox"], .monaco-quick-input-widget, .ag-ns-dd-menu';
+        try {
+          const candidates = Array.from(dObj.querySelectorAll(sel) || []);
+          for (const node of candidates) {
+            if (!node) continue;
+            if (stackNode && typeof stackNode.contains === 'function' && stackNode.contains(node)) continue;
+            if (isNodeVisibleForEscYield(node, winObj)) return true;
+          }
+        } catch { }
+        return false;
+      };
       docObj.addEventListener('keydown', (ev) => {
         if (ev?.isComposing || ev?.keyCode === 229 || ev?.key !== 'Escape') return;
         const lsEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(LS_ALERT_ID) : null;
@@ -1665,17 +1710,34 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
         const lsVisible = Boolean(lsEl && !lsEl.hidden);
         const seVisible = Boolean(seEl && !seEl.hidden);
         if (!lsVisible && !seVisible) return;
+        const curStack = typeof docObj.getElementById === 'function' ? docObj.getElementById(TOP_ALERT_STACK_ID) : null;
         const activeEl = docObj.activeElement || null;
+        const focusInStack = Boolean(curStack && activeEl && typeof curStack.contains === 'function' && curStack.contains(activeEl));
+        const winForEsc = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
+        if (!focusInStack) {
+          if (isExternalEditableFocused(activeEl, curStack) || hasBlockingHigherLayer(docObj, curStack, winForEsc)) {
+            return;
+          }
+        }
         if (seVisible && activeEl && typeof seEl.contains === 'function' && seEl.contains(activeEl)) {
-          dismissSessionErrorAlertBanner(docObj);
+          if (dismissSessionErrorAlertBanner(docObj)) {
+            ev?.preventDefault?.();
+            ev?.stopPropagation?.();
+          }
           return;
         }
         if (lsVisible) {
-          dismissLsHealthAlertBanner(docObj);
+          if (dismissLsHealthAlertBanner(docObj)) {
+            ev?.preventDefault?.();
+            ev?.stopPropagation?.();
+          }
           return;
         }
         if (seVisible) {
-          dismissSessionErrorAlertBanner(docObj);
+          if (dismissSessionErrorAlertBanner(docObj)) {
+            ev?.preventDefault?.();
+            ev?.stopPropagation?.();
+          }
         }
       }, true);
     }

@@ -1695,7 +1695,22 @@ function syncHostThemeSurfaceCssVars(isLightOverride, opts = {}) {
     '--ag-host-control-border': tokens.controlBorder
   };
   const popoverTone = prefersDarkPanelInk(tokens.popoverBg) ? 'light' : 'dark';
-  const tokenSig = `${isLight ? 'L' : 'D'}|${popoverTone}|${tokens.rawHostBg}|${tokens.bg}|${tokens.fg}|${tokens.card}|${tokens.surface}|${tokens.inset}|${tokens.elevated}|${tokens.popoverBg}|${tokens.rowBg}|${tokens.border}|${tokens.controlBorder}`;
+  const vizStatusPal = (() => {
+    try {
+      if (typeof getVizPalette === 'function') {
+        const palStatus = getVizPalette(popoverTone)?.status;
+        if (palStatus && palStatus.warn && palStatus.error) return palStatus;
+      }
+    } catch {  }
+    return popoverTone === 'light'
+      ? { warn: '#946014', error: '#C53030' }
+      : { warn: '#E2B266', error: '#F08A8A' };
+  })();
+  const docRootStatusVars = {
+    '--ag-viz-status-warn': vizStatusPal.warn,
+    '--ag-viz-status-error': vizStatusPal.error
+  };
+  const tokenSig = `${isLight ? 'L' : 'D'}|${popoverTone}|${tokens.rawHostBg}|${tokens.bg}|${tokens.fg}|${tokens.card}|${tokens.surface}|${tokens.inset}|${tokens.elevated}|${tokens.popoverBg}|${tokens.rowBg}|${tokens.border}|${tokens.controlBorder}|${docRootStatusVars['--ag-viz-status-warn']}|${docRootStatusVars['--ag-viz-status-error']}`;
   let changed = false;
   const docEl = typeof document !== 'undefined' ? document.documentElement : null;
   _internalRootStyleWriteDepth += 1;
@@ -1707,6 +1722,15 @@ function syncHostThemeSurfaceCssVars(isLightOverride, opts = {}) {
           if (node.style.getPropertyValue?.(key) === value) continue;
           if (value) node.style.setProperty(key, value);
           else node.style.removeProperty?.(key);
+          changed = true;
+        }
+      } catch {  }
+    }
+    if (docEl?.style?.setProperty) {
+      try {
+        for (const [key, value] of Object.entries(docRootStatusVars)) {
+          if (docEl.style.getPropertyValue?.(key) === value) continue;
+          if (value) docEl.style.setProperty(key, value);
           changed = true;
         }
       } catch {  }

@@ -9607,7 +9607,7 @@ svg[hidden] {
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
             <span id="ag-ns-status-autoRetryOnTransientError" class="ag-ns-switch-state" data-ag-ns-sw-status="autoRetryOnTransientError" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-autoRetryOnTransientError" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="autoRetryOnTransientError" aria-labelledby="ag-ns-title-autoRetryOnTransientError" aria-describedby="ag-ns-desc-autoRetryOnTransientError"></button>
+            <button type="button" id="ag-ns-sw-autoRetryOnTransientError" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="autoRetryOnTransientError" aria-labelledby="ag-ns-title-autoRetryOnTransientError" aria-describedby="ag-ns-desc-autoRetryOnTransientError"></button>
           </div>
         </div>
       </div>

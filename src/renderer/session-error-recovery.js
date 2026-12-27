@@ -1,11 +1,9 @@
-/* global evaluateTerminalTurnFault, evaluateRetryEligibility, classifyRequestError, extractStepErrorText, showSessionErrorAlertBanner, dismissSessionErrorAlertBanner, getTopAlertStackState */
 const {
   SESSION_RECOVERY_UUID_RE,
   isValidSessionRecoveryUuid,
   hashAccountIdentifier,
   findNativeRetryButtonInDoc,
   isComposerEmptyAndUnfocused,
-  probeNativeHostLsRetryMethod,
   createSessionErrorRecoveryController
 } = (function () {
   'use strict';
@@ -19,13 +17,21 @@ const {
   const ERROR_RECENCY_MAX_MS = 60000;
   const MIN_GRACE_DELAY_MS = 4500;
   const RETRY_VERIFY_TIMEOUT_MS = 12000;
+  const MAX_VERIFY_RESCHEDULES = 5;
+  const USER_CANCEL_TTL_MS = 30000;
+  const DRAFT_FLUSH_WAIT_MS = 250;
   const LOCALHOST_ENDPOINT_RE = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/|$)/i;
-  const NATIVE_RETRY_METHOD_NAMES = Object.freeze([
-    'retryCascadeStep',
-    'retryLastTurn',
-    'retryCascade',
-    'resumeCascade'
-  ]);
+  const PLUGIN_OWNED_SELECTOR = '#ag-context-meter, #ag-top-alert-stack, [data-ag-ws-owned="true"]';
+  const COMPOSER_CONTAINER_SELECTOR = '.surface-composer, [data-testid="agent-input-box"], [data-testid*="composer"]';
+  const RETRY_EXCLUDED_ANCESTOR_SELECTOR =
+    '#ag-context-meter, #ag-top-alert-stack, [data-ag-ws-owned="true"], pre, code, dialog, [role="dialog"], .surface-composer, [data-testid="agent-input-box"], [data-testid*="composer"], [data-testid*="sidebar"], nav, aside, .left-nav-item, [data-testid="user-message"], [data-testid="user-input-step"]';
+  const COMPOSER_EDITOR_SELECTOR =
+    'textarea, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], [role="textbox"], [data-testid*="composer"] textarea, [data-testid*="composer"] [contenteditable="true"], [data-testid*="composer"] [contenteditable=""], [data-testid*="composer"] [contenteditable="plaintext-only"]';
+  const COMPOSER_ATTACHMENT_SELECTOR =
+    '[data-testid="input-attachment"], [data-attachment-id], [data-testid="chat-composer-attachment"], .composer-attachment';
+  const VOICE_ATTRS = Object.freeze(['aria-label', 'title', 'data-testid']);
+  const VOICE_LABEL_RE = /voice|dictat|mic|record|\u8BED\u97F3|\u9EA6\u514B\u98CE|\u5F55\u97F3|\u542C\u5199/i;
+  const VOICE_STOP_LABEL_RE = /stop.*(?:record|dictat|listening|voice)|\u505C\u6B62.*(?:\u8BED\u97F3|\u5F55\u97F3|\u542C\u5199)/i;
 
   function isValidSessionRecoveryUuid(raw) {
     return typeof raw === 'string' && SESSION_RECOVERY_UUID_RE.test(raw.trim());
@@ -57,6 +63,15 @@ const {
     return SESSION_RECOVERY_UUID_RE.test(trimmed) ? trimmed : '';
   }
 
+  function extractUserStepFromAnchor(anchor) {
+    const raw = String(anchor || '').trim();
+    if (!raw) return -1;
+    const m = raw.match(/^u(-?\d+)(?::|$)/i);
+    if (!m) return -1;
+    const parsed = Number(m[1]);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : -1;
+  }
+
   function isAbortOrUserCancelError(err) {
     if (!err) return false;
     const name = String(err.name || '').trim();
@@ -85,22 +100,42 @@ const {
     return true;
   }
 
+  function isNodePresentAndVisible(el, winObj) {
+    if (!el || el.hidden === true || el.isConnected === false) return false;
+    if (el.getAttribute?.('aria-hidden') === 'true') return false;
+    try {
+      const style = typeof winObj?.getComputedStyle === 'function' ? winObj.getComputedStyle(el) : el.style;
+      if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) {
+        return false;
+      }
+      if (typeof el.getBoundingClientRect === 'function') {
+        const rect = el.getBoundingClientRect();
+        if (rect && (rect.width <= 0 || rect.height <= 0)) return false;
+      }
+    } catch { }
+    return true;
+  }
+
   function isComposerEmptyAndUnfocused(docObj) {
     if (!docObj || typeof docObj.querySelectorAll !== 'function') return true;
+    const winObj = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
     try {
       const activeEl = docObj.activeElement || null;
-      const editors = Array.from(docObj.querySelectorAll(
-        'textarea, [contenteditable="true"], [role="textbox"], [data-testid*="composer"] textarea, [data-testid*="composer"] [contenteditable="true"]'
-      ) || []);
+      const editors = Array.from(docObj.querySelectorAll(COMPOSER_EDITOR_SELECTOR) || []);
       for (const ed of editors) {
         if (!ed || ed.isConnected === false) continue;
-        if (typeof ed.closest === 'function' && ed.closest('#ag-context-meter, #ag-top-alert-stack, [data-ag-ws-owned="true"]')) {
+        if (typeof ed.closest === 'function' && ed.closest(PLUGIN_OWNED_SELECTOR)) {
           continue;
         }
+        const ceRaw = ed.hasAttribute?.('contenteditable')
+          ? String(ed.getAttribute?.('contenteditable') ?? '').trim().toLowerCase()
+          : 'false';
+        const isEditableCe = ed.hasAttribute?.('contenteditable') && (ceRaw === '' || ceRaw === 'true' || ceRaw === 'plaintext-only');
         const isComposerLike = Boolean(
-          (typeof ed.closest === 'function' && ed.closest('.surface-composer, [data-testid*="composer"], [data-testid="conversation-view"]'))
+          (typeof ed.closest === 'function' && ed.closest('.surface-composer, [data-testid="agent-input-box"], [data-testid*="composer"], [data-testid="conversation-view"]'))
           || String(ed.getAttribute?.('data-testid') || '').toLowerCase().includes('composer')
           || String(ed.getAttribute?.('role') || '').toLowerCase() === 'textbox'
+          || isEditableCe
         );
         if (!isComposerLike) continue;
         if (activeEl && (activeEl === ed || (typeof ed.contains === 'function' && ed.contains(activeEl)))) {
@@ -112,6 +147,40 @@ const {
         if (rawText.replace(/[\u200B-\u200D\uFEFF\s]+/g, '').length > 0) {
           return false;
         }
+      }
+
+      const attachments = Array.from(docObj.querySelectorAll(COMPOSER_ATTACHMENT_SELECTOR) || []);
+      for (const att of attachments) {
+        if (!isNodePresentAndVisible(att, winObj)) continue;
+        if (typeof att.closest === 'function' && att.closest(PLUGIN_OWNED_SELECTOR)) continue;
+        const isExplicitComposerAttachment = Boolean(
+          att.getAttribute?.('data-testid') === 'input-attachment'
+          || att.getAttribute?.('data-testid') === 'chat-composer-attachment'
+          || att.classList?.contains?.('composer-attachment')
+        );
+        if (
+          !isExplicitComposerAttachment
+          && typeof att.closest === 'function'
+          && att.closest('[data-testid="user-message"], [data-testid="assistant-message"], [data-testid="message-list"]')
+          && !att.closest(COMPOSER_CONTAINER_SELECTOR)
+        ) {
+          continue;
+        }
+        return false;
+      }
+
+      const buttons = Array.from(docObj.querySelectorAll('button, [role="button"]') || []);
+      for (const btn of buttons) {
+        if (!isNodePresentAndVisible(btn, winObj)) continue;
+        if (typeof btn.closest === 'function' && btn.closest(PLUGIN_OWNED_SELECTOR)) continue;
+        const isVoiceBtn = VOICE_ATTRS.some((attr) => VOICE_LABEL_RE.test(String(btn.getAttribute?.(attr) || '')));
+        if (!isVoiceBtn) continue;
+        const voiceActive = Boolean(
+          btn.getAttribute?.('aria-pressed') === 'true'
+          || /^(recording|active|listening)$/i.test(String(btn.getAttribute?.('data-state') || '').trim())
+          || VOICE_ATTRS.some((attr) => VOICE_STOP_LABEL_RE.test(String(btn.getAttribute?.(attr) || '')))
+        );
+        if (voiceActive) return false;
       }
     } catch {
       return false;
@@ -144,15 +213,17 @@ const {
         } else if (convViews.length === 1) {
           scopeRoot = convViews[0];
         } else {
-          scopeRoot = docObj.querySelector?.('[data-testid="conversation-view"]')
-            || docObj.body
-            || docObj;
+          const singleView = docObj.querySelector?.('[data-testid="conversation-view"]');
+          if (!singleView || singleView.isConnected === false || !isElementVisibleSafe(singleView, winObj)) {
+            return null;
+          }
+          scopeRoot = singleView;
         }
       }
       if (!scopeRoot || typeof scopeRoot.querySelectorAll !== 'function') return null;
       const isExcludedAncestor = (el) => Boolean(
         typeof el?.closest === 'function'
-        && el.closest('#ag-context-meter, #ag-top-alert-stack, [data-ag-ws-owned="true"], pre, code, dialog, [role="dialog"]')
+        && el.closest(RETRY_EXCLUDED_ANCESTOR_SELECTOR)
       );
       const explicitSels = [
         'button[data-testid*="retry" i]',
@@ -169,45 +240,29 @@ const {
           const nodes = Array.from(scopeRoot.querySelectorAll(sel) || []);
           for (let i = nodes.length - 1; i >= 0; i -= 1) {
             const btn = nodes[i];
+            if (!btn || String(btn.tagName || '').toUpperCase() !== 'BUTTON') continue;
             if (isExcludedAncestor(btn)) continue;
             if (isElementVisibleSafe(btn, winObj)) return btn;
           }
         } catch { }
       }
       const localizedExactRe = /^(?:retry|try again|regenerate|resend|retry now|\u91cd\u8bd5|\u7acb\u5373\u91cd\u8bd5|\u91cd\u65b0\u751f\u6210|\u518d\u8bd5\u4e00\u6b21|\u91cd\u8a66|\u7acb\u5373\u91cd\u8a66|\u518d\u8a66\u4e00\u6b21|\u518d\u8a66\u884c|\u30ea\u30c8\u30e9\u30a4|\ub2e4\uc2dc\s*\uc2dc\ub3c4|reintentar|r\u00e9essayer|erneut\s+versuchen|\u043f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c|tentar\s+novamente|riprova)$/i;
-      const allButtons = Array.from(scopeRoot.querySelectorAll('button, [role="button"]') || []);
+      const allButtons = Array.from(scopeRoot.querySelectorAll('button') || []);
       for (let i = allButtons.length - 1; i >= 0; i -= 1) {
         const btn = allButtons[i];
-        if (!btn || isExcludedAncestor(btn)) continue;
+        if (!btn || String(btn.tagName || '').toUpperCase() !== 'BUTTON') continue;
+        if (isExcludedAncestor(btn)) continue;
         if (!isElementVisibleSafe(btn, winObj)) continue;
         const txt = String(btn.textContent || '').trim();
         const aria = String(btn.getAttribute?.('aria-label') || '').trim();
-        const label = `${txt} ${aria}`.trim();
         if (
-          localizedExactRe.test(txt)
-          || localizedExactRe.test(aria)
-          || localizedExactRe.test(label)
-          || /\b(?:retry|try again)\b/i.test(label)
+          (txt && localizedExactRe.test(txt))
+          || (aria && localizedExactRe.test(aria))
         ) {
           return btn;
         }
       }
     } catch { }
-    return null;
-  }
-
-  function probeNativeHostLsRetryMethod(hostClient, agentService) {
-    const candidates = [hostClient, agentService].filter((c) => c && (typeof c === 'object' || typeof c === 'function'));
-    for (const target of candidates) {
-      for (const methodName of NATIVE_RETRY_METHOD_NAMES) {
-        if (typeof target[methodName] === 'function') {
-          return {
-            methodName,
-            invoke: (cascadeId) => target[methodName]({ cascadeId })
-          };
-        }
-      }
-    }
     return null;
   }
 
@@ -261,8 +316,12 @@ const {
     const windowInstanceId = `win-${nowFn().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
     const prevRunningSet = new Set();
+    const knownHostSessionIds = new Set();
     const prevScanRunningBySid = new Map();
     const scanEpochBySid = new Map();
+    const userCancelBySid = new Map();
+    const ownRetryDispatchTokenBySid = new Map();
+    const delegatedBannerBySid = new Map();
     const exitProbeQueue = [];
 
     function bumpScanEpoch(sid) {
@@ -275,6 +334,7 @@ const {
       }
       return next;
     }
+
     const exitProbePendingSet = new Set();
     const recentExitTimestamps = [];
     const retryStateBySid = new Map();
@@ -356,7 +416,7 @@ const {
       if (typeof deps.isAutoRetryEnabled === 'function') {
         try { return Boolean(deps.isAutoRetryEnabled()); } catch { }
       }
-      return true;
+      return false;
     }
 
     function isWindowFocused() {
@@ -367,6 +427,59 @@ const {
         if (doc && (doc.hidden === true || doc.visibilityState === 'hidden')) return false;
         if (doc && typeof doc.hasFocus === 'function' && doc.hasFocus() === false) return false;
       } catch { }
+      return true;
+    }
+
+    function isUserCancelActive(sid, observedLastUserStepIndex = -1, nowMs = nowFn()) {
+      const norm = normalizeSid(sid);
+      if (!norm) return false;
+      const rec = userCancelBySid.get(norm);
+      if (!rec) return false;
+      const ageMs = nowMs - Number(rec.canceledAtMs || 0);
+      if (ageMs < -5000 || ageMs > USER_CANCEL_TTL_MS) {
+        userCancelBySid.delete(norm);
+        return false;
+      }
+      const obsIdx = toOptionalInt(observedLastUserStepIndex, -1);
+      if (rec.lastUserStepIndex >= 0 && obsIdx >= 0 && obsIdx > rec.lastUserStepIndex) {
+        userCancelBySid.delete(norm);
+        return false;
+      }
+      return true;
+    }
+
+    function isSessionCanceledNow(sid, observedLastUserStepIndex = -1, nowMs = nowFn()) {
+      if (isUserCancelActive(sid, observedLastUserStepIndex, nowMs)) return true;
+      if (typeof deps.isSessionCanceled === 'function') {
+        try { return Boolean(deps.isSessionCanceled(sid)); } catch { }
+      }
+      return false;
+    }
+
+    function noteUserCancel(cascadeId, opts = {}) {
+      const norm = normalizeSid(cascadeId || deps.getCurrentRoute?.() || '');
+      if (!norm) return false;
+      let lastUserStepIndex = toOptionalInt(opts?.lastUserStepIndex, -1);
+      if (lastUserStepIndex < 0 && typeof deps.getCurrentTurnAnchor === 'function') {
+        try {
+          lastUserStepIndex = extractUserStepFromAnchor(deps.getCurrentTurnAnchor(norm));
+        } catch { }
+      }
+      userCancelBySid.set(norm, {
+        canceledAtMs: nowFn(),
+        lastUserStepIndex
+      });
+      while (userCancelBySid.size > 64) {
+        const oldest = userCancelBySid.keys().next().value;
+        if (oldest === undefined) break;
+        userCancelBySid.delete(oldest);
+      }
+      delegatedBannerBySid.delete(norm);
+      clearRetryStateForSession(norm, { action: 'cancel_retry', outcome: 'canceled', refundBudget: true });
+      if (activeBannerCascadeId === norm && dismissBanner && doc) {
+        activeBannerCascadeId = '';
+        dismissBanner({ document: doc, invokeCallback: false });
+      }
       return true;
     }
 
@@ -400,12 +513,34 @@ const {
       return null;
     }
 
-    function buildTurnAnchor(sid, fault, turnData) {
-      const tfLastUser = toOptionalInt(turnData?.tailFault?.lastUserStepIndex, -1);
+    function resolveBudgetAndFaultAnchors(fault, turnData, explicitAnchor = '') {
+      const rawExplicit = String(explicitAnchor || '').trim();
       const faultErrIdx = toOptionalInt(fault?.errorStepIndex, -1);
-      const lastUser = tfLastUser >= 0 ? tfLastUser : (faultErrIdx >= 0 ? faultErrIdx : 0);
       const totalSteps = Math.max(0, toOptionalInt(turnData?.numTotalSteps, 0));
-      return `u${lastUser}:s${totalSteps}:e${faultErrIdx}`;
+      const tfLastUser = toOptionalInt(turnData?.tailFault?.lastUserStepIndex, -1);
+      const explicitUser = extractUserStepFromAnchor(rawExplicit);
+
+      if (rawExplicit.startsWith('send:')) {
+        return {
+          budgetAnchor: rawExplicit,
+          faultSignature: rawExplicit,
+          lastUserStepIndex: -1,
+          isSendInit: true
+        };
+      }
+
+      const lastUserStepIndex = tfLastUser >= 0 ? tfLastUser : explicitUser;
+      const budgetAnchor = lastUserStepIndex >= 0 ? `u${lastUserStepIndex}` : '';
+      const faultSignature = rawExplicit && rawExplicit.includes(':s')
+        ? rawExplicit
+        : `u${lastUserStepIndex}:s${totalSteps}:e${faultErrIdx}`;
+
+      return {
+        budgetAnchor,
+        faultSignature,
+        lastUserStepIndex,
+        isSendInit: false
+      };
     }
 
     function getErrorKindLabel(errorKind) {
@@ -455,6 +590,7 @@ const {
           refundBudget: true
         });
       }
+      delegatedBannerBySid.clear();
       if (activeBannerCascadeId && dismissBanner && doc) {
         activeBannerCascadeId = '';
         dismissBanner({ document: doc, invokeCallback: false });
@@ -470,9 +606,10 @@ const {
       const retryCountdownSec = Math.max(0, Math.ceil(Number(options.retryCountdownSec || 0)));
       const retryAttempt = Math.max(0, Number(options.retryAttempt || 0));
       const maxRetries = Math.max(0, Number(options.maxRetries || 0));
+      const isDelegatedLease = options.denyReason === 'lease_held';
       const shortId = sid.slice(0, 8);
 
-      const title = retryCountdownSec > 0
+      const title = (retryCountdownSec > 0 || isDelegatedLease)
         ? tr('sessionRecovery.banner.retryingTitle', { kind: kindLabel, attempt: Math.max(1, retryAttempt), max: Math.max(1, maxRetries) }, `${kindLabel} - Retrying (${Math.max(1, retryAttempt)}/${Math.max(1, maxRetries)})`)
         : (isBackground
           ? tr('sessionRecovery.banner.bgTitle', { kind: kindLabel, id: shortId }, `Background chat #${shortId}: ${kindLabel}`)
@@ -496,7 +633,7 @@ const {
         retryAttempt,
         maxRetries,
         isBackground,
-        canRetry: options.canRetry !== false && !isBackground,
+        canRetry: options.canRetry !== false && !isBackground && !isDelegatedLease,
         cleared: false
       }, {
         document: doc,
@@ -506,13 +643,17 @@ const {
           btnFocusSession: tr('sessionRecovery.btn.openChat', 'Open Chat'),
           btnDismiss: tr('lsWatchdog.btnDismiss', 'Dismiss')
         },
-        onRetryNow: () => {
-          void triggerManualOrImmediateRetry(sid, fault);
-        },
-        onCancelRetry: () => {
-          clearRetryStateForSession(sid, { action: 'cancel_retry', outcome: 'canceled', refundBudget: true });
-          showAlertForFault(sid, fault, { canRetry: true, retryCountdownSec: 0 });
-        },
+        onRetryNow: isDelegatedLease
+          ? null
+          : () => {
+            void triggerManualOrImmediateRetry(sid, fault);
+          },
+        onCancelRetry: isDelegatedLease
+          ? null
+          : () => {
+            clearRetryStateForSession(sid, { action: 'cancel_retry', outcome: 'canceled', refundBudget: true });
+            showAlertForFault(sid, fault, { canRetry: true, retryCountdownSec: 0 });
+          },
         onFocusSession: () => {
           if (isValidSessionRecoveryUuid(sid) && typeof deps.navigateToConversation === 'function') {
             deps.navigateToConversation(sid);
@@ -523,12 +664,13 @@ const {
           }
         },
         onDismiss: () => {
+          delegatedBannerBySid.delete(sid);
           if (activeBannerCascadeId === sid) activeBannerCascadeId = '';
         }
       });
     }
 
-    async function reportFaultToCoordinator(sid, fault, turnAnchor, extra = {}) {
+    async function reportFaultToCoordinator(sid, fault, faultSignature, extra = {}) {
       const currentRoute = normalizeSid(deps.getCurrentRoute?.() || '');
       const isBackground = Boolean(sid && currentRoute !== sid);
       const errorKind = String(fault?.classification?.kind || 'unknown');
@@ -537,7 +679,8 @@ const {
       return await callRecoveryBridge({
         action: 'report_fault',
         cascadeId: sid,
-        turnAnchor,
+        turnAnchor: faultSignature,
+        faultSignature,
         errorKind,
         modelOrPool,
         retryAttempts,
@@ -564,6 +707,9 @@ const {
       if (currentRoute !== sid) {
         return { ok: false, reason: 'route_changed' };
       }
+      if (!isWindowFocused()) {
+        return { ok: false, reason: 'window_not_focused' };
+      }
       const domScope = typeof deps.getDomScope === 'function' ? deps.getDomScope(sid) : { aligned: true };
       if (!domScope || domScope.aligned !== true) {
         return { ok: false, reason: 'dom_scope_unaligned' };
@@ -574,7 +720,8 @@ const {
       if (isPlannedLsRestartActive()) {
         return { ok: false, reason: 'planned_ls_restart' };
       }
-      if (typeof deps.isSessionCanceled === 'function' && deps.isSessionCanceled(sid)) {
+      const scheduledUserIdx = extractUserStepFromAnchor(scheduledTurnAnchor);
+      if (isSessionCanceledNow(sid, scheduledUserIdx)) {
         return { ok: false, reason: 'user_canceled' };
       }
       if (typeof deps.getCurrentTurnAnchor === 'function' && scheduledTurnAnchor) {
@@ -596,22 +743,50 @@ const {
       return { ok: true, button: btn };
     }
 
-    async function executeRetryPrimitive(sid, scheduledTurnAnchor, { isManual = false } = {}) {
-      const hostClient = deps.getHostLsClient ? deps.getHostLsClient() : (typeof globalThis !== 'undefined' ? globalThis.__AG_METER_HOST_LS_CLIENT__ : null);
-      const agentService = deps.getAgentService ? deps.getAgentService() : null;
-      const nativeRetry = probeNativeHostLsRetryMethod(hostClient, agentService);
-      if (nativeRetry) {
+    async function flushComposerDraftsBeforeRetry(reason) {
+      if (!win || typeof win.dispatchEvent !== 'function') return;
+      const waiters = [];
+      try {
+        const CustomEvtCtor = typeof win.CustomEvent === 'function'
+          ? win.CustomEvent
+          : (typeof CustomEvent === 'function' ? CustomEvent : null);
+        const ev = CustomEvtCtor
+          ? new CustomEvtCtor('ag:composer-drafts-flush', { detail: { waiters, reason } })
+          : { type: 'ag:composer-drafts-flush', detail: { waiters, reason } };
+        win.dispatchEvent(ev);
+      } catch { }
+      if (waiters.length > 0) {
+        let timerId = null;
         try {
-          await nativeRetry.invoke(sid);
-          return { ok: true, method: `native:${nativeRetry.methodName}` };
-        } catch (err) {
-          if (isAbortOrUserCancelError(err)) {
-            return { ok: false, reason: 'user_canceled', error: err };
+          await Promise.race([
+            Promise.allSettled(waiters),
+            new Promise((resolve) => {
+              timerId = setTimer(resolve, DRAFT_FLUSH_WAIT_MS);
+            })
+          ]);
+        } catch { } finally {
+          if (timerId != null) {
+            try { clearTimer(timerId); } catch { }
           }
-          return { ok: false, reason: 'native_retry_failed', error: err };
         }
       }
+    }
 
+    function clickRetryButtonWithOwnDispatchToken(sid, btn) {
+      const token = { active: true };
+      ownRetryDispatchTokenBySid.set(sid, token);
+      try {
+        btn.click();
+      } finally {
+        Promise.resolve().then(() => {
+          if (ownRetryDispatchTokenBySid.get(sid) === token) {
+            ownRetryDispatchTokenBySid.delete(sid);
+          }
+        });
+      }
+    }
+
+    async function executeRetryPrimitive(sid, scheduledTurnAnchor, { isManual = false } = {}) {
       if (isManual) {
         if (typeof deps.getCurrentRoute === 'function') {
           const currentRoute = normalizeSid(deps.getCurrentRoute() || '');
@@ -630,8 +805,9 @@ const {
         if (!btn || !isElementVisibleSafe(btn, win)) {
           return { ok: false, reason: 'retry_button_unavailable' };
         }
+        await flushComposerDraftsBeforeRetry('session_recovery_manual_retry');
         try {
-          btn.click();
+          clickRetryButtonWithOwnDispatchToken(sid, btn);
           return { ok: true, method: 'dom_click_manual' };
         } catch (err) {
           return { ok: false, reason: 'dom_click_error', error: err };
@@ -642,8 +818,13 @@ const {
       if (!gate.ok) {
         return { ok: false, reason: gate.reason };
       }
+      await flushComposerDraftsBeforeRetry('session_recovery_auto_retry');
+      const postFlushGate = checkAtomicPreClickGate(sid, scheduledTurnAnchor);
+      if (!postFlushGate.ok) {
+        return { ok: false, reason: postFlushGate.reason };
+      }
       try {
-        gate.button.click();
+        clickRetryButtonWithOwnDispatchToken(sid, postFlushGate.button);
         return { ok: true, method: 'dom_click_auto' };
       } catch (err) {
         return { ok: false, reason: 'dom_click_error', error: err };
@@ -664,7 +845,7 @@ const {
         pending.executingStartedAtMs = nowFn();
         notifyUiUpdate();
       }
-      const res = await executeRetryPrimitive(norm, pending?.gateAnchor ?? pending?.turnAnchor ?? '', { isManual: true });
+      const res = await executeRetryPrimitive(norm, pending?.gateAnchor ?? pending?.faultSignature ?? '', { isManual: true });
       if (res.ok) {
         if (activeBannerCascadeId === norm && dismissBanner && doc) {
           activeBannerCascadeId = '';
@@ -684,6 +865,7 @@ const {
 
     function scheduleRetryVerification(sid, st, fault) {
       if (st.verifyTimerId != null) untrackTimeout(st.verifyTimerId);
+      const timeoutMs = Number(deps.retryVerifyTimeoutMs) > 0 ? Number(deps.retryVerifyTimeoutMs) : RETRY_VERIFY_TIMEOUT_MS;
       st.verifyTimerId = trackTimeout(async () => {
         const cur = retryStateBySid.get(sid);
         if (!cur || cur.leaseId !== st.leaseId) return;
@@ -693,10 +875,27 @@ const {
           const turnData = await fetchTurnStateTail(sid);
           const cascadeSt = String(turnData?.cascadeStatus || '').toUpperCase();
           if (cascadeSt.includes('RUNNING') || cascadeSt.includes('STREAMING')) {
-            recovered = true;
-          } else if (turnData && Number(turnData.numTotalSteps || 0) > Number(st.baselineSteps || 0) && !turnData.tailFault?.errorStep && !turnData.tailFault?.latestGmError) {
-            recovered = true;
-          } else if (turnData?.tailFault?.errorStep || turnData?.tailFault?.latestGmError) {
+            cur.sawRunning = true;
+            if (cur.verifyReschedules < MAX_VERIFY_RESCHEDULES) {
+              cur.verifyReschedules += 1;
+              void callRecoveryBridge({
+                action: 'renew_lease',
+                cascadeId: sid,
+                leaseId: cur.leaseId
+              }).catch(() => { });
+              scheduleRetryVerification(sid, cur, fault);
+              return;
+            }
+            stillFailed = true;
+          } else if (turnData) {
+            const hasTailErr = Boolean(turnData.tailFault?.errorStep || turnData.tailFault?.latestGmError);
+            const stepsAdvanced = Number(turnData.numTotalSteps || 0) > Number(cur.baselineSteps || 0);
+            if (!hasTailErr && (cur.sawRunning === true || stepsAdvanced)) {
+              recovered = true;
+            } else {
+              stillFailed = true;
+            }
+          } else {
             stillFailed = true;
           }
         } catch {
@@ -717,15 +916,15 @@ const {
           try {
             await deps.checkLsHealth({
               cascadeId: sid,
-              stalledMs: RETRY_VERIFY_TIMEOUT_MS * nextConsec,
+              stalledMs: timeoutMs * nextConsec,
               expectedRunning: true,
               reason: 'consecutive_retry_timeout'
             });
           } catch { }
         }
         showAlertForFault(sid, fault, { canRetry: true, retryCountdownSec: 0 });
-        void reportFaultToCoordinator(sid, fault, st.turnAnchor, { retryAttempts: st.attempt });
-      }, Number(deps.retryVerifyTimeoutMs) > 0 ? Number(deps.retryVerifyTimeoutMs) : RETRY_VERIFY_TIMEOUT_MS);
+        void reportFaultToCoordinator(sid, fault, st.faultSignature || st.turnAnchor, { retryAttempts: st.attempt });
+      }, timeoutMs);
     }
 
     async function handleLiveSessionFault(sid, fault, ctx = {}) {
@@ -735,9 +934,13 @@ const {
       if (!fault.isRecent) return { handled: false, reason: 'stale_fault' };
 
       const turnData = ctx.turnData || null;
-      const turnAnchor = ctx.turnAnchor || buildTurnAnchor(norm, fault, turnData);
-      const dedupeKey = `${norm}|${turnAnchor}|${fault.classification?.kind || 'unknown'}`;
+      const anchors = resolveBudgetAndFaultAnchors(fault, turnData, ctx.turnAnchor || '');
       const nowMs = nowFn();
+      if (isSessionCanceledNow(norm, anchors.lastUserStepIndex, nowMs)) {
+        return { handled: false, reason: 'user_canceled' };
+      }
+
+      const dedupeKey = `${norm}|${anchors.faultSignature}|${fault.classification?.kind || 'unknown'}`;
       const prevHandledAt = Number(handledFaultAnchors.get(dedupeKey) || 0);
       if (ctx.bypassLocalDedupe !== true && prevHandledAt > 0 && (nowMs - prevHandledAt) < 15000) {
         return { handled: false, reason: 'deduped_local' };
@@ -751,9 +954,7 @@ const {
 
       const currentRoute = normalizeSid(deps.getCurrentRoute?.() || '');
       const isBackground = Boolean(norm && currentRoute !== norm);
-      const hostClient = deps.getHostLsClient ? deps.getHostLsClient() : (typeof globalThis !== 'undefined' ? globalThis.__AG_METER_HOST_LS_CLIENT__ : null);
-      const agentService = deps.getAgentService ? deps.getAgentService() : null;
-      const hasNativeRetryRpc = Boolean(probeNativeHostLsRetryMethod(hostClient, agentService));
+      const focusedNow = isWindowFocused();
       const rawProviderKey = String(deps.getProviderKey?.(norm) || '').trim();
       const providerKey = (rawProviderKey && rawProviderKey !== ':')
         ? rawProviderKey
@@ -781,28 +982,47 @@ const {
         })
         : { eligible: false, reason: 'missing_eligibility_fn' };
 
-      if (!eligibility.eligible || (isBackground && !hasNativeRetryRpc)) {
-        const denyReason = !eligibility.eligible ? eligibility.reason : 'background_no_native_retry_rpc';
+      if (!eligibility.eligible || isBackground || !focusedNow || !anchors.budgetAnchor) {
+        const denyReason = !eligibility.eligible
+          ? eligibility.reason
+          : (isBackground
+            ? 'background_session_alert_only'
+            : (!focusedNow ? 'window_not_focused' : 'invalid_turn_user_step'));
         showAlertForFault(norm, fault, {
           canRetry: !isBackground,
           retryCountdownSec: 0,
           denyReason
         });
-        await reportFaultToCoordinator(norm, fault, turnAnchor, { retryAttempts: 0 });
+        await reportFaultToCoordinator(norm, fault, anchors.faultSignature, { retryAttempts: 0 });
         return { handled: true, mode: 'alert_only', reason: denyReason };
       }
 
       const leaseRes = await callRecoveryBridge({
         action: 'acquire_lease',
         cascadeId: norm,
-        turnAnchor,
+        turnAnchor: anchors.budgetAnchor,
+        faultSignature: anchors.faultSignature,
+        ...(anchors.lastUserStepIndex >= 0 ? { lastUserStepIndex: anchors.lastUserStepIndex } : {}),
         providerKey,
-        hostRetryCount: fault.hostRetryCount || 0
+        hostRetryCount: fault.hostRetryCount || 0,
+        windowFocused: true,
+        isBackgroundSession: false
       });
 
       if (!leaseRes || leaseRes.acquired !== true) {
         const denyReason = leaseRes?.reason || 'lease_denied';
         if (denyReason === 'lease_held') {
+          delegatedBannerBySid.set(norm, {
+            leaseId: String(leaseRes.leaseId || ''),
+            atMs: nowMs
+          });
+          showAlertForFault(norm, fault, {
+            canRetry: false,
+            retryCountdownSec: 0,
+            retryAttempt: Number(leaseRes.attempt || 1),
+            maxRetries: Number(leaseRes.maxFrontendRetries || 2),
+            denyReason: 'lease_held'
+          });
           return { handled: true, mode: 'delegated_to_other_window', reason: denyReason };
         }
         showAlertForFault(norm, fault, {
@@ -810,7 +1030,7 @@ const {
           retryCountdownSec: 0,
           denyReason
         });
-        await reportFaultToCoordinator(norm, fault, turnAnchor, {
+        await reportFaultToCoordinator(norm, fault, anchors.faultSignature, {
           retryAttempts: Number(leaseRes?.used || 0)
         });
         return { handled: true, mode: 'alert_only', reason: denyReason };
@@ -821,13 +1041,14 @@ const {
       const backoffScale = attemptNum > 1 ? Math.pow(2, attemptNum - 1) : 1;
       const delayMs = Math.max(MIN_GRACE_DELAY_MS, Math.min(60000, Math.round(baseDelayMs * backoffScale)));
       const executeAtMs = nowFn() + delayMs;
-      const gateAnchor = turnAnchor.startsWith('send:')
+      const gateAnchor = anchors.isSendInit
         ? (typeof deps.getCurrentTurnAnchor === 'function' ? String(deps.getCurrentTurnAnchor(norm) || '') : '')
-        : turnAnchor;
+        : anchors.faultSignature;
       const stateObj = {
         cascadeId: norm,
         leaseId: leaseRes.leaseId,
-        turnAnchor,
+        turnAnchor: anchors.budgetAnchor,
+        faultSignature: anchors.faultSignature,
         gateAnchor,
         providerKey,
         attempt: attemptNum,
@@ -837,15 +1058,17 @@ const {
         executing: false,
         executingStartedAtMs: 0,
         sawRunning: false,
+        verifyReschedules: 0,
         countdownIntervalId: null,
         executeTimerId: null,
         verifyTimerId: null
       };
       clearRetryStateForSession(norm);
+      delegatedBannerBySid.delete(norm);
       retryStateBySid.set(norm, stateObj);
       notifyUiUpdate();
       showAlertForFault(norm, fault, {
-        canRetry: !isBackground,
+        canRetry: true,
         retryCountdownSec: stateObj.retryCountdownSec,
         retryAttempt: stateObj.attempt,
         maxRetries: stateObj.maxRetries
@@ -866,7 +1089,7 @@ const {
         }
         if (activeBannerCascadeId === norm) {
           showAlertForFault(norm, fault, {
-            canRetry: !isBackground,
+            canRetry: true,
             retryCountdownSec: remainSec,
             retryAttempt: cur.attempt,
             maxRetries: cur.maxRetries
@@ -893,8 +1116,8 @@ const {
             refundBudget: true
           });
           if (execRes.reason !== 'user_canceled') {
-            showAlertForFault(norm, fault, { canRetry: !isBackground, retryCountdownSec: 0, denyReason: execRes.reason });
-            await reportFaultToCoordinator(norm, fault, turnAnchor, { retryAttempts: cur.attempt - 1 });
+            showAlertForFault(norm, fault, { canRetry: true, retryCountdownSec: 0, denyReason: execRes.reason });
+            await reportFaultToCoordinator(norm, fault, cur.faultSignature, { retryAttempts: cur.attempt - 1 });
           }
           return;
         }
@@ -937,6 +1160,7 @@ const {
             const cascadeUpper = String(turnData.cascadeStatus || '').toUpperCase();
             if (cascadeUpper.includes('RUNNING') || cascadeUpper.includes('STREAMING')) return;
 
+            const canceledNow = isSessionCanceledNow(sid, tf.lastUserStepIndex, nowFn());
             const fault = evalFault
               ? evalFault({
                 tailFault: tf,
@@ -944,7 +1168,7 @@ const {
                 nowMs: nowFn(),
                 maxRecencyMs: ERROR_RECENCY_MAX_MS,
                 liveTransition: true,
-                isUserCanceled: typeof deps.isSessionCanceled === 'function' ? deps.isSessionCanceled(sid) : false
+                isUserCanceled: canceledNow
               })
               : null;
 
@@ -963,8 +1187,12 @@ const {
                 bypassLocalDedupe: wasExecutingRetry
               });
             } else if (activeRetry && activeRetry.executing) {
-              consecutiveTimeoutRetriesBySid.delete(sid);
-              clearRetryStateForSession(sid, { outcome: 'succeeded' });
+              if (canceledNow || fault?.terminalKind === 'canceled') {
+                clearRetryStateForSession(sid, { outcome: 'canceled' });
+              } else {
+                consecutiveTimeoutRetriesBySid.delete(sid);
+                clearRetryStateForSession(sid, { outcome: 'succeeded' });
+              }
             }
           } catch { } finally {
             activeExitProbes = Math.max(0, activeExitProbes - 1);
@@ -1019,6 +1247,17 @@ const {
       const runningNow = normalizeIdSet(hostLive.runningIds);
       const cancelingNow = normalizeIdSet(hostLive.cancelingIds);
       const archivedNow = normalizeIdSet(hostLive.archivedIds);
+      const knownNow = normalizeIdSet(hostLive.knownIds);
+      if (knownNow.size > 0 || (rawSummaries && typeof rawSummaries === 'object')) {
+        knownHostSessionIds.clear();
+        for (const sid of knownNow) knownHostSessionIds.add(sid);
+        if (rawSummaries && typeof rawSummaries === 'object') {
+          for (const rawKey of Object.keys(rawSummaries)) {
+            const normKey = normalizeSid(rawKey);
+            if (normKey) knownHostSessionIds.add(normKey);
+          }
+        }
+      }
 
       if (!hasObservedHostBaseline) {
         hasObservedHostBaseline = true;
@@ -1032,7 +1271,7 @@ const {
 
       const resolveSummaryMeta = (sid) => {
         if (!rawSummaries || typeof rawSummaries !== 'object') return null;
-        if (rawSummaries[sid]) return rawSummaries[sid];
+        if (Object.hasOwn(rawSummaries, sid)) return rawSummaries[sid];
         for (const [k, v] of Object.entries(rawSummaries)) {
           if (normalizeSid(k) === sid) return v;
         }
@@ -1044,8 +1283,9 @@ const {
         if (runningNow.has(prevSid)) continue;
         prevRunningSet.delete(prevSid);
         if (cancelingNow.has(prevSid) || archivedNow.has(prevSid)) continue;
-        if (typeof deps.isSessionCanceled === 'function' && deps.isSessionCanceled(prevSid)) continue;
         const meta = resolveSummaryMeta(prevSid);
+        const metaUserStep = toOptionalInt(meta?.lastUserInputStepIndex, -1);
+        if (isSessionCanceledNow(prevSid, metaUserStep, nowMs)) continue;
         if (isExcludedSummaryMeta(meta)) continue;
         newlyExited.push(prevSid);
       }
@@ -1156,11 +1396,11 @@ const {
       if (isPlannedLsRestartActive(nowMs) || isLsWatchdogActive()) {
         return { transitioned: true, handled: false, reason: 'suppressed_by_ls_state' };
       }
-      if (typeof deps.isSessionCanceled === 'function' && deps.isSessionCanceled(sid)) {
+      const lastUserIdx = toOptionalInt(lastUserStepIndex, -1);
+      if (isSessionCanceledNow(sid, lastUserIdx, nowMs)) {
         return { transitioned: true, handled: false, reason: 'user_canceled' };
       }
 
-      const lastUserIdx = toOptionalInt(lastUserStepIndex, -1);
       const snapshotFault = evalFault
         ? evalFault({
           scanSession: {
@@ -1200,7 +1440,7 @@ const {
         cascadeStatus: String(cascadeStatus || ''),
         numTotalSteps: totalSteps,
         tailFault: {
-          lastUserStepIndex: lastUserIdx >= 0 ? lastUserIdx : 0,
+          lastUserStepIndex: lastUserIdx,
           toolsSinceLastUser: resolvedTools,
           toolsTruncated: resolvedToolsTruncated,
           hasRecoveryGuardTag: resolvedGuardTag
@@ -1223,10 +1463,11 @@ const {
         if (isPlannedLsRestartActive() || isLsWatchdogActive()) {
           return { transitioned: true, handled: false, reason: 'suppressed_by_ls_state' };
         }
-        if (typeof deps.isSessionCanceled === 'function' && deps.isSessionCanceled(sid)) {
+        const tf = fetchedTurn?.tailFault || null;
+        const tailLastUserIdxForCancel = toOptionalInt(tf?.lastUserStepIndex, lastUserIdx);
+        if (isSessionCanceledNow(sid, tailLastUserIdxForCancel)) {
           return { transitioned: true, handled: false, reason: 'user_canceled' };
         }
-        const tf = fetchedTurn?.tailFault || null;
         if (tf) {
           if (tf.isSubagent || tf.isArchived || tf.isQuotaProbe) {
             return { transitioned: true, handled: false, reason: 'excluded_session' };
@@ -1280,7 +1521,6 @@ const {
             return { transitioned: true, handled: false, reason: 'recovered_on_tail_verify' };
           }
         } else {
-          // Fail-closed: tool side effects could not be verified without tailFault
           resolvedToolsTruncated = true;
           resolvedTurnData.tailFault.toolsTruncated = true;
         }
@@ -1315,6 +1555,7 @@ const {
       if (isAbortOrUserCancelError(error)) return { handled: false, reason: 'user_canceled' };
       const sid = normalizeSid(cascadeId || deps.getCurrentRoute?.() || '');
       if (!sid) return { handled: false, reason: 'missing_cascade_id' };
+      if (isSessionCanceledNow(sid, -1, nowFn())) return { handled: false, reason: 'user_canceled' };
       const errText = extractErrText(error);
       if (!errText) return { handled: false, reason: 'empty_error' };
 
@@ -1353,10 +1594,14 @@ const {
     function onUserSentMessage(cascadeId) {
       const sid = normalizeSid(cascadeId || deps.getCurrentRoute?.() || '');
       if (!sid) return;
-      const st = retryStateBySid.get(sid);
-      if (st && st.executing === true && (nowFn() - Number(st.executingStartedAtMs || 0)) < 4000) {
+      const ownTok = ownRetryDispatchTokenBySid.get(sid);
+      if (ownTok && ownTok.active) {
+        ownTok.active = false;
+        ownRetryDispatchTokenBySid.delete(sid);
         return;
       }
+      userCancelBySid.delete(sid);
+      delegatedBannerBySid.delete(sid);
       bumpScanEpoch(sid);
       clearRetryStateForSession(sid, { action: 'cancel_retry', outcome: 'canceled', refundBudget: true });
       if (activeBannerCascadeId === sid && dismissBanner && doc) {
@@ -1388,14 +1633,38 @@ const {
       if (disposed || !ev || typeof ev !== 'object') return;
       if (ev.type === 'navigate') {
         const sid = normalizeSid(ev.cascadeId);
-        if (sid && typeof deps.navigateToConversation === 'function') {
-          deps.navigateToConversation(sid);
+        if (!sid || typeof deps.navigateToConversation !== 'function') return;
+        if (typeof deps.hasKnownSession === 'function') {
+          try {
+            if (deps.hasKnownSession(sid) === false) return;
+          } catch { }
+        } else if (knownHostSessionIds.size > 0 && !knownHostSessionIds.has(sid)) {
+          return;
+        }
+        deps.navigateToConversation(sid);
+        return;
+      }
+      if (ev.type === 'lease_released') {
+        const sid = normalizeSid(ev.cascadeId);
+        if (!sid) return;
+        if (delegatedBannerBySid.has(sid)) {
+          delegatedBannerBySid.delete(sid);
+          if (activeBannerCascadeId === sid && dismissBanner && doc) {
+            activeBannerCascadeId = '';
+            dismissBanner({ document: doc, invokeCallback: false });
+          }
         }
         return;
       }
       if (ev.type === 'retry_canceled') {
         const sid = normalizeSid(ev.cascadeId);
-        if (sid) clearRetryStateForSession(sid);
+        if (!sid) return;
+        delegatedBannerBySid.delete(sid);
+        clearRetryStateForSession(sid);
+        if (activeBannerCascadeId === sid && dismissBanner && doc) {
+          activeBannerCascadeId = '';
+          dismissBanner({ document: doc, invokeCallback: false });
+        }
       }
     }
 
@@ -1435,8 +1704,12 @@ const {
       exitProbeQueue.length = 0;
       exitProbePendingSet.clear();
       prevRunningSet.clear();
+      knownHostSessionIds.clear();
       prevScanRunningBySid.clear();
       scanEpochBySid.clear();
+      userCancelBySid.clear();
+      ownRetryDispatchTokenBySid.clear();
+      delegatedBannerBySid.clear();
       handledFaultAnchors.clear();
       consecutiveTimeoutRetriesBySid.clear();
       if (win && typeof win.removeEventListener === 'function') {
@@ -1456,6 +1729,7 @@ const {
       observeActiveScanSnapshot,
       onSendRpcFailure,
       onUserSentMessage,
+      noteUserCancel,
       onAccountOrModelChanged,
       handleLiveSessionFault,
       triggerManualOrImmediateRetry,
@@ -1474,7 +1748,6 @@ const {
     hashAccountIdentifier,
     findNativeRetryButtonInDoc,
     isComposerEmptyAndUnfocused,
-    probeNativeHostLsRetryMethod,
     createSessionErrorRecoveryController
   };
 })();
@@ -1486,7 +1759,6 @@ if (typeof module !== 'undefined' && module.exports) {
     hashAccountIdentifier,
     findNativeRetryButtonInDoc,
     isComposerEmptyAndUnfocused,
-    probeNativeHostLsRetryMethod,
     createSessionErrorRecoveryController
   };
 }
