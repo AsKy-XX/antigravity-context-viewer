@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.16 (2026-12-28)</b> · Fixed mutual-yield deadlock between the official native plugin Sidecar and external watch daemons so clients with older app.asar patches smoothly hot-upgrade to the latest renderer. Separated native transport presence from UI mount detection across blank and DOM-cleared windows so external watch yields while native Sidecar injects and recovers reliably · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.17 (2026-12-28)</b> · Fixed Personal Stats Plan Settings being hidden by full-page host rules and restored direct Custom Paid form expansion and toggle behavior. Added non-blocking Electron main-process progressive SQLite backfill chunking with monotonic cursor resume and upgraded Lite Low-Memory Mode with adaptive main-loop throttling plus automatic typing-predictor listener and MutationObserver suspension (#616) · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>

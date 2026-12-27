@@ -1,19 +1,20 @@
-# v1.2.16
+# v1.2.17
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.16_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.16_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.16_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.16.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.17_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.17_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.17_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.17.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复官方原生插件 Sidecar 与外部 `watch` 守护进程的互让死锁**. 在 `lib/live-host.js` 的 `reinjectMissingCdpPagesIfNeeded` 顶部提前判定原生插件调用身份, `nativeSidecarMode` 路径不再因检测到外部 `watch` 锁而跳过注入, 同时在 `sidecars/panel/main.mjs` 显式传入 `nativeSidecarMode: true`, 避免含旧版 `app.asar` 补丁的客户端在外部 `watch` 退让后陷入双向等待、无法热升级旧版渲染器.
-- **分离原生传输预绑定标记与页面 UI 挂载状态判定**. 在 `inspectPageInjectionState` 与 `evaluatePageNeedsReinject` 中区分 `nativeTransportPresent` 与 `uiMounted`, 并在未挂载分支提前响应非原生调用方的退让逻辑. 全新空白页或 DOM 被宿主移除后仅保留原生桥接标记时, 外部 `watch` 与 `live-host` 继续保持退让, 而官方原生插件 Sidecar 将其识别为未挂载并自动执行首次注入或补注, 同时也支持平滑热升级跨世界或主世界旧版 `preload` 渲染器, 继续优化.
+- **恢复个人用量主页套餐设置完整选项与自定义实付表单直达交互**. 为 `src/renderer/styles.css` 与 `src/renderer/main.js` 的全屏隐藏 `:host-context(html[data-om-fullpage-active="true"])` 规则豁免 `[data-om-plan-portal="true"]`, 并在 `mountPlanEditorPortal` 中补齐高特异性可见样式与自定义模式自动展开逻辑. 同步修复 `src/renderer/insights-and-views.js` 中 `switchMode` 在已处于自定义模式时短路拦截的问题, 点击自定义实付按钮始终展开并平滑滚动至 `#plan-custom-form`, 切回参考价自动收起.
+- **新增 Electron 主进程 SQLite 非阻塞渐进分片回填 (`#616`)**. 在 `lib/meter-storage.js` 中对 Electron 主进程未显式指定预算的旧大库升级回填自动启用单次 4,000 行分片限制, 持久化 `calls_cache_saved_backfill_rowid` 单调续跑游标并通过 `scheduleIdleLedgerBackfill` 在后台空闲定时器中继续分批补完与重建汇总, 未补完前保持 `twoTierReady = false` 安全回退, 避免 `asar` 主进程首次打开旧大库同步卡顿窗口; 独立 Node 进程、CLI 与测试保持完整同步回填不变.
+- **强化轻量省内存模式主线程 CPU 与观察器减负 (`#616`)**. 将渲染层固定 500ms `setInterval(tick)` 升级为自适应自调度循环, 在开启轻量省内存模式后空闲周期放宽至 2,800ms、窗口失焦放宽至 5,000ms、最小化/隐藏放宽至 6,000ms, 同步放宽空闲轮询退避并在焦点恢复、路由切换或退出轻量模式时即时重排响应. 为 `src/renderer/typing-predictor.js` 接入 `ag-lite-mode-change` 动态休眠机制, 开启轻量模式时自动断开编辑器 `MutationObserver` 并解绑高频输入监听, 关闭轻量模式后即时恢复, 继续优化.
 
 ### 致谢
 
@@ -21,26 +22,39 @@
 
 </details>
 
-<details id="v1216-en">
+<details id="v1217-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.16_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.16_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.16_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.16.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.17_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.17_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.17_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.17.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fixed Mutual-Yield Deadlock Between Official Native Plugin Sidecar and External `watch` Daemon**. Evaluated `isNativeSidecarCaller` at the top of `reinjectMissingCdpPagesIfNeeded` in `lib/live-host.js` so native plugin calls bypass external `watch` lock skipping, and passed `nativeSidecarMode: true` explicitly from `sidecars/panel/main.mjs`. Clients with older `app.asar` patches no longer stall on old renderer versions when external `watch` yields to `native-sidecar`.
-- **Separated Native Transport Presence from Rendered UI Mount Detection**. Distinguished `nativeTransportPresent` from actual `uiMounted` state across `inspectPageInjectionState` and `evaluatePageNeedsReinject`, and applied external-caller yielding before the unmounted check. When a blank page or DOM-cleared window only has pre-synced `native-sidecar` transport metadata, external `watch` and `live-host` still yield while the native Sidecar treats the page as unmounted for initial injection or recovery, and smoothly upgrades older isolated-world or main-world `preload` renderers, with continued optimizations.
+- **Restored Full Personal Stats Plan Settings and Custom Paid Form Interaction**. Exempted `[data-om-plan-portal="true"]` from the `:host-context(html[data-om-fullpage-active="true"])` hide rules in `src/renderer/styles.css` and `src/renderer/main.js`, reinforced portal host visibility styles, and auto-expanded `#plan-custom-form` when opening the standalone Plan Settings tab under custom mode. Fixed `switchMode` in `src/renderer/insights-and-views.js` so clicking Custom Paid while already in custom mode still reveals and scrolls `#plan-custom-form` into view instead of short-circuiting, while switching back to preset collapses the form cleanly.
+- **Added Non-Blocking Progressive SQLite Backfill Chunking in Electron Main Process (`#616`)**. Scoped `lib/meter-storage.js` synchronous Wave 1 and `cache_saved_usd` backfills to 4,000-row chunks inside Electron browser main processes when no explicit budget is passed, persisting a monotonic `calls_cache_saved_backfill_rowid` resume cursor and finishing remaining chunks plus rollup rebuilds via `scheduleIdleLedgerBackfill` background idle timers while keeping `twoTierReady = false` safely until completion. Standalone Node processes, CLI commands, and tests retain full immediate synchronous backfills.
+- **Upgraded Lite Low-Memory Mode with Real Main-Thread CPU and Observer Relief (`#616`)**. Replaced the fixed 500ms `setInterval(tick)` loop in `src/renderer/main.js` with an adaptive self-scheduled loop that relaxes idle polling to 2,800ms in Lite Mode, 5,000ms when blurred, and 6,000ms when hidden, widens idle request/scan backoff, and reschedules immediately on focus, route changes, or mode exit. Wired `ag-lite-mode-change` suspension into `src/renderer/typing-predictor.js` to detach its editor `MutationObserver` and unbind input listeners during Lite Mode and restore seamlessly on exit, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.17 - 2026-12-28
+
+### 简体中文
+- 修复个人用量主页套餐设置页签被 `:host-context(html[data-om-fullpage-active="true"])` 规则隐藏的问题, 补齐 Portal 豁免、高特异性可见样式及自定义模式自动展开逻辑, 修复已处于自定义模式时点击自定义实付按钮被短路无法展开 `#plan-custom-form` 的联动缺陷.
+- 新增 Electron 主进程 SQLite 非阻塞渐进分片回填 (`#616`): `asar` 主进程首次打开旧大库单次最多同步回填 4,000 行, 持久化 `calls_cache_saved_backfill_rowid` 单调续跑游标并通过 `scheduleIdleLedgerBackfill` 在后台空闲分批补完后启用两级汇总, 非 Electron 独立进程与测试保持立即完整回填.
+- 强化轻量省内存模式主线程减负 (`#616`): 渲染层主循环改用自适应降频调度 (轻量空闲 2,800ms / 失焦 5,000ms / 隐藏 6,000ms) 并放宽空闲轮询退避, 同时为 `src/renderer/typing-predictor.js` 接入 `ag-lite-mode-change` 自动断开 `MutationObserver` 与输入监听的动态休眠恢复机制, 继续优化.
+
+### English
+- Fixed Personal Stats Plan Settings being hidden under `:host-context(html[data-om-fullpage-active="true"])` by exempting `[data-om-plan-portal="true"]`, reinforcing portal visibility styles, auto-expanding `#plan-custom-form` under custom mode, and removing the short-circuit when clicking Custom Paid while already in custom mode.
+- Added non-blocking progressive SQLite backfill chunking for Electron main processes (`#616`), capping initial synchronous backfills to 4,000 rows with a persisted monotonic `calls_cache_saved_backfill_rowid` cursor and finishing remaining chunks via `scheduleIdleLedgerBackfill` while keeping `twoTierReady = false` safely until completion.
+- Upgraded Lite Low-Memory Mode for main-thread CPU relief (`#616`) by switching the renderer main loop to adaptive scheduling (2,800ms idle / 5,000ms blurred / 6,000ms hidden), relaxing idle poll/scan backoff, and dynamically suspending `src/renderer/typing-predictor.js` listeners and `MutationObserver` on `ag-lite-mode-change`, with continued optimizations.
 
 ## v1.2.16 - 2026-12-28
 

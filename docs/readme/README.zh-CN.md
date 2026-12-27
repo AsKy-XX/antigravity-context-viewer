@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.16 (2026-12-28)</b> · 修复官方原生插件 Sidecar 与外部 watch 守护进程之间的互让死锁, 含旧版 app.asar 补丁的客户端可平滑热升级至最新渲染器. 分离原生桥接预绑定标记与页面 UI 挂载判定, 空白页与 DOM 重建场景下外部 watch 保持退让而原生 Sidecar 正常首次注入并自愈恢复 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.17 (2026-12-28)</b> · 修复个人用量主页套餐设置被全屏隐藏规则误伤的问题, 恢复套餐详情与自定义实付订阅表单直达展开和切换体验. 新增 Electron 主进程 SQLite 非阻塞渐进分片回填与游标续跑机制, 并为轻量省内存模式补齐主循环自适应降频与打字预测观察器自动休眠以显著减轻主线程开销 (#616) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
