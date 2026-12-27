@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.4 (2026-12-27)</b> · 加固社区讨论页与悬浮卡性能 (#590, 感谢 @jasonslg)，通过前置自有节点过滤与 6 处全局 MutationObserver 白名单消除宿主重排回环、引入 256KB/240KB/1.2MB 多级有界缓存与异步单飞落盘、实现首屏 24 帖 + 5ms 帧预算分片追加与卡片 DOM 复用，并补齐多客户端并发安装清单跨进程原子锁、事务式备份哈希核验与陈旧守护锁自动回收 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.5 (2026-12-27)</b> · 支持官方原生多语言自动让位与推理深度档位对齐 (#598, 感谢 @zhanghf170-dotcom), 加固 agy-dart 等第三方插件共存冷启动挂载 (#161), 修复顶栏额度与热力图按钮抢焦回跳, 新增创世 Star 铭牌设置搜索与 40+10 页双向校验扩容及更新失败直达 Release 入口 (#599), 并为关闭态与轻量模式下的可选视觉增强模块引入全局 MutationObserver 动态休眠 (#572) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

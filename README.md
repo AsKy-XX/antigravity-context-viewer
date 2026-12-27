@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.4 (2026-12-27)</b> · Hardened Community Lounge and floating card performance (#590, thanks to @jasonslg) with own-node pre-filtering and 6 global MutationObserver allowlists to break host reflow loops, 256KB/240KB/1.2MB tiered bounded caches with async single-flight persistence, 24-post first-paint + 5ms frame-budget chunked rendering with card DOM reuse, plus cross-process install manifest locking, transactional backup hash guards, and stale daemon lock reclamation · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.5 (2026-12-27)</b> · Added native host i18n coexistence yield and official effort-level alignment (#598, thanks to @zhanghf170-dotcom), hardened cold-start coexistence with third-party plugins like agy-dart (#161), fixed titlebar capsule and right-pane tab focus-steal bounce-backs, added Founders Star Badge settings search with 40+10-page lookup expansion and an update-failure escape link to latest Releases (#599), and dynamically disconnected optional visual-enhancement global MutationObservers when disabled or in Lite Mode (#572) · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>

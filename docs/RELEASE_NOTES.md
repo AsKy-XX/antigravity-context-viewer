@@ -1,48 +1,72 @@
-# v1.2.4
+# v1.2.5
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.4_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.4_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.4_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.4.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.5_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.5_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.5_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.5.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **社区讨论页与悬浮卡性能加固 (`#590`, 感谢 @jasonslg)**. 引入前置自有节点过滤与 6 处全局 `MutationObserver` 白名单以消除宿主紧急重排回环, 落地 256KB/240KB/1.2MB 多级有界缓存预算与异步单飞快照落盘, 并实现首屏 24 帖 + 5ms 帧预算分片追加与卡片 DOM 节点瞬时复用.
-- **多客户端并发安装清单与守护进程可靠性加固**. 为安装清单读写加入跨进程指数退避文件锁并确保单目标回滚保留兄弟客户端记录, 引入事务式备份暂存与干净源归档哈希前置核验, 并支持死亡 PID 与 PID 复用陈旧守护锁自动回收, 继续优化.
+- **官方原生多语言共存让位与推理深度档位对齐 (`#598`, 感谢 @zhanghf170-dotcom)**. 当宿主启用官方原生多语言时平滑让位避免文本覆盖冲突, 同步将推理深度档位文案对齐官方基准, 并补强 React Fiber `enabled=false` 状态识别防误判与 `meter-core` 新旧档位双向解析.
+- **第三方原生插件共存冷启动加固 (`#161`)**. 针对与 `agy-dart` 等第三方插件并存场景, Sidecar 启动前 20 秒保持 `1.2s` 高频快扫挂载, 兼容 `vscode-webview://` 等扩展面板占据右侧栏时的主窗口匹配, 并加固双模共存下的启动守护逻辑.
+- **顶栏胶囊与右栏页签防冒泡抢焦回跳修复 (`#161`)**. 修复点击对话右上角额度、完整面板或热力图按钮时触发宿主焦点回跳并重置页签的问题, 点击时隔离事件冒泡并自动展开锁定目标页签.
+- **创世 Star 铭牌设置搜索、校验扩容与更新逃生入口 (`#599`)**. 在设置搜索框新增 `star` / `github` / `铭牌` / `创世` 直达索引, 将 Star 双向分页检索扩容至 40+10 页, 并在应用内更新失败时提供直达官方最新 Release 页面的逃生入口.
+- **可选视觉增强模块休眠减负 (`#572`)**. 当视觉增强模块处于关闭态或开启轻量省内存模式时, 动态断开全局 `MutationObserver` 监听进入休眠, 减少前台空闲 DOM 遍历开销, 继续优化.
 
 ### 致谢
 
-- 感谢 @jasonslg 反馈社区讨论页卡顿与性能瓶颈 (`#590`).
+- 感谢 @zhanghf170-dotcom 提交官方原生多语言共存让位与推理深度档位对齐修复 (`#598`).
+- 感谢 @cupsouls、@2746785916-max、@HXHXXYXH、@jeterleezreo 与 @jasonslg 反馈更新路径、冷启动共存、顶栏交互与主线程性能线索 (`#599`, `#161`, `#572`).
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v124-en">
+<details id="v125-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.4_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.4_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.4_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.4.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.5_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.5_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.5_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.5.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Community Lounge & Floating Card Performance Hardening (`#590`, thanks to @jasonslg)**. Added own-node pre-filtering and allowlists across 6 global `MutationObserver` instances to eliminate host urgent reflow loops, enforced tiered 256KB/240KB/1.2MB bounded cache budgets with async single-flight snapshot persistence, and shipped 24-post first-paint plus 5ms frame-budget chunked rendering with instant card DOM node reuse.
-- **Multi-Client Install Manifest Concurrency & Daemon Reliability Hardening**. Added cross-process exponential-backoff file locking for install manifests with sibling-preserving single-target rollback, transactional backup staging with clean source-archive hash pre-verification, and automatic reclamation of stale daemon locks from dead or reused PIDs, with continued optimizations.
+- **Native Host i18n Coexistence Yield & Effort-Level Alignment (`#598`, thanks to @zhanghf170-dotcom)**. Yielded cleanly to official host localization to prevent text collisions, aligned reasoning effort labels with the official baseline, and added React Fiber `enabled=false` false-positive guards plus bidirectional legacy/new effort parsing in `meter-core`.
+- **Third-Party Native Plugin Cold-Start Coexistence Hardening (`#161`)**. Kept Sidecar on a `1.2s` fast-scan attach cadence during the first 20s of startup, matched the main workbench cleanly alongside third-party `vscode-webview://` panes such as `agy-dart`, and hardened dual-mode startup guards.
+- **Titlebar Capsule & Right-Pane Tab Focus-Steal Fix (`#161`)**. Blocked host event bubbling and focus bounce-backs when clicking titlebar quota, full panel, or heatmap buttons, automatically expanding and locking onto the requested tab.
+- **Founders Star Badge Settings Search, Lookup Expansion & Update Escape Link (`#599`)**. Added `star` / `github` / badge / founders settings search indexing, expanded bidirectional Star verification to 40+10 pages, and added a direct link to the latest official Release page when in-app updates fail.
+- **Optional Visual Enhancement Observer Hibernation (`#572`)**. Dynamically disconnected global `MutationObserver` instances in optional visual enhancement modules while disabled or in Lite Mode to eliminate idle DOM traversal overhead, with continued optimizations.
 
 ### Credits
 
-- Thanks to @jasonslg for reporting Community Lounge lag and performance bottlenecks (`#590`).
+- Thanks to @zhanghf170-dotcom for contributing native host i18n coexistence yield and effort-level label alignment (`#598`).
+- Thanks to @cupsouls, @2746785916-max, @HXHXXYXH, @jeterleezreo, and @jasonslg for reporting update paths, plugin coexistence startup, titlebar interaction, and main-thread performance feedback (`#599`, `#161`, `#572`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.5 - 2026-12-27
+
+### 简体中文
+- 支持官方原生多语言共存让位并将推理深度档位文案对齐官方基准, 补强 React Fiber `enabled=false` 防误判与 `meter-core` 新旧档位双向解析 (`#598`, 感谢 @zhanghf170-dotcom).
+- 加固与 `agy-dart` 等第三方原生插件并存时的冷启动挂载, Sidecar 前 20 秒维持 `1.2s` 快扫、兼容 `vscode-webview://` 扩展面板并存匹配与双模启动守护 (`#161`).
+- 修复顶栏胶囊与右栏页签点击时的事件冒泡抢焦回跳问题, 点击额度或完整/热力图按钮后自动展开并锁定目标页签 (`#161`).
+- 新增创世 Star 铭牌设置搜索索引 (`star` / `github` / `铭牌` / `创世`) 与 40+10 页双向校验扩容, 并为应用内更新失败补充直达官方最新 Release 的逃生入口 (`#599`).
+- 为可选视觉增强模块在关闭态与轻量省内存模式下引入全局 `MutationObserver` 动态断开休眠, 降低空闲遍历开销, 继续优化 (`#572`).
+
+### English
+- Added native host i18n coexistence yield and aligned reasoning effort labels with the official baseline, hardened with React Fiber `enabled=false` detection guards and bidirectional `meter-core` effort parsing (`#598`, thanks to @zhanghf170-dotcom).
+- Hardened cold-start coexistence alongside third-party native plugins such as `agy-dart` with a `1.2s` fast-scan Sidecar window for the first 20s, `vscode-webview://` pane coexistence matching, and dual-mode startup guards (`#161`).
+- Fixed titlebar capsule and right-pane tab focus-steal bounce-backs by blocking host bubbling and automatically expanding and locking the target tab on click (`#161`).
+- Added Founders Star Badge settings search indexing (`star` / `github` / badge / founders), expanded bidirectional Star verification to 40+10 pages, and added an escape link to the latest official Release page on in-app update failures (`#599`).
+- Dynamically disconnected optional visual-enhancement global `MutationObserver` instances when disabled or in Lite Mode to reduce idle DOM overhead, with continued optimizations (`#572`).
 
 ## v1.2.4 - 2026-12-27
 
