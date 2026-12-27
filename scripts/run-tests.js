@@ -592,7 +592,8 @@ const TEST_FILES = [
   'tests/meter-w68-pr598-and-community-fixes.test.js',
   'tests/meter-sidebar-archive-box-and-native-batch.test.js',
   'tests/meter-storage-center-redesign-v2.test.js',
-  'tests/meter-phase1-3-audit-regressions.test.js'
+  'tests/meter-phase1-3-audit-regressions.test.js',
+  'tests/meter-w69-pr601-vault-safety-and-perf.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);

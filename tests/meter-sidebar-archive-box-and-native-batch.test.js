@@ -106,7 +106,7 @@ function createMiniDom() {
     set innerHTML(v) {
       this._innerHTML = String(v ?? '');
       this.children = [];
-      // Parse minimal span/button structure for archive box and menu items
+
       const str = this._innerHTML;
       const classMatches = Array.from(
         str.matchAll(/<span[^>]*class="([^"]+)"[^>]*>(.*?)<\/span>/g)
@@ -438,7 +438,6 @@ test('PR1-02: 批量删除完整备份并联动删除 brain/ + conversations/*.p
   fs.writeFileSync(annFile, 'title:"测试对话" archived:true');
   fs.writeFileSync(mediaCasFile, 'SHARED_MEDIA_DO_NOT_DELETE');
 
-  // Running session hard lock check
   const tokenRun = batchMod.issueBatchConfirmToken({
     action: 'delete',
     sessionIds: [cid, runningCid]
@@ -456,7 +455,6 @@ test('PR1-02: 批量删除完整备份并联动删除 brain/ + conversations/*.p
   assert.equal(blockedRes.code, 'RUNNING_SESSION_LOCKED');
   assert.deepEqual(blockedRes.blockedRunningIds, [runningCid]);
 
-  // Safe delete with companion files backup + undo
   const token = batchMod.issueBatchConfirmToken({ action: 'delete', sessionIds: [cid] });
   const delRes = batchMod.batchDeleteSessionsWithBackup(
     { sessionIds: [cid], confirmed: true, confirmToken: token },
@@ -476,7 +474,6 @@ test('PR1-02: 批量删除完整备份并联动删除 brain/ + conversations/*.p
   assert.equal(fs.readFileSync(sqliteFile, 'utf8'), 'SQLITE_PAYLOAD_123456');
   assert.equal(fs.readFileSync(annFile, 'utf8'), 'title:"测试对话" archived:true');
 
-  // Permanent skipBackup mode
   const permToken = batchMod.issueBatchConfirmToken({ action: 'delete', sessionIds: [cid] });
   const permRes = batchMod.batchDeleteSessionsWithBackup(
     {
@@ -503,7 +500,6 @@ test('PR1-03: 底部账号栏上方归档箱按钮切换原生「仅限已归档
   listEl.setAttribute('data-testid', 'conversation-list-sidebar');
   sidebar.appendChild(listEl);
 
-  // Native customize button + simulated popover with Archived Only switch
   const customizeBtn = doc.createElement('button');
   customizeBtn.setAttribute('data-testid', 'customize-sidebar-button');
   sidebar.appendChild(customizeBtn);
@@ -530,7 +526,6 @@ test('PR1-03: 底部账号栏上方归档箱按钮切换原生「仅限已归档
     doc.body.appendChild(customizerPopover);
   });
 
-  // Bottom account host bar (where Archive Box must mount right above!)
   const footerWrap = doc.createElement('div');
   const acctHost = doc.createElement('div');
   acctHost.id = 'ag-sidebar-account-host';
@@ -578,7 +573,6 @@ test('PR1-03: 底部账号栏上方归档箱按钮切换原生「仅限已归档
   });
   ctrl.start();
 
-  // 1) Archive Box button mounted directly above #ag-sidebar-account-host
   const archiveBoxWrap = doc.getElementById(sidebarRecent.ARCHIVE_BOX_WRAP_ID);
   const archiveBoxBtn = doc.getElementById(sidebarRecent.ARCHIVE_BOX_BTN_ID);
   assert.ok(archiveBoxWrap && archiveBoxBtn, '底部账号栏上方应渲染归档箱快捷按钮');
@@ -586,7 +580,6 @@ test('PR1-03: 底部账号栏上方归档箱按钮切换原生「仅限已归档
   assert.equal(archiveBoxWrap.nextElementSibling, acctHost, '归档箱必须紧贴在底部账号栏正上方');
   assert.equal(archiveBoxBtn.getAttribute('aria-pressed'), 'false');
 
-  // 2) Clicking Archive Box toggles native Archived Only ON & hides Recent Sessions section
   await ctrl.toggleArchivedOnly(true);
   assert.equal(nativeArchivedOnly, true, '点击归档箱应真实触发原生「仅限已归档」开关开启');
   assert.equal(ctrl.isArchivedOnlyActive(), true);
@@ -596,7 +589,6 @@ test('PR1-03: 底部账号栏上方归档箱按钮切换原生「仅限已归档
   assert.equal(secEl.hidden, true, '开启「仅限已归档」后应自动隐藏最近会话分区');
   assert.equal(secEl.getAttribute('data-yielded-by-archived-only'), 'true');
 
-  // 3) Right-click menu spec on archived item renders Unarchive & executes native unarchive
   const archSpec = sidebarRecent.buildRecentNativeMenuSpec(archivedCid, null, doc, win, 'zh-CN', {
     services: { agentService: fakeAgentService, reduxStore: fakeStore }
   });
@@ -622,14 +614,12 @@ test('PR1-03: 底部账号栏上方归档箱按钮切换原生「仅限已归档
     false
   );
 
-  // 4) Clicking Archive Box again turns native Archived Only OFF & restores Recent Sessions section
   await ctrl.toggleArchivedOnly(false);
   assert.equal(nativeArchivedOnly, false, '再次点击归档箱应关闭原生「仅限已归档」');
   assert.equal(ctrl.isArchivedOnlyActive(), false);
   assert.equal(archiveBoxBtn.getAttribute('aria-pressed'), 'false');
   assert.equal(secEl.hidden, false, '关闭「仅限已归档」后应恢复最近会话分区');
 
-  // 5) Optional switch turns off Archive Box cleanly
   ctrl.setArchiveBoxEnabled(false);
   assert.equal(doc.getElementById(sidebarRecent.ARCHIVE_BOX_WRAP_ID), null);
 
@@ -644,14 +634,6 @@ test('PR1-04: 实机 2.43.1 横向行容器（flex items-center min-w-0）包裹
   listEl.setAttribute('data-testid', 'conversation-list-sidebar');
   sidebar.appendChild(listEl);
 
-  // Mirror real Antigravity 2.43.1 jBe() footer DOM:
-  // <div class="flex flex-col gap-px pt-2 px-2">
-  //   <div class="flex items-center min-w-0">
-  //     <div id="ag-sidebar-account-host"></div>
-  //     <button data-testid="settings-button" hidden></button>
-  //     <span data-testid="sidebar-wsl-label"></span>
-  //   </div>
-  // </div>
   const footerCol = doc.createElement('div');
   footerCol.className = 'flex flex-col gap-px pt-2 px-2';
   const settingsRow = doc.createElement('div');
@@ -722,7 +704,6 @@ test('PR1-04: 实机 2.43.1 横向行容器（flex items-center min-w-0）包裹
     '横向行容器中绝不能混入 width:100% 的归档箱容器'
   );
 
-  // Compact rail mode also propagates cleanly
   acctHost.setAttribute('data-compact', 'true');
   ctrl.syncAll();
   assert.equal(archiveBoxWrap.getAttribute('data-compact'), 'true');
@@ -754,7 +735,6 @@ test('PR1-05: 静默直改原生 core.storageService (projectsArchivedOnlyView) 
   sidebar.appendChild(footerCol);
   doc.body.appendChild(sidebar);
 
-  // Mirror Antigravity BridgeStorageService (y1e) exposed via Md.Provider value.core.storageService
   const cache = new Map();
   const listeners = new Set();
   const fakeBridgeStorage = {
@@ -795,7 +775,6 @@ test('PR1-05: 静默直改原生 core.storageService (projectsArchivedOnlyView) 
   assert.ok(btn);
   assert.equal(btn.getAttribute('aria-pressed'), 'false');
 
-  // Toggle ON via Archive Box -> must write persistent storage directly with 0 clicks on customize-sidebar-button
   const onRes = await ctrl.toggleArchivedOnly();
   assert.equal(onRes.ok, true);
   assert.equal(onRes.active, true);
@@ -809,7 +788,6 @@ test('PR1-05: 静默直改原生 core.storageService (projectsArchivedOnlyView) 
   assert.equal(btn.getAttribute('aria-pressed'), 'true');
   assert.equal(ctrl.getSectionEl().hidden, true, '开启仅限已归档后应自动隐藏最近会话');
 
-  // Toggle OFF -> still 0 clicks on customize-sidebar-button
   const offRes = await ctrl.toggleArchivedOnly();
   assert.equal(offRes.ok, true);
   assert.equal(offRes.active, false);
@@ -819,7 +797,6 @@ test('PR1-05: 静默直改原生 core.storageService (projectsArchivedOnlyView) 
   assert.equal(btn.getAttribute('aria-pressed'), 'false');
   assert.equal(ctrl.getSectionEl().hidden, false);
 
-  // External native toggle (user manually flips switch in native menu) -> reactive sync via onDidChange
   fakeBridgeStorage.store('projectsArchivedOnlyView', 'true');
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(ctrl.isArchivedOnlyActive(), true);
@@ -853,7 +830,6 @@ test('PR1-06: 第二道零弹窗防线 — 无 persistentStorageService 时通�
   sidebar.appendChild(footerCol);
   doc.body.appendChild(sidebar);
 
-  // Simulate React Fiber tree where sibling component Oye receives { archivedOnly, setArchivedOnly }
   let fiberArchivedOnly = false;
   const oyeFiber = {
     memoizedProps: {

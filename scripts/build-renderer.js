@@ -767,6 +767,9 @@ function buildRenderer(options = {}) {
     : `const __CV_MODEL_ICON_SPRITE__ = '';\n  const __cvInstallModelIcons = null;`;
   let mainTemplate = readVerifiedRendererSource(effSrcDir, 'main.js');
   if (!mainTemplate.trim()) throw new Error('Renderer entry point is empty: ' + path.join(effSrcDir, 'main.js'));
+  if (isIdeTarget) {
+    mainTemplate = stripIdeExcludedBlocks(mainTemplate);
+  }
   const hostTransportDir = fs.existsSync(path.join(effSrcDir, 'host-transport.js')) ? effSrcDir : srcDir;
   const hostTransport = readVerifiedRendererSource(hostTransportDir, 'host-transport.js').trim();
   if (!hostTransport) throw new Error('[构建中止] 必需渲染模块为空: ' + path.join(hostTransportDir, 'host-transport.js'));

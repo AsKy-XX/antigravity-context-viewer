@@ -87165,6 +87165,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     }
     const mountRsiProductivitySuite = () => {
       if (isEmbeddedIde) return;
+      // @ag-ide-exclude-start:desktop-rsi-productivity-suite
       ensureSessionTabsToneObservers();
       const getThemeFn = () => (typeof resolveEffectiveTheme === 'function' ? resolveEffectiveTheme() : resolveSessionTabsEffectiveTone());
       const getLangFn = () => currentPanelLanguage || 'zh-CN';
@@ -87342,13 +87343,24 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
                   } catch { }
                 }
               } else if ((delta.type === 'delete' || delta.type === 'emptyVault') && store?.dispatch) {
-                for (const cid of effectivePurgedIds) {
-                  try {
-                    store.dispatch({
-                      type: 'trajectorySummaries/removeSummary',
-                      payload: { cascadeId: cid }
-                    });
-                  } catch { }
+                if (isPermanentOrEmpty) {
+                  for (const cid of effectivePurgedIds) {
+                    try {
+                      store.dispatch({
+                        type: 'trajectorySummaries/removeSummary',
+                        payload: { cascadeId: cid }
+                      });
+                    } catch { }
+                  }
+                } else {
+                  for (const cid of ids) {
+                    try {
+                      store.dispatch({
+                        type: 'trajectorySummaries/updateAnnotations',
+                        payload: { cascadeId: cid, annotations: { archived: true } }
+                      });
+                    } catch { }
+                  }
                 }
               } else if (delta.type === 'restore' && store?.dispatch && undoneAct !== 'set_status') {
                 const annById = delta.annotationsById && typeof delta.annotationsById === 'object' ? delta.annotationsById : {};
@@ -88464,6 +88476,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           };
         }
       } catch { }
+      // @ag-ide-exclude-end:desktop-rsi-productivity-suite
     };
     activeDisposers.add(disposeRsiProductivitySuite);
     earlyDisposeHooks.push(disposeRsiProductivitySuite);

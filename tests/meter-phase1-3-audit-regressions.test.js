@@ -305,7 +305,7 @@ function createRichMiniDom() {
         return ti !== null && ti !== '-1';
       }
       let rest = s;
-      // Handle :not([disabled]) / :not([hidden])
+
       if (rest.includes(':not([disabled])')) {
         if (this.disabled) return false;
         rest = rest.replace(/:not\(\[disabled\]\)/g, '');
@@ -318,7 +318,7 @@ function createRichMiniDom() {
         if (this.getAttribute('tabindex') === '-1') return false;
         rest = rest.replace(/:not\(\[tabindex="-1"\]\)/g, '');
       }
-      // Attribute selectors
+
       const attrMatches = Array.from(rest.matchAll(/\[([^\]=]+)(?:="([^"]*)")?\]/g));
       for (const am of attrMatches) {
         const ak = am[1].trim();
@@ -330,13 +330,13 @@ function createRichMiniDom() {
         }
       }
       rest = rest.replace(/\[[^\]]+\]/g, '');
-      // ID selector
+
       const idM = rest.match(/#([a-zA-Z0-9_-]+)/);
       if (idM) {
         if (this.id !== idM[1]) return false;
         rest = rest.replace(/#[a-zA-Z0-9_-]+/g, '');
       }
-      // Class selectors
+
       const clsMatches = Array.from(rest.matchAll(/\.([a-zA-Z0-9_-]+)/g));
       for (const cm of clsMatches) {
         if (!this.classList.contains(cm[1])) return false;
@@ -489,10 +489,6 @@ function createRichMiniDom() {
   return { doc, win, MiniElement };
 }
 
-// =============================================================================
-// PHASE 1: Security & Contract Bug Fixes (P0/P1)
-// =============================================================================
-
 test('P1-01 local-api: callConversationRead is strictly read-only, callQuotaAutoStart excludes UpdateConversation, and 404 on mutating RPC never mutates service prefix or replays', async () => {
   const calls = [];
   let list404Once = true;
@@ -506,7 +502,7 @@ test('P1-01 local-api: callConversationRead is strictly read-only, callQuotaAuto
       };
     }
     calls.push({ url, body: init?.body });
-    // Simulate normal 404 "conversation not found" on UpdateConversation / DeleteConversation
+
     if (url.endsWith('/UpdateConversation') || url.endsWith('/DeleteConversation')) {
       return { ok: false, status: 404, text: async () => '{"code":"not_found"}' };
     }
@@ -522,21 +518,17 @@ test('P1-01 local-api: callConversationRead is strictly read-only, callQuotaAuto
     sessionFetch
   });
 
-  // 1) callConversationRead rejects all write methods
   for (const m of ['CreateConversation', 'UpdateConversation', 'DeleteConversation']) {
     await assert.rejects(() => client.callConversationRead(m, {}), /unsupported_quota_method/);
   }
-  // Allows read-only methods
+
   await client.callConversationRead('GetConversation', { conversationId: CID_1 });
 
-  // 2) callQuotaAutoStart excludes UpdateConversation
   await assert.rejects(
     () => client.callQuotaAutoStart('UpdateConversation', {}),
     /unsupported_quota_method/
   );
 
-  // 3) Create fresh client where service is NOT yet negotiated, verify 404 on UpdateConversation / DeleteConversation
-  // does NOT mutate conversationService or replay to jetski.product.v1.ConversationService
   calls.length = 0;
   const freshClient = await localApi.connectOrigin('http://127.0.0.1:41234', null, null, {
     csrfToken: 'test-csrf',
@@ -556,7 +548,6 @@ test('P1-01 local-api: callConversationRead is strictly read-only, callQuotaAuto
   assert.equal(calls.length, 2, '404 on DeleteConversation must NOT replay to fallback service');
   assert.ok(calls[1].url.includes('/product.v1.ConversationService/DeleteConversation'));
 
-  // 4) Idempotent ListConversations before negotiation MAY fall back once on 404
   list404Once = true;
   calls.length = 0;
   await freshClient.callConversationRead('ListConversations', {});
@@ -572,14 +563,12 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   fs.mkdirSync(stateDir, { recursive: true });
   seedSessionFiles(appDataDir, CID_1, { withSqlite: true });
 
-  // 1) collectSessionCompanionFilesSync is exported and collects .pb + .sqlite + .pbtxt
   const compFiles = batchMod.collectSessionCompanionFilesSync(CID_1, appDataDir, fs);
   assert.ok(compFiles.length >= 3, `expected >= 3 companion files, got ${compFiles.length}`);
   assert.ok(compFiles.some((f) => f.relPath === `conversations/${CID_1}.pb`));
   assert.ok(compFiles.some((f) => f.relPath === `conversations/${CID_1}.sqlite`));
   assert.ok(compFiles.some((f) => f.relPath === `annotations/${CID_1}.pbtxt`));
 
-  // 2) Symlink chain rejection on assertAuthorizedCompanionOriginalPath & assertSafeCompanionBackupPath via mocked lstatSync
   const symFs = {
     ...fs,
     lstatSync(p) {
@@ -611,7 +600,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
     (err) => err && /SYMLINK_BLOCKED|SYMLINK_PATH_BLOCKED/.test(String(err.code || err.message))
   );
 
-  // 3) Companion-only (existedOnDisk === false, no brain/<cid>) rollback on fault during delete
   seedSessionFiles(appDataDir, CID_2, {
     noBrainDir: true,
     pbContent: 'COMPANION_ONLY_KEEP',
@@ -651,7 +639,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   assert.equal(fs.readFileSync(comp2Pb, 'utf8'), 'COMPANION_ONLY_KEEP');
   assert.equal(fs.existsSync(comp2Ann), true);
 
-  // 4) Stateful capability token: single-use replay, TTL, senderKey, mode separation, TOCTOU fingerprint
   const fp1 = batchMod.computeSessionCoreFingerprintsSync([CID_1], [appDataDir], fs);
   const now0 = 1_700_000_000_000;
   const cap = batchMod.issueStatefulConfirmToken({
@@ -663,7 +650,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   });
   assert.ok(String(cap).startsWith('agcap_v2_'));
 
-  // Wrong senderKey rejected (without consuming)
   const badSender = batchMod.verifyAndConsumeStatefulConfirmToken(
     { confirmed: true, confirmToken: cap },
     {
@@ -677,7 +663,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   assert.equal(badSender.ok, false);
   assert.equal(badSender.code, 'CONFIRM_TOKEN_MISMATCH');
 
-  // Wrong mode/action (delete_vault token used for delete_permanent) rejected
   const badMode = batchMod.verifyAndConsumeStatefulConfirmToken(
     { confirmed: true, confirmToken: cap },
     {
@@ -691,7 +676,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   assert.equal(badMode.ok, false);
   assert.equal(badMode.code, 'CONFIRM_TOKEN_MISMATCH');
 
-  // TOCTOU: core file fingerprint changed -> rejected
   const mutatedFp = { [CID_1]: `${fp1[CID_1] || 'none'}::mutated` };
   const badFp = batchMod.verifyAndConsumeStatefulConfirmToken(
     { confirmed: true, confirmToken: cap },
@@ -706,7 +690,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   assert.equal(badFp.ok, false);
   assert.equal(badFp.code, 'TOCTOU_FILE_MODIFIED');
 
-  // Valid consume succeeds once, then replay fails
   const okConsume = batchMod.verifyAndConsumeStatefulConfirmToken(
     { confirmed: true, confirmToken: cap },
     {
@@ -732,7 +715,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   assert.equal(replay.ok, false);
   assert.equal(replay.code, 'CONFIRM_TOKEN_REPLAYED');
 
-  // Expired token (> 5 min TTL) fails
   const expCap = batchMod.issueStatefulConfirmToken({
     action: 'delete_permanent',
     sessionIds: [CID_1],
@@ -751,7 +733,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   assert.equal(expRes.ok, false);
   assert.equal(expRes.code, 'CONFIRM_TOKEN_EXPIRED');
 
-  // 5) Permanent delete enforces permanentPhrase === 'DELETE' when permanentConfirmed is used without bypass
   const permCap = batchMod.issueStatefulConfirmToken({
     action: 'delete_permanent',
     sessionIds: [CID_1],
@@ -774,7 +755,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
   assert.equal(noPhrase.ok, false);
   assert.equal(noPhrase.code, 'PERMANENT_PHRASE_REQUIRED');
 
-  // 6) issue_token action is blocked in production mode (no AG_METER_TEST_MODE / NODE_TEST_CONTEXT)
   const prevTestMode = process.env.AG_METER_TEST_MODE;
   const prevNodeTestCtx = process.env.NODE_TEST_CONTEXT;
   delete process.env.AG_METER_TEST_MODE;
@@ -794,7 +774,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
     if (prevNodeTestCtx !== undefined) process.env.NODE_TEST_CONTEXT = prevNodeTestCtx;
   }
 
-  // 7) Atomic companion restore: corrupted backup checksum fails cleanly WITHOUT truncating existing destination file
   seedSessionFiles(appDataDir, CID_3, { pbContent: 'ORIGINAL_PB_V1' });
   const tok3 = batchMod.issueBatchConfirmToken({ action: 'delete', sessionIds: [CID_3] });
   const del3 = batchMod.batchDeleteSessionsWithBackup(
@@ -807,7 +786,6 @@ test('P1-02 meter-session-batch: companion symlink rejection, atomic temp+rename
     'batchDeleteSessionsWithBackup must return companionFileCount'
   );
 
-  // Re-create a newer file at destination and tamper backup companion file to force SHA-256 verification failure during restore
   const destPb3 = path.join(appDataDir, 'conversations', `${CID_3}.pb`);
   fs.writeFileSync(destPb3, 'CURRENT_LIVE_DATA_DO_NOT_TRUNCATE', 'utf8');
   const backupPb3 = path.join(
@@ -841,7 +819,6 @@ test('P1-03 meter-session-storage-stats: previewDelete companion count, skipRunn
   seedSessionFiles(appDataDir, CID_1, { stepBytes: 4096 });
   seedSessionFiles(appDataDir, CID_2, { stepBytes: 4096 });
 
-  // Enable composer draft persistence in appDataDir and seed drafts & bookmarks for BOTH CID_1 (running) and CID_2 (deletable)
   fs.writeFileSync(
     path.join(appDataDir, 'custom_plan_v1.json'),
     JSON.stringify({
@@ -908,7 +885,6 @@ test('P1-03 meter-session-storage-stats: previewDelete companion count, skipRunn
     discoverActiveSessionsAsync: async () => ({ ok: true, activeIds: new Set([CID_1]) })
   });
 
-  // 1) previewDeleteSessions reports accurate companionFileCount (> 0) and issues stateful tokens
   const preview = await scanner.dispatchStorageCleanupAction({
     action: 'previewDeleteSessions',
     sessionIds: [CID_1, CID_2],
@@ -923,7 +899,6 @@ test('P1-03 meter-session-storage-stats: previewDelete companion count, skipRunn
   assert.ok(String(preview.vaultConfirmToken || '').startsWith('agcap_v2_'));
   assert.ok(String(preview.permanentConfirmToken || '').startsWith('agcap_v2_'));
 
-  // 2) deleteSessions with skipRunning: true deletes ONLY CID_2 and preserves CID_1's drafts & bookmarks!
   const delRes = await scanner.dispatchStorageCleanupAction({
     action: 'deleteSessions',
     sessionIds: [CID_1, CID_2],
@@ -938,7 +913,6 @@ test('P1-03 meter-session-storage-stats: previewDelete companion count, skipRunn
   assert.deepEqual(delRes.deletedIds, [CID_2]);
   assert.ok(delRes.blockedRunningIds.includes(CID_1));
 
-  // CRITICAL ASSERTION: CID_1 draft & bookmark survived! CID_2 draft & bookmark reclaimed!
   const draftsAfter = collector.loadComposerDraftsStore(appDataDir);
   assert.equal(
     draftsAfter.entries[CID_1]?.text,
@@ -957,7 +931,6 @@ test('P1-03 meter-session-storage-stats: previewDelete companion count, skipRunn
     'deleted session bookmark should be reclaimed'
   );
 
-  // 3) restoreDeletedSessions reads undoRes.restoredIds & auto-restores linked drafts + bookmarks + bytes
   const restoreRes = await scanner.dispatchStorageCleanupAction({
     action: 'restoreDeletedSessions',
     txId: delRes.txId
@@ -979,7 +952,6 @@ test('P1-03 meter-session-storage-stats: previewDelete companion count, skipRunn
     'linked bookmark must be restored'
   );
 
-  // 4) acquireVaultOperationLock fail-closed on symlink parent & missing dir (createVaultDir: false)
   const missingVault = path.join(root, 'never-created-parent', 'vault');
   const missingLock = await storageStats.acquireVaultOperationLock(
     fs.promises,
@@ -1012,7 +984,6 @@ test('P1-03 meter-session-storage-stats: previewDelete companion count, skipRunn
   assert.equal(symLock.acquired, false);
   assert.equal(symLock.errorCode, 'SYMLINK_PATH_BLOCKED');
 
-  // 5) openSessionDirAction blocks symlink chains and pins realpath when clean
   const revealedCalls = [];
   const cleanRevealScanner = storageStats.createSessionStorageScanner({
     appDataDir,
@@ -1056,7 +1027,6 @@ test('P1-03 meter-session-storage-stats: previewDelete companion count, skipRunn
   assert.equal(blockedOpen.ok, false);
   assert.equal(blockedOpen.errorCode, 'SYMLINK_PATH_BLOCKED');
 
-  // 6) sanitizeStorageRequestPayload strips privileged/test-only keys in production
   const prevTestMode = process.env.AG_METER_TEST_MODE;
   const prevNodeTestCtx2 = process.env.NODE_TEST_CONTEXT;
   delete process.env.AG_METER_TEST_MODE;
@@ -1109,7 +1079,7 @@ test('P1-04 session-batch-manager: uses AGSidebarRecent/AGSidebarStatus globals,
   });
 
   try {
-    // Seed localStorage draft cache for CID_1 (real key: ag_composer_drafts_local_cache_v1)
+
     const draftCacheKey = 'ag_composer_drafts_local_cache_v1';
     win.localStorage.setItem(
       draftCacheKey,
@@ -1203,10 +1173,6 @@ test('P1-04 session-batch-manager: uses AGSidebarRecent/AGSidebarStatus globals,
   }
 });
 
-// =============================================================================
-// PHASE 2: Unified Coordinator, Quarantine vs Permanent LS-First, 5-Way Archive
-// =============================================================================
-
 test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR cache, safe RMW annotations, vault quarantine vs permanent LS-first teardown, emptyVault LS purge & delta broadcast', async (t) => {
   const root = mkTmpDir(t, 'acv-p2-life-');
   const appDataDir = path.join(root, 'app');
@@ -1228,7 +1194,6 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
     { agDir: appDataDir }
   );
 
-  // Fake pooled localApi with 18 pages of ListConversations (1,800 items) & RMW Get/Update/Delete
   let connectCount = 0;
   let listPageCalls = 0;
   const rpcLog = [];
@@ -1250,7 +1215,7 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
             const idx = pageIdx * 100 + i;
             conversations.push({
               conversationId: `aaaa0000-0000-4000-8000-${String(idx).padStart(12, '0')}`,
-              annotations: { archived: idx === 1750 } // archived item on page 18 (> page 15!)
+              annotations: { archived: idx === 1750 }
             });
           }
           return {
@@ -1301,20 +1266,17 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
     onLifecycleDelta: (delta) => deltas.push(delta)
   });
 
-  // 1) Pagination scans all 18 pages (> 15 cap) and finds item #1750; pooled client reused
   const archRes = await service.listNativeArchivedIds({ forceRefresh: true });
   assert.equal(archRes.ok, true);
   assert.equal(archRes.authoritative, true);
   assert.equal(listPageCalls, 18, 'must paginate beyond old page < 15 limit');
   assert.ok(archRes.archivedIds.includes('aaaa0000-0000-4000-8000-000000001750'));
 
-  // Cached hit does not re-connect or re-fetch
   const cachedRes = await service.listNativeArchivedIds();
   assert.equal(cachedRes.cached, true);
   assert.equal(listPageCalls, 18);
   assert.equal(connectCount, 1, 'NativeConversationClientPool must reuse single connection');
 
-  // 2) singleOnly: true skips listNativeArchivedIds completely
   const listBeforeSingle = listPageCalls;
   await service.handleSessionStorageStats({
     singleOnly: true,
@@ -1324,7 +1286,6 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
   });
   assert.equal(listPageCalls, listBeforeSingle, 'singleOnly scan must skip listNativeArchivedIds');
 
-  // 3) safeUpdateConversationAnnotations does GetConversation RMW preserving title/pinned/unread
   const rmw = await service.safeUpdateConversationAnnotations(CID_1, { archived: true });
   assert.equal(rmw.ok, true);
   assert.deepEqual(
@@ -1337,10 +1298,9 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
     },
     'UpdateConversation must merge existing annotations and not wipe title/pinned/unread'
   );
-  // Reset back to archived: false before vault delete test
+
   await service.safeUpdateConversationAnnotations(CID_1, { archived: false });
 
-  // 4) Reversible Quarantine (mode: 'vault') must NOT call DeleteConversation, hides CID_1 from stats, and undo restores prevAnnotations
   rpcLog.length = 0;
   const pv1 = await service.handleSessionStorageReclaim(
     { action: 'previewDeleteSessions', sessionIds: [CID_1], mode: 'vault', appDataDir, stateDir },
@@ -1377,7 +1337,6 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
     'vault quarantine preserves live companion files under online LS'
   );
 
-  // Quarantined session hidden from active storage stats
   const statsWhileQuarantined = await service.handleSessionStorageStats({
     appDataDir,
     stateDir,
@@ -1391,7 +1350,6 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
     deltas.some((d) => d.type === 'delete' && d.mode === 'vault' && d.sessionIds.includes(CID_1))
   );
 
-  // Undo restores prevAnnotations (archived: false, pinned: true) and removes quarantine
   const undoVault = await service.handleSessionStorageReclaim(
     { action: 'restoreDeletedSessions', txId: delVault.txId, appDataDir, stateDir },
     { senderKey: 'ipc:7' }
@@ -1418,7 +1376,6 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
     'restored session reappears in stats'
   );
 
-  // 5) Irreversible Permanent Delete (mode: 'permanent') invokes LS-first DeleteConversation & skipVault: true
   rpcLog.length = 0;
   const pv2 = await service.handleSessionStorageReclaim(
     {
@@ -1456,7 +1413,7 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
   );
   assert.equal(fs.existsSync(path.join(appDataDir, 'brain', CID_2)), false);
   assert.equal(fs.existsSync(path.join(appDataDir, 'conversations', `${CID_2}.pb`)), false);
-  // No vault transaction left for permanent draft deletion
+
   const txAfterPerm = await scanner.listReclaimTransactions({ appDataDir, stateDir });
   assert.equal(
     txAfterPerm.some((tx) => tx.sessionIds?.includes(CID_2)),
@@ -1464,7 +1421,6 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
     'permanent delete must pass skipVault: true and leave zero vault residue'
   );
 
-  // 6) Re-quarantine CID_1 then emptyVault: must purge batch backups + call LS DeleteConversation for quarantined CID_1
   const pv3 = await service.handleSessionStorageReclaim(
     { action: 'previewDeleteSessions', sessionIds: [CID_1], mode: 'vault', appDataDir, stateDir },
     { senderKey: 'ipc:7' }
@@ -1482,8 +1438,14 @@ test('P2-01 session-lifecycle-service: pooled client, >15 page pagination, SWR c
     { senderKey: 'ipc:7' }
   );
   rpcLog.length = 0;
+  const pvEmpty1 = await service.handleSessionStorageReclaim(
+    { action: 'previewEmptyVault', appDataDir, stateDir },
+    { senderKey: 'ipc:7' }
+  );
+  assert.equal(pvEmpty1.ok, true);
+  assert.ok(String(pvEmpty1.confirmToken || '').startsWith('agcap_v2_'));
   const emptyRes = await service.handleSessionStorageReclaim(
-    { action: 'emptyVault', confirmed: true, appDataDir, stateDir },
+    { action: 'emptyVault', confirmed: true, confirmToken: pvEmpty1.confirmToken, appDataDir, stateDir },
     { senderKey: 'ipc:7' }
   );
   assert.equal(emptyRes.ok, true);
@@ -1510,7 +1472,6 @@ test('P2-02 5-way archive consistency: quoted pbtxt title literal ignored, unarc
   const stateDir = path.join(root, 'state');
   fs.mkdirSync(stateDir, { recursive: true });
 
-  // 1) Quoted "archived: true" inside title MUST NOT be misparsed as archived: true
   const { annFile: ann1 } = seedSessionFiles(appDataDir, CID_1, {
     annContent: 'title: "Bug report: archived: true inside title"\npinned: false\n'
   });
@@ -1529,7 +1490,6 @@ test('P2-02 5-way archive consistency: quoted pbtxt title literal ignored, unarc
   );
   assert.equal(s2a?.archived, true, 'real archived: true must mark session archived');
 
-  // 2) Flip CID_2 pbtxt from archived: true -> archived: false (with newer mtime) and rescan: NO sticky-OR!
   const futureDate = new Date(Date.now() + 5000);
   fs.writeFileSync(ann2, 'title: "Unarchived Now"\narchived: false\n', 'utf8');
   fs.utimesSync(ann2, futureDate, futureDate);
@@ -1542,7 +1502,6 @@ test('P2-02 5-way archive consistency: quoted pbtxt title literal ignored, unarc
     'unarchiving pbtxt must flip cached archived from true -> false (no sticky-OR)'
   );
 
-  // 3) Real SQLite conversation_summaries.db + -wal cache invalidation + annArchived === false override
   let DatabaseSync = null;
   try {
     ({ DatabaseSync } = require('node:sqlite'));
@@ -1569,7 +1528,6 @@ test('P2-02 5-way archive consistency: quoted pbtxt title literal ignored, unarc
         'INSERT OR REPLACE INTO conversation_summaries (conversation_id, title, preview, workspace_uris, project_id, step_count, status, killed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
       ).run(CID_3, 'SQLite Title 3', '', '', '', 1, '', 1);
 
-      // Seed CID_1 annotation explicitly with archived: false -> must override stale SQLite killed=1!
       fs.writeFileSync(ann1, 'title: "Explicit Active"\narchived: false\n', 'utf8');
       const idx1 = collector.loadConversationSummariesIndex([appDataDir]);
       assert.equal(
@@ -1583,7 +1541,6 @@ test('P2-02 5-way archive consistency: quoted pbtxt title literal ignored, unarc
         'CID_3 with killed=1 and no pbtxt override is archived'
       );
 
-      // Mutate SQLite in WAL mode (only -wal changes, main db file unchanged) and ensure cache invalidates!
       db.prepare(
         'UPDATE conversation_summaries SET killed = 0, title = ? WHERE conversation_id = ?'
       ).run('Updated In WAL', CID_3);
@@ -1595,7 +1552,6 @@ test('P2-02 5-way archive consistency: quoted pbtxt title literal ignored, unarc
       );
       assert.equal(idx2.get(CID_3)?.archived, false);
 
-      // Verify scanAllSessionsStorage uses real SQLite summaries when default fs is used (not broken by `{ fs: fsImpl }`)
       seedSessionFiles(appDataDir, CID_3, { annContent: null });
       const scanWithDb = await scanner.scanAllSessionsStorage({
         appDataDir,
@@ -1614,10 +1570,6 @@ test('P2-02 5-way archive consistency: quoted pbtxt title literal ignored, unarc
   }
 });
 
-// =============================================================================
-// PHASE 3: 1,800+ Scale Performance, UX Hardening & Archive Box Independence
-// =============================================================================
-
 test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup, virtual scroll bounds DOM & search scrollTop reset, hidden tab skips list rebuild, clean rows selectable, 7d auto-select protection, zero splitter listener leaks, confirm focus trap, Tab 3 vault restore & openSessionDir error feedback', async () => {
   const { doc, win } = createRichMiniDom();
   const sessions = [];
@@ -1625,8 +1577,8 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
   const now = Date.now();
   for (let i = 0; i < 1800; i++) {
     const cid = `99990000-0000-4000-8000-${String(i).padStart(12, '0')}`;
-    const isProtectedRecent = i === 1799; // largest totalBytes -> guaranteed in top virtual slice!
-    const isCleanSession = i === 1798; // 2nd largest totalBytes, 0 reclaimable -> guaranteed in top virtual slice!
+    const isProtectedRecent = i === 1799;
+    const isCleanSession = i === 1798;
     sessions.push({
       conversationId: cid,
       title: `Session #${i}`,
@@ -1734,7 +1686,6 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
     }
   });
 
-  // Open modal on Tab 1 ('focus') with real data fetched: hidden Tab 2 ('all') MUST skip mounting 1,800 rows
   ctrl.openCleanupCenter({ initialTab: 'focus', focusSessionId: sessions[1799].conversationId });
   await new Promise((r) => setTimeout(r, 20));
   const listEl = doc.getElementById('ag-scc-session-list');
@@ -1745,7 +1696,6 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
     'hidden Tab 2 list must skip mounting 1,800 rows while on Tab 1'
   );
 
-  // 7) handleOpenSessionDir on Tab 1 surfaces error feedback when backend returns { ok: false }
   const openDirBtn = doc.getElementById('ag-scc-focus-open-dir-btn');
   assert.ok(openDirBtn, '#ag-scc-focus-open-dir-btn must exist on Focus tab');
   openDirBtn.click();
@@ -1757,31 +1707,26 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
     'openSessionDir failure must display error feedback in feedback bar'
   );
 
-  // Switch to Tab 2 ('all') with real viewport height so virtual scroll activates
   listEl.clientHeight = 520;
   hostMapLookups = 0;
   ctrl.setActiveTab('all');
 
-  // 1) Hoisted host metadata lookup: called at most 1-3 times per render, NOT 1,800 or 5,400 times!
   assert.ok(
     hostMapLookups <= 3,
     `expected <= 3 hoisted host meta lookups for 1,800 sessions, got ${hostMapLookups}`
   );
 
-  // 2) Virtual scrolling bounds mounted DOM rows well below 1,800
   const renderedRows = listEl.querySelectorAll('.ag-scc-row');
   assert.ok(
     renderedRows.length > 0 && renderedRows.length < 60,
     `virtual scroll must bound DOM rows (< 60), got ${renderedRows.length}`
   );
 
-  // Switch sort to 'total' so #1799 (protected <7d, largest) and #1798 (clean 0 reclaimable, 2nd largest) are guaranteed rows 0 and 1!
   const totalSortBtn = doc.querySelector('[data-ag-scc-sort="total"]');
   assert.ok(totalSortBtn, 'total sort button must exist');
   totalSortBtn.click();
   const rowsBySize = listEl.querySelectorAll('.ag-scc-row');
 
-  // 3) Clean (reclaimableBytes === 0) session #1798 checkbox MUST be rendered and ENABLED (unconditional!)
   const cleanSession = sessions[1798];
   const cleanRow = rowsBySize.find(
     (r) => r.getAttribute('data-session-row-id') === cleanSession.conversationId
@@ -1793,7 +1738,6 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
     'clean session checkbox must be enabled for lifecycle batch actions'
   );
 
-  // 4) Protected (< 7d) session #1799 MUST be rendered and NOT auto-selected on first fetch (unconditional!)
   const recentRow = rowsBySize.find(
     (r) => r.getAttribute('data-session-row-id') === sessions[1799].conversationId
   );
@@ -1805,7 +1749,6 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
     'protected <7d session must NOT be auto-selected on first fetch'
   );
 
-  // 4b) Virtual scroll search reset: scroll deep to row #1,250 then filter -> MUST reset scrollTop and render matching rows (no blank viewport!)
   listEl.scrollTop = 90000;
   listEl.dispatchEvent({ type: 'scroll' });
   await new Promise((r) => setTimeout(r, 25));
@@ -1827,7 +1770,6 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
   searchInput.dispatchEvent({ type: 'input' });
   await new Promise((r) => setTimeout(r, 150));
 
-  // 5) Hidden tab dirty-bit: switch to Tab 3 ('cache') so Tab 2 is hidden, push update, verify Tab 2 list DOM is not rebuilt
   const sentinelChild = listEl.querySelectorAll('.ag-scc-row')[0];
   ctrl.setActiveTab('cache');
   await new Promise((r) => setTimeout(r, 20));
@@ -1848,7 +1790,6 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
     'hidden Tab 2 list DOM should not rebuild while Tab 3 is active'
   );
 
-  // 5b) Tab 3 Vault Recovery restores session_delete tx via restoreDeletedSessions and updates vault list
   const vaultListEl = doc.getElementById('ag-scc-vault-tx-list');
   const vaultRestoreBtn = vaultListEl?.querySelector('button');
   assert.ok(
@@ -1870,10 +1811,8 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
     'restored tx must be removed from restorable vault list'
   );
 
-  // Switch back to Tab 2 for splitter & confirm tests
   ctrl.setActiveTab('all');
 
-  // 6) Splitter / Height resizer pointer listeners cleaned up completely on pointercancel / blur / dispose (unconditional!)
   const heightResizer = doc.getElementById('ag-scc-height-resizer');
   assert.ok(heightResizer, '#ag-scc-height-resizer must exist');
   const moveBefore = win._listenerCount('pointermove');
@@ -1909,7 +1848,6 @@ test('P3-01 session-storage-ui (1,800 sessions): single hoisted host meta lookup
     'blur must detach vSplitter pointermove listener'
   );
 
-  // 8) Confirm overlay focus-on-open, Tab focus trap & Escape closes confirm before closing main modal (unconditional!)
   const deleteBtn = doc.getElementById('ag-scc-batch-delete-btn');
   assert.ok(deleteBtn && !deleteBtn.disabled, '#ag-scc-batch-delete-btn must be enabled');
   deleteBtn.click();
@@ -1969,7 +1907,6 @@ test('P3-02 sidebar-recent: Archive Box works with sidebarRecentEnabled=false, t
     dispatch() {}
   };
 
-  // 1) sidebarRecentEnabled: false MUST still mount Archive Box, sync theme, and subscribe Redux while mounted
   const ctrl = sidebarRecent.createSidebarRecentController({
     document: doc,
     window: win,
@@ -1993,7 +1930,6 @@ test('P3-02 sidebar-recent: Archive Box works with sidebarRecentEnabled=false, t
     'setTheme must sync Archive Box theme even when sidebarRecentEnabled === false'
   );
 
-  // 2) Live Redux update while sidebarRecentEnabled === false updates Archive Box count
   fakeStore._state = {
     trajectorySummaries: {
       summaries: {
@@ -2012,7 +1948,6 @@ test('P3-02 sidebar-recent: Archive Box works with sidebarRecentEnabled=false, t
     'Redux store update must live-refresh Archive Box count even when sidebarRecentEnabled=false'
   );
 
-  // 3) Deleting CID_1 via ag-sidebar-batch-mutated must NOT count deleted CID_1 as archived
   win.dispatchEvent(
     new win.CustomEvent('ag-sidebar-batch-mutated', {
       detail: { action: 'delete', sessionIds: [CID_1] }
@@ -2024,7 +1959,6 @@ test('P3-02 sidebar-recent: Archive Box works with sidebarRecentEnabled=false, t
     'deleted session must be excluded from archived count (3 -> 2)'
   );
 
-  // 4) toggleNativeArchivedOnlyMode returns { ok: false, active: false } honestly when no native customizer exists
   const toggleRes = await sidebarRecent.toggleNativeArchivedOnlyMode(doc, win, null, true);
   assert.equal(
     toggleRes.ok,
@@ -2037,7 +1971,6 @@ test('P3-02 sidebar-recent: Archive Box works with sidebarRecentEnabled=false, t
     'must NOT pollute docArchivedOnlyStateByDoc on failure'
   );
 
-  // 5) executeRecentHostNativeAction uses hostActions.unarchive exclusively and does NOT double-invoke agentService
   const invokeLog = [];
   const bothServices = {
     hostActions: {
@@ -2067,7 +2000,6 @@ test('P3-02 sidebar-recent: Archive Box works with sidebarRecentEnabled=false, t
     `must invoke ONLY hostActions.unarchive and never double-invoke agentService (got ${JSON.stringify(invokeLog)})`
   );
 
-  // 6) executeRecentHostNativeAction('unarchive') falls back to __agInvokePluginBackendRoute when host services absent
   const httpCalls = [];
   win.__agInvokePluginBackendRoute = async (route, payload) => {
     httpCalls.push({ route, payload });
@@ -2087,10 +2019,6 @@ test('P3-02 sidebar-recent: Archive Box works with sidebarRecentEnabled=false, t
   ctrl.dispose();
   assert.equal(subscribers.length, 0, 'dispose must cleanly unsubscribe Redux');
 });
-
-// =============================================================================
-// PHASE 4 ADVERSARIAL AUDIT REGRESSIONS (Lock/TOCTOU/LS-First/Stateful/Sync)
-// =============================================================================
 
 test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks LS DeleteConversation, skipRunning mixed token matches, emptyVault LS-first ordering, authoritative unarchive overrides stale pbtxt, restore preserves prevAnnotations, batch undo restores drafts, stateful sender-bound batch preview, and ancestor symlink lock fail-closed', async (t) => {
   const root = mkTmpDir(t, 'acv-p4-adv-');
@@ -2122,7 +2050,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
 
   const scanner = storageStats.createSessionStorageScanner({ appDataDir, stateDir });
 
-  // 1) # comments and single-quoted literals in pbtxt MUST NOT mark CID_1 archived
   const scanComments = await scanner.scanAllSessionsStorage({
     appDataDir,
     stateDir,
@@ -2135,7 +2062,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
   );
   assert.equal(scanComments.sessions.find((s) => s.conversationId === CID_2)?.archived, true);
 
-  // 2) nativeArchivedAuthoritative=true with empty nativeArchivedIds MUST override stale pbtxt archived:true!
   const scanAuth = await scanner.scanAllSessionsStorage({
     appDataDir,
     stateDir,
@@ -2149,7 +2075,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
     'authoritative LS unarchive must override stale pbtxt'
   );
 
-  // 3) Mixed running + idle preview -> deleteSessions(skipRunning: true) succeeds without CONFIRM_TOKEN_MISMATCH
   const orderLog = [];
   const remoteAnn = {
     [CID_1]: { title: 'Active', pinned: false, archived: false },
@@ -2177,7 +2102,7 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
           return { ok: true };
         }
         if (method === 'DeleteConversation') {
-          // Verify disk backup STILL EXISTS when emptyVault runs LS-first!
+
           const bkRoot = path.join(stateDir, 'session_batch_backups');
           const bkExists = fs.existsSync(bkRoot) && fs.readdirSync(bkRoot).length > 0;
           orderLog.push(`LS_DEL_DISK_BACKUP_PRESENT:${body.conversationId}:${bkExists}`);
@@ -2236,7 +2161,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
     'running CID_1 must NOT be archived in LS during vault quarantine'
   );
 
-  // 4) Restore CID_2 must preserve prevAnnotationsById ({ pinned: true, archived: true }), NOT clobber with { archived: false, pinned: false }
   const rest2 = await svc.handleSessionStorageReclaim(
     { action: 'restoreDeletedSessions', txId: delMixed.txId, appDataDir, stateDir },
     { senderKey: 'ipc:11', allowTestOverrides: true }
@@ -2255,7 +2179,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
   assert.equal(remoteAnn[CID_2]?.pinned, true);
   assert.equal(remoteAnn[CID_2]?.archived, true);
 
-  // 5) Permanent delete with post-preview TOCTOU (active write) MUST fail inside lock and MUST NEVER call LS DeleteConversation!
   const pvPerm = await svc.handleSessionStorageReclaim(
     {
       action: 'previewDeleteSessions',
@@ -2267,7 +2190,7 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
     { senderKey: 'ipc:11', allowTestOverrides: true }
   );
   assert.equal(pvPerm.ok, true);
-  // Simulate live write right after preview (triggers both 15s active write & core fingerprint TOCTOU)
+
   fs.writeFileSync(pb1, 'LIVE_MUTATION_AFTER_PREVIEW', 'utf8');
   orderLog.length = 0;
   const blockedPerm = await svc.handleSessionStorageReclaim(
@@ -2291,7 +2214,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
     `LS DeleteConversation MUST NOT be called when lock-side TOCTOU rejects delete (log=${JSON.stringify(orderLog)})`
   );
 
-  // 6) Batch preview with senderKey issues stateful agcap_v2_ token; batch delete + undo restores session AND composer drafts!
   const batchPv = await svc.handleSessionBatchAction(
     { action: 'preview', targetAction: 'delete', sessionIds: [CID_3], appDataDir, stateDir },
     { senderKey: 'ipc:22', allowTestOverrides: true }
@@ -2302,7 +2224,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
     'sender-scoped batch preview must issue stateful agcap_v2_ token'
   );
 
-  // Wrong sender MUST be rejected
   const wrongSenderBatch = await svc.handleSessionBatchAction(
     {
       action: 'delete',
@@ -2317,7 +2238,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
   assert.equal(wrongSenderBatch.ok, false);
   assert.equal(wrongSenderBatch.code, 'CONFIRM_TOKEN_MISMATCH');
 
-  // Correct sender deletes CID_3 + drafts, then undo restores BOTH session and drafts
   const batchDel = await svc.handleSessionBatchAction(
     {
       action: 'delete',
@@ -2347,7 +2267,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
     'draft-must-survive-batch-undo'
   );
 
-  // 7) emptyVault executes LS DeleteConversation BEFORE removing disk backups (LS-first teardown!)
   const pvQ = await svc.handleSessionStorageReclaim(
     {
       action: 'previewDeleteSessions',
@@ -2371,8 +2290,13 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
     { senderKey: 'ipc:11', allowTestOverrides: true }
   );
   orderLog.length = 0;
+  const pvEmpty2 = await svc.handleSessionStorageReclaim(
+    { action: 'previewEmptyVault', appDataDir, stateDir },
+    { senderKey: 'ipc:11', allowTestOverrides: true }
+  );
+  assert.equal(pvEmpty2.ok, true);
   const emptyRes = await svc.handleSessionStorageReclaim(
-    { action: 'emptyVault', confirmed: true, appDataDir, stateDir },
+    { action: 'emptyVault', confirmed: true, confirmToken: pvEmpty2.confirmToken, appDataDir, stateDir },
     { senderKey: 'ipc:11', allowTestOverrides: true }
   );
   assert.equal(emptyRes.ok, true);
@@ -2381,7 +2305,6 @@ test('P4-01 adversarial lifecycle & security invariants: in-lock TOCTOU blocks L
     `emptyVault must invoke LS DeleteConversation BEFORE removing disk backups (log=${JSON.stringify(orderLog)})`
   );
 
-  // 8) acquireVaultOperationLock blocks symlink ancestor (not just leaf parent dir)
   const ancestorRoot = path.join(root, 'sym-ancestor');
   const nestedVault = path.join(ancestorRoot, 'nested-real-sub', 'storage_reclaim_vault');
   const normAnc = path.resolve(ancestorRoot).toLowerCase();
@@ -2483,7 +2406,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
     onLifecycleDelta: (d) => lifecycleDeltas.push(d)
   });
 
-  // 1) Pure selectRecentSessions excludes quarantinedSet, quarantinedSessionIds, and c.quarantined=true (case-insensitive)
   const pureRes = sidebarRecent.selectRecentSessions(
     [
       { id: CID_1, title: 'S1', lastActiveMs: 3000 },
@@ -2505,7 +2427,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
     'selectRecentSessions must exclude quarantinedSet, quarantinedSessionIds, and c.quarantined=true'
   );
 
-  // 2) Backend vault-quarantine exposes quarantinedSessionIds via storage stats, list_quarantined, and excludes from list_archived_native
   const pvVault1 = await svc.handleSessionStorageReclaim(
     {
       action: 'previewDeleteSessions',
@@ -2576,7 +2497,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
   );
   assert.deepEqual(listArchNative.quarantinedSessionIds, [CID_1]);
 
-  // 3) Renderer Sidebar Archive Box + Recent Sessions + Native Archived Only DOM row isolation under Redux re-hydration
   const { doc, win } = createRichMiniDom();
   const sidebar = doc.createElement('div');
   sidebar.setAttribute('data-testid', 'left-sidebar');
@@ -2611,7 +2531,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
   sidebar.appendChild(footer);
   doc.body.appendChild(sidebar);
 
-  // Simulate host Redux re-hydrating CID_1 from ListConversations with annotations.archived === true!
   let subscribers = [];
   const fakeStore = {
     _state: {
@@ -2635,7 +2554,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
     dispatch() {}
   };
 
-  // Wire shared quarantinedSessionIds synced from sessionStorageUi stats / restore / emptyVault callbacks (mirrors main.js)
   const sharedQuarantined = new Set();
   let ctrl = null;
   const storageCtrl = storageUi.createSessionStorageUiController({
@@ -2672,7 +2590,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
     }
   });
 
-  // Sync quarantined IDs from storage stats (covers reload where docOpt.deleted is empty!)
   await storageCtrl.refreshStatsFromProvider({ force: true });
   assert.deepEqual(
     Array.from(sharedQuarantined),
@@ -2731,7 +2648,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
   );
   assert.equal(row2.hidden, false);
 
-  // Even if host Redux fires another re-hydration pushing CID_1 archived:true again, isolation holds!
   fakeStore._state = {
     trajectorySummaries: {
       summaries: {
@@ -2754,7 +2670,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
     'quarantined CID_1 native row must stay hidden after repeated Redux re-hydration'
   );
 
-  // 4) Restore CID_1 through real Tab 3 Vault UI button: triggers onNativeRestoreSessions + ag-sidebar-batch-mutated automatically!
   let restoreCbCalls = 0;
   let emptyVaultCbCalls = 0;
   let resolveRestoreDone = null;
@@ -2855,7 +2770,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
   assert.equal(row1.hidden, false, 'restored CID_1 native row must become visible again');
   assert.equal(String(countEl.textContent).trim(), '1', 'Archive Box count stays 1 (CID_2)');
 
-  // 5) Vault-quarantine an originally-archived session (CID_2) then restore with sidebarRecentEnabled=false: Archive Box drops 1 -> 0, row2 hidden, and both restore cleanly
   ctrl.setConfig({ enabled: false });
   const pvVault2 = await svc.handleSessionStorageReclaim(
     {
@@ -2924,7 +2838,6 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
   );
   ctrl.setConfig({ enabled: true });
 
-  // 6) Vault-quarantine CID_3 then trigger real Tab 3 Empty Vault button (2-click arm + confirm): clears quarantinedSessionIds cleanly
   const pvVault3 = await svc.handleSessionStorageReclaim(
     {
       action: 'previewDeleteSessions',
@@ -2974,8 +2887,8 @@ test('P4-02 quarantinedSessionIds isolation: vault-quarantined session re-hydrat
     emptyVaultBtn && !emptyVaultBtn.disabled,
     'Tab 3 Empty Vault button must be enabled when vault has quarantined session'
   );
-  emptyVaultBtn.click(); // First click arms confirmation
-  emptyVaultBtn.click(); // Second click executes emptyVault
+  emptyVaultBtn.click();
+  emptyVaultBtn.click();
   await Promise.race([emptyVaultDonePromise, new Promise((r) => setTimeout(r, 1500))]);
   await new Promise((r) => setTimeout(r, 20));
 
@@ -3098,7 +3011,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
     forceInTest: true
   });
 
-  // 1) Backend HTTP/IPC parity: Batch delete returns mode='vault' & quarantined=true; Batch undo returns restoredAnnotationsById
   const batchPv2 = await svc.handleSessionBatchAction(
     { action: 'preview', targetAction: 'delete', sessionIds: [CID_2], appDataDir, stateDir },
     { senderKey: 'http:local', allowTestOverrides: true }
@@ -3139,7 +3051,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
     'batch undo response must include merged prevAnnotations.pinned=true for HTTP callers'
   );
 
-  // 2) Post-reload emptyVault (fresh doc with EMPTY docOpt.deleted!) MUST NOT resurrect native row or flicker Archive Box
   const pv3 = await svc.handleSessionStorageReclaim(
     {
       action: 'previewDeleteSessions',
@@ -3217,7 +3128,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
     dispatch() {}
   };
 
-  // Fresh reload state: docOpt.deleted is EMPTY; CID_3 is only in sharedQuarantined hydrated from storage stats!
   const sharedQ = new Set();
   let ctrl = null;
   let resolveEmpty = null;
@@ -3274,7 +3184,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
   assert.equal(row3.hidden, true);
   assert.equal(row3.getAttribute(sidebarRecent.QUARANTINED_HIDDEN_ATTR), 'true');
 
-  // 3) Batch Manager selectAllVisible ignores data-ag-quarantined-hidden="true" even if React resets row.hidden=false!
   row3.hidden = false;
   row3.removeAttribute('aria-hidden');
   const batchCtrl = batchUi.createSessionBatchController({
@@ -3295,7 +3204,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
   ctrl.refresh();
   assert.equal(row3.hidden, true);
 
-  // 4) sidebar-status excludes quarantined CID_3 from active status counts even if host still lists CID_3 as unarchived
   const statusCtrl = sidebarStatus.createSidebarStatusController({
     document: doc,
     window: win,
@@ -3320,7 +3228,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
   );
   statusCtrl.dispose();
 
-  // 5) Real Tab 3 Empty Vault click after reload: row3 must NEVER unhide and Archive Box must remain 1
   storageCtrl.openCleanupCenter({ refreshOnOpen: true });
   await new Promise((r) => setTimeout(r, 20));
   storageCtrl.setActiveTab('cache');
@@ -3351,7 +3258,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
     'Archive Box count must stay 1 (CID_2 only)'
   );
 
-  // Calling setQuarantinedSessionIds([]) after permanent purge MUST NOT clear docOpt.deleted and resurrect row3
   ctrl.setQuarantinedSessionIds([CID_3]);
   ctrl.setQuarantinedSessionIds([]);
   assert.equal(
@@ -3360,7 +3266,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
     'setQuarantinedSessionIds([]) must NOT erase docOpt.deleted for permanently purged CID_3'
   );
 
-  // 6) Cross-surface Batch Manager Delete (sets data-ag-batch-deleted="true") -> Tab 3 Vault Restore clears BOTH attrs & unhides
   row1.setAttribute('data-ag-batch-deleted', 'true');
   row1.setAttribute(sidebarRecent.QUARANTINED_HIDDEN_ATTR, 'true');
   row1.hidden = true;
@@ -3395,7 +3300,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
     'Tab 3 Vault restore must return Batch-deleted CID_1 to Recent Sessions'
   );
 
-  // 7) Non-delete undo (undoneAction: 'set_status' / 'set_pinned') MUST NOT clobber archived status or quarantine state
   sharedQ.add(CID_1);
   ctrl.refresh();
   assert.equal(row1.hidden, true);
@@ -3411,7 +3315,6 @@ test('P4-03 quarantine edge-case hardening: post-reload emptyVault zero-resurrec
     'undo of set_status must NOT clobber archived CID_2 count'
   );
 
-  // 8) Verify main.js source wiring invariants (pinned delta != set_archived, permanent emptyVault marks deleted before clearing, sidebarStatus gets getQuarantinedSessionIds, boot list_quarantined retries on epoch drift)
   const mainSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'main.js'), 'utf8');
   assert.ok(
     mainSrc.includes("action: 'set_pinned'"),

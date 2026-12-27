@@ -312,6 +312,8 @@
     return null;
   }
 
+  const nativeArchivedFiberCacheBySeed = new WeakMap();
+
   function findNativeArchivedOnlyFiberBinding(doc) {
     if (!doc || typeof doc.querySelector !== 'function') return null;
     const seeds = [
@@ -329,11 +331,28 @@
           : (typeof p.isArchivedOnly === 'boolean' ? p.isArchivedOnly : null);
         return {
           archivedOnly: curFlag,
-          setArchivedOnly: p.setArchivedOnly
+          setArchivedOnly: p.setArchivedOnly,
+          _fiberNode: node
         };
       }
       return null;
     };
+
+    const primarySeed = seeds[0];
+    const primarySeedFiber = getReactFiberFromDomNode(primarySeed);
+    const nowMs = Date.now();
+    const cached = nativeArchivedFiberCacheBySeed.get(primarySeed);
+    if (cached && cached.seedFiber === primarySeedFiber) {
+      if (cached.fiberNode) {
+        const liveHit = inspectProps(cached.fiberNode) || inspectProps(cached.fiberNode.alternate);
+        if (liveHit) {
+          cached.fiberNode = liveHit._fiberNode;
+          return { archivedOnly: liveHit.archivedOnly, setArchivedOnly: liveHit.setArchivedOnly };
+        }
+      } else if (nowMs - cached.checkedAtMs < 2000) {
+        return null;
+      }
+    }
 
     const visitedUp = new Set();
     const ancestorRoots = [];
@@ -343,7 +362,14 @@
         if (visitedUp.has(cur)) break;
         visitedUp.add(cur);
         const hit = inspectProps(cur);
-        if (hit) return hit;
+        if (hit) {
+          nativeArchivedFiberCacheBySeed.set(primarySeed, {
+            seedFiber: primarySeedFiber,
+            fiberNode: hit._fiberNode,
+            checkedAtMs: nowMs
+          });
+          return { archivedOnly: hit.archivedOnly, setArchivedOnly: hit.setArchivedOnly };
+        }
         if (depth >= 1 && depth <= 16) {
           ancestorRoots.push(cur);
         }
@@ -361,7 +387,14 @@
         visitedDown.add(node);
         budget -= 1;
         const hit = inspectProps(node);
-        if (hit) return hit;
+        if (hit) {
+          nativeArchivedFiberCacheBySeed.set(primarySeed, {
+            seedFiber: primarySeedFiber,
+            fiberNode: hit._fiberNode,
+            checkedAtMs: nowMs
+          });
+          return { archivedOnly: hit.archivedOnly, setArchivedOnly: hit.setArchivedOnly };
+        }
         if (node.sibling && !visitedDown.has(node.sibling)) {
           queue.push({ node: node.sibling, depth: entry.depth });
         }
@@ -370,6 +403,11 @@
         }
       }
     }
+    nativeArchivedFiberCacheBySeed.set(primarySeed, {
+      seedFiber: primarySeedFiber,
+      fiberNode: null,
+      checkedAtMs: nowMs
+    });
     return null;
   }
 
@@ -549,9 +587,6 @@
       } catch { }
     }
 
-    // Silent native Path 1: Antigravity core.storageService ("projectsArchivedOnlyView")
-    // Directly updates BridgeStorageService cache, fires onDidChange -> useSyncExternalStore,
-    // and flushes to nativeStorage with zero popover popup or visual flicker.
     const persistStore = svc?.persistentStorageService
       || ctrlOpts.persistentStorageService
       || docPersistentStorageByDoc.get(doc)
@@ -565,7 +600,6 @@
       } catch { }
     }
 
-    // Silent native Path 2: React Fiber direct setArchivedOnly prop (Oye / Jxe sidebar filter hook)
     const fiberBinding = findNativeArchivedOnlyFiberBinding(doc);
     if (fiberBinding && typeof fiberBinding.setArchivedOnly === 'function') {
       try {
@@ -679,16 +713,53 @@
   const docOptimisticStateMap = new WeakMap();
   const activeRenameBridgesByDoc = new WeakMap();
 
+  function createTrackedOptimisticSet(onMutate) {
+    const inner = new Set();
+    const origAdd = inner.add.bind(inner);
+    const origDelete = inner.delete.bind(inner);
+    const origClear = inner.clear.bind(inner);
+    inner.add = (v) => {
+      const had = inner.has(v);
+      const r = origAdd(v);
+      if (!had) onMutate();
+      return r;
+    };
+    inner.delete = (v) => {
+      const removed = origDelete(v);
+      if (removed) onMutate();
+      return removed;
+    };
+    inner.clear = () => {
+      if (inner.size > 0) {
+        origClear();
+        onMutate();
+      }
+    };
+    return inner;
+  }
+
   function getDocOptimisticState(doc) {
     if (!doc || typeof doc !== 'object') {
-      return { titles: new Map(), pinned: new Map(), unread: new Map(), projectPinned: new Map(), archived: new Set(), deleted: new Set() };
+      return { titles: new Map(), pinned: new Map(), unread: new Map(), projectPinned: new Map(), archived: new Set(), deleted: new Set(), archiveMutationSeq: 0 };
     }
     let st = docOptimisticStateMap.get(doc);
     if (!st) {
-      st = { titles: new Map(), pinned: new Map(), unread: new Map(), projectPinned: new Map(), archived: new Set(), deleted: new Set() };
+      st = {
+        titles: new Map(),
+        pinned: new Map(),
+        unread: new Map(),
+        projectPinned: new Map(),
+        archiveMutationSeq: 0,
+        archived: null,
+        deleted: null
+      };
+      const bump = () => { st.archiveMutationSeq += 1; };
+      st.archived = createTrackedOptimisticSet(bump);
+      st.deleted = createTrackedOptimisticSet(bump);
       docOptimisticStateMap.set(doc, st);
     } else if (!st.deleted) {
-      st.deleted = new Set();
+      const bump = () => { st.archiveMutationSeq = (Number(st.archiveMutationSeq) || 0) + 1; };
+      st.deleted = createTrackedOptimisticSet(bump);
     }
     return st;
   }
@@ -2446,11 +2517,11 @@
       try { markPluginOwnedNode(node); } catch { }
     } else if (typeof globalThis.__AG_MARK_PLUGIN_NODE__ === 'function') {
       try { globalThis.__AG_MARK_PLUGIN_NODE__(node); } catch { }
-    } else {
-      try { node.setAttribute?.('data-ag-plugin-i18n', 'true'); } catch { }
-      try { node.classList?.add?.('ag-i18n-skip-editor-instance'); } catch { }
     }
+    try { node.setAttribute?.('data-ag-plugin-i18n', 'true'); } catch { }
+    try { node.classList?.add?.('ag-i18n-skip-editor-instance'); } catch { }
     try { node.setAttribute?.('data-ag-ws-owned', 'true'); } catch { }
+    try { node.setAttribute?.('data-ag-meter-ui', 'true'); } catch { }
   }
 
   function setAttrIfChanged(el, attrName, value) {
@@ -11730,11 +11801,6 @@
       }
       if (!rawAnchor || !rawAnchor.parentElement) return null;
 
-      // Antigravity 2.43+ wraps [data-testid="settings-button"] (and thus #ag-sidebar-account-host)
-      // inside a horizontal row container (`<div class="flex items-center min-w-0">`) alongside
-      // SidebarWslLabel inside the outer vertical footer column (`<div class="flex flex-col gap-px pt-2 px-2">`).
-      // Lift out of horizontal row wrappers so Archive Box sits cleanly ABOVE the account row
-      // instead of pushing #ag-sidebar-account-host off-screen horizontally.
       let insertBeforeNode = rawAnchor;
       let liftedFromRow = false;
       let hops = 0;
@@ -11805,52 +11871,99 @@
       return boundPersistentStorageService;
     }
 
+    let cachedArchiveAnchorNode = null;
+    let cachedArchiveParentNode = null;
+    let cachedArchiveAccountHostNode = null;
+    let cachedArchivePaddedParent = false;
+    let cachedArchiveCompact = false;
+    let cachedArchivedCountVal = 0;
+    let cachedArchivedCountValid = false;
+    let cachedCountSummariesRef = null;
+    let cachedCountHostArchivedRef = null;
+    let cachedCountHostArchivedLen = -1;
+    let cachedCountOptSeq = -1;
+    let cachedCountQuarantinedSig = '';
+    let cachedCountExtArrRef = null;
+    let cachedCountExtArrLen = -1;
+
     function removeArchiveBoxDom() {
       if (archiveBoxWrapEl) {
         try { archiveBoxWrapEl.remove(); } catch { }
       }
       archiveBoxWrapEl = null;
       archiveBoxBtnEl = null;
+      cachedArchiveAnchorNode = null;
+      cachedArchiveParentNode = null;
+      cachedArchiveAccountHostNode = null;
       try { doc?.getElementById?.(ARCHIVE_BOX_WRAP_ID)?.remove?.(); } catch { }
     }
 
     function countArchivedSessionsNow(hostCtx = null) {
-      const seen = new Set();
       const docOpt = getDocOptimisticState(doc);
-      const deletedSet = docOpt.deleted || new Set();
       const quarantinedSet = resolveQuarantinedSessionIdSet();
+      const qSig = quarantinedSet.size > 0 ? Array.from(quarantinedSet).sort().join(',') : '';
+      const store = hostCtx?.reduxStore || options.reduxStore || null;
+      let summariesRef = null;
+      if (store && typeof store.getState === 'function') {
+        try {
+          const s = store.getState()?.trajectorySummaries?.summaries;
+          if (s && typeof s === 'object') summariesRef = s;
+        } catch { }
+      }
+      const hostArchRef = Array.isArray(hostCtx?.archivedIds) ? hostCtx.archivedIds : null;
+      const hostArchLen = hostArchRef ? hostArchRef.length : -1;
+      const extArr = typeof options.getArchivedSessionIds === 'function'
+        ? (() => { try { const v = options.getArchivedSessionIds(); return Array.isArray(v) ? v : null; } catch { return null; } })()
+        : null;
+      const extLen = extArr ? extArr.length : -1;
+      const optSeq = Number(docOpt.archiveMutationSeq) || 0;
+      const canUseCache = Boolean(
+        cachedArchivedCountValid
+        && summariesRef === cachedCountSummariesRef
+        && hostArchRef === cachedCountHostArchivedRef
+        && hostArchLen === cachedCountHostArchivedLen
+        && optSeq === cachedCountOptSeq
+        && qSig === cachedCountQuarantinedSig
+        && (!extArr || (extArr === cachedCountExtArrRef && extLen === cachedCountExtArrLen))
+        && (Boolean(extArr) === Boolean(cachedCountExtArrRef))
+      );
+      if (canUseCache) {
+        return cachedArchivedCountVal;
+      }
+
+      const seen = new Set();
+      const deletedSet = docOpt.deleted || new Set();
       const isExcluded = (norm) => !norm || deletedSet.has(norm) || quarantinedSet.has(norm);
       const addId = (raw) => {
         const norm = normalizeSessionIdKey(raw);
         if (!isExcluded(norm)) seen.add(norm);
       };
-      if (Array.isArray(hostCtx?.archivedIds)) {
-        for (const id of hostCtx.archivedIds) addId(id);
+      if (hostArchRef) {
+        for (const id of hostArchRef) addId(id);
       }
-      const store = hostCtx?.reduxStore || options.reduxStore || null;
-      if (store && typeof store.getState === 'function') {
-        try {
-          const summaries = store.getState()?.trajectorySummaries?.summaries;
-          if (summaries && typeof summaries === 'object') {
-            for (const [cid, rec] of Object.entries(summaries)) {
-              if (!rec || typeof rec !== 'object') continue;
-              const norm = normalizeSessionIdKey(cid);
-              if (isExcluded(norm)) continue;
-              if (rec?.annotations?.archived === true) seen.add(norm);
-              else if (rec?.annotations?.archived === false && !docOpt.archived.has(norm)) seen.delete(norm);
-            }
-          }
-        } catch { }
+      if (summariesRef) {
+        for (const [cid, rec] of Object.entries(summariesRef)) {
+          if (!rec || typeof rec !== 'object') continue;
+          const norm = normalizeSessionIdKey(cid);
+          if (isExcluded(norm)) continue;
+          if (rec?.annotations?.archived === true) seen.add(norm);
+          else if (rec?.annotations?.archived === false && !docOpt.archived.has(norm)) seen.delete(norm);
+        }
       }
-      if (typeof options.getArchivedSessionIds === 'function') {
-        try {
-          const ext = options.getArchivedSessionIds();
-          if (Array.isArray(ext)) {
-            for (const id of ext) addId(id);
-          }
-        } catch { }
+      if (extArr) {
+        for (const id of extArr) addId(id);
       }
       for (const id of docOpt.archived) addId(id);
+
+      cachedArchivedCountVal = seen.size;
+      cachedArchivedCountValid = true;
+      cachedCountSummariesRef = summariesRef;
+      cachedCountHostArchivedRef = hostArchRef;
+      cachedCountHostArchivedLen = hostArchLen;
+      cachedCountOptSeq = optSeq;
+      cachedCountQuarantinedSig = qSig;
+      cachedCountExtArrRef = extArr;
+      cachedCountExtArrLen = extLen;
       return seen.size;
     }
 
@@ -11979,11 +12092,72 @@
         removeArchiveBoxDom();
         return null;
       }
-      const target = findArchiveBoxMountAnchor();
-      if (!target || !target.anchor || !target.anchor.parentElement) {
-        return null;
+
+      const canReuseMountedLayout = Boolean(
+        archiveBoxWrapEl
+        && archiveBoxWrapEl.isConnected !== false
+        && archiveBoxBtnEl
+        && cachedArchiveAnchorNode
+        && cachedArchiveAnchorNode.isConnected !== false
+        && cachedArchiveParentNode
+        && cachedArchiveAnchorNode.parentElement === cachedArchiveParentNode
+        && archiveBoxWrapEl.parentElement === cachedArchiveParentNode
+        && archiveBoxWrapEl.nextElementSibling === cachedArchiveAnchorNode
+      );
+
+      let parent = cachedArchiveParentNode;
+      let isCompact = cachedArchiveCompact;
+      let paddedParent = cachedArchivePaddedParent;
+
+      if (canReuseMountedLayout) {
+        if (cachedArchiveAccountHostNode && cachedArchiveAccountHostNode.isConnected !== false) {
+          isCompact = cachedArchiveAccountHostNode.getAttribute?.('data-compact') === 'true';
+          cachedArchiveCompact = isCompact;
+        }
+      } else {
+        const target = findArchiveBoxMountAnchor();
+        if (!target || !target.anchor || !target.anchor.parentElement) {
+          return null;
+        }
+        ensureStyles(doc);
+        if (!archiveBoxWrapEl || archiveBoxWrapEl.isConnected === false || !archiveBoxBtnEl) {
+          removeArchiveBoxDom();
+          archiveBoxWrapEl = doc.createElement('div');
+          archiveBoxWrapEl.id = ARCHIVE_BOX_WRAP_ID;
+          archiveBoxWrapEl.setAttribute(RECENT_ATTR, 'archive-box');
+          markPluginOwned(archiveBoxWrapEl);
+
+          archiveBoxBtnEl = doc.createElement('button');
+          archiveBoxBtnEl.type = 'button';
+          archiveBoxBtnEl.id = ARCHIVE_BOX_BTN_ID;
+          archiveBoxBtnEl.setAttribute('data-testid', ARCHIVE_BOX_TESTID);
+          archiveBoxBtnEl.innerHTML = `<span class="ag-sb-archive-box-left">${ICONS_SVG.archive}<span class="ag-sb-archive-box-label"></span></span><span class="ag-sb-archive-box-count"></span>`;
+          archiveBoxBtnEl.addEventListener('click', (ev) => {
+            ev?.preventDefault?.();
+            ev?.stopPropagation?.();
+            void toggleNativeArchivedOnlyMode(doc, win, null, null);
+          });
+          archiveBoxWrapEl.appendChild(archiveBoxBtnEl);
+        }
+        parent = target.anchor.parentElement;
+        if (archiveBoxWrapEl.parentElement !== parent || archiveBoxWrapEl.nextElementSibling !== target.anchor) {
+          try { parent.insertBefore(archiveBoxWrapEl, target.anchor); } catch { }
+        }
+        isCompact = Boolean(target.compact);
+        if (!isCompact && typeof parent.getBoundingClientRect === 'function') {
+          try {
+            const rect = parent.getBoundingClientRect();
+            if (rect && rect.width > 0 && rect.width < 120) isCompact = true;
+          } catch { }
+        }
+        paddedParent = Boolean(target.liftedFromRow || isHorizontallyPaddedContainer(parent));
+        cachedArchiveAnchorNode = target.anchor;
+        cachedArchiveParentNode = parent;
+        cachedArchiveAccountHostNode = target.accountHost || null;
+        cachedArchivePaddedParent = paddedParent;
+        cachedArchiveCompact = isCompact;
       }
-      ensureStyles(doc);
+
       const copy = getSidebarRecentCopy(currentLang);
       const persistStore = ensurePersistentStorageBound();
       const services = {
@@ -11993,39 +12167,6 @@
       const activeNow = isNativeArchivedOnlyModeActive(doc, services);
       const archivedCount = countArchivedSessionsNow(hostCtx);
 
-      if (!archiveBoxWrapEl || archiveBoxWrapEl.isConnected === false || !archiveBoxBtnEl) {
-        removeArchiveBoxDom();
-        archiveBoxWrapEl = doc.createElement('div');
-        archiveBoxWrapEl.id = ARCHIVE_BOX_WRAP_ID;
-        archiveBoxWrapEl.setAttribute(RECENT_ATTR, 'archive-box');
-        markPluginOwned(archiveBoxWrapEl);
-
-        archiveBoxBtnEl = doc.createElement('button');
-        archiveBoxBtnEl.type = 'button';
-        archiveBoxBtnEl.id = ARCHIVE_BOX_BTN_ID;
-        archiveBoxBtnEl.setAttribute('data-testid', ARCHIVE_BOX_TESTID);
-        archiveBoxBtnEl.innerHTML = `<span class="ag-sb-archive-box-left">${ICONS_SVG.archive}<span class="ag-sb-archive-box-label"></span></span><span class="ag-sb-archive-box-count"></span>`;
-        archiveBoxBtnEl.addEventListener('click', (ev) => {
-          ev?.preventDefault?.();
-          ev?.stopPropagation?.();
-          void toggleNativeArchivedOnlyMode(doc, win, null, null);
-        });
-        archiveBoxWrapEl.appendChild(archiveBoxBtnEl);
-      }
-
-      const parent = target.anchor.parentElement;
-      if (archiveBoxWrapEl.parentElement !== parent || archiveBoxWrapEl.nextElementSibling !== target.anchor) {
-        try { parent.insertBefore(archiveBoxWrapEl, target.anchor); } catch { }
-      }
-
-      let isCompact = Boolean(target.compact);
-      if (!isCompact && typeof parent.getBoundingClientRect === 'function') {
-        try {
-          const rect = parent.getBoundingClientRect();
-          if (rect && rect.width > 0 && rect.width < 120) isCompact = true;
-        } catch { }
-      }
-      const paddedParent = Boolean(target.liftedFromRow || isHorizontallyPaddedContainer(parent));
       setAttrIfChanged(archiveBoxWrapEl, 'data-padded-parent', paddedParent ? 'true' : 'false');
       setAttrIfChanged(archiveBoxWrapEl, 'data-compact', isCompact ? 'true' : 'false');
       setAttrIfChanged(archiveBoxWrapEl, 'data-theme', currentTheme);

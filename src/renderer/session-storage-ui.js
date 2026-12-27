@@ -1810,10 +1810,6 @@
       }
 
       #${CLEANUP_MODAL_ID} {
-        /* Unified with colors.js + host-settings / context-settings-ui large-modal surface hierarchy:
-           L0 modal canvas = host-bg (#2e3440 on Nord),
-           L1 section cards & rows = panel-card (#383e49, exact match with native menus & sidebar-recent submenu),
-           L2 recessed slots / sub-rows / tracks = panel-inset (#262b34, exact match with submenu stepper). */
         --ag-scc-bg: var(--ag-custom-panel-bg, var(--ag-host-bg, var(--ag-panel-popover-bg, #18191e)));
         --ag-scc-surface: var(--ag-panel-card, var(--ag-host-card, var(--ag-panel-surface, #22262e)));
         --ag-scc-surface-hover: var(--ag-panel-surface, var(--ag-host-surface, color-mix(in srgb, var(--ag-scc-surface) 88%, var(--ag-scc-fg) 12%)));
@@ -1830,15 +1826,17 @@
         --ag-scc-accent-soft-bg: var(--ag-host-accent-soft-bg, color-mix(in srgb, var(--ag-scc-accent) 18%, var(--ag-scc-bg)));
         --ag-scc-accent-on-soft: var(--ag-host-accent-on-soft, var(--ag-host-accent-text, var(--ag-scc-fg)));
         --ag-scc-accent-border: var(--ag-host-accent-border, color-mix(in srgb, var(--ag-scc-accent) 48%, transparent));
-        --ag-scc-amber-fg: #fcd34d;
+        --ag-scc-amber-fg: #fde68a;
         --ag-scc-amber-bg: color-mix(in srgb, var(--ag-scc-amber-fg) 14%, var(--ag-scc-inset));
         --ag-scc-amber-border: color-mix(in srgb, var(--ag-scc-amber-fg) 42%, transparent);
-        --ag-scc-ok-fg: #6ee7b7;
+        --ag-scc-ok-fg: #a7f3d0;
         --ag-scc-ok-bg: color-mix(in srgb, var(--ag-scc-ok-fg) 14%, var(--ag-scc-inset));
         --ag-scc-ok-border: color-mix(in srgb, var(--ag-scc-ok-fg) 42%, transparent);
-        --ag-scc-danger-fg: #fca5a5;
+        --ag-scc-danger-fg: #fecaca;
         --ag-scc-danger-bg: color-mix(in srgb, var(--ag-scc-danger-fg) 14%, var(--ag-scc-inset));
         --ag-scc-danger-border: color-mix(in srgb, var(--ag-scc-danger-fg) 44%, transparent);
+        --ag-scc-heavy-media-fg: #bae6fd;
+        --ag-scc-heavy-media-bg: color-mix(in srgb, #0ea5e9 16%, var(--ag-scc-inset));
         --ag-scc-cat-transcript: #3b82f6;
         --ag-scc-cat-media: #0ea5e9;
         --ag-scc-cat-temp: #f59e0b;
@@ -1877,12 +1875,14 @@
         --ag-scc-amber-fg: #92400e;
         --ag-scc-amber-bg: color-mix(in srgb, var(--ag-scc-amber-fg) 11%, var(--ag-scc-bg));
         --ag-scc-amber-border: color-mix(in srgb, var(--ag-scc-amber-fg) 34%, transparent);
-        --ag-scc-ok-fg: #047857;
+        --ag-scc-ok-fg: #065f46;
         --ag-scc-ok-bg: color-mix(in srgb, var(--ag-scc-ok-fg) 11%, var(--ag-scc-bg));
         --ag-scc-ok-border: color-mix(in srgb, var(--ag-scc-ok-fg) 34%, transparent);
-        --ag-scc-danger-fg: #b91c1c;
+        --ag-scc-danger-fg: #991b1b;
         --ag-scc-danger-bg: color-mix(in srgb, var(--ag-scc-danger-fg) 10%, var(--ag-scc-bg));
         --ag-scc-danger-border: color-mix(in srgb, var(--ag-scc-danger-fg) 36%, transparent);
+        --ag-scc-heavy-media-fg: #075985;
+        --ag-scc-heavy-media-bg: color-mix(in srgb, #0284c7 11%, var(--ag-scc-bg));
         --ag-scc-cat-transcript: #2563eb;
         --ag-scc-cat-media: #0284c7;
         --ag-scc-cat-temp: #d97706;
@@ -1930,7 +1930,6 @@
       .ag-scc-drawer {
         position: relative;
         width: min(708px, 100%);
-        width: min(940px, 95vw);
         height: min(84vh, 760px);
         min-height: 440px;
         max-height: 94vh;
@@ -1945,6 +1944,11 @@
         container-type: inline-size;
         container-name: scc-drawer;
         transform: translate3d(0, 0, 0);
+      }
+      @media (min-width: 980px) {
+        .ag-scc-drawer {
+          width: min(940px, 95vw);
+        }
       }
       #ag-scc-refresh-btn { order: 1; }
       #ag-scc-maximize-btn { order: 2; }
@@ -2220,9 +2224,39 @@
         color: var(--ag-scc-fg-secondary);
       }
       .ag-scc-bm-details summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        list-style: none;
+        padding: 2px 5px;
+        border-radius: 6px;
         cursor: pointer;
         color: var(--ag-scc-accent-on-soft);
         user-select: none;
+        transition: background-color 120ms ease, color 120ms ease;
+      }
+      .ag-scc-bm-details summary::-webkit-details-marker {
+        display: none;
+      }
+      .ag-scc-bm-details summary::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        transform: rotate(-45deg);
+        transition: transform 140ms ease;
+        flex-shrink: 0;
+      }
+      .ag-scc-bm-details[open] > summary::before {
+        transform: rotate(45deg);
+      }
+      .ag-scc-bm-details summary:hover {
+        background: var(--ag-scc-surface-hover);
+      }
+      .ag-scc-bm-details summary:focus-visible {
+        outline: 2px solid var(--ag-scc-accent);
+        outline-offset: 2px;
       }
       .ag-scc-bm-snippet-list {
         margin: 6px 0 0;
@@ -2345,6 +2379,11 @@
       .ag-scc-v-splitter[data-dragging="true"] {
         background: var(--ag-scc-accent-soft-bg);
       }
+      .ag-scc-v-splitter:focus-visible {
+        outline: 2px solid var(--ag-scc-accent);
+        outline-offset: -1px;
+        background: var(--ag-scc-accent-soft-bg);
+      }
       .ag-scc-inspector {
         display: none;
         flex: 0 0 var(--ag-scc-inspector-width, 320px);
@@ -2456,6 +2495,13 @@
         background: var(--ag-scc-control-border);
       }
       .ag-scc-height-resizer:hover::before {
+        background: var(--ag-scc-accent);
+      }
+      .ag-scc-height-resizer:focus-visible {
+        outline: 2px solid var(--ag-scc-accent);
+        outline-offset: -2px;
+      }
+      .ag-scc-height-resizer:focus-visible::before {
         background: var(--ag-scc-accent);
       }
       .ag-scc-cache-scroll {
@@ -2740,7 +2786,7 @@
       }
       .ag-scc-kpi-card {
         min-width: 0;
-        padding: 11px 12px;
+        padding: 10px 10px;
         border-radius: 10px;
         border: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-surface);
@@ -3104,10 +3150,10 @@
         padding: 1px 6px;
         border-radius: 999px;
         font-size: 10.5px;
-        font-weight: 450;
+        font-weight: 500;
         font-variant-numeric: tabular-nums;
-        color: var(--ag-scc-cat-media);
-        background: rgba(14, 165, 233, 0.13);
+        color: var(--ag-scc-heavy-media-fg);
+        background: var(--ag-scc-heavy-media-bg);
         margin-inline-start: 6px;
       }
       .ag-scc-draft-pill {
@@ -3256,7 +3302,7 @@
         transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease;
       }
       .ag-scc-row-checkbox:hover:not(:disabled) {
-        border-color: var(--ag-scc-accent-border);
+        border-color: var(--ag-scc-accent);
         background: var(--ag-scc-accent-soft-bg);
       }
       .ag-scc-row-checkbox:active:not(:disabled) {
@@ -3276,12 +3322,21 @@
         transform: translate(-50%, -50%) rotate(42deg) scale(1);
       }
       .ag-scc-row-checkbox:focus-visible {
-        outline: 2px solid var(--ag-scc-accent-border);
+        outline: 2px solid var(--ag-scc-accent);
         outline-offset: 2px;
       }
       .ag-scc-row-checkbox:disabled {
         opacity: 0.38;
         cursor: not-allowed;
+        border-color: var(--ag-scc-border);
+        background: var(--ag-scc-inset);
+      }
+      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox {
+        border-color: var(--ag-scc-control-border);
+        background: var(--ag-scc-bg);
+      }
+      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox:disabled {
+        opacity: 0.42;
         border-color: var(--ag-scc-border);
         background: var(--ag-scc-inset);
       }
@@ -4184,7 +4239,59 @@
       syncLiteModeAttrs();
     }
 
-    function attachLiteModeWatchers() {
+    function markStoragePluginOwnedNode(node) {
+      if (!node) return;
+      if (typeof markPluginOwnedNode === 'function') {
+        try { markPluginOwnedNode(node); } catch { }
+      } else if (typeof globalThis.__AG_MARK_PLUGIN_NODE__ === 'function') {
+        try { globalThis.__AG_MARK_PLUGIN_NODE__(node); } catch { }
+      }
+      try { node.setAttribute?.('data-ag-ws-owned', 'true'); } catch { }
+      try { node.setAttribute?.('data-ag-meter-ui', 'true'); } catch { }
+      try { node.setAttribute?.('data-ag-plugin-i18n', 'true'); } catch { }
+    }
+
+    function isAnyOverlaySurfaceOpen() {
+      const modalOpen = Boolean(modalRoot && modalRoot.isConnected !== false);
+      const popoverOpen = Boolean(
+        topbarPopover
+        && topbarPopover.isConnected !== false
+        && topbarPopover.getAttribute?.('data-open') === 'true'
+      );
+      return modalOpen || popoverOpen;
+    }
+
+    function attachLiteModeAttrObserver() {
+      if (disposed || liteModeAttrObserver || !doc) return;
+      const MutationObs = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
+      if (!MutationObs) return;
+      const obsTargets = [];
+      if (doc.documentElement) obsTargets.push(doc.documentElement);
+      if (doc.body && doc.body !== doc.documentElement) obsTargets.push(doc.body);
+      if (obsTargets.length === 0) return;
+      try {
+        liteModeAttrObserver = new MutationObs(() => {
+          if (disposed) return;
+          const domFlag = readDomLiteModeFlag(doc);
+          if (domFlag !== null) liteModeEventState = null;
+          syncLiteModeAttrs();
+        });
+        for (let i = 0; i < obsTargets.length; i += 1) {
+          liteModeAttrObserver.observe(obsTargets[i], { attributes: true, attributeFilter: [LITE_MODE_ATTR] });
+        }
+      } catch {
+        liteModeAttrObserver = null;
+      }
+    }
+
+    function detachLiteModeAttrObserver() {
+      if (liteModeAttrObserver) {
+        try { liteModeAttrObserver.disconnect(); } catch { }
+        liteModeAttrObserver = null;
+      }
+    }
+
+    function attachLiteModeWatchers({ observeDom = false } = {}) {
       if (disposed) return;
       if (!liteModeListener) {
         liteModeListener = handleLiteModeEvent;
@@ -4199,26 +4306,8 @@
           liteModeTargets.push(tgt);
         }
       }
-      const MutationObs = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
-      if (!liteModeAttrObserver && MutationObs && doc) {
-        const obsTargets = [];
-        if (doc.documentElement) obsTargets.push(doc.documentElement);
-        if (doc.body && doc.body !== doc.documentElement) obsTargets.push(doc.body);
-        if (obsTargets.length > 0) {
-          try {
-            liteModeAttrObserver = new MutationObs(() => {
-              if (disposed) return;
-              const domFlag = readDomLiteModeFlag(doc);
-              if (domFlag !== null) liteModeEventState = null;
-              syncLiteModeAttrs();
-            });
-            for (let i = 0; i < obsTargets.length; i += 1) {
-              liteModeAttrObserver.observe(obsTargets[i], { attributes: true, attributeFilter: [LITE_MODE_ATTR] });
-            }
-          } catch {
-            liteModeAttrObserver = null;
-          }
-        }
+      if (observeDom || isAnyOverlaySurfaceOpen()) {
+        attachLiteModeAttrObserver();
       }
       syncLiteModeAttrs();
     }
@@ -4236,10 +4325,7 @@
       liteModeTargets = [];
       liteModeListener = null;
       liteModeEventState = null;
-      if (liteModeAttrObserver) {
-        try { liteModeAttrObserver.disconnect(); } catch { }
-        liteModeAttrObserver = null;
-      }
+      detachLiteModeAttrObserver();
     }
 
     function resolveLangNow() {
@@ -4877,6 +4963,7 @@
           badge = doc.createElement('span');
           badge.className = 'ag-sb-storage-badge';
           badge.setAttribute(SIDEBAR_BADGE_ATTR, 'true');
+          markStoragePluginOwnedNode(badge);
           if (sbrStatusEl) {
             sbrStatusEl.appendChild(badge);
           } else {
@@ -5567,6 +5654,8 @@
       const coords = positionTopbarPopover();
       topbarPopover.setAttribute('data-open', 'true');
       topbarPill?.setAttribute?.('aria-expanded', 'true');
+      attachLiteModeAttrObserver();
+      syncLiteModeAttrs();
       return coords;
     }
 
@@ -5575,6 +5664,9 @@
       const wasOpen = topbarPopover?.getAttribute?.('data-open') === 'true';
       topbarPopover?.removeAttribute?.('data-open');
       topbarPill?.setAttribute?.('aria-expanded', 'false');
+      if (!isAnyOverlaySurfaceOpen()) {
+        detachLiteModeAttrObserver();
+      }
       const targetFocus = popoverReturnFocusEl;
       popoverReturnFocusEl = null;
       if (wasOpen && closeOpts?.restoreFocus === true) {
@@ -5679,12 +5771,12 @@
 
         topbarWrap = doc.createElement('div');
         topbarWrap.id = TOPBAR_WRAP_ID;
-        topbarWrap.setAttribute('data-ag-ws-owned', 'true');
+        markStoragePluginOwnedNode(topbarWrap);
 
         topbarPill = doc.createElement('button');
         topbarPill.type = 'button';
         topbarPill.id = TOPBAR_PILL_ID;
-        topbarPill.setAttribute('data-ag-ws-owned', 'true');
+        markStoragePluginOwnedNode(topbarPill);
         topbarPill.setAttribute('aria-haspopup', 'true');
         topbarPill.setAttribute('aria-controls', TOPBAR_POPOVER_ID);
         topbarPill.setAttribute('aria-expanded', 'false');
@@ -5693,7 +5785,7 @@
         topbarPopover = doc.createElement('div');
         topbarPopover.id = TOPBAR_POPOVER_ID;
         topbarPopover.setAttribute('role', 'region');
-        topbarPopover.setAttribute('data-ag-ws-owned', 'true');
+        markStoragePluginOwnedNode(topbarPopover);
 
         topbarPill.addEventListener('click', (ev) => {
           ev?.preventDefault?.();
@@ -6683,6 +6775,40 @@
       vSplitter.className = 'ag-scc-v-splitter';
       vSplitter.setAttribute('role', 'separator');
       vSplitter.setAttribute('aria-orientation', 'vertical');
+      vSplitter.setAttribute('tabindex', '0');
+      vSplitter.setAttribute('aria-valuemin', '240');
+      vSplitter.setAttribute('aria-valuemax', '540');
+      vSplitter.setAttribute('aria-valuenow', String(modalState.inspectorWidthPx || 320));
+      const applyInspectorWidth = (nextW, persist = false) => {
+        const clamped = Math.max(240, Math.min(540, Math.round(nextW)));
+        modalState.inspectorWidthPx = clamped;
+        vSplitter.setAttribute('aria-valuenow', String(clamped));
+        if (modalRefs?.inspectorPane?.style) {
+          if (typeof modalRefs.inspectorPane.style.setProperty === 'function') {
+            modalRefs.inspectorPane.style.setProperty('--ag-scc-inspector-width', `${clamped}px`);
+          } else {
+            modalRefs.inspectorPane.style['--ag-scc-inspector-width'] = `${clamped}px`;
+          }
+        }
+        if (persist) saveModalLayout({ inspectorWidthPx: clamped });
+      };
+      vSplitter.addEventListener('keydown', (ev) => {
+        if (!ev) return;
+        const step = ev.shiftKey ? 40 : 16;
+        if (ev.key === 'ArrowLeft') {
+          ev.preventDefault?.();
+          applyInspectorWidth((modalState.inspectorWidthPx || 320) + step, true);
+        } else if (ev.key === 'ArrowRight') {
+          ev.preventDefault?.();
+          applyInspectorWidth((modalState.inspectorWidthPx || 320) - step, true);
+        } else if (ev.key === 'Home') {
+          ev.preventDefault?.();
+          applyInspectorWidth(240, true);
+        } else if (ev.key === 'End') {
+          ev.preventDefault?.();
+          applyInspectorWidth(540, true);
+        }
+      });
       vSplitter.addEventListener('pointerdown', (ev) => {
         if (!ev || !win || !modalRefs?.inspectorPane) return;
         ev.preventDefault?.();
@@ -6691,15 +6817,7 @@
         vSplitter.setAttribute('data-dragging', 'true');
         const onMove = (moveEv) => {
           const dx = startX - (Number(moveEv?.clientX) || startX);
-          const nextW = Math.max(240, Math.min(540, Math.round(startW + dx)));
-          modalState.inspectorWidthPx = nextW;
-          if (modalRefs?.inspectorPane?.style) {
-            if (typeof modalRefs.inspectorPane.style.setProperty === 'function') {
-              modalRefs.inspectorPane.style.setProperty('--ag-scc-inspector-width', `${nextW}px`);
-            } else {
-              modalRefs.inspectorPane.style['--ag-scc-inspector-width'] = `${nextW}px`;
-            }
-          }
+          applyInspectorWidth(startW + dx, false);
         };
         let cleaned = false;
         const onEnd = () => {
@@ -6803,6 +6921,44 @@
       heightResizer.className = 'ag-scc-height-resizer';
       heightResizer.setAttribute('role', 'separator');
       heightResizer.setAttribute('aria-orientation', 'horizontal');
+      heightResizer.setAttribute('tabindex', '0');
+      heightResizer.setAttribute('aria-valuemin', '440');
+      const resolveMaxDrawerHeight = () => Math.max(520, Math.round((Number(win?.innerHeight) || 820) * 0.92));
+      heightResizer.setAttribute('aria-valuemax', String(resolveMaxDrawerHeight()));
+      heightResizer.setAttribute('aria-valuenow', String(modalState.modalHeightPx || 640));
+      const applyDrawerHeight = (nextH, persist = false) => {
+        const maxH = resolveMaxDrawerHeight();
+        const clamped = Math.max(440, Math.min(maxH, Math.round(nextH)));
+        modalState.maximized = false;
+        modalState.modalHeightPx = clamped;
+        heightResizer.setAttribute('aria-valuemax', String(maxH));
+        heightResizer.setAttribute('aria-valuenow', String(clamped));
+        if (modalRefs?.drawer) {
+          modalRefs.drawer.setAttribute('data-maximized', 'false');
+          if (modalRefs.drawer.style) {
+            modalRefs.drawer.style.height = `${clamped}px`;
+          }
+        }
+        if (persist) saveModalLayout({ heightPx: clamped });
+      };
+      heightResizer.addEventListener('keydown', (ev) => {
+        if (!ev) return;
+        const step = ev.shiftKey ? 48 : 20;
+        const curH = Number(modalRefs?.drawer?.getBoundingClientRect?.()?.height) || modalState.modalHeightPx || 640;
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault?.();
+          applyDrawerHeight(curH + step, true);
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault?.();
+          applyDrawerHeight(curH - step, true);
+        } else if (ev.key === 'Home') {
+          ev.preventDefault?.();
+          applyDrawerHeight(440, true);
+        } else if (ev.key === 'End') {
+          ev.preventDefault?.();
+          applyDrawerHeight(resolveMaxDrawerHeight(), true);
+        }
+      });
       heightResizer.addEventListener('pointerdown', (ev) => {
         if (!ev || !win || !modalRefs?.drawer) return;
         ev.preventDefault?.();
@@ -6812,13 +6968,8 @@
         const rect = modalRefs.drawer.getBoundingClientRect?.();
         const startH = Number(rect?.height) || modalState.modalHeightPx || 640;
         const onMove = (moveEv) => {
-          const dy = ((Number(moveEv?.clientY) || startY) - startY) * 1.6;
-          const maxH = Math.max(520, Math.round((Number(win.innerHeight) || 820) * 0.92));
-          const nextH = Math.max(440, Math.min(maxH, Math.round(startH + dy)));
-          modalState.modalHeightPx = nextH;
-          if (modalRefs?.drawer?.style) {
-            modalRefs.drawer.style.height = `${nextH}px`;
-          }
+          const dy = (Number(moveEv?.clientY) || startY) - startY;
+          applyDrawerHeight(startH + dy, false);
         };
         let cleaned = false;
         const onEnd = () => {
@@ -8133,6 +8284,15 @@
         const blockedIds = Array.isArray(preview.blockedRunningIds) ? preview.blockedRunningIds : [];
         const activeCid = resolveActiveConversationIdNow();
         const includesActive = Boolean(activeCid && eligibleIds.some((id) => id.toLowerCase() === activeCid.toLowerCase()));
+        const confirmNowMs = Date.now();
+        const protectedEligibleIds = modalState.protectRecent7d
+          ? eligibleIds.filter((id) => {
+              const targetSess = findSessionStatsById(id)
+                || (Array.isArray(preview.frozenTargets) ? preview.frozenTargets.find((x) => x && x.conversationId === id) : null);
+              return Boolean(targetSess && isSessionProtectedFromBatch(targetSess, confirmNowMs));
+            })
+          : [];
+        const needsShieldOverride = protectedEligibleIds.length > 0;
 
         if (blockedIds.length > 0) {
           const runWarn = doc.createElement('div');
@@ -8147,6 +8307,14 @@
           actWarn.setAttribute('data-tone', 'warn');
           actWarn.textContent = copy.confirmDeleteActiveWarn;
           card.appendChild(actWarn);
+        }
+        if (needsShieldOverride) {
+          const shieldWarn = doc.createElement('div');
+          shieldWarn.id = 'ag-scc-confirm-shield-warn';
+          shieldWarn.className = 'ag-scc-confirm-notice';
+          shieldWarn.setAttribute('data-tone', 'warn');
+          shieldWarn.textContent = `${copy.protectRecentLabel} (${protectedEligibleIds.length})`;
+          card.appendChild(shieldWarn);
         }
 
         const tokenRow = doc.createElement('div');
@@ -8194,6 +8362,28 @@
         card.appendChild(mkRadio('permanent', copy.confirmDeleteModePermanent));
 
         let submitBtn = null;
+        const canSubmitDeleteNow = () => {
+          const phraseOk = cm.mode !== 'permanent' || String(cm.phrase || '').trim().toUpperCase() === 'DELETE';
+          const shieldOk = !needsShieldOverride || cm.overrideProtection === true;
+          return !modalState.busy && eligibleIds.length > 0 && phraseOk && shieldOk;
+        };
+        if (needsShieldOverride) {
+          const shieldLabel = doc.createElement('label');
+          shieldLabel.className = 'ag-scc-confirm-mode-label';
+          const shieldCheck = doc.createElement('input');
+          shieldCheck.type = 'checkbox';
+          shieldCheck.id = 'ag-scc-confirm-override-protection';
+          shieldCheck.checked = cm.overrideProtection === true;
+          shieldCheck.addEventListener('change', () => {
+            cm.overrideProtection = Boolean(shieldCheck.checked);
+            if (submitBtn) submitBtn.disabled = !canSubmitDeleteNow();
+          });
+          const shieldTxt = doc.createElement('span');
+          shieldTxt.textContent = `${copy.protectRecentLabel} · ${copy.actionDeleteBtn} (${protectedEligibleIds.length})`;
+          shieldLabel.appendChild(shieldCheck);
+          shieldLabel.appendChild(shieldTxt);
+          card.appendChild(shieldLabel);
+        }
         if (cm.mode === 'permanent') {
           const pLabel = doc.createElement('div');
           pLabel.className = 'ag-scc-preview-text';
@@ -8207,7 +8397,7 @@
           pInput.addEventListener('input', () => {
             cm.phrase = String(pInput.value || '');
             if (submitBtn) {
-              submitBtn.disabled = modalState.busy || eligibleIds.length === 0 || cm.phrase.trim().toUpperCase() !== 'DELETE';
+              submitBtn.disabled = !canSubmitDeleteNow();
             }
           });
           card.appendChild(pLabel);
@@ -8230,8 +8420,7 @@
         submitBtn.id = 'ag-scc-confirm-submit-btn';
         submitBtn.className = 'ag-scc-secondary-btn';
         submitBtn.setAttribute('data-tone', 'danger');
-        const phraseOk = cm.mode !== 'permanent' || String(cm.phrase || '').trim().toUpperCase() === 'DELETE';
-        submitBtn.disabled = modalState.busy || eligibleIds.length === 0 || !phraseOk;
+        submitBtn.disabled = !canSubmitDeleteNow();
         submitBtn.textContent = cm.mode === 'permanent'
           ? formatTemplate(copy.confirmDeleteSubmitPermanent, { count: eligibleIds.length })
           : formatTemplate(copy.confirmDeleteSubmitVault, { count: eligibleIds.length });
@@ -8244,7 +8433,8 @@
             confirmToken: modeToken,
             mode: cm.mode,
             phrase: cm.phrase,
-            blockedRunningIds: blockedIds
+            blockedRunningIds: blockedIds,
+            overrideProtection: Boolean(cm.overrideProtection)
           };
           closeConfirmModalSafely({ restoreFocus: false });
           void handleExecuteDeleteSessions(execPayload);
@@ -8535,21 +8725,32 @@
             row.appendChild(main);
           }
 
+          const isShieldProtected = isSessionProtectedFromBatch(sess, nowMs);
+          if (isShieldProtected && modalState.selectedIds.has(cid)) {
+            modalState.selectedIds.delete(cid);
+          }
           row.setAttribute('data-current-session', isCurrent ? 'true' : 'false');
           row.setAttribute('data-inspected', isInspected ? 'true' : 'false');
           row.setAttribute('data-archived', meta.archived ? 'true' : 'false');
+          row.setAttribute('data-shield-protected', isShieldProtected ? 'true' : 'false');
 
           const checkbox = row.querySelector?.('.ag-scc-row-checkbox');
           if (checkbox) {
             const allowLifecycleSelection = typeof options.onReclaimStorage === 'function'
               || modalState.sortBy === 'time'
               || modalState.ageFilter !== 'all';
-            checkbox.checked = modalState.selectedIds.has(cid);
-            checkbox.disabled = modalState.busy || (!allowLifecycleSelection && reclaimBytes <= 0);
-            if (checkbox.disabled) {
-              checkbox.setAttribute('title', modalState.busy ? copy.reclaimingBusy : copy.rowCleanMeta);
+            checkbox.checked = !isShieldProtected && modalState.selectedIds.has(cid);
+            checkbox.disabled = modalState.busy || isShieldProtected || (!allowLifecycleSelection && reclaimBytes <= 0);
+            if (isShieldProtected) {
+              checkbox.setAttribute('data-shield-locked', 'true');
+              checkbox.setAttribute('title', copy.protectRecentLabel);
             } else {
-              checkbox.removeAttribute('title');
+              checkbox.removeAttribute('data-shield-locked');
+              if (checkbox.disabled) {
+                checkbox.setAttribute('title', modalState.busy ? copy.reclaimingBusy : copy.rowCleanMeta);
+              } else {
+                checkbox.removeAttribute('title');
+              }
             }
           }
           const titleSpan = row.querySelector?.('.ag-scc-row-title');
@@ -9523,7 +9724,9 @@
           confirmToken: execPayload.confirmToken,
           mode,
           permanentConfirmed: mode === 'permanent',
-          permanentPhrase: mode === 'permanent' ? String(execPayload.phrase || '') : ''
+          permanentPhrase: mode === 'permanent' ? String(execPayload.phrase || '') : '',
+          respectProtection: Boolean(modalState.protectRecent7d),
+          overrideProtection: Boolean(execPayload.overrideProtection)
         }));
         if (disposed) return res;
         modalState.busy = false;
@@ -9627,20 +9830,27 @@
       renderCleanupModalContents();
       let res = null;
       try {
-        let previewFields = {};
-        try {
-          const prevRes = await Promise.resolve(options.onReclaimStorage({ action: 'previewEmptyVault' }));
-          if (prevRes && prevRes.ok && prevRes.confirmToken) {
-            previewFields = {
-              confirmToken: prevRes.confirmToken,
-              permanentPhrase: 'DELETE'
-            };
+        const prevRes = await Promise.resolve(options.onReclaimStorage({ action: 'previewEmptyVault' }));
+        if (disposed) return prevRes;
+        if (!prevRes || prevRes.ok === false || !prevRes.confirmToken) {
+          modalState.busy = false;
+          modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+            reason: resolveLocalizedStorageErrorReason(
+              prevRes || { errorCode: 'CONFIRM_TOKEN_REQUIRED' },
+              copy,
+              resolveLangNow()
+            )
+          });
+          if (!disposed && modalRoot && modalRoot.isConnected !== false) {
+            renderCleanupModalContents();
           }
-        } catch { }
+          return prevRes || { ok: false, errorCode: 'CONFIRM_TOKEN_REQUIRED' };
+        }
         res = await Promise.resolve(options.onReclaimStorage({
           action: 'emptyVault',
           confirmed: true,
-          ...previewFields
+          confirmToken: prevRes.confirmToken,
+          permanentPhrase: 'DELETE'
         }));
         if (disposed) return res;
         modalState.busy = false;
@@ -9922,7 +10132,7 @@
       if (!modalRoot || modalRoot.isConnected === false) {
         modalRoot = doc.createElement('div');
         modalRoot.id = CLEANUP_MODAL_ID;
-        modalRoot.setAttribute('data-ag-ws-owned', 'true');
+        markStoragePluginOwnedNode(modalRoot);
         modalRoot.addEventListener('click', () => {
           if (modalState.busy) return;
           if (modalState.confirmModal) {
@@ -9984,7 +10194,7 @@
         doc.addEventListener('keydown', keydownHandler, true);
       }
 
-      ensureSharedModalWatchers();
+      ensureSharedModalWatchers({ observeDom: true });
       renderCleanupModalContents();
       if (!alreadyOpen) {
         try { modalRoot.querySelector?.('#ag-scc-close-btn')?.focus?.(); } catch { }
@@ -10019,6 +10229,9 @@
       modalRefs = null;
       searchComposing = false;
       try { doc?.getElementById?.(CLEANUP_MODAL_ID)?.remove?.(); } catch { }
+      if (!isAnyOverlaySurfaceOpen()) {
+        detachLiteModeAttrObserver();
+      }
       if (!showTopbarPill && !showSidebarBadges) {
         detachSharedModalWatchers();
       }
@@ -10182,9 +10395,9 @@
       }
     }
 
-    function ensureSharedModalWatchers() {
+    function ensureSharedModalWatchers(watcherOpts = {}) {
       if (disposed) return;
-      attachLiteModeWatchers();
+      attachLiteModeWatchers({ observeDom: watcherOpts.observeDom === true });
       if (!win || typeof win.addEventListener !== 'function') return;
       if (!paletteChangeHandler) {
         paletteChangeHandler = () => {

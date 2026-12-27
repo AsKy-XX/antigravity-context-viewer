@@ -3531,7 +3531,8 @@
 
     async function syncBatchNativeSessionDeletes(sessionIds, syncOpts = {}) {
       if (!Array.isArray(sessionIds) || sessionIds.length === 0) return;
-      if (typeof options.syncNativeSessionDeletes === 'function') {
+      const reversibleVault = syncOpts.reversibleVault === true;
+      if (!reversibleVault && typeof options.syncNativeSessionDeletes === 'function') {
         try {
           await options.syncNativeSessionDeletes(sessionIds);
           return;
@@ -3542,7 +3543,7 @@
       const agentSvc = services.agentService || null;
       const hostActs = services.hostActions || null;
       const reduxStore = services.reduxStore || null;
-      const skipWriteRpc = syncOpts.backendSynced === true;
+      const skipWriteRpc = reversibleVault || syncOpts.skipWriteRpc === true || syncOpts.backendSynced === true;
       for (const rawSid of sessionIds) {
         const cascadeId = String(rawSid || '').trim();
         if (!cascadeId) continue;
@@ -3563,10 +3564,17 @@
         }
         try {
           if (reduxStore && typeof reduxStore.dispatch === 'function') {
-            reduxStore.dispatch({
-              type: 'trajectorySummaries/removeSummary',
-              payload: { cascadeId }
-            });
+            if (reversibleVault) {
+              reduxStore.dispatch({
+                type: 'trajectorySummaries/updateAnnotations',
+                payload: { cascadeId, annotations: { archived: true } }
+              });
+            } else {
+              reduxStore.dispatch({
+                type: 'trajectorySummaries/removeSummary',
+                payload: { cascadeId }
+              });
+            }
           }
         } catch { }
       }
@@ -4200,7 +4208,13 @@
         if (!isMigrate) {
           const actualDeletedIds = Array.isArray(res.deletedIds) ? res.deletedIds : ids;
           batchDeletedIds = actualDeletedIds;
-          await syncBatchNativeSessionDeletes(actualDeletedIds, { backendSynced: res.nativeSyncedCount !== undefined });
+          const isPermanentDelete = res.permanent === true || res.mode === 'permanent';
+          await syncBatchNativeSessionDeletes(
+            actualDeletedIds,
+            isPermanentDelete
+              ? { backendSynced: res.nativeSyncedCount !== undefined, skipWriteRpc: res.nativeSyncedCount !== undefined, reversibleVault: false }
+              : { backendSynced: true, skipWriteRpc: true, reversibleVault: true }
+          );
           purgeBatchLocalComposerDraftCache(actualDeletedIds);
           try {
             if (win && typeof win.dispatchEvent === 'function') {

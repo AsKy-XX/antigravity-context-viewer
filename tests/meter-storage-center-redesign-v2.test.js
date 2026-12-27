@@ -430,7 +430,6 @@ test('PR2-02: 从会话 A 顶栏打开默认聚焦 Tab 1、宿主侧栏标题优
   assert.ok(openBtn);
   openBtn.click();
 
-  // Default to Tab 1 (focus) with Session A's real sidebar title, NOT the raw prompt!
   assert.equal(ctrl.getActiveTab(), 'focus');
   assert.equal(ctrl.getFocusedSessionId(), cidA);
   assert.equal(doc.getElementById('ag-scc-panel-focus').hidden, false);
@@ -454,7 +453,6 @@ test('PR2-02: 从会话 A 顶栏打开默认聚焦 Tab 1、宿主侧栏标题优
     false
   );
 
-  // Switch seamlessly to Global tab and see Anchor Bar + prompt fallback tag on cidB
   doc.getElementById('ag-scc-focus-switch-all-btn').click();
   assert.equal(ctrl.getActiveTab(), 'all');
   assert.equal(doc.getElementById('ag-scc-panel-all').hidden, false);
@@ -469,7 +467,6 @@ test('PR2-02: 从会话 A 顶栏打开默认聚焦 Tab 1、宿主侧栏标题优
     '无侧栏标题时回退首句应显式标注「首句预览」'
   );
 
-  // Click anchor button to return to Focus Session A
   doc.getElementById('ag-scc-anchor-focus-btn').click();
   assert.equal(ctrl.getActiveTab(), 'focus');
   ctrl.dispose();
@@ -558,13 +555,11 @@ test('PR2-03: 时间排序正逆序翻转、年龄与原生归档箱筛选、近
   ctrl.start();
   ctrl.openCleanupCenter({ refreshOnOpen: false });
 
-  // Protect recent 7d is ON by default -> cidFresh should NOT be auto-selected
   const freshCb = doc.querySelector(`.ag-scc-row-checkbox[data-session-id="${cidFresh}"]`);
   const midCb = doc.querySelector(`.ag-scc-row-checkbox[data-session-id="${cidMid}"]`);
   assert.equal(freshCb.checked, false, '开启近 7 天保护后不得默认勾选今天新建会话');
   assert.equal(midCb.checked, true, '超过 7 天的可回收会话可被勾选');
 
-  // Time sort: 1st click -> asc (oldest first), 2nd click -> desc (newest first)
   const timeSortBtn = doc.querySelector('[data-ag-scc-sort="time"]');
   timeSortBtn.click();
   const ascIds = doc
@@ -582,14 +577,12 @@ test('PR2-03: 时间排序正逆序翻转、年龄与原生归档箱筛选、近
     '再次点击按时间应翻转为最近活跃优先'
   );
 
-  // Age > 90d chip
   doc.querySelector('[data-ag-scc-age="90d"]').click();
   assert.deepEqual(
     doc.querySelectorAll('.ag-scc-row').map((r) => r.getAttribute('data-session-row-id')),
     [cidOld]
   );
 
-  // Native Archived Box chip + 1-click Unarchive button
   doc.querySelector('[data-ag-scc-age="archived"]').click();
   assert.deepEqual(
     doc.querySelectorAll('.ag-scc-row').map((r) => r.getAttribute('data-session-row-id')),
@@ -601,7 +594,6 @@ test('PR2-03: 时间排序正逆序翻转、年龄与原生归档箱筛选、近
   await new Promise((r) => setTimeout(r, 15));
   assert.deepEqual(unarchiveCalls, [[cidArch]]);
 
-  // Overview collapse persists in localStorage
   doc.getElementById('ag-scc-toggle-overview-btn').click();
   assert.equal(ctrl.getLayoutState().overviewCollapsed, true);
   assert.ok(storageMap.get('ag_storage_modal_layout_v2').includes('"overviewCollapsed":true'));
@@ -675,7 +667,6 @@ test('PR2-04: 后端 L2 归档瘦身、L3 六道安全边界联动删除（运�
   assert.equal(s1.bookmarksPreview[0].snippet, '要联动清理的书签');
   assert.ok(s1.reclaimBreakdown.scratch.bytes >= 64 * 1024);
 
-  // L2 Archive + Slim
   const archRes = await scanner.dispatchStorageCleanupAction({
     action: 'archiveSessions',
     conversationIds: [cid1],
@@ -687,7 +678,6 @@ test('PR2-04: 后端 L2 归档瘦身、L3 六道安全边界联动删除（运�
   assert.ok(archRes.reclaimedBytes >= 64 * 1024);
   assert.equal(fs.existsSync(scratchFile), false);
 
-  // L3 Preview Delete: blocks running session & issues confirmToken
   const prevRes = await scanner.dispatchStorageCleanupAction({
     action: 'previewDeleteSessions',
     conversationIds: [cid1, cidRun],
@@ -701,7 +691,6 @@ test('PR2-04: 后端 L2 归档瘦身、L3 六道安全边界联动删除（运�
   assert.ok(prevRes.confirmToken && prevRes.tokenDigest.length === 12);
   assert.equal(prevRes.mediaCasIsolated, true);
 
-  // L3 Delete in Vault Mode -> cascades brain + pb + ann + drafts + bookmarks, isolates media_cas
   const delVaultRes = await scanner.dispatchStorageCleanupAction({
     action: 'deleteSessions',
     conversationIds: [cid1],
@@ -727,7 +716,6 @@ test('PR2-04: 后端 L2 归档瘦身、L3 六道安全边界联动删除（运�
     '应联动清除关联书签'
   );
 
-  // Restore deleted session + drafts + bookmarks losslessly
   const restoreRes = await scanner.dispatchStorageCleanupAction({
     action: 'restoreDeletedSessions',
     txId: delVaultRes.txId,
@@ -742,7 +730,6 @@ test('PR2-04: 后端 L2 归档瘦身、L3 六道安全边界联动删除（运�
     '撤销删除应同时还原草稿'
   );
 
-  // L3 Permanent Mode: rejects missing/wrong phrase, succeeds with DELETE
   const prevPerm = await scanner.dispatchStorageCleanupAction({
     action: 'previewDeleteSessions',
     conversationIds: [cid1],
@@ -776,10 +763,23 @@ test('PR2-04: 后端 L2 归档瘦身、L3 六道安全边界联动删除（运�
   assert.equal(fs.existsSync(pbFile), false);
   assert.equal(fs.existsSync(mediaCasFile), true);
 
-  // Empty vault frees physical backup space
-  const emptyRes = await scanner.dispatchStorageCleanupAction({
+  const bareEmptyRes = await scanner.dispatchStorageCleanupAction({
     action: 'emptyVault',
     confirmed: true
+  });
+  assert.equal(bareEmptyRes.ok, false);
+  assert.equal(bareEmptyRes.errorCode, 'CONFIRM_TOKEN_REQUIRED');
+
+  const prevEmpty = await scanner.dispatchStorageCleanupAction({
+    action: 'previewEmptyVault'
+  });
+  assert.equal(prevEmpty.ok, true);
+  assert.ok(String(prevEmpty.confirmToken || '').startsWith('agcap_v2_'));
+
+  const emptyRes = await scanner.dispatchStorageCleanupAction({
+    action: 'emptyVault',
+    confirmed: true,
+    confirmToken: prevEmpty.confirmToken
   });
   assert.equal(emptyRes.ok, true);
   assert.ok(emptyRes.removedCount >= 1);
@@ -877,7 +877,6 @@ test('PR2-05: 前端 L3 删除确认弹层呈现六道安全边界、永久模�
   assert.ok(overlay.textContent.includes('media_cas/'), '应明示共享媒体池隔离保护');
   assert.equal(COLOR_EMOJI_RE.test(overlay.outerHTML), false);
 
-  // Switch to permanent delete mode -> submit disabled until DELETE typed
   const radios = overlay.querySelectorAll('input');
   const permRadio = radios.find((r) => r.type === 'radio' && r.value === 'permanent');
   assert.ok(permRadio);
@@ -938,7 +937,6 @@ test('PR2-06: 配色引擎令牌全量接入校验 — 对齐大弹窗表面阶�
     '顶栏标题与操作按钮必须垂直居中对齐'
   );
 
-  // Verify data-ag-popover-tone & ag-host-theme-palette-change reactive sync
   const { doc, win } = createMiniDom();
   doc.documentElement.setAttribute('data-ag-popover-tone', 'dark');
   const ctrl = storageUi.createSessionStorageUiController({
@@ -1234,6 +1232,7 @@ test(
 
         const cid = '55555555-1111-4111-8111-111111111111';
         const cid2 = '55555555-2222-4222-8222-222222222222';
+        const cid3 = '55555555-3333-4333-8333-333333333333';
         const MB = 1024 * 1024;
         const ctrl = window.__AGSessionStorageUi.createSessionStorageUiController({
           document,
@@ -1267,6 +1266,17 @@ test(
                 artifactOtherBytes: 0,
                 reclaimableBytes: 2 * MB,
                 updatedAtMs: Date.now() - 10 * 86400000
+              },
+              {
+                conversationId: cid3,
+                title: '重度媒体会话',
+                totalBytes: 30 * MB,
+                transcriptBytes: 4 * MB,
+                mediaBytes: 24 * MB,
+                tempSystemBytes: 2 * MB,
+                artifactOtherBytes: 0,
+                reclaimableBytes: 2 * MB,
+                updatedAtMs: Date.now() - 12 * 86400000
               }
             ]
           }
@@ -1346,6 +1356,9 @@ test(
           );
           const primaryCs = getComputedStyle(primaryBtn);
           const primaryBtnContrast = contrast(primaryCs.color, primaryCs.backgroundColor);
+          const heavyPill = document.querySelector('.ag-scc-heavy-media-pill');
+          const heavyPillCs = heavyPill ? getComputedStyle(heavyPill) : null;
+          const heavyMediaPillContrast = heavyPillCs ? contrast(heavyPillCs.color, heavyPillCs.backgroundColor) : 0;
 
           ctrl.setActiveTab('cache');
           await settleStyle();
@@ -1387,7 +1400,8 @@ test(
             l1DisabledContrast,
             compDisabledContrast,
             delBtnContrast,
-            subtitleContrast
+            subtitleContrast,
+            heavyMediaPillContrast
           });
         }
         ctrl.dispose();
@@ -1472,7 +1486,7 @@ test(
           r.vaultCardRadius,
           `${r.name}: Tab 3 书签管控卡片圆角必须完全统一`
         );
-        // Element-level geometric alignment assertions
+
         assert.ok(
           r.headerCenterDiff <= 1.5,
           `${r.name}: 顶栏操作按钮必须相对顶栏垂直居中 (diff=${r.headerCenterDiff.toFixed(2)}px)`
@@ -1495,7 +1509,7 @@ test(
           r.tab3CenterDiff <= 1.5,
           `${r.name}: Tab 3 缓存行内按钮必须相对行容器垂直居中 (diff=${r.tab3CenterDiff.toFixed(2)}px)`
         );
-        // Element-level WCAG AA contrast assertions (>= 4.5:1 across active, disabled, danger & secondary states)
+
         assert.ok(
           r.activeTabContrast >= 4.5,
           `${r.name}: 激活 Tab 对比度必须 >= 4.5:1 (actual=${r.activeTabContrast.toFixed(2)})`
@@ -1519,6 +1533,10 @@ test(
         assert.ok(
           r.subtitleContrast >= 4.5,
           `${r.name}: 副标题对比度必须 >= 4.5:1 (actual=${r.subtitleContrast.toFixed(2)})`
+        );
+        assert.ok(
+          r.heavyMediaPillContrast >= 4.5,
+          `${r.name}: 重度媒体徽章 .ag-scc-heavy-media-pill 对比度必须 >= 4.5:1 (actual=${r.heavyMediaPillContrast.toFixed(2)})`
         );
       }
       assert.equal(
