@@ -148,9 +148,9 @@ test('2. Antigravity 2.42+ 模型选择器边界：effort-group-row 与 orchestr
 
   assert.equal(panelHeader.textContent, '设置', '面板非模型边界文案应正常翻译');
   assert.equal(modelName.textContent, 'Gemini Neon', 'effort-group-row 内模型名不得被误译');
-  assert.equal(effortHigh.textContent, '高思考', 'effort-group-row 内 High 应统一走 MODEL_EFFORT_ZH_MAP（高思考）而非全局 exactDict（高）');
-  assert.equal(effortLow.textContent, '低思考', 'effort-group-row 内 Low 应统一走 MODEL_EFFORT_ZH_MAP（低思考）而非全局 exactDict（低）');
-  assert.equal(effortMedium.textContent, '中等', 'effort-group-row 内 Medium 应统一走 MODEL_EFFORT_ZH_MAP（中等）');
+  assert.equal(effortHigh.textContent, '高', 'effort-group-row 内 High 应按官方 Antigravity 基准输出 高');
+  assert.equal(effortLow.textContent, '低', 'effort-group-row 内 Low 应按官方 Antigravity 基准输出 低');
+  assert.equal(effortMedium.textContent, '中', 'effort-group-row 内 Medium 应按官方 Antigravity 基准输出 中');
   assert.equal(orchTitle.textContent, 'Settings', 'orchestrator 边界内普通文本不被全局 exactDict 误译');
-  assert.equal(orchModelVal.textContent, 'Gemini Neon 高思考', 'orchestrator-model 尾部推理档位应统一走 MODEL_EFFORT_ZH_MAP');
+  assert.equal(orchModelVal.textContent, 'Gemini Neon 高', 'orchestrator-model 尾部推理档位应按官方基准输出 高');
 });

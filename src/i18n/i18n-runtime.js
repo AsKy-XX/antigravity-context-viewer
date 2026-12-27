@@ -796,7 +796,64 @@
 
   var I18N_DATA = (root && (root.__AGY_I18N_DATA__ || root.__AGY_I18N_DICT__)) || { exact: {}, patterns: [] };
   var I18N_CONFIG = (root && root.__AGY_I18N_CONFIG__) || { enabled: true, language: 'zh-CN', brandTitle: 'english' };
+  function readNativeI18nProviderLocale() {
+    try {
+      var rootEl = doc && typeof doc.getElementById === 'function' ? doc.getElementById('root') : null;
+      if (!rootEl) return null;
+      var keys = Object.keys(rootEl);
+      var rk = '';
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].indexOf('__reactContainer$') === 0) { rk = keys[i]; break; }
+      }
+      if (!rk || !rootEl[rk]) return null;
+      var queue = [rootEl[rk]];
+      var visited = 0;
+      while (queue.length && visited < 120) {
+        var f = queue.shift();
+        visited++;
+        var v = f && f.memoizedProps && f.memoizedProps.value;
+        if (v && typeof v === 'object' && v.enabled === true && Array.isArray(v.supportedLocales) && typeof v.locale === 'string') {
+          var loc = v.locale.trim();
+          if (loc) return loc;
+        }
+        if (f && f.child) queue.push(f.child);
+        if (f && f.sibling) queue.push(f.sibling);
+      }
+    } catch (e) {}
+    return null;
+  }
+  function detectNativeHostI18n() {
+    var el = doc && doc.documentElement;
+    if (el && el.getAttribute) {
+      var natAttr = String(el.getAttribute('data-ag-native-i18n') || '').trim();
+      if (natAttr) return natAttr;
+    }
+    try {
+      var uiLang = root && root.chrome && root.chrome.i18n && typeof root.chrome.i18n.getUILanguage === 'function'
+        ? String(root.chrome.i18n.getUILanguage() || '').trim()
+        : '';
+      if (uiLang && !/^en(?:$|[-_])/i.test(uiLang)) return uiLang;
+    } catch (e) {}
+    try {
+      if (doc && typeof doc.querySelector === 'function' && doc.querySelector('[data-testid="auto-locale-butter-bar"]')) {
+        return 'auto-locale';
+      }
+    } catch (e) {}
+    var fiberLoc = readNativeI18nProviderLocale();
+    if (fiberLoc) return fiberLoc;
+    if (el && el.getAttribute && (!el.hasAttribute || !el.hasAttribute('data-ag-prism-lang-owned'))) {
+      var htmlLang = String(el.getAttribute('lang') || el.lang || '').trim();
+      if (htmlLang && !/^en(?:$|[-_])/i.test(htmlLang)) return htmlLang;
+    }
+    return null;
+  }
+  function isNativeHostI18nActive() {
+    var cfg = (root && root.__AGY_I18N_CONFIG__) || I18N_CONFIG;
+    if (cfg && cfg.forceOverrideNative === true) return false;
+    return Boolean(detectNativeHostI18n());
+  }
   function isI18nEnabled() {
+    if (isNativeHostI18nActive()) return false;
     var cfg = (root && root.__AGY_I18N_CONFIG__) || I18N_CONFIG;
     return Boolean(cfg && cfg.enabled !== false && cfg.language !== 'en');
   }
@@ -808,6 +865,7 @@
     return 'english';
   }
   function shouldObserveDom() {
+    if (isNativeHostI18nActive()) return false;
     return Boolean(isI18nEnabled() || getBrandTitleMode() !== 'english');
   }
 
@@ -1134,14 +1192,16 @@
   var TRANSLATABLE_ATTRS = ['title', 'placeholder', 'aria-label', 'data-tooltip', 'alt', 'aria-description'];
 
   var MODEL_EFFORT_ZH_MAP = {
+    'off': '无',
+    'none': '无',
     'minimal': '极低',
-    'low': '低思考',
-    'medium': '中等',
-    'high': '高思考',
-    'extra high': '超高',
-    'xhigh': '超高',
-    'extra': '超高',
-    'max': '最高'
+    'low': '低',
+    'medium': '中',
+    'high': '高',
+    'extra high': '极高',
+    'xhigh': '极高',
+    'extra': '极高',
+    'max': '最大'
   };
 
   function isModelSelectorBoundary(elem) {
@@ -2500,10 +2560,10 @@
           configurable: true,
           enumerable: true,
           get: function () { return origGetter.call(this); },
-          set: function (val) { origSetter.call(this, formatBrandDocumentTitle(String(val || ''))); }
+          set: function (val) { origSetter.call(this, isNativeHostI18nActive() ? String(val || '') : formatBrandDocumentTitle(String(val || ''))); }
         });
       }
-      if (doc.title) {
+      if (doc.title && !isNativeHostI18nActive()) {
         var formatted = formatBrandDocumentTitle(doc.title);
         if (formatted !== doc.title) doc.title = formatted;
       }
@@ -2593,6 +2653,7 @@
     root.__AGY_TRANSLATE_EL__ = translateElement;
     root.__AGY_RUN_FULL_SCAN__ = safeFullScan;
     root.__AGY_I18N_HOT_UPDATE__ = reloadRuntimeState;
+    root.__AGY_NATIVE_I18N_YIELDED__ = isNativeHostI18nActive;
     root.__AGY_CACHE__ = defaultEngine.cache;
     root.__AGY_IS_FLOATING__ = isFloatingElement;
     root.__AGY_IS_CHAT_OR_MARKDOWN__ = isChatOrMarkdownContent;

@@ -111,13 +111,14 @@ test('PR #187: 模型选择器仅汉化推理深度档位且保持模型名称�
   const effortList = doc.createElement('div');
   effortList.setAttribute('data-testid', 'model-selector-effort-group');
   const effortSamples = [
+    ['Off', '无'],
     ['Minimal', '极低'],
-    ['Low', '低思考'],
-    ['Medium', '中等'],
-    ['High', '高思考'],
-    ['Extra High', '超高'],
-    ['XHigh', '超高'],
-    ['Max', '最高']
+    ['Low', '低'],
+    ['Medium', '中'],
+    ['High', '高'],
+    ['Extra High', '极高'],
+    ['XHigh', '极高'],
+    ['Max', '最大']
   ];
   const effortNodes = effortSamples.map(([raw]) => {
     const opt = doc.createElement('div');
@@ -155,12 +156,88 @@ test('PR #187: 模型选择器仅汉化推理深度档位且保持模型名称�
 
   assert.equal(modelNameNode.nodeValue, 'Gemini 4 Neon', '模型名必须保持原样');
   assert.equal(thinkingModelNode.nodeValue, 'Claude Sonnet 4.6 (Thinking)', '带 (Thinking) 的模型名不得被误译');
-  assert.equal(effortNode.nodeValue, '高思考', '独立 High 必须汉化为 高思考');
-  assert.equal(combinedParenNode.nodeValue, 'Claude Opus 4.6 (超高)', '括号推理深度必须仅汉化档位');
-  assert.equal(combinedTrailNode.nodeValue, 'GPT-5.3 极低', '尾随推理深度必须仅汉化档位');
+  assert.equal(effortNode.nodeValue, '高', '独立 High 应按官方 Antigravity 基准译为 高');
+  assert.equal(combinedParenNode.nodeValue, 'Claude Opus 4.6 (极高)', '括号推理深度应按官方基准译为 极高');
+  assert.equal(combinedTrailNode.nodeValue, 'GPT-5.3 极低', '尾随推理深度应译为 极低');
   effortSamples.forEach(([raw, expected], idx) => {
     assert.equal(effortNodes[idx].nodeValue, expected, `推理深度 ${raw} 应汉化为 ${expected}`);
   });
+});
+
+test('官方原生本地化共存: 检测到 data-ag-native-i18n / chrome.i18n / auto-locale-butter-bar / React provider 时彻底让位且不挂载观察器', () => {
+  const runtimeSrc = fs.readFileSync(path.join(ROOT, 'src', 'i18n', 'i18n-runtime.js'), 'utf8');
+  const scenarios = [
+    { name: 'data-ag-native-i18n', setup: (doc) => doc.documentElement.setAttribute('data-ag-native-i18n', 'zh-CN') },
+    { name: 'chrome.i18n.getUILanguage', setup: (_doc, sb) => { sb.chrome = { i18n: { getUILanguage: () => 'zh-CN' } }; } },
+    { name: 'auto-locale-butter-bar', setup: (doc) => { doc.querySelector = (s) => (s === '[data-testid="auto-locale-butter-bar"]' ? {} : null); } },
+    {
+      name: 'React native i18n provider (enabled=true, zh-CN)',
+      setup: (doc) => {
+        const rootEl = { __reactContainer$t: { memoizedProps: { value: { enabled: true, locale: 'zh-CN', supportedLocales: ['en', 'zh-CN'] } } } };
+        doc.getElementById = (id) => (id === 'root' ? rootEl : null);
+      }
+    },
+    {
+      name: 'React native i18n provider (enabled=true, en)',
+      setup: (doc) => {
+        const rootEl = { __reactContainer$t: { memoizedProps: { value: { enabled: true, locale: 'en', supportedLocales: ['en', 'zh-CN'] } } } };
+        doc.getElementById = (id) => (id === 'root' ? rootEl : null);
+      }
+    },
+    { name: 'html[lang=zh-CN]', setup: (doc) => doc.documentElement.setAttribute('lang', 'zh-CN') },
+  ];
+  for (const sc of scenarios) {
+    const doc = createMiniDomForI18n();
+    const trig = doc.createElement('button');
+    trig.setAttribute('data-testid', 'model-selector-trigger');
+    const effText = doc.createTextNode('Extra High');
+    trig.appendChild(effText);
+    const settingsText = doc.createTextNode('Settings');
+    doc.body.appendChild(trig);
+    doc.body.appendChild(settingsText);
+    let obsCount = 0;
+    const sb = {
+      document: doc,
+      Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
+      MutationObserver: class { observe() { obsCount++; } disconnect() {} },
+      console,
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      __AGY_I18N_CONFIG__: { enabled: true, language: 'zh-CN', brandTitle: 'english' },
+      __AGY_I18N_DATA__: { exact: { Settings: '设置' }, patterns: [] }
+    };
+    sc.setup(doc, sb);
+    sb.window = sb;
+    sb.globalThis = sb;
+    vm.runInNewContext(runtimeSrc, sb);
+    assert.equal(sb.__AGY_NATIVE_I18N_YIELDED__(), true, `${sc.name} must yield`);
+    sb.__AGY_RUN_FULL_SCAN__();
+    sb.__AGY_TRANSLATE_EL__(trig);
+    assert.equal(effText.nodeValue, 'Extra High', `${sc.name} must not rewrite official model labels`);
+    assert.equal(settingsText.nodeValue, 'Settings', `${sc.name} must not rewrite official UI`);
+    assert.equal(obsCount, 0, `${sc.name} must attach 0 MutationObservers`);
+  }
+
+  const docStatic = createMiniDomForI18n();
+  docStatic.documentElement.setAttribute('lang', 'en');
+  docStatic.getElementById = (id) => (id === 'root' ? { __reactContainer$t: { memoizedProps: { value: { enabled: false, locale: 'en', supportedLocales: ['en', 'zh-CN'] } } } } : null);
+  const sTxt = docStatic.createTextNode('Settings');
+  docStatic.body.appendChild(sTxt);
+  const sbStatic = {
+    document: docStatic,
+    Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
+    MutationObserver: class { observe() {} disconnect() {} },
+    console,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    __AGY_I18N_CONFIG__: { enabled: true, language: 'zh-CN', brandTitle: 'english' },
+    __AGY_I18N_DATA__: { exact: { Settings: '设置' }, patterns: [] }
+  };
+  sbStatic.window = sbStatic;
+  sbStatic.globalThis = sbStatic;
+  vm.runInNewContext(runtimeSrc, sbStatic);
+  assert.equal(sbStatic.__AGY_NATIVE_I18N_YIELDED__(), false, 'static html[lang="en"] with enabled=false must not yield');
+  assert.equal(sTxt.nodeValue, '设置');
 });
 
 test('PR #187: meter-core 反向解析汉化推理深度并输出统一中文展示标签', () => {
