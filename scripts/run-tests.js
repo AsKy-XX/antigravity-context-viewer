@@ -586,7 +586,8 @@ const TEST_FILES = [
   'tests/meter-w57-multi-plugin-coexist-rebind.test.js',
   'tests/meter-w57-issue590-community-perf.test.js',
   'tests/meter-w58-sidebar-host-drafts-polarity-lite-focus.test.js',
-  'tests/meter-w62-pr596-chromium-ui.test.js'
+  'tests/meter-w62-pr596-chromium-ui.test.js',
+  'tests/meter-w66-install-manifest-concurrency-and-backup-guard.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);

@@ -216,8 +216,8 @@ function isPidAliveForUser(pid) {
   try {
     process.kill(n, 0);
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    return Boolean(err && err.code === 'EPERM');
   }
 }
 
