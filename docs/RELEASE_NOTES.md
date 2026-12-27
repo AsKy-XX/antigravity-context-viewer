@@ -1,48 +1,58 @@
-# v1.2.3
+# v1.2.4
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.3_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.3_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.3_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.3.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.4_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.4_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.4_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.4.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **请求账本复制可靠性与反馈生命周期加固 (`#597`, 感谢 @XMbht)**. 仅在剪贴板写入真实成功后再展示已复制状态, 失败或拒写时明确反馈并支持重试, 在表格销毁或按钮移除后忽略延迟完成回调避免泄漏定时器, 并跨流式重绘与语种切换持续保留复制反馈状态.
-- **受限环境保焦剪贴板回退、双极性状态令牌、32 语种词条与 Escape 层级修复**. 为受限 Webview 与 HTTP Live Host 环境补齐无损保留焦点与选区的剪贴板回退路径, 接入双极性高对比度成功/失败状态令牌与无障碍 `aria-live` 实时播报, 补齐 32 语种 `reqTable.copyFailed` 独立词条, 并修复详情面板与嵌套浮层的 `Escape` 关闭顺序, 继续优化.
+- **社区讨论页与悬浮卡性能加固 (`#590`, 感谢 @jasonslg)**. 引入前置自有节点过滤与 6 处全局 `MutationObserver` 白名单以消除宿主紧急重排回环, 落地 256KB/240KB/1.2MB 多级有界缓存预算与异步单飞快照落盘, 并实现首屏 24 帖 + 5ms 帧预算分片追加与卡片 DOM 节点瞬时复用.
+- **多客户端并发安装清单与守护进程可靠性加固**. 为安装清单读写加入跨进程指数退避文件锁并确保单目标回滚保留兄弟客户端记录, 引入事务式备份暂存与干净源归档哈希前置核验, 并支持死亡 PID 与 PID 复用陈旧守护锁自动回收, 继续优化.
 
 ### 致谢
 
-- 感谢社区贡献者 @XMbht 提交 PR `#597` 加固请求详情复制反馈与清理逻辑.
+- 感谢 @jasonslg 反馈社区讨论页卡顿与性能瓶颈 (`#590`).
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v123-en">
+<details id="v124-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.3_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.3_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.3_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.3.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.4_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.4_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.4_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.4.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Request Ledger Copy Reliability & Feedback Lifecycle (`#597`, thanks to @XMbht)**. Report copied status only after clipboard writes actually succeed, surface retryable failure feedback when clipboard access is unavailable or rejected, ignore late completions after table or button teardown, and preserve copy feedback state across streaming rerenders and locale switches.
-- **Focus-Preserving Fallback, Dual-Polarity Tokens, 32-Locale Strings & Escape Order**. Added a focus- and selection-preserving clipboard fallback for restricted Webview and HTTP Live Host contexts, wired dual-polarity high-contrast success/failure status tokens with accessible `aria-live` announcements, added dedicated `reqTable.copyFailed` translations across all 32 locales, and fixed detail panel vs. nested popover `Escape` dismissal order, with continued optimizations.
+- **Community Lounge & Floating Card Performance Hardening (`#590`, thanks to @jasonslg)**. Added own-node pre-filtering and allowlists across 6 global `MutationObserver` instances to eliminate host urgent reflow loops, enforced tiered 256KB/240KB/1.2MB bounded cache budgets with async single-flight snapshot persistence, and shipped 24-post first-paint plus 5ms frame-budget chunked rendering with instant card DOM node reuse.
+- **Multi-Client Install Manifest Concurrency & Daemon Reliability Hardening**. Added cross-process exponential-backoff file locking for install manifests with sibling-preserving single-target rollback, transactional backup staging with clean source-archive hash pre-verification, and automatic reclamation of stale daemon locks from dead or reused PIDs, with continued optimizations.
 
 ### Credits
 
-- Thanks to community contributor @XMbht for PR `#597` hardening request detail copy feedback and teardown safety.
+- Thanks to @jasonslg for reporting Community Lounge lag and performance bottlenecks (`#590`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.4 - 2026-12-27
+
+### 简体中文
+- 加固社区讨论页与悬浮卡性能, 引入前置自有节点过滤与 6 处全局 `MutationObserver` 白名单消除宿主紧急重排回环, 落地 256KB/240KB/1.2MB 多级有界缓存与异步单飞快照落盘, 并实现首屏 24 帖 + 5ms 帧预算分片追加与卡片 DOM 节点瞬时复用 (`#590`, 感谢 @jasonslg).
+- 加固多客户端并发安装清单与守护进程可靠性, 引入跨进程指数退避文件锁与单目标回滚保留兄弟客户端记录、事务式备份暂存与干净源归档哈希前置核验, 以及死亡 PID 与 PID 复用陈旧守护锁自动回收, 继续优化.
+
+### English
+- Hardened Community Lounge and floating card performance with own-node pre-filtering and 6 global `MutationObserver` allowlists to eliminate host urgent reflow loops, 256KB/240KB/1.2MB tiered bounded caches with async single-flight snapshot persistence, and 24-post first-paint plus 5ms frame-budget chunked rendering with card DOM node reuse (`#590`, thanks to @jasonslg).
+- Hardened multi-client concurrent install manifests and daemon reliability with cross-process exponential-backoff file locking and sibling-preserving single-target rollback, transactional backup staging with clean source-archive hash pre-verification, and automatic reclamation of stale daemon locks from dead or reused PIDs, with continued optimizations.
 
 ## v1.2.3 - 2026-12-27
 

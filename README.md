@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.3 (2026-12-27)</b> · Hardened Request Ledger copy reliability (#597, thanks to @XMbht) with cross-rerender and locale-switch feedback persistence, focus-preserving clipboard fallback for restricted Webview and HTTP Live Host, dual-polarity high-contrast status tokens with aria-live announcements, 32-locale reqTable.copyFailed strings, and nested popover Escape dismissal order fix · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.4 (2026-12-27)</b> · Hardened Community Lounge and floating card performance (#590, thanks to @jasonslg) with own-node pre-filtering and 6 global MutationObserver allowlists to break host reflow loops, 256KB/240KB/1.2MB tiered bounded caches with async single-flight persistence, 24-post first-paint + 5ms frame-budget chunked rendering with card DOM reuse, plus cross-process install manifest locking, transactional backup hash guards, and stale daemon lock reclamation · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
