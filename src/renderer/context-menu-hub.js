@@ -555,6 +555,13 @@
     return NATIVE_PASSTHROUGH_EXT_RE.test(stripped);
   }
 
+  function sanitizeRescueRowClass(rawClass) {
+    return String(rawClass || '')
+      .replace(/\b(flex-row|flex-row-reverse|inline-flex|inline-grid)\b/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function sanitizeRescueNavBtnClass(refBtn) {
     return String(refBtn?.className || '')
       .split(/\s+/)
@@ -575,6 +582,14 @@
   function ensurePanelRescueDockHostStyle(doc) {
     if (!doc || !doc.head) return;
     const css = `
+      [data-ag-rescue-row="true"] {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        flex: 0 0 auto !important;
+      }
       [data-ag-rescue-row="true"][data-ag-rescue-row-pos="sidebar-panel-bar"] {
         display: block !important;
         box-sizing: border-box !important;
@@ -583,8 +598,10 @@
         padding: var(--ag-rescue-bar-row-pad, 2px 8px) !important;
         margin: 0 !important;
       }
+      .ag-panel-rescue-dock-btn,
       #ag-panel-rescue-dock-btn {
         box-sizing: border-box !important;
+        flex: 0 0 auto !important;
         border: none !important;
         border-width: 0px !important;
         background: transparent !important;
@@ -3370,6 +3387,56 @@
       }
     }
 
+    function collectAllPanelRescueDockButtons() {
+      const nodes = [];
+      const seen = new Set();
+      const pushUnique = (n) => {
+        if (!n || seen.has(n)) return;
+        seen.add(n);
+        nodes.push(n);
+      };
+      if (doc && typeof doc.querySelectorAll === 'function') {
+        try {
+          for (const n of Array.from(doc.querySelectorAll('#ag-panel-rescue-dock-btn, [id="ag-panel-rescue-dock-btn"], .ag-panel-rescue-dock-btn, [data-ag-rescue-pos]') || [])) {
+            pushUnique(n);
+          }
+          for (const inner of Array.from(doc.querySelectorAll('.ag-rescue-lbl, .ag-rescue-icon') || [])) {
+            const hostBtn = typeof inner.closest === 'function' ? inner.closest('button, a, [role="button"]') : null;
+            if (hostBtn) pushUnique(hostBtn);
+          }
+        } catch { }
+      }
+      try {
+        const byId = doc?.getElementById?.('ag-panel-rescue-dock-btn');
+        if (byId) pushUnique(byId);
+      } catch { }
+      return nodes;
+    }
+
+    function dedupePanelRescueDockNodes(keepBtn = null, keepRow = null) {
+      for (const n of collectAllPanelRescueDockButtons()) {
+        if (n === keepBtn) continue;
+        const p = n.parentElement;
+        const rowWrap = p && p !== keepRow && p.getAttribute?.('data-ag-rescue-row') === 'true' ? p : null;
+        try { n.id = ''; } catch { }
+        try { n.removeAttribute?.('id'); } catch { }
+        try { n.removeAttribute?.('data-ag-rescue-pos'); } catch { }
+        try { n.classList?.remove?.('ag-panel-rescue-dock-btn'); } catch { }
+        try { n.remove(); } catch { }
+        if (rowWrap && (!rowWrap.children || rowWrap.children.length === 0)) {
+          try { rowWrap.remove(); } catch { }
+        }
+      }
+      if (doc && typeof doc.querySelectorAll === 'function') {
+        for (const row of Array.from(doc.querySelectorAll('[data-ag-rescue-row="true"]') || [])) {
+          if (row === keepRow) continue;
+          if (!keepBtn || !row.contains?.(keepBtn)) {
+            try { row.remove(); } catch { }
+          }
+        }
+      }
+    }
+
     function removePanelRescueDock() {
       if (rescueDockRow) {
         try { rescueDockRow.remove(); } catch { }
@@ -3379,12 +3446,7 @@
         try { rescueDockBtn.remove(); } catch { }
         rescueDockBtn = null;
       }
-      try { doc?.getElementById?.('ag-panel-rescue-dock-btn')?.remove?.(); } catch { }
-      if (doc && typeof doc.querySelectorAll === 'function') {
-        for (const row of Array.from(doc.querySelectorAll('[data-ag-rescue-row="true"]') || [])) {
-          try { row.remove(); } catch { }
-        }
-      }
+      dedupePanelRescueDockNodes(null, null);
     }
 
     function isExcludedRescueNavReference(el) {
@@ -3583,13 +3645,66 @@
       } catch { }
     }
 
+    function resolveRescueSidebarNavContainer(explicitNavContainer) {
+      if (explicitNavContainer) return explicitNavContainer;
+      if (!doc || typeof doc.querySelector !== 'function') return null;
+      const anchorBtn = doc.querySelector('[data-testid="plugins-button"], [data-testid="automations-button"], #ag-sidebar-insights-btn, [data-testid="plugin-sidebar-item"]');
+      if (!anchorBtn || !anchorBtn.parentElement) return null;
+      const isVerticalListEl = (el) => {
+        if (!el || el === doc.body || el === doc.documentElement) return false;
+        const tid = String(el.getAttribute?.('data-testid') || '').toLowerCase();
+        if (tid === 'sidebar-navigation-items') return true;
+        const cls = String(el.className || '');
+        if (/\b(flex-col|nav-list)\b/.test(cls)) return true;
+        if (el.style?.flexDirection === 'column' || el.style?.flexDirection === 'column-reverse') return true;
+        if (win && typeof win.getComputedStyle === 'function') {
+          try {
+            const cs = win.getComputedStyle(el);
+            if (cs && String(cs.display || '').includes('flex') && (cs.flexDirection === 'column' || cs.flexDirection === 'column-reverse')) {
+              return true;
+            }
+          } catch { }
+        }
+        return false;
+      };
+      const isHorizontalRowEl = (el) => {
+        if (!el || el === doc.body || el === doc.documentElement) return false;
+        if (isVerticalListEl(el)) return false;
+        const cls = String(el.className || '');
+        if (/\b(flex-row|flex-row-reverse|items-center|nav-row)\b/.test(cls) && !/\bflex-col\b/.test(cls)) return true;
+        if (el.style?.flexDirection === 'row' || el.style?.flexDirection === 'row-reverse') return true;
+        if (win && typeof win.getComputedStyle === 'function') {
+          try {
+            const cs = win.getComputedStyle(el);
+            if (cs && String(cs.display || '').includes('flex') && (cs.flexDirection === 'row' || cs.flexDirection === 'row-reverse')) {
+              return true;
+            }
+          } catch { }
+        }
+        return false;
+      };
+      let cur = anchorBtn.parentElement;
+      let hops = 0;
+      while (cur && cur !== doc.body && cur !== doc.documentElement && hops < 4) {
+        if (isVerticalListEl(cur)) return cur;
+        if (isHorizontalRowEl(cur) && cur.parentElement && cur.parentElement !== doc.body && cur.parentElement !== doc.documentElement) {
+          cur = cur.parentElement;
+          hops += 1;
+          continue;
+        }
+        break;
+      }
+      return (cur && cur !== doc.body && cur !== doc.documentElement && !isHorizontalRowEl(cur)) ? cur : null;
+    }
+
     function syncPanelRescueDock() {
       if (!started || !doc || panelRescueButtonPosition === 'off') {
         removePanelRescueDock();
         return;
       }
       const pos = panelRescueButtonPosition;
-      const navContainer = doc.querySelector?.('[data-testid="sidebar-navigation-items"]') || null;
+      const explicitNavContainer = doc.querySelector?.('[data-testid="sidebar-navigation-items"]') || null;
+      const navContainer = resolveRescueSidebarNavContainer(explicitNavContainer);
       const sbList = pos === 'sidebar-panel-bar'
         ? doc.querySelector?.('[data-testid="conversation-list-sidebar"]')
         : null;
@@ -3685,7 +3800,7 @@
         } else {
           rescueDockRow.removeAttribute?.('data-ag-rescue-row-pos');
           try { rescueDockRow.style?.removeProperty?.('--ag-rescue-bar-row-pad'); } catch { }
-          const refRowCls = String(refBtn?.parentElement?.className || '').trim();
+          const refRowCls = sanitizeRescueRowClass(refBtn?.parentElement?.className);
           if (rescueDockRow.className !== refRowCls) rescueDockRow.className = refRowCls;
         }
         if (rescueDockBtn.parentElement !== rescueDockRow) {
@@ -3699,6 +3814,11 @@
         }
         mountNode = rescueDockBtn;
       }
+
+      if (rescueDockBtn.id !== 'ag-panel-rescue-dock-btn') {
+        rescueDockBtn.id = 'ag-panel-rescue-dock-btn';
+      }
+      dedupePanelRescueDockNodes(rescueDockBtn, useRowWrapper ? rescueDockRow : null);
 
       if (pos === 'sidebar-panel-bar') {
         const anchorBefore = (sbList && sbList.parentElement === container)
