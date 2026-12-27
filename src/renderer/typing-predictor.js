@@ -2111,6 +2111,14 @@
       routeId: null,
       shownAt: 0
     };
+    const readLiteModeDomFlag = () => Boolean(
+      doc?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true'
+      || doc?.body?.getAttribute?.('data-ag-lite-mode') === 'true'
+    );
+    let liteModeSuspended = readLiteModeDomFlag();
+    let liteModeListenersBound = false;
+    let inputListenersBound = false;
+    const isEffectivelyActive = () => Boolean(enabled && !liteModeSuspended && started && !disposed);
 
     const diagLog = [];
     let lastFailureReason = '';
@@ -2258,7 +2266,7 @@
     }
 
     function canRunAiRequest(editorEl, gateOpts = {}) {
-      if (disposed || !started || !enabled) return { ok: false, reason: 'disabled' };
+      if (disposed || !started || !enabled || liteModeSuspended) return { ok: false, reason: liteModeSuspended ? 'lite_mode_suspended' : 'disabled' };
       if (isWindowHiddenOrMinimized(doc, win)) return { ok: false, reason: 'document_hidden' };
       if (isComposing) return { ok: false, reason: 'ime_composing' };
       if (isHostBusy()) return { ok: false, reason: 'host_busy' };
@@ -2381,7 +2389,7 @@
     }
 
     function ensureEditorObserver(ed) {
-      if (!ed || !enabled || disposed) {
+      if (!ed || !enabled || liteModeSuspended || disposed) {
         detachEditorObserver();
         return;
       }
@@ -2396,7 +2404,7 @@
       if (!Observer) return;
       const composerRoot = voiceComposer(ed) || null;
       editorObserver = new Observer(records => {
-        if (disposed || !enabled || observedEditorEl !== ed) return;
+        if (disposed || !enabled || liteModeSuspended || observedEditorEl !== ed) return;
         if (ed.isConnected === false) {
           isComposing = false;
           detachEditorObserver();
@@ -2818,7 +2826,7 @@
 
     function scheduleInlinePrediction(editorEl, triggerSource = 'typing') {
       cancelDebounce();
-      if (disposed || !started || !enabled) return;
+      if (disposed || !started || !enabled || liteModeSuspended) return;
       const hostBusyNow = Boolean(isHostBusy());
       if (lastHostBusySeen && !hostBusyNow) {
         invalidateScopeAndTurnsCache();
@@ -2849,8 +2857,8 @@
         }
         debounceTimer = setTimeoutFn(() => {
           debounceTimer = null;
-          if (disposed || !started || !enabled || isWindowHiddenOrMinimized(doc, win) || hasVisibleBlockingModalOverlay(doc, win, nowFn())) {
-            clearActiveSuggestion({ abort: true, cancelTimer: false, reason: 'blocked_state' });
+          if (disposed || !started || !enabled || liteModeSuspended || isWindowHiddenOrMinimized(doc, win) || hasVisibleBlockingModalOverlay(doc, win, nowFn())) {
+            clearActiveSuggestion({ abort: true, cancelTimer: false, reason: liteModeSuspended ? 'lite_mode_suspended' : 'blocked_state' });
             return;
           }
           if (!isBlankTextFast(readEditorText(editorEl))) return;
@@ -2923,8 +2931,8 @@
       const snapshotDraft = draft;
       debounceTimer = setTimeoutFn(() => {
         debounceTimer = null;
-        if (disposed || !started || !enabled || isWindowHiddenOrMinimized(doc, win) || hasVisibleBlockingModalOverlay(doc, win, nowFn())) {
-          clearActiveSuggestion({ abort: true, cancelTimer: false, reason: 'blocked_state' });
+        if (disposed || !started || !enabled || liteModeSuspended || isWindowHiddenOrMinimized(doc, win) || hasVisibleBlockingModalOverlay(doc, win, nowFn())) {
+          clearActiveSuggestion({ abort: true, cancelTimer: false, reason: liteModeSuspended ? 'lite_mode_suspended' : 'blocked_state' });
           return;
         }
         if (readEditorText(editorEl) !== snapshotDraft) return;
@@ -3034,7 +3042,7 @@
     };
 
     const onInput = (e) => {
-      if (disposed || !started || !enabled) return;
+      if (disposed || !started || !enabled || liteModeSuspended) return;
       if (!activeState.suggestion && isHostBusy()) {
         lastHostBusySeen = true;
         if (voiceGuard.hasSession()) voiceGuard.resume(e?.target);
@@ -3059,7 +3067,7 @@
     };
 
     const onBeforeInput = (e) => {
-      if (disposed || !started || !enabled) return;
+      if (disposed || !started || !enabled || liteModeSuspended) return;
       if (!activeState.suggestion && isHostBusy()) {
         lastHostBusySeen = true;
         if (voiceGuard.hasSession()) voiceGuard.resume(e?.target);
@@ -3085,7 +3093,7 @@
       }
       pendingBeforeInputTimer = setTimeoutFn(() => {
         pendingBeforeInputTimer = null;
-        if (disposed || !started || !enabled || isComposing) return;
+        if (disposed || !started || !enabled || liteModeSuspended || isComposing) return;
         if (!activeState.suggestion && isHostBusy()) {
           lastHostBusySeen = true;
           clearActiveSuggestion({ abort: true, cancelTimer: true, reason: 'host_busy' });
@@ -3127,7 +3135,7 @@
         isComposing = false;
       }
       activeEditorEl = ed;
-      if (!enabled || disposed || !started) return;
+      if (!enabled || liteModeSuspended || disposed || !started) return;
       if (readEditorText(ed).trim() === '' && !activeState.suggestion) {
         scheduleInlinePrediction(ed, 'focus-empty');
       }
@@ -3317,7 +3325,7 @@
     };
 
     const onVoicePress = (e) => {
-      if (!enabled || disposed) return;
+      if (!enabled || liteModeSuspended || disposed) return;
       const composer = voiceGuard.press(e.target);
       if (composer && composer === voiceComposer(activeState.editorEl || observedEditorEl)) pauseForVoice();
     };
@@ -3332,8 +3340,28 @@
 
     let boundKeyTarget = null;
     let boundWinVisibilityTarget = null;
+    const onLiteModeChange = (ev) => {
+      if (disposed) return;
+      const next = (ev && ev.detail && typeof ev.detail.enabled === 'boolean')
+        ? ev.detail.enabled
+        : readLiteModeDomFlag();
+      setLiteModeSuspended(next);
+    };
+    function bindLiteModeListeners() {
+      if (liteModeListenersBound || disposed) return;
+      liteModeListenersBound = true;
+      try { win?.addEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+      try { doc?.addEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+    }
+    function unbindLiteModeListeners() {
+      if (!liteModeListenersBound) return;
+      liteModeListenersBound = false;
+      try { win?.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+      try { doc?.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
+    }
     function bindListeners() {
-      if (!doc || typeof doc.addEventListener !== 'function') return;
+      if (inputListenersBound || !doc || typeof doc.addEventListener !== 'function') return;
+      inputListenersBound = true;
       doc.addEventListener('compositionstart', onCompositionStart, true);
       doc.addEventListener('compositionend', onCompositionEnd, true);
       doc.addEventListener('beforeinput', onBeforeInput, true);
@@ -3355,7 +3383,8 @@
     }
 
     function unbindListeners() {
-      if (!doc || typeof doc.removeEventListener !== 'function') return;
+      if (!inputListenersBound || !doc || typeof doc.removeEventListener !== 'function') return;
+      inputListenersBound = false;
       try { doc.removeEventListener('compositionstart', onCompositionStart, true); } catch { }
       try { doc.removeEventListener('compositionend', onCompositionEnd, true); } catch { }
       try { doc.removeEventListener('beforeinput', onBeforeInput, true); } catch { }
@@ -3376,11 +3405,35 @@
       boundWinVisibilityTarget = null;
     }
 
+    function setLiteModeSuspended(suspended) {
+      const next = Boolean(suspended);
+      const changed = next !== liteModeSuspended;
+      liteModeSuspended = next;
+      if (disposed) return liteModeSuspended;
+      if (next) {
+        isComposing = false;
+        cancelPendingBeforeInputTimer();
+        detachEditorObserver();
+        invalidateScopeAndTurnsCache();
+        clearActiveSuggestion({ abort: true, cancelTimer: true, reason: 'lite_mode_suspended' });
+        unbindListeners();
+        return true;
+      }
+      if (changed && started) {
+        bindListeners();
+      }
+      return false;
+    }
+
     function start() {
       if (started && !disposed) return;
       disposed = false;
       started = true;
-      bindListeners();
+      liteModeSuspended = readLiteModeDomFlag();
+      bindLiteModeListeners();
+      if (!liteModeSuspended) {
+        bindListeners();
+      }
     }
 
     function mount() {
@@ -3396,6 +3449,7 @@
       detachEditorObserver();
       clearActiveSuggestion({ abort: true, cancelTimer: true, reason: 'disposed' });
       unbindListeners();
+      unbindLiteModeListeners();
       started = false;
       disposed = true;
       isComposing = false;
@@ -3461,7 +3515,9 @@
     function notifyTurnCompleted(opts = {}) {
       invalidateScopeAndTurnsCache();
       lastHostBusySeen = false;
-      if (disposed || !started || !enabled) return Promise.resolve({ skipped: true, reason: 'disabled' });
+      if (disposed || !started || !enabled || liteModeSuspended) {
+        return Promise.resolve({ skipped: true, reason: liteModeSuspended ? 'lite_mode_suspended' : 'disabled' });
+      }
       if (resolvePredictBackend() === 'local_only') return Promise.resolve({ ok: true, skipped: true, reason: 'local_only_mode' });
       if (isWindowHiddenOrMinimized(doc, win)) {
         cancelPendingBeforeInputTimer();
@@ -3522,20 +3578,23 @@
       mount,
       dispose,
       setEnabled,
+      setLiteModeSuspended,
       resetPredictionCache,
       setPredictBackend,
       getPredictBackend: resolvePredictBackend,
-      isEnabled: () => enabled && started && !disposed,
+      isEnabled: () => isEffectivelyActive(),
       notifyTurnCompleted,
       notifyHostStreamingStart,
       notifyRouteChanged,
       triggerInlineForEditor(editorEl, source = 'manual') {
+        if (!isEffectivelyActive()) return;
         const ed = editorEl || findFocusedOrVisibleChatEditor();
         if (!ed) return;
         activeEditorEl = ed;
         scheduleInlinePrediction(ed, source);
       },
       requestImmediateForTest(editorEl, mode = 'inline', source = 'test') {
+        if (liteModeSuspended) return Promise.resolve({ ok: false, reason: 'lite_mode_suspended' });
         const ed = editorEl || findFocusedOrVisibleChatEditor();
         if (!ed) return Promise.resolve({ ok: false, reason: 'no_editor' });
         const draft = readEditorText(ed);
@@ -3550,6 +3609,9 @@
       },
       getState: () => ({
         enabled,
+        liteModeSuspended,
+        inputListenersBound,
+        editorObserverActive: Boolean(editorObserver),
         started,
         disposed,
         isComposing,

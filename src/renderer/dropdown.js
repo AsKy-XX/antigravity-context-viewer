@@ -1409,6 +1409,7 @@ function switchPlanPriceMode(newMode) {
     if (paid !== null) customObj.actualPricePaid = paid;
     else delete customObj.actualPricePaid;
     applyCustomPlanObjectLocally(customObj, email);
+    togglePlanCustomForm(false);
     void persistPlanAsyncWithRollback({ email, customPlan: customObj }, rollbackSnap);
   } else {
     const isZero = Boolean(prevCustom.isZeroExtraCost || prevCustom.actualPricePaid === 0);

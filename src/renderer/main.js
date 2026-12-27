@@ -5182,7 +5182,7 @@
         color: var(--ag-text-primary);
       }
       :host([hidden]),
-      :host-context(html[data-om-fullpage-active="true"]) {
+      :host-context(html[data-om-fullpage-active="true"]):host(:not([data-om-plan-portal="true"])) {
         display: none !important;
         visibility: hidden !important;
         pointer-events: none !important;
@@ -29586,7 +29586,7 @@
       if (docRedesignStyle) appendStyleClone(docRedesignStyle);
     } catch { }
     const extra = document.createElement('style');
-    extra.textContent = ':host{display:block !important;position:static !important;height:auto !important;width:auto !important;min-width:0;z-index:auto !important;contain:none !important;} .ag-ph-plan-portal-body{display:flex;flex-direction:column;gap:8px;min-width:0;}';
+    extra.textContent = ':host, :host([data-om-plan-portal="true"]), :host-context(html[data-om-fullpage-active="true"]):host([data-om-plan-portal="true"]):not([hidden]) { display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; position: static !important; height: auto !important; width: auto !important; min-width: 0 !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; z-index: auto !important; contain: none !important; } .ag-ph-plan-portal-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin-top: 10px; }';
     sh.appendChild(extra);
     const body = document.createElement('div');
     body.className = 'ag-ph-plan-portal-body';
@@ -29613,6 +29613,21 @@
     }
     try { if (ANTIGRAVITY_TOKEN_DATA?.planStatus) renderPlanDetail(ANTIGRAVITY_TOKEN_DATA.planStatus, { skipPriceAnimation: true }); } catch { }
     try { planPageRedesignCtrl?.syncPlanRedesignUi?.(ANTIGRAVITY_TOKEN_DATA?.planStatus || null); } catch { }
+    const portalPs = ANTIGRAVITY_TOKEN_DATA?.planStatus || null;
+    const isPortalCustomPriceMode = Boolean(
+      portalPs
+      && (
+        portalPs.priceMode === 'custom'
+        || (
+          portalPs.priceMode !== 'preset'
+          && portalPs.priceSource === 'custom'
+          && (portalPs.isZeroExtraCost || (portalPs.actualPricePaid !== null && portalPs.actualPricePaid !== undefined))
+        )
+      )
+    );
+    if (shouldExpand && isPortalCustomPriceMode) {
+      try { if (typeof togglePlanCustomForm === 'function') togglePlanCustomForm(true); } catch { }
+    }
     try { if (typeof syncAllNativeSelectDropdowns === 'function') syncAllNativeSelectDropdowns(); } catch { }
     let refreshTimer = null;
     let saveObserver = null;
@@ -61790,6 +61805,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       }
     } catch { }
     try {
+      if (typeof typingPredictorCtrl !== 'undefined' && typingPredictorCtrl && typeof typingPredictorCtrl.setLiteModeSuspended === 'function') {
+        typingPredictorCtrl.setLiteModeSuspended(next);
+      }
+    } catch { }
+    try {
+      if (typeof rescheduleMainTickLoop === 'function') rescheduleMainTickLoop(false);
+    } catch { }
+    try {
       const CEvt = (typeof window !== 'undefined' && typeof window.CustomEvent === 'function')
         ? window.CustomEvent
         : (typeof CustomEvent === 'function' ? CustomEvent : null);
@@ -67995,7 +68018,49 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             onPlanPriceModeChange: (mode) => {
               try {
                 const next = String(mode || '').trim() === 'custom' ? 'custom' : 'preset';
-                if (typeof switchPlanPriceMode === 'function') switchPlanPriceMode(next);
+                const curPs = ANTIGRAVITY_TOKEN_DATA?.planStatus || null;
+                const alreadyCustom = Boolean(
+                  curPs
+                  && (
+                    curPs.priceMode === 'custom'
+                    || (
+                      curPs.priceMode !== 'preset'
+                      && curPs.priceSource === 'custom'
+                      && (curPs.isZeroExtraCost || (curPs.actualPricePaid !== null && curPs.actualPricePaid !== undefined))
+                    )
+                  )
+                );
+                if (next === 'custom') {
+                  if (typeof setPlanDetailExpanded === 'function') {
+                    setPlanDetailExpanded(true, { skipReposition: true, force: true });
+                  }
+                  const cfBefore = el('plan-custom-form');
+                  const cfVisibleBefore = Boolean(
+                    cfBefore
+                    && cfBefore.style
+                    && cfBefore.style.display !== 'none'
+                    && cfBefore.style.display !== ''
+                  );
+                  if (!alreadyCustom && typeof switchPlanPriceMode === 'function') {
+                    switchPlanPriceMode('custom');
+                  } else if (!cfVisibleBefore && typeof togglePlanCustomForm === 'function') {
+                    togglePlanCustomForm(true);
+                  }
+                  const cfAfter = el('plan-custom-form');
+                  if (cfAfter) {
+                    if (cfAfter.style && cfAfter.style.display !== 'block') {
+                      if (typeof togglePlanCustomForm === 'function') togglePlanCustomForm(true);
+                      else cfAfter.style.display = 'block';
+                    }
+                    try { cfAfter.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); } catch { }
+                  }
+                } else {
+                  if (alreadyCustom && typeof switchPlanPriceMode === 'function') {
+                    switchPlanPriceMode('preset');
+                  } else if (typeof togglePlanCustomForm === 'function') {
+                    togglePlanCustomForm(false);
+                  }
+                }
                 return Promise.resolve(next);
               } catch { return Promise.resolve(null); }
             },
@@ -78414,8 +78479,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         } else {
           state.idlePollStableCount = Math.min(20, (Number(state.idlePollStableCount) || 0) + 1);
         }
-        const idleBackoffDelay = state.idlePollStableCount >= 10 ? 15000 : (state.idlePollStableCount >= 6 ? 8000 : 3000);
-        const nextDelay = isWindowMinimizedOrHidden() ? 30000 : (isStreamingNow ? 1000 : idleBackoffDelay);
+        const isWindowUnfocusedNow = typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus();
+        const idleBackoffDelay = litePerformanceMode
+          ? (state.idlePollStableCount >= 10 ? 25000 : (state.idlePollStableCount >= 6 ? 14000 : (isWindowUnfocusedNow ? 10000 : 6000)))
+          : (state.idlePollStableCount >= 10 ? 15000 : (state.idlePollStableCount >= 6 ? 8000 : 3000));
+        const nextDelay = isWindowMinimizedOrHidden()
+          ? (litePerformanceMode ? 45000 : 30000)
+          : (isStreamingNow ? (litePerformanceMode ? 1500 : 1000) : idleBackoffDelay);
         state.requestNext = Date.now() + nextDelay;
         if (pollChanged) {
           render();
@@ -78595,7 +78665,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             }
           }, 350);
         }
-        state.scanNext = Date.now() + (document.hidden ? 60000 : 20000);
+        const isScanWindowUnfocused = typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus();
+        const nextScanDelayMs = document.hidden
+          ? (litePerformanceMode ? 90000 : 60000)
+          : (litePerformanceMode ? (isScanWindowUnfocused ? 60000 : 40000) : 20000);
+        state.scanNext = Date.now() + nextScanDelayMs;
         const nextScanFingerprint = (state.scan && state.scan.conversation === id)
           ? `${state.scan.session?.steps ?? ''}|${state.scan.generatorCount ?? ''}|${state.scan.cascadeStatus ?? ''}|${state.scan.latestCallId ?? ''}|${state.scan.latest?.actual ?? ''}|${state.scan.session?.total?.chars ?? ''}|${state.scanError || ''}`
           : '';
@@ -84351,7 +84425,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         void fetchAvailableModelsIfNeeded();
       }
     }
-    quotaTickCounter = (quotaTickCounter + 1) % 2;
+    quotaTickCounter = litePerformanceMode ? 0 : ((quotaTickCounter + 1) % 2);
     if (quotaTickCounter === 0) void maybeAutoCompact();
     if (quotaTickCounter === 0 && el('panel-quota') && !el('panel-quota').hidden) {
       const tickNow = Date.now();
@@ -84393,7 +84467,89 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     try { document.removeEventListener('input', onGlobalTypingActivity, true); } catch { }
   });
 
-  const timer = setInterval(tick, 500);
+  const TICK_INTERVAL_NORMAL_MS = 500;
+  const TICK_INTERVAL_ACTIVE_LITE_MS = 1000;
+  const TICK_INTERVAL_IDLE_LITE_MS = 2800;
+  const TICK_INTERVAL_BLURRED_NORMAL_MS = 1500;
+  const TICK_INTERVAL_BLURRED_LITE_MS = 5000;
+  const TICK_INTERVAL_HIDDEN_NORMAL_MS = 2500;
+  const TICK_INTERVAL_HIDDEN_LITE_MS = 6000;
+  let mainTickTimer = null;
+  let lastScheduledTickIntervalMs = TICK_INTERVAL_NORMAL_MS;
+  function computeNextTickIntervalMs() {
+    if (isWindowMinimizedOrHidden()) {
+      return litePerformanceMode ? TICK_INTERVAL_HIDDEN_LITE_MS : TICK_INTERVAL_HIDDEN_NORMAL_MS;
+    }
+    const isWindowFocused = !(typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus());
+    const isActiveTurn = Boolean(state.compacting || state.livePendingRequest || hasActiveCompactionOrGeneration());
+    if (litePerformanceMode) {
+      if (isActiveTurn) {
+        return isWindowFocused ? TICK_INTERVAL_ACTIVE_LITE_MS : 2500;
+      }
+      return isWindowFocused ? TICK_INTERVAL_IDLE_LITE_MS : TICK_INTERVAL_BLURRED_LITE_MS;
+    }
+    if (isActiveTurn) return TICK_INTERVAL_NORMAL_MS;
+    return isWindowFocused ? TICK_INTERVAL_NORMAL_MS : TICK_INTERVAL_BLURRED_NORMAL_MS;
+  }
+  function scheduleMainTickLoop() {
+    if (mainTickTimer) {
+      clearTimeout(mainTickTimer);
+      mainTickTimer = null;
+    }
+    if (state.disposed) return;
+    const delayMs = computeNextTickIntervalMs();
+    lastScheduledTickIntervalMs = delayMs;
+    mainTickTimer = setTimeout(() => {
+      mainTickTimer = null;
+      if (state.disposed) return;
+      try { tick(); } finally {
+        if (!state.disposed) scheduleMainTickLoop();
+      }
+    }, delayMs);
+  }
+  function rescheduleMainTickLoop(runImmediately = false) {
+    if (state.disposed) return;
+    if (mainTickTimer) {
+      clearTimeout(mainTickTimer);
+      mainTickTimer = null;
+    }
+    if (runImmediately) {
+      try { tick(); } finally {
+        if (!state.disposed) scheduleMainTickLoop();
+      }
+      return;
+    }
+    scheduleMainTickLoop();
+  }
+  const onMainLoopFocusOrVisible = () => {
+    if (state.disposed || state.pluginSuspended || pluginToggleGate?.isSuspended?.()) return;
+    if (typeof document !== 'undefined' && document.hidden) {
+      rescheduleMainTickLoop(false);
+      return;
+    }
+    rescheduleMainTickLoop(true);
+  };
+  const onMainLoopBlur = () => {
+    if (state.disposed) return;
+    rescheduleMainTickLoop(false);
+  };
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('focus', onMainLoopFocusOrVisible);
+    window.addEventListener('blur', onMainLoopBlur);
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', onMainLoopFocusOrVisible);
+  }
+  activeDisposers.add(() => {
+    if (mainTickTimer) {
+      clearTimeout(mainTickTimer);
+      mainTickTimer = null;
+    }
+    try { window?.removeEventListener?.('focus', onMainLoopFocusOrVisible); } catch { }
+    try { window?.removeEventListener?.('blur', onMainLoopBlur); } catch { }
+    try { document?.removeEventListener?.('visibilitychange', onMainLoopFocusOrVisible); } catch { }
+  });
+  scheduleMainTickLoop();
   let routeHookScheduled = false;
   const scheduleImmediateRouteTick = () => {
     if (routeHookScheduled || state.disposed || state.pluginSuspended || pluginToggleGate?.isSuspended?.()) return;
@@ -86510,6 +86666,15 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     getTopbarDragFallbackStateForTest: () => (topbarDragFallbackCtrl && typeof topbarDragFallbackCtrl.getState === 'function'
       ? topbarDragFallbackCtrl.getState()
       : { enabled: false, dragging: false, tempListenersBound: false }),
+    getTickScheduleStateForTest: () => ({
+      litePerformanceMode: Boolean(litePerformanceMode),
+      computedIntervalMs: computeNextTickIntervalMs(),
+      lastScheduledIntervalMs: lastScheduledTickIntervalMs,
+      timerActive: Boolean(mainTickTimer)
+    }),
+    getTypingPredictorStateForTest: () => (typingPredictorCtrl && typeof typingPredictorCtrl.getState === 'function'
+      ? typingPredictorCtrl.getState()
+      : null),
     isSafeTopbarBlankDragEventForTest: (ev) => Boolean(topbarDragFallbackCtrl && typeof topbarDragFallbackCtrl.isSafeEvent === 'function' && topbarDragFallbackCtrl.isSafeEvent(ev)),
     dispose() {
       detachCrossWorldSupersedeListener();
@@ -86542,7 +86707,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       if (autoSwitchDebounceTimer) { clearTimeout(autoSwitchDebounceTimer); autoSwitchDebounceTimer = null; }
       if (nsHostToastTimer) { clearTimeout(nsHostToastTimer); nsHostToastTimer = null; }
       if (sessionStatusPersistTimer) { clearTimeout(sessionStatusPersistTimer); sessionStatusPersistTimer = null; }
-      clearInterval(timer);
+      if (mainTickTimer) { clearTimeout(mainTickTimer); mainTickTimer = null; }
       sessionSnapshotCache.clear();
       bgPaneSyncLastAt.clear();
       bgPaneSyncInFlight.clear();

@@ -703,8 +703,8 @@
       -webkit-app-region: drag !important;
     }
 
-    :host-context(html[data-om-fullpage-active="true"]):host(:not([data-settings-modal-open="true"])),
-    :host-context(html[data-om-fullpage-active="true"]):host(:not([data-settings-modal-open="true"])) .ag-panel {
+    :host-context(html[data-om-fullpage-active="true"]):host(:not([data-settings-modal-open="true"]):not([data-om-plan-portal="true"])),
+    :host-context(html[data-om-fullpage-active="true"]):host(:not([data-settings-modal-open="true"]):not([data-om-plan-portal="true"])) .ag-panel {
       display: none !important;
       visibility: hidden !important;
       pointer-events: none !important;

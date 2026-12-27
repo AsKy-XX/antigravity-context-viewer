@@ -12917,7 +12917,17 @@
       modeWrap.setAttribute('role', 'group');
       modeWrap.setAttribute('data-om-ph-plan-mode', model.priceMode);
       const switchMode = (nextMode) => {
-        if (nextMode === model.priceMode) return;
+        const currentMode = modeWrap.getAttribute('data-om-ph-plan-mode') || model.priceMode;
+        if (nextMode !== 'custom' && nextMode === currentMode) {
+          let task = null;
+          try {
+            task = typeof deps.onPlanPriceModeChange === 'function' ? deps.onPlanPriceModeChange('preset') : null;
+          } catch { task = null; }
+          Promise.resolve(task).catch(() => { }).finally(() => {
+            try { syncProfilePlanPriceCard(); } catch { }
+          });
+          return;
+        }
         let task = null;
         try {
           task = typeof deps.onPlanPriceModeChange === 'function' ? deps.onPlanPriceModeChange(nextMode) : null;
