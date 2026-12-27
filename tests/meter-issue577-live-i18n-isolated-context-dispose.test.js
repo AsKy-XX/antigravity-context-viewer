@@ -367,7 +367,7 @@ test('Issue #577 (1): CDP hot-update disposes Electron Isolated Context preload 
   const effortRow = env.appendChild(env.workbench, env.makeElement('div', { 'data-testid': 'model-selector-effort-group-row' }));
   const highSpan = env.appendChild(effortRow, env.makeElement('span'));
   const highTxt = env.appendChild(highSpan, env.makeText('High'));
-  assert.equal(highTxt.nodeValue, '高思考');
+  assert.equal(highTxt.nodeValue, '高');
 });
 
 test('Issue #577 (2): CDP disable turns off and disposes Isolated Context preload observer without leaving active observers in either world', async () => {
