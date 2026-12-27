@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Hapus semua draf",
   "settingsExtra.sidebarContextMenuModeTitle": "Menu klik kanan percakapan bilah samping",
   "settingsExtra.sidebarContextMenuModeDesc": "Ditingkatkan pakai menu plugin, Kompatibel tambah status & ekspor ke menu asli, Asli pakai menu host",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Ditingkatkan",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Lengkap",
   "settingsExtra.sidebarContextMenuModeCompat": "Kompatibel",
   "settingsExtra.sidebarContextMenuModeNative": "Asli",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Ditingkatkan menggunakan menu plugin dan Asli mempertahankan menu host (mode Kompatibel memerlukan patch proses utama dan tidak tersedia di mode plugin asli)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Pilih cakupan akun",
-  "activityV2.chartAria": "Grafik aktivitas pribadi"
+  "activityV2.chartAria": "Grafik aktivitas pribadi",
+  "contextMenuHub.moveToProject": "Pindahkan ke proyek...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Ringkas",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Lengkap (default): Menampilkan semua aksi bawaan dan plugin sekaligus dalam satu menu.\n• Ringkas: Menampilkan menu plugin singkat dengan Opsi bawaan lainnya di bawah.\n• Kompatibel: Menambahkan status dan ekspor ke menu bawaan sistem.\n• Bawaan: Tidak mencegat klik kanan dan langsung membuka menu asli.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Tampilkan semua aksi bawaan dan plugin dalam satu menu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Tampilkan menu ringkas dengan Opsi bawaan lainnya",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Tambahkan status dan ekspor ke menu bawaan sistem",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Pertahankan menu klik kanan asli aplikasi"
 }

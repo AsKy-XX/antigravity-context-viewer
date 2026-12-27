@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Alle Entwürfe löschen",
   "settingsExtra.sidebarContextMenuModeTitle": "Kontextmenü für Seitenleisten-Chats",
   "settingsExtra.sidebarContextMenuModeDesc": "Erweitert nutzt Plugin-Menü, Kompatibel ergänzt Status & Export im nativen Menü, Nativ belässt Host-Menü",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Erweitert",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Vollständig",
   "settingsExtra.sidebarContextMenuModeCompat": "Kompatibel",
   "settingsExtra.sidebarContextMenuModeNative": "Nativ",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Erweitert nutzt das Plugin-Menü, Nativ behält das Host-Menü (Kompatibilitätsmodus erfordert das Patchen des Hauptprozesses und ist im nativen Plugin-Modus nicht verfügbar)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Kontobereich wählen",
-  "activityV2.chartAria": "Persönliches Aktivitätsdiagramm"
+  "activityV2.chartAria": "Persönliches Aktivitätsdiagramm",
+  "contextMenuHub.moveToProject": "In Projekt verschieben...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Kompakt",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Vollständig (Standard): Zeigt alle nativen Aktionen und Plugin-Aktionen direkt in einem Menü.\n• Kompakt: Zeigt ein kurzes Plugin-Menü mit Weitere native Optionen am Ende.\n• Kompatibel: Fügt Status und Export an das native Systemmenü an.\n• Nativ: Fängt Rechtsklicks nicht ab und öffnet direkt das Host-Menü.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Alle nativen und Plugin-Aktionen direkt in einem Menü anzeigen",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Kompaktes Plugin-Menü mit Weitere native Optionen anzeigen",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Status und Export dem nativen Systemmenü hinzufügen",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Ursprüngliches Host-Kontextmenü unverändert verwenden"
 }

@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Xóa tất cả bản nháp",
   "settingsExtra.sidebarContextMenuModeTitle": "Menu chuột phải hội thoại thanh bên",
   "settingsExtra.sidebarContextMenuModeDesc": "Nâng cao dùng menu tiện ích, Tương thích thêm trạng thái và xuất vào menu gốc, Gốc giữ menu ứng dụng",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Nâng cao",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Đầy đủ",
   "settingsExtra.sidebarContextMenuModeCompat": "Tương thích",
   "settingsExtra.sidebarContextMenuModeNative": "Gốc",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Nâng cao dùng menu plugin và Gốc giữ menu máy chủ (chế độ Tương thích cần vá tiến trình chính và không khả dụng ở chế độ plugin gốc)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Chọn phạm vi tài khoản",
-  "activityV2.chartAria": "Biểu đồ hoạt động cá nhân"
+  "activityV2.chartAria": "Biểu đồ hoạt động cá nhân",
+  "contextMenuHub.moveToProject": "Chuyển sang dự án...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Gọn",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Đầy đủ (mặc định): Hiển thị tất cả thao tác gốc và tiện ích trong cùng một menu.\n• Gọn: Hiển thị menu tiện ích ngắn kèm mục Thêm tùy chọn gốc ở cuối.\n• Tương thích: Thêm trạng thái và xuất vào menu gốc của hệ thống.\n• Gốc: Mở trực tiếp menu chuột phải gốc của ứng dụng.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Hiển thị toàn bộ thao tác gốc và tiện ích trong một menu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Hiển thị menu gọn kèm Thêm tùy chọn gốc",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Thêm trạng thái và xuất vào menu gốc hệ thống",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Giữ nguyên menu chuột phải gốc của ứng dụng"
 }

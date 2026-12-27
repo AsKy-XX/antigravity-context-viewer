@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "सभी ड्राफ्ट साफ़ करें",
   "settingsExtra.sidebarContextMenuModeTitle": "साइडबार संवाद राइट-क्लिक मेनू",
   "settingsExtra.sidebarContextMenuModeDesc": "उन्नत प्लगइन मेनू, संगत मूल मेनू में स्थिति व निर्यात जोड़ता है, मूल केवल होस्ट मेनू रखता है",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "उन्नत",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "पूर्ण",
   "settingsExtra.sidebarContextMenuModeCompat": "संगत",
   "settingsExtra.sidebarContextMenuModeNative": "मूल",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "उन्नत प्लगइन मेनू का उपयोग करता है और मूल होस्ट मेनू रखता है (संगत मोड के लिए मुख्य प्रक्रिया पैच आवश्यक है और यह नेटिव प्लगइन मोड में उपलब्ध नहीं है)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "खाता सीमा चुनें",
-  "activityV2.chartAria": "व्यक्तिगत गतिविधि चार्ट"
+  "activityV2.chartAria": "व्यक्तिगत गतिविधि चार्ट",
+  "contextMenuHub.moveToProject": "प्रोजेक्ट में ले जाएँ...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "संक्षिप्त",
+  "settingsExtra.sidebarContextMenuModeInfo": "• पूर्ण (डिफ़ॉल्ट): एक ही मेनू में सभी नेटिव और प्लगइन क्रियाएँ सीधे दिखाता है।\n• संक्षिप्त: संक्षिप्त प्लगइन मेनू और नीचे अधिक नेटिव विकल्प दिखाता है।\n• संगत: सिस्टम नेटिव मेनू में स्थिति और निर्यात जोड़ता है।\n• नेटिव: बिना रोके सीधे ऐप का मूल मेनू खोलता है।",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "एक ही मेनू में सभी नेटिव और प्लगइन क्रियाएँ दिखाएँ",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "संक्षिप्त मेनू और नीचे अधिक नेटिव विकल्प दिखाएँ",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "सिस्टम नेटिव मेनू में स्थिति और निर्यात जोड़ें",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "ऐप का मूल राइट-क्लिक मेनू रखें"
 }

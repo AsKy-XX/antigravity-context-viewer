@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Borrar todos los borradores",
   "settingsExtra.sidebarContextMenuModeTitle": "Menú contextual de chats en la barra lateral",
   "settingsExtra.sidebarContextMenuModeDesc": "Mejorado usa menú del plugin, Compatible añade estado y exportar al nativo, Nativo deja el original",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Mejorado",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Completo",
   "settingsExtra.sidebarContextMenuModeCompat": "Compatible",
   "settingsExtra.sidebarContextMenuModeNative": "Nativo",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Mejorado usa el menú del complemento y Nativo mantiene el del host (el modo Compatible requiere parchear el proceso principal y no está disponible en modo complemento nativo)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Seleccionar alcance de cuenta",
-  "activityV2.chartAria": "Gráfico de actividad personal"
+  "activityV2.chartAria": "Gráfico de actividad personal",
+  "contextMenuHub.moveToProject": "Mover al proyecto...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Compacto",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Completo (predeterminado): Muestra todas las acciones nativas y del complemento en un único menú.\n• Compacto: Muestra un menú breve del complemento con Más opciones nativas al final.\n• Compatible: Añade estado y exportación al menú nativo del sistema.\n• Nativo: No intercepta el clic derecho y abre el menú original.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Mostrar todas las acciones nativas y del complemento en un solo paso",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Mostrar menú compacto con Más opciones nativas",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Añadir estado y exportación al menú nativo del sistema",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Mantener el menú contextual nativo original"
 }

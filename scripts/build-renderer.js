@@ -51,6 +51,7 @@ const IDE_EXCLUDED_RENDERER_MODULES = new Set([
   'star-founder-badge.js',
   'quick-issue-pr-portal.js',
   'session-batch-manager.js',
+  'session-rehome-ui.js',
   'session-storage-ui.js',
   'command-palette-and-nav.js',
   'config-backup-sync-ui.js',
@@ -750,6 +751,7 @@ function buildRenderer(options = {}) {
   const codeBlockCollapse = readOptionalRendererModule('code-block-collapse.js');
   const workStepsTranslator = readOptionalRendererModule('work-steps-translator.js');
   const sessionBatchManager = readOptionalRendererModule('session-batch-manager.js');
+  const sessionRehomeUi = readOptionalRendererModule('session-rehome-ui.js');
   const sessionStorageUi = readOptionalRendererModule('session-storage-ui.js');
   const commandPaletteAndNav = readOptionalRendererModule('command-palette-and-nav.js');
   const configBackupSyncUi = readOptionalRendererModule('config-backup-sync-ui.js');
@@ -828,7 +830,7 @@ function buildRenderer(options = {}) {
     .replace('  /* @INSERT_SIDEBAR_STATUS_MODULE */', () => sidebarStatus)
     .replace('  /* @INSERT_SIDEBAR_RECENT_MODULE */', () => sidebarRecent)
     .replace('  /* @INSERT_CODE_BLOCK_COLLAPSE_MODULE */', () => codeBlockCollapse)
-    .replace('  /* @INSERT_WORK_STEPS_TRANSLATOR_MODULE */', () => [workStepsTranslator, sessionBatchManager, sessionStorageUi, commandPaletteAndNav].filter(Boolean).join('\n\n'))
+    .replace('  /* @INSERT_WORK_STEPS_TRANSLATOR_MODULE */', () => [workStepsTranslator, sessionBatchManager, sessionRehomeUi, sessionStorageUi, commandPaletteAndNav].filter(Boolean).join('\n\n'))
     .replace('  /* @INSERT_TREND_PULSE_MODULE */', () => trendPulse)
     .replace('  /* @INSERT_CTX_BREAKDOWN_MODULE */', () => ctxBreakdown)
     .replace('  /* @INSERT_CONTEXT_INSPECTOR_MODULE */', () => contextInspector)

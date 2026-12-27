@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "Șterge toate ciornele",
   "settingsExtra.sidebarContextMenuModeTitle": "Meniu clic dreapta conversație bară laterală",
   "settingsExtra.sidebarContextMenuModeDesc": "Îmbunătățit folosește meniul pluginului, Compatibil adaugă stare și export în meniul nativ, Nativ păstrează meniul gazdei",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Îmbunătățit",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Complet",
   "settingsExtra.sidebarContextMenuModeCompat": "Compatibil",
   "settingsExtra.sidebarContextMenuModeNative": "Nativ",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Îmbunătățit folosește meniul pluginului, iar Nativ păstrează meniul gazdei (modul Compatibil necesită modificarea procesului principal și este indisponibil în modul plugin nativ)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Selectează domeniul contului",
-  "activityV2.chartAria": "Grafic activitate personală"
+  "activityV2.chartAria": "Grafic activitate personală",
+  "contextMenuHub.moveToProject": "Mută în proiect...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Compact",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Complet (implicit): Afișează toate acțiunile native și ale extensiei într-un singur meniu.\n• Compact: Afișează un meniu scurt cu Mai multe opțiuni native jos.\n• Compatibil: Adaugă starea și exportul în meniul nativ al sistemului.\n• Nativ: Deschide direct meniul original al aplicației.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Afișează toate acțiunile native și ale extensiei într-un singur meniu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Afișează meniul compact cu Mai multe opțiuni native",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Adaugă starea și exportul în meniul nativ al sistemului",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Păstrează meniul contextual nativ original"
 }

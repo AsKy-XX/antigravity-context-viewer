@@ -860,7 +860,8 @@
     const originalTitle = String(opts.initialTitle ?? meta.title ?? '').trim();
 
     const titleNode = recentRow.querySelector?.('[data-testid="conversation-title"]')
-      || recentRow.querySelector?.('.ag-sbr-title');
+      || recentRow.querySelector?.('.ag-sbr-title')
+      || recentRow.querySelector?.('span.truncate, .truncate');
     const hostParent = titleNode?.parentElement || recentRow.querySelector?.('.ag-sbr-row-left') || recentRow;
 
     const input = doc.createElement('input');
@@ -869,6 +870,18 @@
     input.setAttribute('data-testid', 'ag-sbr-rename-input');
     input.setAttribute('data-cascade-id', meta.cascadeId);
     input.value = originalTitle;
+    if (input.style && recentRow.getAttribute?.(RECENT_ROW_ATTR) !== 'true') {
+      input.style.flex = '1 1 auto';
+      input.style.minWidth = '60px';
+      input.style.width = '100%';
+      input.style.font = 'inherit';
+      input.style.color = 'inherit';
+      input.style.background = 'var(--ag-panel-row-bg, rgba(128, 128, 128, 0.16))';
+      input.style.border = '1px solid var(--ag-host-accent-border, var(--ag-host-control-border, rgba(148, 163, 184, 0.45)))';
+      input.style.borderRadius = '5px';
+      input.style.padding = '1px 6px';
+      input.style.outline = 'none';
+    }
     markPluginOwned(input);
 
     recentRow.setAttribute('data-renaming', 'true');
@@ -1180,7 +1193,13 @@
 
     const optState = getDocOptimisticState(doc);
     const recentCtrl = getRecentControllerForDocument(doc);
-    const nativeRow = findMountedNativeSidebarRow(doc, cascadeId, row);
+    const isNativeInputRow = Boolean(
+      row
+      && row.getAttribute?.(RECENT_ROW_ATTR) !== 'true'
+      && row.getAttribute?.('data-ag-sb-result-row') !== 'true'
+      && (typeof row.matches === 'function' ? row.matches(NATIVE_ROW_SELECTOR) : row.getAttribute?.('data-testid') === 'conversation-row-sidebar')
+    );
+    const nativeRow = isNativeInputRow ? row : findMountedNativeSidebarRow(doc, cascadeId, row);
 
     if (actionKey === 'rename' || actionKey === 'ag_recent_rename') {
       const input = startInlineRenameForRecentRow(row, cascadeId, {
@@ -12137,6 +12156,23 @@
         if (decorationsBackend) {
           void hydrateDecorationsFromBackend({ reason: 'batch-undo' });
         }
+      } else if (act === 'rehome' || act === 'rehome_undo') {
+        const touched = [
+          ...(Array.isArray(detail.migratedIds) ? detail.migratedIds : []),
+          ...(Array.isArray(detail.restoredIds) ? detail.restoredIds : []),
+          ...(Array.isArray(detail.sessionIds) ? detail.sessionIds : []),
+          ...(detail.newSessionId ? [detail.newSessionId] : [])
+        ];
+        for (const sid of touched) {
+          const norm = normalizeSessionIdKey(sid);
+          if (norm) locallyRemovedIds.delete(norm);
+        }
+        try {
+          if (typeof AGSidebarStatus !== 'undefined' && typeof AGSidebarStatus.invalidateHostSidebarContextCache === 'function') {
+            AGSidebarStatus.invalidateHostSidebarContextCache(doc);
+          }
+        } catch { }
+        breakOrderFreeze();
       }
       lastRenderSig = '';
       syncAll();

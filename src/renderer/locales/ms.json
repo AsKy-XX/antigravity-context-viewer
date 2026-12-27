@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "Kosongkan semua draf",
   "settingsExtra.sidebarContextMenuModeTitle": "Menu klik kanan perbualan bar sisi",
   "settingsExtra.sidebarContextMenuModeDesc": "Dipertingkat menggunakan menu pemalam, Serasi menambah status & eksport ke menu asli, Asli mengekalkan menu hos",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Dipertingkat",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Penuh",
   "settingsExtra.sidebarContextMenuModeCompat": "Serasi",
   "settingsExtra.sidebarContextMenuModeNative": "Asli",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Dipertingkat menggunakan menu pemalam dan Asli mengekalkan menu hos (mod Serasi memerlukan tampalan proses utama dan tidak tersedia dalam mod pemalam asli)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Pilih skop akaun",
-  "activityV2.chartAria": "Carta aktiviti peribadi"
+  "activityV2.chartAria": "Carta aktiviti peribadi",
+  "contextMenuHub.moveToProject": "Alih ke projek...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Ringkas",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Penuh (lalai): Memaparkan semua tindakan asli dan pemalam sekali gus dalam satu menu.\n• Ringkas: Memaparkan menu pemalam pendek dengan Lagi pilihan asli di bahagian bawah.\n• Serasi: Menambah status dan eksport pada menu asli sistem.\n• Asli: Membuka terus menu klik kanan asal aplikasi.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Papar semua tindakan asli dan pemalam dalam satu menu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Papar menu ringkas dengan Lagi pilihan asli",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Tambah status dan eksport pada menu asli sistem",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Kekalkan menu klik kanan asal aplikasi"
 }

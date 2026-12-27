@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Очистить все черновики",
   "settingsExtra.sidebarContextMenuModeTitle": "Контекстное меню чатов в боковой панели",
   "settingsExtra.sidebarContextMenuModeDesc": "Расширенный — меню плагина, Совместимый добавляет статус и экспорт в исходное, Исходный — только меню клиента",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Расширенный",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Полное",
   "settingsExtra.sidebarContextMenuModeCompat": "Совместимый",
   "settingsExtra.sidebarContextMenuModeNative": "Исходный",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Расширенный использует меню плагина, Нативный — меню хоста (режим Совместимости требует патча основного процесса и недоступен в нативном режиме плагина)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Выбрать охват аккаунтов",
-  "activityV2.chartAria": "График личной активности"
+  "activityV2.chartAria": "График личной активности",
+  "contextMenuHub.moveToProject": "Переместить в проект...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Компактное",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Полное (по умолчанию): Сразу показывает все встроенные действия и действия плагина в одном меню.\n• Компактное: Показывает краткое меню плагина с пунктом Больше встроенных опций внизу.\n• Совместимый: Добавляет статус и экспорт в системное меню.\n• Встроенный: Открывает нативное меню приложения напрямую.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Сразу показать все встроенные и плагинные действия в одном меню",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Компактное меню с пунктом Больше встроенных опций",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Добавить статус и экспорт в системное меню",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Оставить стандартное контекстное меню"
 }

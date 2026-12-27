@@ -3713,7 +3713,19 @@ function createUsageBillingCenter(deps) {
       }
       paints.forEach(p => p(true));
     };
+    const onRehomeMutated = (ev) => {
+      if (disposed) return;
+      const act = String(ev?.detail?.action || '').trim().toLowerCase();
+      if (act !== 'rehome' && act !== 'rehome_undo') return;
+      quotaLedgerCache.clear();
+      if (isBillingHostVisible()) {
+        void triggerRefresh(null, { spinButton: false });
+      } else {
+        dirtyPollRender = true;
+      }
+    };
     winRef?.addEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);
+    winRef?.addEventListener?.('ag-sidebar-batch-mutated', onRehomeMutated);
     let dprMql = null;
     let dprRaf = 0;
     const getCurrentDpr = () => {
@@ -3836,6 +3848,7 @@ function createUsageBillingCenter(deps) {
       doc.removeEventListener?.('visibilitychange', onVisibilityChange);
       winRef?.removeEventListener?.('focus', onWindowFocus);
       winRef?.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);
+      winRef?.removeEventListener?.('ag-sidebar-batch-mutated', onRehomeMutated);
       mounts.delete(host);
     }
     timer = setInterval(() => {

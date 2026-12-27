@@ -2669,6 +2669,7 @@
     let recentRenderedHandler = null;
     let routeChangeHandler = null;
     let externalDraftsSyncHandler = null;
+    let externalRehomeSyncHandler = null;
     let liteModeEventState = null;
     let liteModeListener = null;
     let liteModeTargets = [];
@@ -6861,6 +6862,10 @@
         try { win.removeEventListener(DRAFTS_CHANGED_EVENT, externalDraftsSyncHandler); } catch { }
       }
       externalDraftsSyncHandler = null;
+      if (externalRehomeSyncHandler && win && typeof win.removeEventListener === 'function') {
+        try { win.removeEventListener('ag-sidebar-batch-mutated', externalRehomeSyncHandler); } catch { }
+      }
+      externalRehomeSyncHandler = null;
     }
 
     function ensureSharedModalWatchers() {
@@ -6918,6 +6923,18 @@
           }
         };
         try { win.addEventListener(DRAFTS_CHANGED_EVENT, externalDraftsSyncHandler); } catch { }
+      }
+      if (!externalRehomeSyncHandler) {
+        externalRehomeSyncHandler = (ev) => {
+          if (disposed) return;
+          const detail = ev && typeof ev === 'object' ? (ev.detail || ev) : null;
+          const act = String(detail?.action || '').trim().toLowerCase();
+          if (act !== 'rehome' && act !== 'rehome_undo') return;
+          if ((modalRoot && modalRoot.isConnected !== false) || (started && (showTopbarPill || showSidebarBadges))) {
+            void refreshStatsFromProvider({ force: true });
+          }
+        };
+        try { win.addEventListener('ag-sidebar-batch-mutated', externalRehomeSyncHandler); } catch { }
       }
     }
 

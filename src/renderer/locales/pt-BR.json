@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Limpar todos os rascunhos",
   "settingsExtra.sidebarContextMenuModeTitle": "Menu de contexto das conversas na barra lateral",
   "settingsExtra.sidebarContextMenuModeDesc": "Aprimorado usa menu do plugin, Compatível adiciona status e exportar ao nativo, Nativo mantém menu original",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Aprimorado",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Completo",
   "settingsExtra.sidebarContextMenuModeCompat": "Compatível",
   "settingsExtra.sidebarContextMenuModeNative": "Nativo",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Aprimorado usa o menu do plugin e Nativo mantém o menu do host (o modo Compatível exige patch no processo principal e não está disponível no modo plugin nativo)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Selecionar escopo da conta",
-  "activityV2.chartAria": "Gráfico de atividade pessoal"
+  "activityV2.chartAria": "Gráfico de atividade pessoal",
+  "contextMenuHub.moveToProject": "Mover para projeto...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Compacto",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Completo (padrão): Exibe todas as ações nativas e do plugin de uma vez em um único menu.\n• Compacto: Exibe um menu curto do plugin com Mais opções nativas no rodapé.\n• Compatível: Adiciona status e exportação ao menu nativo do sistema.\n• Nativo: Não intercepta o clique direito e abre o menu original.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Exibir todas as ações nativas e do plugin em um único menu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Exibir menu compacto com Mais opções nativas",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Adicionar status e exportação ao menu nativo do sistema",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Manter o menu de contexto nativo original"
 }

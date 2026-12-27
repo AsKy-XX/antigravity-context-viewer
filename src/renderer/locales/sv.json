@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "Rensa alla utkast",
   "settingsExtra.sidebarContextMenuModeTitle": "Högerklicksmeny för konversationer i sidopanelen",
   "settingsExtra.sidebarContextMenuModeDesc": "Förbättrad använder tilläggsmeny, Kompatibel lägger till status & export i inbyggd meny, Inbyggd behåller värdmeny",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Förbättrad",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Fullständig",
   "settingsExtra.sidebarContextMenuModeCompat": "Kompatibel",
   "settingsExtra.sidebarContextMenuModeNative": "Inbyggd",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Förbättrad använder tilläggsmeny och Inbyggd behåller värdmeny (Kompatibelt läge kräver patchning av huvudprocessen och är ej tillgängligt i inbyggt tilläggsläge)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Välj kontoomfång",
-  "activityV2.chartAria": "Personligt aktivitetsdiagram"
+  "activityV2.chartAria": "Personligt aktivitetsdiagram",
+  "contextMenuHub.moveToProject": "Flytta till projekt...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Kompakt",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Fullständig (standard): Visar alla inbyggda åtgärder och tilläggsåtgärder i en meny.\n• Kompakt: Visar en kort tilläggsmeny med Fler inbyggda alternativ längst ned.\n• Kompatibel: Lägger till status och export i systemets inbyggda meny.\n• Inbyggd: Öppnar appens ursprungliga meny direkt.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Visa alla inbyggda åtgärder och tilläggsåtgärder i en meny",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Visa kompakt meny med Fler inbyggda alternativ",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Lägg till status och export i systemets inbyggda meny",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Behåll appens ursprungliga snabbmeny"
 }

@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "ล้างฉบับร่างทั้งหมด",
   "settingsExtra.sidebarContextMenuModeTitle": "เมนูคลิกขวาบทสนทนาในแถบด้านข้าง",
   "settingsExtra.sidebarContextMenuModeDesc": "โหมดเสริมใช้เมนูปลั๊กอิน โหมดเข้ากันได้เพิ่มสถานะและส่งออกในเมนูเดิม โหมดเดิมใช้เมนูแอปเท่านั้น",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "โหมดเสริม",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "เต็มรูปแบบ",
   "settingsExtra.sidebarContextMenuModeCompat": "โหมดเข้ากันได้",
   "settingsExtra.sidebarContextMenuModeNative": "โหมดเดิม",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "โหมดขั้นสูงใช้เมนูปลั๊กอิน และโหมดดั้งเดิมใช้เมนูโฮสต์ (โหมดเข้ากันได้ต้องแก้กระบวนการหลัก จึงใช้งานไม่ได้ในโหมดปลั๊กอินแบบเนทีฟ)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "เลือกขอบเขตบัญชี",
-  "activityV2.chartAria": "กราฟกิจกรรมส่วนตัว"
+  "activityV2.chartAria": "กราฟกิจกรรมส่วนตัว",
+  "contextMenuHub.moveToProject": "ย้ายไปยังโปรเจกต์...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "กระชับ",
+  "settingsExtra.sidebarContextMenuModeInfo": "• เต็มรูปแบบ (ค่าเริ่มต้น): แสดงคำสั่งดั้งเดิมและปลั๊กอินทั้งหมดในเมนูเดียว\n• กระชับ: แสดงเมนูปลั๊กอินแบบย่อพร้อมตัวเลือกดั้งเดิมเพิ่มเติม\n• เข้ากันได้: เพิ่มสถานะและส่งออกในเมนูดั้งเดิมของระบบ\n• ดั้งเดิม: เปิดเมนูดั้งเดิมของแอปโดยตรง",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "แสดงคำสั่งดั้งเดิมและปลั๊กอินทั้งหมดในเมนูเดียว",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "แสดงเมนูกระชับพร้อมตัวเลือกดั้งเดิมเพิ่มเติม",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "เพิ่มสถานะและส่งออกในเมนูดั้งเดิมของระบบ",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "ใช้เมนูคลิกขวาดั้งเดิมของแอปโดยตรง"
 }

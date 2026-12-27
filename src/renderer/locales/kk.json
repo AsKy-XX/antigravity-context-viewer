@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "Барлық жоба жазбаларын тазарту",
   "settingsExtra.sidebarContextMenuModeTitle": "Бүйірлік панель әңгімесінің оң жақ батырма мәзірі",
   "settingsExtra.sidebarContextMenuModeDesc": "Кеңейтілген плагин мәзірін пайдаланады, Үйлесімді жергілікті мәзірге күй мен экспортты қосады, Жергілікті хост мәзірін сақтайды",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Кеңейтілген",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Толық",
   "settingsExtra.sidebarContextMenuModeCompat": "Үйлесімді",
   "settingsExtra.sidebarContextMenuModeNative": "Жергілікті",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Кеңейтілген плагин мәзірін пайдаланады, ал Жергілікті хост мәзірін сақтайды (Үйлесімді режим негізгі процесті патчтауды қажет етеді және жергілікті плагин режимінде қолжетімсіз)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Аккаунт ауқымын таңдау",
-  "activityV2.chartAria": "Жеке белсенділік диаграммасы"
+  "activityV2.chartAria": "Жеке белсенділік диаграммасы",
+  "contextMenuHub.moveToProject": "Жобаға ауыстыру...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Ықшам",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Толық (әдепкі): Барлық жүйелік және плагин әрекеттерін бір мәзірде көрсетеді.\n• Ықшам: Қысқа плагин мәзірін және Қосымша бастапқы параметрлер тармағын көрсетеді.\n• Үйлесімді: Бастапқы мәзірге күй мен экспортты қосады.\n• Бастапқы: Тікелей қолданбаның бастапқы мәзірін ашады.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Барлық жүйелік және плагин әрекеттерін бір мәзірде көрсету",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Ықшам мәзір және Қосымша бастапқы параметрлер",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Бастапқы мәзірге күй мен экспортты қосу",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Бастапқы мәзірді өзгеріссіз қалдыру"
 }

@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Alle concepten wissen",
   "settingsExtra.sidebarContextMenuModeTitle": "Contextmenu voor zijbalkgesprekken",
   "settingsExtra.sidebarContextMenuModeDesc": "Uitgebreid gebruikt pluginmenu, Compatibel voegt status en export toe aan origineel menu, Origineel houdt hostmenu",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Uitgebreid",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Volledig",
   "settingsExtra.sidebarContextMenuModeCompat": "Compatibel",
   "settingsExtra.sidebarContextMenuModeNative": "Origineel",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Uitgebreid gebruikt het plug-inmenu en Origineel behoudt het hostmenu (Compatibele modus vereist patchen van het hoofdproces en is niet beschikbaar in native plug-inmodus)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Accountbereik kiezen",
-  "activityV2.chartAria": "Persoonlijk activiteitsdiagram"
+  "activityV2.chartAria": "Persoonlijk activiteitsdiagram",
+  "contextMenuHub.moveToProject": "Verplaatsen naar project...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Compact",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Volledig (standaard): Toont alle standaard- en plug-inacties direct in één menu.\n• Compact: Toont een kort plug-inmenu met Meer standaardopties onderaan.\n• Compatibel: Voegt status en exporteren toe aan het standaard systeemmenu.\n• Standaard: Opent rechtstreeks het oorspronkelijke menu van de app.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Alle standaard- en plug-inacties direct in één menu tonen",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Compact menu met Meer standaardopties tonen",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Status en exporteren aan het standaard systeemmenu toevoegen",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Oorspronkelijke rechtermuisknopmenu behouden"
 }

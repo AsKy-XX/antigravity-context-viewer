@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Tüm taslakları temizle",
   "settingsExtra.sidebarContextMenuModeTitle": "Kenar çubuğu sohbet sağ tık menüsü",
   "settingsExtra.sidebarContextMenuModeDesc": "Gelişmiş eklenti menüsü, Uyumlu yerel menüye durum ve dışa aktar ekler, Yerel ana menüyü korur",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Gelişmiş",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Tam",
   "settingsExtra.sidebarContextMenuModeCompat": "Uyumlu",
   "settingsExtra.sidebarContextMenuModeNative": "Yerel",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Gelişmiş eklenti menüsünü, Yerel ana menüyü korur (Uyumlu mod ana süreç yaması gerektirir ve yerel eklenti modunda kullanılamaz)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Hesap kapsamı seçin",
-  "activityV2.chartAria": "Kişisel etkinlik grafiği"
+  "activityV2.chartAria": "Kişisel etkinlik grafiği",
+  "contextMenuHub.moveToProject": "Projeye taşı...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Kompakt",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Tam (varsayılan): Tüm yerel ve eklenti işlemlerini tek menüde doğrudan gösterir.\n• Kompakt: Altta Diğer yerel seçenekler bulunan kısa eklenti menüsünü gösterir.\n• Uyumlu: Sistem yerel menüsüne durum ve dışa aktarma ekler.\n• Yerel: Sağ tıkı engellemeden uygulamanın kendi menüsünü açar.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Tüm yerel ve eklenti işlemlerini tek menüde göster",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Diğer yerel seçenekler içeren kompakt menüyü göster",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Sistem yerel menüsüne durum ve dışa aktarma ekle",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Uygulamanın orijinal sağ tık menüsünü koru"
 }

@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "I-clear lahat ng draft",
   "settingsExtra.sidebarContextMenuModeTitle": "Right-click menu ng pag-uusap sa sidebar",
   "settingsExtra.sidebarContextMenuModeDesc": "Gumagamit ang Pinahusay ng menu ng plugin, nagdaragdag ang Tugma ng katayuan at pag-export sa native na menu, pinapanatili ng Native ang menu ng host",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Pinahusay",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Buo",
   "settingsExtra.sidebarContextMenuModeCompat": "Tugma",
   "settingsExtra.sidebarContextMenuModeNative": "Native",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Gumagamit ang Pinahusay ng menu ng plugin at pinapanatili ng Native ang menu ng host (nangangailangan ng main-process patching ang mode na Tugma at hindi magagamit sa native plugin mode)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Pumili ng saklaw ng account",
-  "activityV2.chartAria": "Tsart ng personal na aktibidad"
+  "activityV2.chartAria": "Tsart ng personal na aktibidad",
+  "contextMenuHub.moveToProject": "Ilipat sa proyekto...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Kompakto",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Buo (default): Ipinapakita ang lahat ng native at plugin actions sa iisang menu.\n• Kompakto: Maikling plugin menu na may Higit pang native na opsyon sa ibaba.\n• Tugma: Nagdaragdag ng status at export sa native menu ng system.\n• Native: Diretsong binubuksan ang orihinal na menu ng app.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Ipakita lahat ng native at plugin actions sa iisang right-click menu",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Ipakita ang kompaktong menu na may Higit pang native na opsyon",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Idagdag ang status at export sa native system menu",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Panatilihin ang orihinal na right-click menu ng app"
 }

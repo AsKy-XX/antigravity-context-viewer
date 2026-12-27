@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "すべての下書きを削除",
   "settingsExtra.sidebarContextMenuModeTitle": "サイドバー会話の右クリックメニュー",
   "settingsExtra.sidebarContextMenuModeDesc": "拡張はプラグインメニュー、互換はネイティブメニューにステータスとエクスポートを追加、ネイティブは元のメニューのみ",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "拡張モード",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "完全拡張",
   "settingsExtra.sidebarContextMenuModeCompat": "互換モード",
   "settingsExtra.sidebarContextMenuModeNative": "ネイティブ",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "拡張はプラグインメニュー、ネイティブは標準メニューを使用します（互換モードはメインプロセスの改変が必要なため、ネイティブプラグイン版では利用できません）",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "アカウント範囲を選択",
-  "activityV2.chartAria": "個人アクティビティグラフ"
+  "activityV2.chartAria": "個人アクティビティグラフ",
+  "contextMenuHub.moveToProject": "プロジェクトを変更...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "簡易拡張",
+  "settingsExtra.sidebarContextMenuModeInfo": "• 完全拡張（既定）：右クリックで標準操作とプラグイン操作を1つのメニューにまとめて表示します。\n• 簡易拡張：プラグインメニューと下部の「その他の標準オプション」を表示します。\n• 互換モード：メインプロセス経由で標準メニューにステータスとエクスポートを追加します。\n• ネイティブ：右クリックを介入せず、アプリ標準メニューを直接開きます。",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "標準操作とプラグイン操作を1つの右クリックメニューで直接表示",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "簡易メニューと「その他の標準オプション」を表示",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "標準メニューにステータスとエクスポートを追加",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "アプリ標準の右クリックメニューをそのまま使用"
 }

@@ -6387,7 +6387,7 @@
   "settingsExtra.composerDraftClearBtn": "Очистити всі чернетки",
   "settingsExtra.sidebarContextMenuModeTitle": "Контекстне меню чатів на бічній панелі",
   "settingsExtra.sidebarContextMenuModeDesc": "Розширений — меню плагіна, Сумісний додає статус і експорт у рідне меню, Рідний — лише меню клієнта",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Розширений",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Повне",
   "settingsExtra.sidebarContextMenuModeCompat": "Сумісний",
   "settingsExtra.sidebarContextMenuModeNative": "Рідний",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Розширений використовує меню плагіна, Нативний — меню хоста (режим Сумісності потребує патчу головного процесу й недоступний у нативному режимі плагіна)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Обрати область акаунтів",
-  "activityV2.chartAria": "Графік особистої активності"
+  "activityV2.chartAria": "Графік особистої активності",
+  "contextMenuHub.moveToProject": "Перемістити до проєкту...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Компактне",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Повне (типово): Одразу показує всі вбудовані дії та дії плагіна в одному меню.\n• Компактне: Показує коротке меню плагіна з пунктом Більше вбудованих опцій внизу.\n• Сумісний: Додає статус і експорт у системне меню.\n• Вбудований: Відкриває рідне меню застосунку без перехоплення.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Одразу показати всі вбудовані та плагінні дії в одному меню",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Компактне меню з пунктом Більше вбудованих опцій",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Додати статус і експорт у системне меню",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Залишити стандартне контекстне меню"
 }

@@ -2410,12 +2410,18 @@ const {
       draftClearConfirm: '清空所有会话的草稿备份？将删除备份的文字和附件副本，原始文件不受影响。此操作无法撤销。',
       composerDraftClearBtn: '清空草稿',
       sidebarContextMenuModeTitle: '侧栏会话右键菜单',
-      sidebarContextMenuModeDesc: '增强用插件菜单，兼容在原生菜单追加状态与导出，原始仅保留原生菜单',
-      sidebarContextMenuModeEnhanced: '增强模式',
+      sidebarContextMenuModeDesc: '完整一步展示全部操作，精简通过“更多原生选项”展开，兼容追加至原生菜单，原始仅保留原生',
+      sidebarContextMenuModeEnhanced: '完整增强',
+      sidebarContextMenuModeEnhancedCompact: '精简增强',
       sidebarContextMenuModeCompat: '兼容模式',
       sidebarContextMenuModeNative: '原始模式',
-      sidebarContextMenuCompatUnsupportedDesc: '增强用插件菜单，原始保留原生菜单（当前为免改盘插件版，不支持需修改主进程的兼容模式）',
+      sidebarContextMenuCompatUnsupportedDesc: '完整一步展示全部原生与插件操作，精简通过“更多原生选项”展开，原始保留原生菜单（免改盘插件版不支持兼容模式）',
       sidebarContextMenuCompatUnsupportedHint: '兼容模式需修改客户端主进程，当前插件版免改盘运行不可用',
+      sidebarContextMenuModeInfo: '• 完整增强（默认）：右键一步展示所有原生操作（重命名、固定、未读、复制、分支、分屏、归档、删除）与插件操作（状态、导出、更改所属项目），无需多点一步。\n• 精简增强：右键仅展示插件常用项，底部提供“更多原生选项”按需展开原生菜单。\n• 兼容模式：通过主进程在系统原生菜单末尾追加状态与导出（免改盘插件版不可用）。\n• 原始模式：完全不拦截右键，直接打开客户端原生菜单。',
+      sidebarContextMenuModeEnhancedTip: '右键一步展示原生与插件全部可用操作，无需再点“更多原生选项”',
+      sidebarContextMenuModeEnhancedCompactTip: '右键先显示插件精简菜单，底部提供“更多原生选项”二级展开',
+      sidebarContextMenuModeCompatTip: '在系统原生右键菜单中追加状态与导出（需修改主进程）',
+      sidebarContextMenuModeNativeTip: '不拦截侧栏右键，仅显示客户端原生菜单',
       exportSessionTitle: '导出当前会话',
       exportSessionDesc: '将当前会话原始记录导出为 PDF 模板文档、保留超链接的 Markdown 或单文件 HTML',
       exportSessionBtn: '分享与导出',
@@ -2625,12 +2631,18 @@ const {
       draftClearConfirm: '清空所有對話的草稿備份？將刪除備份的文字和附件副本，原始檔案不受影響。此操作無法復原。',
       composerDraftClearBtn: '清空草稿',
       sidebarContextMenuModeTitle: '側欄工作階段右鍵選單',
-      sidebarContextMenuModeDesc: '增強用外掛選單，相容在原生選單追加狀態與匯出，原始僅保留原生選單',
-      sidebarContextMenuModeEnhanced: '增強模式',
+      sidebarContextMenuModeDesc: '完整一步顯示全部操作，精簡透過「更多原生選項」展開，相容追加至原生選單，原始僅保留原生',
+      sidebarContextMenuModeEnhanced: '完整增強',
+      sidebarContextMenuModeEnhancedCompact: '精簡增強',
       sidebarContextMenuModeCompat: '相容模式',
       sidebarContextMenuModeNative: '原始模式',
-      sidebarContextMenuCompatUnsupportedDesc: '增強用外掛選單，原始保留原生選單（目前為免改盤外掛版，不支援需修改主行程的相容模式）',
+      sidebarContextMenuCompatUnsupportedDesc: '完整一步顯示全部原生與外掛操作，精簡透過「更多原生選項」展開，原始保留原生選單（免改盤外掛版不支援相容模式）',
       sidebarContextMenuCompatUnsupportedHint: '相容模式需修改用戶端主行程，目前外掛版免改盤執行不可用',
+      sidebarContextMenuModeInfo: '• 完整增強（預設）：右鍵一步顯示所有原生操作（重新命名、釘選、未讀、複製、分支、分割、封存、刪除）與外掛操作（狀態、匯出、變更所屬專案），無需多點一步。\n• 精簡增強：右鍵僅顯示外掛常用項，底部提供「更多原生選項」按需展開原生選單。\n• 相容模式：透過主行程在系統原生選單尾端追加狀態與匯出（免改盤外掛版不可用）。\n• 原始模式：完全不攔截右鍵，直接開啟用戶端原生選單。',
+      sidebarContextMenuModeEnhancedTip: '右鍵一步顯示原生與外掛全部可用操作，無需再點「更多原生選項」',
+      sidebarContextMenuModeEnhancedCompactTip: '右鍵先顯示外掛精簡選單，底部提供「更多原生選項」二級展開',
+      sidebarContextMenuModeCompatTip: '在系統原生右鍵選單中追加狀態與匯出（需修改主行程）',
+      sidebarContextMenuModeNativeTip: '不攔截側欄右鍵，僅顯示用戶端原生選單',
       exportSessionTitle: '匯出目前工作階段',
       exportSessionDesc: '將目前工作階段原始記錄匯出為 PDF 範本文件、保留超連結的 Markdown 或單檔案 HTML',
       exportSessionBtn: '分享與匯出',
@@ -2840,12 +2852,18 @@ const {
       draftClearConfirm: 'Clear all draft backups? This permanently deletes saved text and file copies from every chat. Original files are kept.',
       composerDraftClearBtn: 'Clear all drafts',
       sidebarContextMenuModeTitle: 'Sidebar conversation right-click menu',
-      sidebarContextMenuModeDesc: 'Enhanced uses plugin menu, Compatible adds status & export to native menu, Native keeps host menu',
-      sidebarContextMenuModeEnhanced: 'Enhanced',
+      sidebarContextMenuModeDesc: 'Full shows all actions at once, Compact uses "More native options", Compatible appends to host menu, Native keeps host menu',
+      sidebarContextMenuModeEnhanced: 'Full',
+      sidebarContextMenuModeEnhancedCompact: 'Compact',
       sidebarContextMenuModeCompat: 'Compatible',
       sidebarContextMenuModeNative: 'Native',
-      sidebarContextMenuCompatUnsupportedDesc: 'Enhanced uses plugin menu and Native keeps host menu (Compatible mode requires main-process patching and is unavailable in native plugin mode)',
+      sidebarContextMenuCompatUnsupportedDesc: 'Full shows all native & plugin actions at once, Compact uses "More native options", and Native keeps host menu (Compatible mode is unavailable in native plugin mode)',
       sidebarContextMenuCompatUnsupportedHint: 'Compatible mode requires patching the host main process and is unavailable in native plugin mode',
+      sidebarContextMenuModeInfo: '• Full (Default): Right-click shows every native action (rename, pin, unread, copy, fork, split, archive, delete) plus plugin actions (status, export, move to project) in one menu.\n• Compact: Right-click shows a short plugin menu with "More native options" at the bottom for the host menu.\n• Compatible: Appends status and export to the system native menu via main-process hook (unavailable in patchless plugin mode).\n• Native: Does not intercept right-click; always opens the host menu directly.',
+      sidebarContextMenuModeEnhancedTip: 'Show all native and plugin actions in one right-click menu without an extra click',
+      sidebarContextMenuModeEnhancedCompactTip: 'Show compact plugin menu first with "More native options" at the bottom',
+      sidebarContextMenuModeCompatTip: 'Append status & export to the native system menu (requires main-process patching)',
+      sidebarContextMenuModeNativeTip: 'Keep the original host right-click menu without interception',
       exportSessionTitle: 'Export current conversation',
       exportSessionDesc: 'Export raw conversation history to formatted PDF, Markdown, or standalone HTML with intact links',
       exportSessionBtn: 'Share & Export',
@@ -4630,6 +4648,7 @@ svg[hidden] {
   line-height: 1.6;
   text-align: start;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .ag-ns-help-anchor:focus-visible {
   outline: 2px solid var(--ag-ns-accent);
@@ -8793,17 +8812,21 @@ svg[hidden] {
 
       <div id="ag-ns-row-sidebar-context-menu-mode" class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div id="ag-ns-title-sidebarContextMenuMode" class="ag-ns-row-title">侧栏会话右键菜单</div>
-          <div id="ag-ns-desc-sidebarContextMenuMode" class="ag-ns-row-desc">增强用插件菜单，兼容在原生菜单追加状态与导出，原始仅保留原生菜单</div>
+          <div class="ag-draft-heading"><div id="ag-ns-title-sidebarContextMenuMode" class="ag-ns-row-title">侧栏会话右键菜单</div>
+            <button type="button" class="ag-ns-help-anchor" id="ag-ns-btn-sidebar-ctx-info" aria-labelledby="ag-ns-title-sidebarContextMenuMode" popovertarget="ag-ns-sidebar-ctx-info" aria-details="ag-ns-sidebar-ctx-info"><svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.05"/></svg></button>
+          </div>
+          <div id="ag-ns-desc-sidebarContextMenuMode" class="ag-ns-row-desc">完整一步展示全部操作，精简通过“更多原生选项”展开，兼容追加至原生菜单，原始仅保留原生</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-sidebarContextMenuMode" aria-describedby="ag-ns-desc-sidebarContextMenuMode" data-ag-ns-seg="sidebarContextMenuMode">
-            <button type="button" id="ag-ns-btn-sidebar-ctx-enhanced" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="enhanced" data-value="enhanced">增强模式</button>
+            <button type="button" id="ag-ns-btn-sidebar-ctx-enhanced" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="enhanced" data-value="enhanced">完整增强</button>
+            <button type="button" id="ag-ns-btn-sidebar-ctx-enhanced-compact" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="enhanced_compact" data-value="enhanced_compact">精简增强</button>
             <button type="button" id="ag-ns-btn-sidebar-ctx-compat" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="compat" data-value="compat">兼容模式</button>
             <button type="button" id="ag-ns-btn-sidebar-ctx-native" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="native" data-value="native">原始模式</button>
           </div>
         </div>
       </div>
+      <div popover="auto" class="ag-ns-help-box" id="ag-ns-sidebar-ctx-info"></div>
 
       <div id="ag-ns-row-export-session" class="ag-ns-row">
         <div class="ag-ns-row-text">
@@ -15348,8 +15371,16 @@ svg[hidden] {
       compatSupported ? extraCopy.sidebarContextMenuModeDesc : extraCopy.sidebarContextMenuCompatUnsupportedDesc
     );
     setTextById('ag-ns-btn-sidebar-ctx-enhanced', extraCopy.sidebarContextMenuModeEnhanced);
+    setTextById('ag-ns-btn-sidebar-ctx-enhanced-compact', extraCopy.sidebarContextMenuModeEnhancedCompact);
     setTextById('ag-ns-btn-sidebar-ctx-compat', extraCopy.sidebarContextMenuModeCompat);
     setTextById('ag-ns-btn-sidebar-ctx-native', extraCopy.sidebarContextMenuModeNative);
+    setTextById('ag-ns-sidebar-ctx-info', extraCopy.sidebarContextMenuModeInfo);
+    var enhancedModeBtn = byId(root, 'ag-ns-btn-sidebar-ctx-enhanced');
+    if (enhancedModeBtn) enhancedModeBtn.setAttribute?.('title', extraCopy.sidebarContextMenuModeEnhancedTip);
+    var enhancedCompactModeBtn = byId(root, 'ag-ns-btn-sidebar-ctx-enhanced-compact');
+    if (enhancedCompactModeBtn) enhancedCompactModeBtn.setAttribute?.('title', extraCopy.sidebarContextMenuModeEnhancedCompactTip);
+    var nativeModeBtn = byId(root, 'ag-ns-btn-sidebar-ctx-native');
+    if (nativeModeBtn) nativeModeBtn.setAttribute?.('title', extraCopy.sidebarContextMenuModeNativeTip);
     var compatModeBtn = byId(root, 'ag-ns-btn-sidebar-ctx-compat');
     if (compatModeBtn) {
       compatModeBtn.disabled = !compatSupported;
@@ -15359,7 +15390,7 @@ svg[hidden] {
         compatModeBtn.setAttribute?.('title', extraCopy.sidebarContextMenuCompatUnsupportedHint);
       } else {
         compatModeBtn.removeAttribute?.('data-disabled-hint');
-        compatModeBtn.removeAttribute?.('title');
+        compatModeBtn.setAttribute?.('title', extraCopy.sidebarContextMenuModeCompatTip);
       }
     }
     setTextById('ag-ns-title-exportSession', extraCopy.exportSessionTitle);
@@ -23822,7 +23853,7 @@ svg[hidden] {
       description: extra.sidebarContextMenuModeDesc,
       subpage: 'session',
       targetId: 'ag-ns-row-sidebar-context-menu-mode',
-      keywords: ['sidebar', 'context menu', 'right click', 'multi-select', 'enhanced', 'compatible', 'native', '侧栏右键', '右键菜单', '增强模式', '兼容模式', '原始模式', '多选']
+      keywords: ['sidebar', 'context menu', 'right click', 'multi-select', 'enhanced', 'full', 'compact', 'more native options', 'compatible', 'native', '侧栏右键', '右键菜单', '完整增强', '精简增强', '兼容模式', '原始模式', '更多原生选项', '一步展示', '多选']
     });
     add({
       id: 'cvSession.exportSession',

@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "সব খসড়া সাফ করুন",
   "settingsExtra.sidebarContextMenuModeTitle": "সাইডবার কথোপকথন রাইট-ক্লিক মেনু",
   "settingsExtra.sidebarContextMenuModeDesc": "উন্নত প্লাগইন মেনু ব্যবহার করে, সামঞ্জস্যপূর্ণ নেটিভ মেনুতে স্ট্যাটাস ও এক্সপোর্ট যোগ করে, নেটিভ হোস্ট মেনু রাখে",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "উন্নত",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "সম্পূর্ণ",
   "settingsExtra.sidebarContextMenuModeCompat": "সামঞ্জস্যপূর্ণ",
   "settingsExtra.sidebarContextMenuModeNative": "নেটিভ",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "উন্নত প্লাগইন মেনু ব্যবহার করে এবং নেটিভ হোস্ট মেনু রাখে (সামঞ্জস্যপূর্ণ মোডের জন্য মেইন-প্রসেস প্যাচিং প্রয়োজন এবং নেটিভ প্লাগইন মোডে অনুপলভ্য)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "অ্যাকাউন্ট পরিসর নির্বাচন করুন",
-  "activityV2.chartAria": "ব্যক্তিগত কার্যকলাপ চার্ট"
+  "activityV2.chartAria": "ব্যক্তিগত কার্যকলাপ চার্ট",
+  "contextMenuHub.moveToProject": "প্রজেক্টে সরান...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "সংক্ষিপ্ত",
+  "settingsExtra.sidebarContextMenuModeInfo": "• সম্পূর্ণ (ডিফল্ট): রাইট-ক্লিকে একই মেনুতে সব নেটিভ ও প্লাগইন অপশন দেখায়।\n• সংক্ষিপ্ত: প্রথমে সংক্ষিপ্ত প্লাগইন মেনু ও নিচে আরও নেটিভ অপশন দেখায়।\n• সামঞ্জস্যপূর্ণ: নেটিভ মেনুতে স্ট্যাটাস ও এক্সপোর্ট যোগ করে।\n• নেটিভ: সরাসরি অ্যাপের মূল মেনু দেখায়।",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "একই মেনুতে সব নেটিভ ও প্লাগইন ক্রিয়া সরাসরি দেখায়",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "সংক্ষিপ্ত মেনু ও নিচে আরও নেটিভ অপশন দেখায়",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "সিস্টেম নেটিভ মেনুতে স্ট্যাটাস ও এক্সপোর্ট যোগ করে",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "কোনো বাধা ছাড়াই মূল নেটিভ মেনু রাখে"
 }

@@ -6556,7 +6556,7 @@
   "settingsExtra.composerDraftClearBtn": "Vymazat všechny koncepty",
   "settingsExtra.sidebarContextMenuModeTitle": "Kontextová nabídka konverzací v postranním panelu",
   "settingsExtra.sidebarContextMenuModeDesc": "Rozšířený používá nabídku pluginu, Kompatibilní přidává stav a export do nativní nabídky, Nativní zachovává nabídku hostitele",
-  "settingsExtra.sidebarContextMenuModeEnhanced": "Rozšířený",
+  "settingsExtra.sidebarContextMenuModeEnhanced": "Plné",
   "settingsExtra.sidebarContextMenuModeCompat": "Kompatibilní",
   "settingsExtra.sidebarContextMenuModeNative": "Nativní",
   "settingsExtra.sidebarContextMenuCompatUnsupportedDesc": "Rozšířený používá nabídku pluginu a Nativní zachovává nabídku hostitele (Kompatibilní režim vyžaduje úpravu hlavního procesu a v nativním režimu pluginu není dostupný)",
@@ -8686,5 +8686,12 @@
   "activityV2.shareCanvasFooterBrand": "Antigravity Context Viewer",
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Vybrat rozsah účtů",
-  "activityV2.chartAria": "Graf osobní aktivity"
+  "activityV2.chartAria": "Graf osobní aktivity",
+  "contextMenuHub.moveToProject": "Přesunout do projektu...",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompact": "Kompaktní",
+  "settingsExtra.sidebarContextMenuModeInfo": "• Plné (výchozí): Zobrazí všechny nativní akce i akce doplňku najednou v jedné nabídce.\n• Kompaktní: Zobrazí stručnou nabídku doplňku a dole položku Další nativní možnosti.\n• Kompatibilní: Přidá stav a export do systémové nativní nabídky.\n• Nativní: Nezasahuje do pravého tlačítka a otevírá přímo nativní nabídku.",
+  "settingsExtra.sidebarContextMenuModeEnhancedTip": "Zobrazit všechny nativní i doplňkové akce najednou bez dalšího kliknutí",
+  "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Zobrazit stručnou nabídku s tlačítkem Další nativní možnosti",
+  "settingsExtra.sidebarContextMenuModeCompatTip": "Přidat stav a export do nativní nabídky systému",
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Ponechat původní nativní kontextovou nabídku"
 }
