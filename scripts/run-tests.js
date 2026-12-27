@@ -608,6 +608,7 @@ const TEST_FILES = [
   'tests/meter-session-error-recovery-phase1-2.test.js',
   'tests/meter-w74-profile-share-community-nav-and-sidecar-select.test.js',
   'tests/meter-w75-plan-portal-native-yield-and-account-lkg.test.js',
+  'tests/meter-w76-native-sidecar-watch-deadlock.test.js',
   'tests/meter-perf-zero-waste-waves1-4.test.js'
 ];
 

@@ -2366,6 +2366,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
           stateDir: effectiveStateDir,
           bundleDir: PLUGIN_ROOT,
           strictPort: Boolean(options.cdpPort),
+          nativeSidecarMode: true,
           ownedLsAddress,
           ownedWebPort: boundWebPort,
           allTargets: cdpSnap.allTargets,
