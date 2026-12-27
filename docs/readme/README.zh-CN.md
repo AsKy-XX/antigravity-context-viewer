@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.0 (2026-12-27)</b> · 优化切换会话顶栏定位并消除重复正文测量，统一前后台会话快照裁剪与入账记录有界 LRU 内存瘦身；加固 VS Code 扩展桥接与 CLI 适配器，支持禁用反代账号后台配额隔离、单轮联合列举防回退、CLI 单会话按需尾读与断线横幅 WCAG AA 对比度对齐；统一 Activity 32 语种极简「分享 / Share」文案并修复 Windows CI 换行作用域 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.1 (2026-12-27)</b> · 对齐 Rust 原生引擎 acv-native 与 Python V2 压缩水合双端行为，新增跨进程非阻塞会话状态锁防并发重复注入、Hook 事务补偿回滚保护并发外部修改，并支持精确归属识别以保留用户追加的第三方 Hook 命令；同步对齐未终止尾行与 Windows 64 位 FileIdInfo 增量扫描、单行委派简报的 2400 字节硬预算有界截断及 POSIX 原生路径词法匹配 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

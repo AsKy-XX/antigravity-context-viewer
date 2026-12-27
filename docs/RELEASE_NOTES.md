@@ -1,20 +1,20 @@
-# v1.2.0
+# v1.2.1
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.0_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.0_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.0_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.0.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.1_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.1_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.1_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.1.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **切换会话性能与长运行内存瘦身**. 优化会话切换期间的顶栏定位逻辑, 消除重复正文测量以降低主线程重排开销; 统一前后台会话快照的容量裁剪策略, 并为统计入账记录引入有界 LRU 淘汰机制以控制长时间运行的内存增长.
-- **VS Code 扩展桥接与 CLI 适配器加固**. 在 IDE 桥接层隔离已禁用反代账号的后台配额探测, 改用单轮联合会话列举与代次防回退机制阻断旧回包覆盖最新状态; CLI 适配器在指定单个会话时改为按需尾读以降低大日志扫描开销, 同时将 Webview 断线横幅对齐 `colors.js` 跨极性 `>= 4.5:1` 对比度标准.
-- **个人统计极简分享文案统一与 Windows CI 换行作用域修复**. 将个人统计 Activity 面板中 32 种界面语言的分享触发标签统一精简为「分享 / Share」, 同步修复 Windows CI 增量格式与校验脚本的 CRLF 换行判定作用域, 并继续优化.
+- **跨进程状态锁与 Hook 配置事务加固**. 在 Rust `acv-native` 与 Python V2 压缩水合链路同步引入跨进程非阻塞会话状态锁, 避免并发触发导致重复注入; Hook 配置写入改用事务补偿回滚机制以保护并发外部修改, 并通过精确归属识别完整保留用户追加的第三方 Hook 命令.
+- **增量扫描与跨平台文件标识双端对齐**. 统一 Rust 与 Python 端对未终止尾行的截断延后读取逻辑, 并在 Windows 端对齐 64 位 `FileIdInfo` 文件标识增量扫描, 消除轮转或写入半行时的偏移错位与漏读.
+- **委派任务有界预算与 POSIX 路径词法统一**. 为单行委派任务摘要引入 2400 字节硬预算有界截断以避免超长上下文膨胀, 并对齐双端 POSIX 原生路径词法匹配规则, 继续优化.
 
 ### 致谢
 
@@ -22,27 +22,39 @@
 
 </details>
 
-<details id="v120-en">
+<details id="v121-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.0_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.0_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.0_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.0.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.1_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.1_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.1_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.1.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Session-Switch Performance & Long-Running Memory Caps**. Eliminated redundant message-body layout measurements during session-switch header positioning, unified foreground and background session snapshot capacity pruning, and added bounded LRU eviction for accounted usage records to keep long-session memory steady.
-- **VS Code IDE Bridge & CLI Adapter Hardening**. Isolated disabled reverse-proxy accounts from background quota polling in the IDE bridge, consolidated session enumeration into single-pass combined scans with generation guards against stale rollbacks, switched targeted CLI session inspection to on-demand tail reads, and calibrated Webview disconnect banners to cross-polarity WCAG AA (`>= 4.5:1`) contrast.
-- **Minimal 32-Locale Share Labels & Windows CI CRLF Scope Fix**. Standardized Personal Stats Activity share trigger labels to minimal "Share" wording across all 32 UI locales and fixed Windows CI CRLF line-ending lint scope handling, with continued optimizations.
+- **Cross-Process Session Locking & Transactional Hook Config**. Added cross-process non-blocking session state locking across both Rust `acv-native` and Python V2 post-compaction rehydration to prevent concurrent duplicate injections, introduced transactional Hook config rollback to safeguard concurrent external edits, and adopted exact ownership matching to preserve user-appended third-party Hook commands.
+- **Incremental Scan & Windows FileIdInfo Parity**. Aligned unterminated trailing-line handling across Rust and Python rehydration scanners and matched Windows 64-bit `FileIdInfo` identity tracking during incremental scans to prevent offset drift or partial-line misreads.
+- **Bounded Delegated-Task Budgets & Native POSIX Lexical Matching**. Enforced a 2400-byte hard budget with bounded truncation on single-line delegated tasks and aligned native POSIX lexical path matching across both engines, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.1 - 2026-12-27
+
+### 简体中文
+- 为 Rust `acv-native` 与 Python V2 压缩水合双端引入跨进程非阻塞会话状态锁以防止并发重复注入, 并升级 Hook 配置为事务补偿回滚与精确归属识别, 保护并发外部修改与用户追加的第三方 Hook 命令.
+- 统一双端对未终止尾行的增量读取与 Windows 64 位 `FileIdInfo` 文件标识扫描逻辑, 消除半行写入或文件切换导致的偏移错位.
+- 对齐单行委派简报的 2400 字节硬预算有界截断与 POSIX 原生路径词法匹配, 补齐双端一致性回归覆盖, 并继续优化.
+
+### English
+- Added cross-process non-blocking session state locking across Rust `acv-native` and Python V2 post-compaction rehydration to prevent concurrent duplicate injections, alongside transactional Hook config rollback and exact ownership matching that preserve concurrent external edits and user-appended third-party Hook commands.
+- Aligned unterminated trailing-line handling and Windows 64-bit `FileIdInfo` identity tracking across incremental scans to prevent partial-line drift and rotation mismatches.
+- Enforced bounded 2400B single-line delegated-task truncation and native POSIX lexical path matching across both engines with parity test coverage, with continued optimizations.
 
 ## v1.2.0 - 2026-12-27
 

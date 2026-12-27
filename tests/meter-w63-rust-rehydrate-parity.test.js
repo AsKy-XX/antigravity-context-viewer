@@ -15,6 +15,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const rehydrate = require('../lib/meter-rehydrate');
 const autoguard = require('../lib/meter-autoguard');
 const modulesCfg = require('../lib/modules-config');
+const nativeBin = require('../lib/native-bin');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PY_SCRIPT = path.join(REPO_ROOT, 'rehydrate', 'rehydrate_after_compact.py');
@@ -43,10 +44,19 @@ function resolvePythonBin() {
 
 function resolveRustBin() {
   const ext = process.platform === 'win32' ? '.exe' : '';
+  const nativeKey = nativeBin.getNativePlatformKey();
+  const nativeExe = nativeBin.getNativeExeName();
+  const targetDir = process.env.ACV_NATIVE_TARGET_DIR || process.env.CARGO_TARGET_DIR || '';
   const candidates = [
+    process.env.ACV_NATIVE_BIN,
+    targetDir ? path.join(targetDir, 'x86_64-pc-windows-gnu', 'release', `acv-native${ext}`) : null,
+    targetDir ? path.join(targetDir, 'release', `acv-native${ext}`) : null,
+    targetDir ? path.join(targetDir, 'debug', `acv-native${ext}`) : null,
+    nativeKey ? path.join(REPO_ROOT, 'native', 'bin', nativeKey, nativeExe) : null,
+    nativeKey ? path.join(REPO_ROOT, 'dist', 'native', nativeKey, nativeExe) : null,
     path.join(REPO_ROOT, 'native', 'acv-native', 'target', 'release', `acv-native${ext}`),
     path.join(REPO_ROOT, 'native', 'acv-native', 'target', 'debug', `acv-native${ext}`)
-  ];
+  ].filter(Boolean);
   for (const cand of candidates) {
     if (fs.existsSync(cand)) return cand;
   }
