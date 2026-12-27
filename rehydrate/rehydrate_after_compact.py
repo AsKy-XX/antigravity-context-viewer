@@ -75,6 +75,7 @@ BINARY_EXTS = frozenset({
 })
 
 SCHEMA_VERSION = 2
+SESSION_LOCK_NAME = ".rehydrate_state.lock"
 DEFAULT_MAX_BYTES = 14000
 AUTO_MIN_BYTES = 10500
 AUTO_MAX_BYTES = 16000
@@ -433,6 +434,211 @@ def _open_rb(path: Path):
         raise
 
 
+_WIN_K32 = None
+_WIN_STRUCTS = None
+
+
+def _win_kernel32():
+    global _WIN_K32, _WIN_STRUCTS
+    if _WIN_K32 is not None:
+        return _WIN_K32, _WIN_STRUCTS
+    import ctypes
+    from ctypes import wintypes
+
+    class _FileIdInfo(ctypes.Structure):
+        _fields_ = [
+            ("VolumeSerialNumber", ctypes.c_uint64),
+            ("FileId", ctypes.c_ubyte * 16),
+        ]
+
+    class _ByHandleFileInfo(ctypes.Structure):
+        _fields_ = [
+            ("dwFileAttributes", wintypes.DWORD),
+            ("ftCreationTime", wintypes.FILETIME),
+            ("ftLastAccessTime", wintypes.FILETIME),
+            ("ftLastWriteTime", wintypes.FILETIME),
+            ("dwVolumeSerialNumber", wintypes.DWORD),
+            ("nFileSizeHigh", wintypes.DWORD),
+            ("nFileSizeLow", wintypes.DWORD),
+            ("nNumberOfLinks", wintypes.DWORD),
+            ("nFileIndexHigh", wintypes.DWORD),
+            ("nFileIndexLow", wintypes.DWORD),
+        ]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    k32.CreateFileW.restype = wintypes.HANDLE
+    k32.GetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    k32.GetFileInformationByHandle.restype = wintypes.BOOL
+    k32.GetFileInformationByHandleEx.argtypes = [
+        wintypes.HANDLE,
+        ctypes.c_int,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+    ]
+    k32.GetFileInformationByHandleEx.restype = wintypes.BOOL
+    k32.LockFile.argtypes = [
+        wintypes.HANDLE,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.DWORD,
+    ]
+    k32.LockFile.restype = wintypes.BOOL
+    k32.UnlockFile.argtypes = [
+        wintypes.HANDLE,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.DWORD,
+    ]
+    k32.UnlockFile.restype = wintypes.BOOL
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    k32.CloseHandle.restype = wintypes.BOOL
+    _WIN_K32 = k32
+    _WIN_STRUCTS = (ctypes, wintypes, _FileIdInfo, _ByHandleFileInfo)
+    return _WIN_K32, _WIN_STRUCTS
+
+
+def _file_identity(f) -> tuple[int, int, int, int]:
+    st = os.fstat(f.fileno())
+    if os.name != "nt":
+        return (st.st_size, st.st_ino, st.st_dev, st.st_mtime_ns)
+    try:
+        import msvcrt
+
+        k32, (ctypes, wintypes, file_id_cls, bh_cls) = _win_kernel32()
+        handle = wintypes.HANDLE(msvcrt.get_osfhandle(f.fileno()))
+        id_info = file_id_cls()
+        if k32.GetFileInformationByHandleEx(handle, 18, ctypes.byref(id_info), ctypes.sizeof(id_info)):
+            fid = bytes(id_info.FileId)
+            id_lo = int.from_bytes(fid[:8], "little")
+            id_hi = int.from_bytes(fid[8:], "little")
+            dev64 = int(id_info.VolumeSerialNumber)
+            if id_hi == 0:
+                return (st.st_size, id_lo, dev64, st.st_mtime_ns)
+            bh = bh_cls()
+            if k32.GetFileInformationByHandle(handle, ctypes.byref(bh)):
+                ino64 = (int(bh.nFileIndexHigh) << 32) | int(bh.nFileIndexLow)
+                return (st.st_size, ino64, dev64, st.st_mtime_ns)
+        bh = bh_cls()
+        if k32.GetFileInformationByHandle(handle, ctypes.byref(bh)):
+            ino64 = (int(bh.nFileIndexHigh) << 32) | int(bh.nFileIndexLow)
+            dev32 = int(bh.dwVolumeSerialNumber)
+            return (st.st_size, ino64, dev32, st.st_mtime_ns)
+    except Exception:
+        pass
+    return (st.st_size, st.st_ino, st.st_dev, st.st_mtime_ns)
+
+
+class _SessionLock:
+    def __init__(self, handle, is_win: bool):
+        self._handle = handle
+        self._is_win = is_win
+        self._released = False
+
+    def release(self) -> None:
+        if self._released:
+            return
+        self._released = True
+        if self._is_win:
+            try:
+                k32, _ = _win_kernel32()
+                k32.UnlockFile(self._handle, 0, 0, 1, 0)
+            except Exception:
+                pass
+            try:
+                k32, _ = _win_kernel32()
+                k32.CloseHandle(self._handle)
+            except Exception:
+                pass
+        else:
+            try:
+                import fcntl
+
+                fcntl.flock(self._handle, fcntl.LOCK_UN)
+            except Exception:
+                pass
+            try:
+                os.close(self._handle)
+            except Exception:
+                pass
+
+
+def _acquire_session_lock(logs_dir: Path) -> _SessionLock | None:
+    if _is_link(logs_dir):
+        return None
+    lock_path = logs_dir / SESSION_LOCK_NAME
+    if _is_link(lock_path):
+        return None
+    if os.name == "nt":
+        try:
+            k32, (ctypes, wintypes, _, bh_cls) = _win_kernel32()
+            invalid_val = wintypes.HANDLE(-1).value
+            raw_h = k32.CreateFileW(
+                os.fspath(lock_path),
+                0x80000000 | 0x40000000,
+                0x7,
+                None,
+                4,
+                0x80 | 0x00200000,
+                None,
+            )
+            if not raw_h or raw_h == invalid_val:
+                return None
+            handle = wintypes.HANDLE(raw_h)
+            bh = bh_cls()
+            if not k32.GetFileInformationByHandle(handle, ctypes.byref(bh)):
+                k32.CloseHandle(handle)
+                return None
+            if (int(bh.dwFileAttributes) & (0x10 | 0x400)) != 0:
+                k32.CloseHandle(handle)
+                return None
+            if not k32.LockFile(handle, 0, 0, 1, 0):
+                k32.CloseHandle(handle)
+                return None
+            if _is_link(logs_dir) or _is_link(lock_path):
+                k32.UnlockFile(handle, 0, 0, 1, 0)
+                k32.CloseHandle(handle)
+                return None
+            return _SessionLock(handle, True)
+        except Exception:
+            return None
+    fd = -1
+    try:
+        import fcntl
+
+        fd = os.open(
+            lock_path,
+            os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0),
+            0o600,
+        )
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            os.close(fd)
+            return None
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if _is_link(logs_dir) or _is_link(lock_path):
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
+            return None
+        return _SessionLock(fd, False)
+    except Exception:
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except Exception:
+                pass
+        return None
+
+
 def _extract_text(content: object) -> str:
     if isinstance(content, str):
         return _sanitize(content)
@@ -593,12 +799,13 @@ def _best_state_cp_tok(state: dict) -> tuple[int, str] | None:
 
 def _scan_transcript(t_path: Path, state: dict, deadline: float) -> dict:
     with _open_rb(t_path) as f:
-        st = os.fstat(f.fileno())
+        st_size, st_ino, st_dev, st_mtime_ns = _file_identity(f)
         c_off, c_dig = state.get("checked_offset"), state.get("checked_digest") or state.get("checked_anchor")
         prev_tok = _best_state_cp_tok(state)
         can_resume = (
-            _strict_int(c_off) and c_off > 0 and st.st_size >= c_off
-            and state.get("checked_ino") == st.st_ino and state.get("checked_dev") == st.st_dev
+            _strict_int(c_off) and c_off > 0 and st_size >= c_off
+            and _strict_int(state.get("checked_ino")) and state.get("checked_ino") == st_ino
+            and _strict_int(state.get("checked_dev")) and state.get("checked_dev") == st_dev
             and isinstance(c_dig, str) and bool(c_dig)
             and (prev_tok is not None or _strict_int(state.get("max_step")))
         )
@@ -621,8 +828,8 @@ def _scan_transcript(t_path: Path, state: dict, deadline: float) -> dict:
                         "latest_cp_t_offset": latest_cp_t_off,
                         "native_has_reqs": native_has_reqs, "native_has_subagents": native_has_subagents,
                         "native_summary_bytes": native_summary_bytes,
-                        "max_step": max_step, "offset": off, "ino": st.st_ino,
-                        "dev": st.st_dev, "mtime_ns": st.st_mtime_ns, "digest": dig,
+                        "max_step": max_step, "offset": off, "ino": st_ino,
+                        "dev": st_dev, "mtime_ns": st_mtime_ns, "digest": dig,
                     }
             line = f.readline()
             if not line or not line.endswith(b"\n"):
@@ -650,8 +857,8 @@ def _scan_transcript(t_path: Path, state: dict, deadline: float) -> dict:
             "latest_cp_t_offset": latest_cp_t_off,
             "native_has_reqs": native_has_reqs, "native_has_subagents": native_has_subagents,
             "native_summary_bytes": native_summary_bytes,
-            "max_step": max_step, "offset": off, "ino": st.st_ino,
-            "dev": st.st_dev, "mtime_ns": st.st_mtime_ns, "digest": dig,
+            "max_step": max_step, "offset": off, "ino": st_ino,
+            "dev": st_dev, "mtime_ns": st_mtime_ns, "digest": dig,
         }
 
 
@@ -1078,32 +1285,64 @@ def _cid_matches(a: str, b: str) -> bool:
     return long.lower().startswith(short.lower())
 
 
+def _is_fence_line(line: str) -> bool:
+    st = line.lstrip(" ")
+    if len(line) - len(st) > 3:
+        return False
+    if st.startswith("```"):
+        count = len(st) - len(st.lstrip("`"))
+        rest = st[count:]
+        return ("`" not in rest) or (not rest.strip())
+    return st.startswith("~~~")
+
+
+def _build_delegated_brief(clean_body: str, raw: bytes, head_limit: int, tail_limit: int) -> str:
+    head = _u8slice(clean_body, head_limit)
+    head_end = len(head.encode("utf-8"))
+    h_closer = _open_fence(head)
+    head_sec = f"{head}\n{h_closer}" if h_closer else head
+    tail_start = max(head_end, len(raw) - tail_limit)
+    while tail_start < len(raw) and (raw[tail_start] & 0xC0) == 0x80:
+        tail_start += 1
+    if tail_start > head_end and raw[tail_start - 1] != 0x0A:
+        prev_nl = raw.rfind(b"\n", 0, tail_start)
+        line_start = prev_nl + 1 if prev_nl != -1 else 0
+        if line_start >= head_end and (tail_start - line_start) <= 64:
+            next_nl = raw.find(b"\n", tail_start)
+            line_end = next_nl if next_nl != -1 else len(raw)
+            full_line = raw[line_start:line_end].decode("utf-8", errors="ignore")
+            if _is_fence_line(full_line):
+                tail_start = line_start
+    prefix_before_tail = raw[:tail_start].decode("utf-8", errors="ignore")
+    tail_raw = raw[tail_start:].decode("utf-8", errors="ignore")
+    t_opener = _open_fence(prefix_before_tail)
+    tail_sec = f"{t_opener}\n{tail_raw}" if t_opener else tail_raw
+    combined = f"{head_sec}\n... (delegated brief truncated) ...\n{tail_sec}"
+    if end_closer := _open_fence(combined):
+        combined = f"{combined}\n{end_closer}"
+    return combined
+
+
 def _truncate_delegated_brief(body: str) -> str:
     clean_body = _sanitize(body)
     raw = clean_body.encode("utf-8")
     if len(raw) <= DELEGATED_PROMPT_MAX_BYTES:
         return clean_body
-    head = _u8slice(clean_body, 1600)
-    if h_closer := _open_fence(head):
-        head = f"{head}\n{h_closer}"
-    tail_start = max(0, len(raw) - 600)
-    while tail_start < len(raw) and (raw[tail_start] & 0xC0) == 0x80:
-        tail_start += 1
-    if tail_start > 0 and raw[tail_start - 1] != 0x0A:
-        prev_nl = raw.rfind(b"\n", 0, tail_start)
-        line_start = prev_nl + 1 if prev_nl != -1 else 0
-        prefix_seg = raw[line_start:tail_start].decode("utf-8", errors="ignore")
-        st_seg = prefix_seg.lstrip(" ")
-        if len(prefix_seg) - len(st_seg) <= 3 and st_seg and st_seg[0] in ("`", "~"):
-            tail_start = line_start
-    prefix_before_tail = raw[:tail_start].decode("utf-8", errors="ignore")
-    tail_raw = raw[tail_start:].decode("utf-8", errors="ignore")
-    t_opener = _open_fence(prefix_before_tail)
-    tail_sec = f"{t_opener}\n{tail_raw}" if t_opener else tail_raw
-    combined = f"{head}\n... (delegated brief truncated) ...\n{tail_sec}"
-    if end_closer := _open_fence(combined):
-        combined = f"{combined}\n{end_closer}"
-    return combined
+    head_limit = 1600
+    tail_limit = 600
+    for _ in range(8):
+        cand = _build_delegated_brief(clean_body, raw, head_limit, tail_limit)
+        cand_len = len(cand.encode("utf-8"))
+        if cand_len <= DELEGATED_PROMPT_MAX_BYTES:
+            return cand
+        over = cand_len - DELEGATED_PROMPT_MAX_BYTES
+        if head_limit > 0:
+            head_limit = max(0, head_limit - over)
+        elif tail_limit > 0:
+            tail_limit = max(0, tail_limit - over)
+        else:
+            break
+    return _close_fences(clean_body, DELEGATED_PROMPT_MAX_BYTES)
 
 
 def _extract_delegated_task_messages(
@@ -1436,15 +1675,15 @@ def _stream_full(
                 }
 
     with _open_rb(full_path) as f:
-        st = os.fstat(f.fileno())
-        res["full_ino"] = st.st_ino
-        res["full_dev"] = st.st_dev
+        st_size, st_ino, st_dev, _ = _file_identity(f)
+        res["full_ino"] = st_ino
+        res["full_dev"] = st_dev
         actual_start = 0
         if (
             start_offset > 0
-            and st.st_size >= start_offset
-            and start_ino == st.st_ino
-            and start_dev == st.st_dev
+            and st_size >= start_offset
+            and start_ino == st_ino
+            and start_dev == st_dev
             and start_digest
             and (prior_cp_step is None or target_cp is None or prior_cp_step < target_cp)
             and _anchor_digest(f, start_offset) == start_digest
@@ -1479,7 +1718,7 @@ def _stream_full(
                     res["subagents"] = list(subagents_by_key.values())[-4:]
                     return res
             line = f.readline()
-            if not line:
+            if not line or not line.endswith(b"\n"):
                 break
             idx += 1
             cur_off += len(line)
@@ -2968,8 +3207,7 @@ def _peek_tail_checkpoint(t_path: Path) -> dict:
         return empty
     try:
         with _open_rb(t_path) as f:
-            st = os.fstat(f.fileno())
-            size = st.st_size
+            size, st_ino, st_dev, st_mtime_ns = _file_identity(f)
             tail_sz = min(size, 65536)
             if tail_sz <= 0:
                 return empty
@@ -3007,7 +3245,7 @@ def _peek_tail_checkpoint(t_path: Path) -> dict:
             cp_dig = _anchor_digest(f, cp_end_off) if cp_end_off > 0 else ""
             return {
                 "cp": cp_si, "uid": cp_uid_v, "cp_end_offset": cp_end_off, "max_step": max_step,
-                "ino": st.st_ino, "dev": st.st_dev, "mtime_ns": st.st_mtime_ns, "cp_end_digest": cp_dig,
+                "ino": st_ino, "dev": st_dev, "mtime_ns": st_mtime_ns, "cp_end_digest": cp_dig,
             }
     except Exception:
         return empty
@@ -3265,20 +3503,20 @@ def _check_reread_livelock(
 
     try:
         with _open_rb(t_path) as f:
-            st = os.fstat(f.fileno())
+            st_size, st_ino, st_dev, _ = _file_identity(f)
             s_off = tracker.get("scan_offset", 0)
             s_dig = tracker.get("scan_digest", "")
             can_resume = (
-                _strict_int(s_off) and s_off > 0 and st.st_size >= s_off
-                and tracker.get("scan_ino") == st.st_ino
-                and tracker.get("scan_dev") == st.st_dev
+                _strict_int(s_off) and s_off > 0 and st_size >= s_off
+                and _strict_int(tracker.get("scan_ino")) and tracker.get("scan_ino") == st_ino
+                and _strict_int(tracker.get("scan_dev")) and tracker.get("scan_dev") == st_dev
                 and isinstance(s_dig, str) and bool(s_dig)
                 and _anchor_digest(f, s_off) == s_dig
             )
             if can_resume:
                 start = s_off
             else:
-                start = max(0, st.st_size - 65536)
+                start = max(0, st_size - 65536)
                 counts.clear()
             f.seek(start)
             if start > 0 and not can_resume:
@@ -3357,8 +3595,8 @@ def _check_reread_livelock(
             tracker = {
                 "cp_token": tok,
                 "scan_offset": off,
-                "scan_ino": st.st_ino,
-                "scan_dev": st.st_dev,
+                "scan_ino": st_ino,
+                "scan_dev": st_dev,
                 "scan_digest": new_dig,
                 "counts": dict(list(counts.items())[-32:]),
                 "warned": warned[-16:],
@@ -3400,6 +3638,16 @@ def _run(emit, scan_deadline: float, hard_deadline: float, start_ts: float) -> N
         return emit({})
     t_path, inf_cid = res
     logs_dir = t_path.parent
+    session_lock = _acquire_session_lock(logs_dir)
+    if session_lock is None:
+        return emit({})
+    try:
+        _run_locked(emit, payload, t_path, inf_cid, logs_dir, scan_deadline, hard_deadline, start_ts)
+    finally:
+        session_lock.release()
+
+
+def _run_locked(emit, payload: dict, t_path: Path, inf_cid: str, logs_dir: Path, scan_deadline: float, hard_deadline: float, start_ts: float) -> None:
     full_path, state_path = logs_dir / "transcript_full.jsonl", logs_dir / "rehydrate_state.json"
     state, existed = _load_state(state_path)
     self_cid_val = inf_cid or str(payload.get("conversationId") or "").strip()
@@ -3571,8 +3819,8 @@ def _run(emit, scan_deadline: float, hard_deadline: float, start_ts: float) -> N
             fallback_cwd,
             start_offset=state.get("full_scan_offset", 0) if _strict_int(state.get("full_scan_offset")) else 0,
             start_digest=str(state.get("full_scan_digest") or ""),
-            start_ino=state.get("full_scan_ino") if _strict_int(state.get("full_scan_ino")) else None,
-            start_dev=state.get("full_scan_dev") if _strict_int(state.get("full_scan_dev")) else None,
+            start_ino=state.get("full_scan_ino") if (_strict_int(state.get("full_scan_ino")) and state.get("full_scan_ino") >= 0) else None,
+            start_dev=state.get("full_scan_dev") if (_strict_int(state.get("full_scan_dev")) and state.get("full_scan_dev") >= 0) else None,
             prior_cp_step=state.get("last_cp_step") if _strict_int(state.get("last_cp_step")) else None,
             self_cid=self_cid_val,
             prior_has_user_input=saved_has_user_input,
@@ -3586,8 +3834,9 @@ def _run(emit, scan_deadline: float, hard_deadline: float, start_ts: float) -> N
         if not _is_reg_nosym(full_path):
             return None
         try:
-            st_f = full_path.lstat()
-            return (st_f.st_ino, st_f.st_size, st_f.st_mtime_ns)
+            with _open_rb(full_path) as ff:
+                f_size, f_ino, _, f_mtime_ns = _file_identity(ff)
+            return (f_ino, f_size, f_mtime_ns)
         except OSError:
             return None
 

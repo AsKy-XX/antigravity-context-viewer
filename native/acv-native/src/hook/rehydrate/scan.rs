@@ -333,15 +333,17 @@ fn first_truthy_state<'a>(state: &'a Map<String, Value>, keys: &[&str]) -> Optio
     None
 }
 
-pub fn value_eq_u64(v: Option<&Value>, target: u64) -> bool {
+pub fn value_as_u64(v: Option<&Value>) -> Option<u64> {
     match v {
         Some(Value::Number(n)) => n
             .as_u64()
-            .map(|u| u == target)
-            .or_else(|| n.as_i64().map(|i| i >= 0 && i as u64 == target))
-            .unwrap_or(false),
-        _ => false,
+            .or_else(|| n.as_i64().and_then(|i| if i >= 0 { Some(i as u64) } else { None })),
+        _ => None,
     }
+}
+
+pub fn value_eq_u64(v: Option<&Value>, target: u64) -> bool {
+    value_as_u64(v) == Some(target)
 }
 
 pub fn scan_transcript(

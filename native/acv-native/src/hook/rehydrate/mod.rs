@@ -23,9 +23,9 @@ use crate::hook::rehydrate::render::{
     build_degraded_anchor, build_message, compute_dynamic_budget, BuildMessageOpts,
 };
 use crate::hook::rehydrate::scan::{
-    anchor_digest, parse_tok, peek_tail_checkpoint, scan_transcript, value_eq_u64,
+    anchor_digest, parse_tok, peek_tail_checkpoint, scan_transcript, value_as_u64, value_eq_u64,
 };
-use crate::hook::rehydrate::state::{load_state, save_state};
+use crate::hook::rehydrate::state::{acquire_rehydrate_lock, load_state, save_state};
 use crate::hook::rehydrate::stream::{stream_full, DeltaResumeOpts, Segment};
 use crate::hook::{read_stdin_payload, resolve_transcript, Abort};
 use crate::py::int::{env_float, py_int_parse};
@@ -239,6 +239,10 @@ fn run_inner(
         return Ok(());
     };
     let Some(logs_dir) = t_path.parent() else {
+        emit_hook_empty_once();
+        return Ok(());
+    };
+    let Some(_session_lock) = acquire_rehydrate_lock(logs_dir) else {
         emit_hook_empty_once();
         return Ok(());
     };
@@ -544,12 +548,8 @@ fn run_inner(
         Some(Value::String(s)) => s.clone(),
         _ => String::new(),
     };
-    let delta_start_ino = strict_int(state.get("full_scan_ino"))
-        .filter(|&v| v >= 0)
-        .map(|v| v as u64);
-    let delta_start_dev = strict_int(state.get("full_scan_dev"))
-        .filter(|&v| v >= 0)
-        .map(|v| v as u64);
+    let delta_start_ino = value_as_u64(state.get("full_scan_ino"));
+    let delta_start_dev = value_as_u64(state.get("full_scan_dev"));
     let delta_prior_cp = strict_int(state.get("last_cp_step"));
 
     let try_stream_full = |dl: Instant| -> Result<Segment, Abort> {
