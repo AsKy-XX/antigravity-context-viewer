@@ -1,46 +1,58 @@
-# v1.2.2
+# v1.2.3
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.2_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.2_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.2_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.2.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.3_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.3_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.3_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.3.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **洞察入口、快速提单门户与辅助栏双极性体验加固**. 为洞察入口、会话视图栏、快速提单门户、配置备份同步与辅助文件标签栏完成深浅双极性 WCAG AA (`>= 4.5:1`) 对比度校准, 接入轻量省内存模式卸载毛玻璃与非必要动画合成层, 并在后台轮询与界面重绘期间保持输入焦点、滚动位置与反向选区状态稳定.
-- **原生 Rust `acv-native` 规范对齐与 Python Hook 异常收敛**. 完成原生 Rust `acv-native` 全量 Clippy 与 Rustfmt 规范对齐, 收敛 Python Hook 与附件扫描运行时的精确异常捕获范围以减少静默吞错, 同步刷新双端 SHA-256 一致性校验锁定, 并继续优化.
+- **请求账本复制可靠性与反馈生命周期加固 (`#597`, 感谢 @XMbht)**. 仅在剪贴板写入真实成功后再展示已复制状态, 失败或拒写时明确反馈并支持重试, 在表格销毁或按钮移除后忽略延迟完成回调避免泄漏定时器, 并跨流式重绘与语种切换持续保留复制反馈状态.
+- **受限环境保焦剪贴板回退、双极性状态令牌、32 语种词条与 Escape 层级修复**. 为受限 Webview 与 HTTP Live Host 环境补齐无损保留焦点与选区的剪贴板回退路径, 接入双极性高对比度成功/失败状态令牌与无障碍 `aria-live` 实时播报, 补齐 32 语种 `reqTable.copyFailed` 独立词条, 并修复详情面板与嵌套浮层的 `Escape` 关闭顺序, 继续优化.
 
 ### 致谢
 
+- 感谢社区贡献者 @XMbht 提交 PR `#597` 加固请求详情复制反馈与清理逻辑.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v122-en">
+<details id="v123-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.2_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.2_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.2_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.2.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.3_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.3_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.3_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.3.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Dual-Polarity Contrast, Lite Mode & Focus Stability**. Calibrated dual-polarity WCAG AA (`>= 4.5:1`) contrast across Insights, Session View Bar, Quick Issue/PR Portal, Config Backup Sync, and Aux File Tabs, added Lite Mode compositor layer unloading, and preserved active input focus, scroll offsets, and backward selections across background rerenders.
-- **Rust `acv-native` Hygiene, Python Hook Exception Narrowing & Parity Pins**. Aligned the native Rust `acv-native` crate with strict Clippy and Rustfmt checks, narrowed Python Hook and attachment-scan runtime exception handling, and synchronized dual-engine SHA-256 parity pins, with continued optimizations.
+- **Request Ledger Copy Reliability & Feedback Lifecycle (`#597`, thanks to @XMbht)**. Report copied status only after clipboard writes actually succeed, surface retryable failure feedback when clipboard access is unavailable or rejected, ignore late completions after table or button teardown, and preserve copy feedback state across streaming rerenders and locale switches.
+- **Focus-Preserving Fallback, Dual-Polarity Tokens, 32-Locale Strings & Escape Order**. Added a focus- and selection-preserving clipboard fallback for restricted Webview and HTTP Live Host contexts, wired dual-polarity high-contrast success/failure status tokens with accessible `aria-live` announcements, added dedicated `reqTable.copyFailed` translations across all 32 locales, and fixed detail panel vs. nested popover `Escape` dismissal order, with continued optimizations.
 
 ### Credits
 
+- Thanks to community contributor @XMbht for PR `#597` hardening request detail copy feedback and teardown safety.
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.3 - 2026-12-27
+
+### 简体中文
+- 加固请求账本复制可靠性与反馈生命周期, 跨流式重绘与语种切换延续复制状态, 在受限 Webview 与 HTTP Live Host 环境提供无损保焦剪贴板回退, 并在表格销毁或按钮移除后拦截过期回调 (`#597`, 感谢 @XMbht).
+- 接入双极性高对比度成功/失败状态令牌与无障碍 `aria-live` 播报, 补齐 32 语种 `reqTable.copyFailed` 独立词条, 并修复详情面板与嵌套浮层的 `Escape` 关闭顺序, 继续优化.
+
+### English
+- Hardened Request Ledger copy reliability and feedback lifecycle across streaming rerenders and locale switches, added a focus-preserving clipboard fallback for restricted Webview and HTTP Live Host environments, and guarded late completions after teardown (`#597`, thanks to @XMbht).
+- Wired dual-polarity high-contrast success/failure status tokens with accessible `aria-live` announcements, added dedicated `reqTable.copyFailed` translations across all 32 locales, and fixed detail panel vs. nested popover `Escape` dismissal order, with continued optimizations.
 
 ## v1.2.2 - 2026-12-27
 

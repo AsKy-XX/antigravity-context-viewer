@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.2 (2026-12-27)</b> · 洞察入口、会话视图栏、快速提单门户、配置备份同步与辅助文件标签栏完成双极性 WCAG AA (&gt;= 4.5:1) 对比度校准、轻量模式合成层卸载及跨重绘焦点与反向选区保护；对齐原生 Rust acv-native 全量 Clippy / Rustfmt 规范与 Python Hook 运行时精确异常收敛，同步双端 SHA-256 校验锁定 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.3 (2026-12-27)</b> · 加固请求账本复制可靠性 (#597, 感谢 @XMbht)，跨流式重绘与语种切换延续复制反馈状态，为受限 Webview 与 HTTP Live Host 环境补齐无损保焦剪贴板回退，接入双极性高对比度成功/失败状态令牌与无障碍 aria-live 播报、32 语种 reqTable.copyFailed 独立词条，并修复详情面板与嵌套浮层 Escape 关闭顺序 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
