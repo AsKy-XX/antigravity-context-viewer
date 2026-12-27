@@ -306,7 +306,7 @@ pub fn is_sensitive_path_str(raw: &str, roots: Option<&[PathBuf]>) -> bool {
             }
         }
     }
-    let mut parts: Vec<&str> = py_strip(raw)
+    let parts: Vec<&str> = py_strip(raw)
         .split(['/', '\\'])
         .filter(|p| !p.is_empty())
         .collect();
@@ -314,11 +314,13 @@ pub fn is_sensitive_path_str(raw: &str, roots: Option<&[PathBuf]>) -> bool {
         return true;
     }
     #[cfg(windows)]
-    {
-        if parts[0].len() == 2 && parts[0].as_bytes()[1] == b':' {
-            parts.remove(0);
-        }
-    }
+    let parts = if parts[0].len() == 2 && parts[0].as_bytes()[1] == b':' {
+        &parts[1..]
+    } else {
+        parts.as_slice()
+    };
+    #[cfg(not(windows))]
+    let parts = parts.as_slice();
     if parts.is_empty() {
         return true;
     }

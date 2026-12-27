@@ -975,16 +975,17 @@ pub fn is_confirmed_result(rec: &Map<String, Value>, is_cmd: bool, is_batch_chec
 
 pub fn norm_path_key(raw: &str) -> String {
     let slash_norm = raw.replace('\\', "/");
-    let mut prefix = String::new();
-    let mut rest = slash_norm.as_str();
     #[cfg(windows)]
-    {
-        let bytes = rest.as_bytes();
+    let (prefix, rest) = {
+        let bytes = slash_norm.as_bytes();
         if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
-            prefix.push_str(&rest[..2]);
-            rest = &rest[2..];
+            (slash_norm[..2].to_string(), &slash_norm[2..])
+        } else {
+            (String::new(), slash_norm.as_str())
         }
-    }
+    };
+    #[cfg(not(windows))]
+    let (prefix, rest) = (String::new(), slash_norm.as_str());
     let is_abs = rest.starts_with('/');
     let mut stack: Vec<&str> = Vec::new();
     for comp in rest.split('/') {
