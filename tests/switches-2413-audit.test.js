@@ -593,8 +593,12 @@ test('4. 四个异步内核开关 (autoCompactEnabled / antiSilenceNudgeEnabled 
     const prevRhCalls = rehydrateStatusCalls;
     env.api.triggerHostModalVisibilityForTest(true);
     await new Promise(r => setTimeout(r, 15));
-    assert.ok(rehydrateStatusCalls > prevRhCalls, '打开宿主设置弹窗必须预热 refreshRehydrateStatus');
-    assert.ok(hgStatusCalls > prevHgCalls, '打开宿主设置弹窗必须预热 refreshHostGuardStatus');
+    assert.equal(rehydrateStatusCalls, prevRhCalls, '打开原生宿主设置弹窗不得急切触发 refreshRehydrateStatus');
+    assert.equal(hgStatusCalls, prevHgCalls, '打开原生宿主设置弹窗不得急切触发 refreshHostGuardStatus');
+    env.api.triggerHostPageActivatedForTest('settings');
+    await new Promise(r => setTimeout(r, 15));
+    assert.ok(rehydrateStatusCalls > prevRhCalls, '进入插件设置页必须按需预热 refreshRehydrateStatus');
+    assert.ok(hgStatusCalls > prevHgCalls, '进入插件设置页必须按需预热 refreshHostGuardStatus');
 
     saveDeferred = deferred();
     env.api.triggerNativeSettingChangeForTest('autoCompactEnabled', true);

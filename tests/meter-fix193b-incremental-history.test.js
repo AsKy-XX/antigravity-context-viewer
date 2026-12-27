@@ -175,13 +175,23 @@ test('fix193b-2: 旧会话 hasPendingDbMeta=true 但 .db 未变时经 checkedDbS
   collector.resetTokenHistoryMemoryCacheForTest?.();
 
   await collector.collectTokenHistoryAsync({ force: true, useWorker: false, stateDir: env.stateDir });
-  const cachePath = path.join(env.agDir, 'transcript_scan_cache_v1.json');
-  assert.ok(fs.existsSync(cachePath), '应生成 transcript_scan_cache_v1.json');
-  const cacheData = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-  const oldKey = Object.keys(cacheData.files || {}).find(k => k.includes(env.oldCid));
+  const storage = require('../lib/meter-storage');
+  const legacyCachePath = path.join(env.agDir, 'transcript_scan_cache_v1.json');
+  const sqlCachePath = storage.getScanCacheSqlitePath(env.agDir);
+  let filesMap = null;
+  if (fs.existsSync(sqlCachePath)) {
+    const loaded = storage.readScanCacheEntriesSync(env.agDir, 'transcript');
+    assert.ok(loaded && loaded.ok, '应成功读取 scan_cache_v1.sqlite transcript 缓存');
+    filesMap = loaded.entries || {};
+  } else {
+    assert.ok(fs.existsSync(legacyCachePath), '应生成 scan_cache_v1.sqlite 或 transcript_scan_cache_v1.json');
+    const cacheData = JSON.parse(fs.readFileSync(legacyCachePath, 'utf8'));
+    filesMap = cacheData.files || {};
+  }
+  const oldKey = Object.keys(filesMap).find(k => k.includes(env.oldCid));
   assert.ok(oldKey, '应缓存老会话条目');
   assert.ok(
-    typeof cacheData.files[oldKey].checkedDbSig === 'string' && cacheData.files[oldKey].checkedDbSig.length > 0,
+    typeof filesMap[oldKey].checkedDbSig === 'string' && filesMap[oldKey].checkedDbSig.length > 0,
     '缓存条目必须记录 checkedDbSig 以避免重复打开未变动的 .db'
   );
 

@@ -144,6 +144,7 @@ function createHostSettingsController(deps = {}) {
   let glowNavButtonEl = null;
   let pageEl = null;
   let pageShadow = null;
+  let pageHydrated = false;
   let compactPageEl = null;
   let compactPageShadow = null;
   let accountsPageEl = null;
@@ -183,6 +184,7 @@ function createHostSettingsController(deps = {}) {
   let themeFlipGuardUntil = 0;
   let themeFlipResume = null;
   let themeAttrObserver = null;
+  let themeAttrUnsub = null;
   let pendingOpenTimer = null;
   let pendingOpenSeq = 0;
   let searchActiveIndex = 0;
@@ -606,6 +608,8 @@ function createHostSettingsController(deps = {}) {
   let switchBestTimer = null;
   const pageRenderedLangMap = typeof WeakMap === 'function' ? new WeakMap() : null;
   const dirtyHiddenPages = new Set();
+  let lastNavTypographySig = '';
+  let lastNavTypographyAnchor = null;
 
   function setTextIfChanged(node, value) {
     if (!node) return false;
@@ -3533,9 +3537,27 @@ function createHostSettingsController(deps = {}) {
     }
     syncLiteModeToHostPages();
     const visiblePage = pages.find((n) => !n.hidden) || pages[0] || null;
-    const isLightHostTone = Boolean(
-      (visiblePage?.getAttribute?.('data-panel-tone') || visiblePage?.getAttribute?.('data-theme')) === 'light'
-    );
+    let isLightHostTone = false;
+    if (visiblePage) {
+      isLightHostTone = Boolean(
+        (visiblePage.getAttribute?.('data-panel-tone') || visiblePage.getAttribute?.('data-theme')) === 'light'
+      );
+    } else if (typeof document !== 'undefined' && document.documentElement) {
+      const rootEl = document.documentElement;
+      const toneHint = String(
+        rootEl.getAttribute?.('data-ag-popover-tone')
+        || rootEl.getAttribute?.('data-theme')
+        || activeModal?.getAttribute?.('data-theme')
+        || ''
+      ).trim().toLowerCase();
+      if (toneHint === 'light') {
+        isLightHostTone = true;
+      } else if (toneHint === 'dark') {
+        isLightHostTone = false;
+      } else if (rootEl.classList?.contains?.('light') || rootEl.classList?.contains?.('theme-light')) {
+        isLightHostTone = true;
+      }
+    }
     const customPanelBg = String(
       visiblePage?.style?.getPropertyValue?.('--ag-custom-panel-bg')
       || (typeof document !== 'undefined' ? document.documentElement?.style?.getPropertyValue?.('--ag-custom-panel-bg') : '')
@@ -3884,6 +3906,8 @@ function createHostSettingsController(deps = {}) {
     const shouldHighlightTarget = opts?.highlightTarget === true;
     const route = typeof resolveSubpageForSection === 'function' ? resolveSubpageForSection(sectionId) : null;
     if (route) {
+      const targetPageKey = route.page || 'settings';
+      if (activeContentPane) ensureCustomPageMounted(targetPageKey, activeContentPane);
       if (route.page === 'settings' && route.subpage) {
         activeSettingsView = 'subpage';
         activeSettingsSubpage = route.subpage;
@@ -3892,15 +3916,17 @@ function createHostSettingsController(deps = {}) {
         }
       }
       return focusAndScrollTarget({
-        page: route.page || 'settings',
+        page: targetPageKey,
         targetId: route.targetId || sectionId,
         expandTarget: route.expandTarget || null,
         highlight: false,
         highlightTarget: shouldHighlightTarget
       });
     }
+    const fallbackPageKey = activeCustomPage || 'settings';
+    if (activeContentPane) ensureCustomPageMounted(fallbackPageKey, activeContentPane);
     return focusAndScrollTarget({
-      page: activeCustomPage || 'settings',
+      page: fallbackPageKey,
       targetId: sectionId,
       expandTarget: (sectionId === 'ag-ns-colors-body' || sectionId === 'colors') ? 'colors-drawer' : null,
       highlight: false,
@@ -4173,6 +4199,46 @@ function createHostSettingsController(deps = {}) {
     try { onHostPageDeactivated?.(); } catch { }
   }
 
+  function ensureCustomPageMounted(pageKey, contentPane) {
+    const pane = contentPane || activeContentPane;
+    if (!pane) return null;
+    const key = String(pageKey || 'settings');
+    if (key === 'compaction') {
+      if (!compactPageEl) createCompactPageElement();
+      if (compactPageEl && compactPageEl.parentElement !== pane) pane.appendChild(compactPageEl);
+      return compactPageEl;
+    }
+    if (key === 'accounts') {
+      if (!accountsPageEl) createAccountsPageElement();
+      if (accountsPageEl && accountsPageEl.parentElement !== pane) pane.appendChild(accountsPageEl);
+      return accountsPageEl;
+    }
+    if (key === 'models') {
+      if (!modelsPageEl) createModelsPageElement();
+      if (modelsPageEl && modelsPageEl.parentElement !== pane) pane.appendChild(modelsPageEl);
+      return modelsPageEl;
+    }
+    if (key === 'composer-glow') {
+      if (!glowPageEl) createComposerGlowPageElement();
+      if (glowPageEl && glowPageEl.parentElement !== pane) pane.appendChild(glowPageEl);
+      return glowPageEl;
+    }
+    if (key === 'usage-billing') {
+      if (!billingPage) {
+        billingPage = document.createElement('section');
+        billingPage.id = PAGE_USAGE_BILLING_ID;
+        billingPage.setAttribute('aria-label', t('usageBilling.title'));
+        if (isHostLiteModeActive()) billingPage.setAttribute('data-ag-lite-mode', 'true');
+      }
+      if (billingPage && billingPage.parentElement !== pane) pane.appendChild(billingPage);
+      return billingPage;
+    }
+    if (!pageEl) ensurePageShellElement(pane);
+    if (!pageHydrated) hydratePageElement();
+    if (pageEl && pageEl.parentElement !== pane) pane.appendChild(pageEl);
+    return pageEl;
+  }
+
   function applyHostPageActivePresentation() {
     if (!hostSelected || disposed || !activeContentPane) return;
     const isCompact = activeCustomPage === 'compaction';
@@ -4181,35 +4247,8 @@ function createHostSettingsController(deps = {}) {
     const isGlow = activeCustomPage === 'composer-glow';
     const isBilling = activeCustomPage === 'usage-billing';
     const isSettings = !isBilling && !isCompact && !isAccounts && !isModels && !isGlow;
-    if (!pageEl) createPageElement();
-    if (pageEl.parentElement !== activeContentPane) {
-      activeContentPane.appendChild(pageEl);
-    }
-    if (!compactPageEl) createCompactPageElement();
-    if (compactPageEl && compactPageEl.parentElement !== activeContentPane) {
-      activeContentPane.appendChild(compactPageEl);
-    }
-    if (!accountsPageEl) createAccountsPageElement();
-    if (accountsPageEl && accountsPageEl.parentElement !== activeContentPane) {
-      activeContentPane.appendChild(accountsPageEl);
-    }
-    if (!modelsPageEl) createModelsPageElement();
-    if (modelsPageEl && modelsPageEl.parentElement !== activeContentPane) {
-      activeContentPane.appendChild(modelsPageEl);
-    }
-    if (!glowPageEl) createComposerGlowPageElement();
-    if (glowPageEl && glowPageEl.parentElement !== activeContentPane) {
-      activeContentPane.appendChild(glowPageEl);
-    }
-    if (isBilling && !billingPage) {
-      billingPage = document.createElement('section');
-      billingPage.id = PAGE_USAGE_BILLING_ID;
-      billingPage.setAttribute('aria-label', t('usageBilling.title'));
-      if (isHostLiteModeActive()) billingPage.setAttribute('data-ag-lite-mode', 'true');
-    }
-    if (billingPage && billingPage.parentElement !== activeContentPane) {
-      activeContentPane.appendChild(billingPage);
-    }
+    const targetKey = isBilling ? 'usage-billing' : (isCompact ? 'compaction' : (isAccounts ? 'accounts' : (isModels ? 'models' : (isGlow ? 'composer-glow' : 'settings'))));
+    ensureCustomPageMounted(targetKey, activeContentPane);
     if (activeModal && activeModal.getAttribute?.('data-ag-cm-host-open') !== 'true') {
       try {
         if (typeof getComputedStyle === 'function') {
@@ -4222,7 +4261,7 @@ function createHostSettingsController(deps = {}) {
     }
     hideNativeContentNodes();
     const wasBillingHidden = billingPage ? billingPage.hidden : true;
-    setHiddenSafe(pageEl, !isSettings);
+    if (pageEl) setHiddenSafe(pageEl, !isSettings);
     if (compactPageEl) setHiddenSafe(compactPageEl, !isCompact);
     if (accountsPageEl) setHiddenSafe(accountsPageEl, !isAccounts);
     if (modelsPageEl) setHiddenSafe(modelsPageEl, !isModels);
@@ -5959,23 +5998,36 @@ function createHostSettingsController(deps = {}) {
     return null;
   }
 
-  function createPageElement() {
-    const wrap = document.createElement('section');
-    wrap.id = PAGE_ID;
-    wrap.setAttribute('data-ag-no-drag-surface', 'true');
-    wrap.setAttribute('data-native-scrollbar', 'true');
-    wrap.setAttribute('aria-label', getSettingsAriaLabel());
-    wrap.tabIndex = 0;
-    wrap.hidden = true;
-    wrap.inert = true;
-    if (isHostLiteModeActive()) wrap.setAttribute('data-ag-lite-mode', 'true');
-    wrap.scrollTop = 0;
-    wrap.addEventListener?.('scroll', () => {
-      if (hostSelected && typeof wrap.scrollTop === 'number') {
-        savedPageScrollTop = wrap.scrollTop;
-      }
-    }, { passive: true });
-    pageShadow = typeof wrap.attachShadow === 'function' ? wrap.attachShadow({ mode: 'open' }) : null;
+  function ensurePageShellElement(contentPane) {
+    const pane = contentPane || activeContentPane;
+    if (!pageEl) {
+      const wrap = document.createElement('section');
+      wrap.id = PAGE_ID;
+      wrap.setAttribute('data-ag-no-drag-surface', 'true');
+      wrap.setAttribute('data-native-scrollbar', 'true');
+      wrap.setAttribute('aria-label', getSettingsAriaLabel());
+      wrap.tabIndex = 0;
+      wrap.hidden = true;
+      wrap.inert = true;
+      if (isHostLiteModeActive()) wrap.setAttribute('data-ag-lite-mode', 'true');
+      wrap.scrollTop = 0;
+      wrap.addEventListener?.('scroll', () => {
+        if (hostSelected && typeof wrap.scrollTop === 'number') {
+          savedPageScrollTop = wrap.scrollTop;
+        }
+      }, { passive: true });
+      pageShadow = typeof wrap.attachShadow === 'function' ? wrap.attachShadow({ mode: 'open' }) : null;
+      pageEl = wrap;
+      pageHydrated = false;
+    }
+    if (pane && pageEl.parentElement !== pane) pane.appendChild(pageEl);
+    return pageEl;
+  }
+
+  function hydratePageElement() {
+    if (!pageEl) ensurePageShellElement(activeContentPane);
+    if (!pageEl || pageHydrated) return pageEl;
+    const wrap = pageEl;
     const uiTarget = pageShadow || wrap;
 
     const cssText = typeof buildNativeSettingsPageCss === 'function'
@@ -6003,7 +6055,7 @@ function createHostSettingsController(deps = {}) {
     } else {
       wrap.innerHTML = htmlText;
     }
-    pageEl = wrap;
+    pageHydrated = true;
 
     if (typeof initContextSettingsUI === 'function') {
       initContextSettingsUI(uiTarget, {
@@ -6112,6 +6164,20 @@ function createHostSettingsController(deps = {}) {
     const activePanelLang = detectAccountsUpgradeLang();
     const nextLangSig = `${activePanelLang}|${getBrandLabel()}|${t('ns.cat.topbar.title')}`;
     const langChanged = nextLangSig !== lastSearchLangSig;
+    if (!hostSelected && opts?.force !== true && !langChanged) {
+      if (pageEl) dirtyHiddenPages.add('settings');
+      if (compactPageEl) dirtyHiddenPages.add('compaction');
+      if (accountsPageEl) dirtyHiddenPages.add('accounts');
+      if (modelsPageEl) dirtyHiddenPages.add('models');
+      if (glowPageEl) dirtyHiddenPages.add('composer-glow');
+      updateNavButtonLabel(compactNavButtonEl, t('compactProgress.navLabel'));
+      updateNavButtonLabel(accountsNavButtonEl, t('accountsPage.navLabel'));
+      updateNavButtonLabel(modelsNavButtonEl, getModelsNavLabel());
+      updateNavButtonLabel(glowNavButtonEl, t('composerGlow.navLabel'));
+      updateNavButtonLabel(navButtonEl, getBrandLabel());
+      updateNavButtonLabel(billingNav, t('usageBilling.title'));
+      return;
+    }
     const activeOnly = Boolean(opts && opts.activeOnly && hostSelected && activeCustomPage);
     const shouldRenderSubpage = (pageKey, hostEl) => {
       if (!hostEl) return false;
@@ -6188,7 +6254,7 @@ function createHostSettingsController(deps = {}) {
         syncHostSearchResults();
       }
     }
-    if (!shouldRenderSubpage('settings', pageEl)) return;
+    if (!pageHydrated || !shouldRenderSubpage('settings', pageEl)) return;
     syncPluginPageDir(getActiveUiRoot(), activePanelLang);
     setAttrIfChanged(pageEl, 'aria-label', getSettingsAriaLabel());
     applyStaticTranslationsOncePerLang(getActiveUiRoot(), activePanelLang);
@@ -7395,9 +7461,14 @@ function createHostSettingsController(deps = {}) {
     if (navGroupSectionEl && (navGroupSectionEl.isConnected === false || (typeof navScope.contains === 'function' && !navScope.contains(navGroupSectionEl)))) {
       return false;
     }
-    if (!pageEl || pageEl.parentElement !== activeContentPane) return false;
-    if (!accountsPageEl || accountsPageEl.parentElement !== activeContentPane) return false;
-    if (!modelsPageEl || modelsPageEl.parentElement !== activeContentPane) return false;
+    if (hostSelected) {
+      const needHostPageEl = activeCustomPage === 'settings' || !activeCustomPage;
+      if (needHostPageEl && (!pageEl || pageEl.parentElement !== activeContentPane)) return false;
+      if (activeCustomPage === 'accounts' && (!accountsPageEl || accountsPageEl.parentElement !== activeContentPane)) return false;
+      if (activeCustomPage === 'models' && (!modelsPageEl || modelsPageEl.parentElement !== activeContentPane)) return false;
+      if (activeCustomPage === 'compaction' && (!compactPageEl || compactPageEl.parentElement !== activeContentPane)) return false;
+      if (activeCustomPage === 'composer-glow' && (!glowPageEl || glowPageEl.parentElement !== activeContentPane)) return false;
+    }
 
     if (lastSearchQuery) return false;
     if (activeSearchInputEl) {
@@ -7837,45 +7908,37 @@ function createHostSettingsController(deps = {}) {
       });
     }
 
-    removeDuplicateNavNodes(
-      navButtonEl, navItemEl,
-      null, null,
-      accountsNavButtonEl, accountsNavItemEl,
-      modelsNavButtonEl, modelsNavItemEl,
-      null, null,
-      navList,
-      billingNav, billingNavItemEl,
-      headerEl, navGroupSectionEl
-    );
+    if (modalChanged || !lastStableMountSig) {
+      removeDuplicateNavNodes(
+        navButtonEl, navItemEl,
+        null, null,
+        accountsNavButtonEl, accountsNavItemEl,
+        modelsNavButtonEl, modelsNavItemEl,
+        null, null,
+        navList,
+        billingNav, billingNavItemEl,
+        headerEl, navGroupSectionEl
+      );
+    }
 
-    syncPluginNavTypography(styleAnchorBtn);
+    const navTypoSig = computeCurrentMountEnvSig();
+    if (modalChanged || lastNavTypographyAnchor !== styleAnchorBtn || lastNavTypographySig !== navTypoSig) {
+      syncPluginNavTypography(styleAnchorBtn);
+      lastNavTypographyAnchor = styleAnchorBtn;
+      lastNavTypographySig = navTypoSig;
+    }
 
-    if (!pageEl) createPageElement();
-    if (pageEl.parentElement !== contentPane) {
-      contentPane.appendChild(pageEl);
+    if (hostSelected) {
+      ensureCustomPageMounted(activeCustomPage || 'settings', contentPane);
+    } else {
+      ensurePageShellElement(contentPane);
+      syncPersonalInstructions(contentPane);
     }
-    if (!compactPageEl) createCompactPageElement();
-    if (compactPageEl.parentElement !== contentPane) {
-      contentPane.appendChild(compactPageEl);
-    }
-    if (!accountsPageEl) createAccountsPageElement();
-    if (accountsPageEl.parentElement !== contentPane) {
-      contentPane.appendChild(accountsPageEl);
-    }
-    if (!modelsPageEl) createModelsPageElement();
-    if (modelsPageEl.parentElement !== contentPane) {
-      contentPane.appendChild(modelsPageEl);
-    }
-    if (!glowPageEl) createComposerGlowPageElement();
-    if (glowPageEl.parentElement !== contentPane) {
-      contentPane.appendChild(glowPageEl);
-    }
-    if (!hostSelected) syncPersonalInstructions(contentPane);
-    setHiddenSafe(pageEl, !(hostSelected && activeCustomPage === 'settings'));
-    setHiddenSafe(compactPageEl, !(hostSelected && activeCustomPage === 'compaction'));
-    setHiddenSafe(accountsPageEl, !(hostSelected && activeCustomPage === 'accounts'));
-    setHiddenSafe(modelsPageEl, !(hostSelected && activeCustomPage === 'models'));
-    setHiddenSafe(glowPageEl, !(hostSelected && activeCustomPage === 'composer-glow'));
+    if (pageEl) setHiddenSafe(pageEl, !(hostSelected && activeCustomPage === 'settings'));
+    if (compactPageEl) setHiddenSafe(compactPageEl, !(hostSelected && activeCustomPage === 'compaction'));
+    if (accountsPageEl) setHiddenSafe(accountsPageEl, !(hostSelected && activeCustomPage === 'accounts'));
+    if (modelsPageEl) setHiddenSafe(modelsPageEl, !(hostSelected && activeCustomPage === 'models'));
+    if (glowPageEl) setHiddenSafe(glowPageEl, !(hostSelected && activeCustomPage === 'composer-glow'));
     if (hostSelected) {
       if (modalChanged || !verifyHostPagePresented()) {
         applyHostPageActivePresentation();
@@ -8317,23 +8380,33 @@ function createHostSettingsController(deps = {}) {
         } catch { }
       }
     }
-    if (typeof MutationObserver === 'function' && typeof document !== 'undefined' && !themeAttrObserver) {
-      themeAttrObserver = new MutationObserver((muts) => {
+    if (typeof document !== 'undefined' && !themeAttrObserver && !themeAttrUnsub) {
+      const THEME_ATTR_SET = new Set(['class', 'data-theme', 'data-agy-theme', 'data-color-scheme', 'data-mode', 'data-ag-lite-mode']);
+      const onThemeAttrMuts = (muts) => {
         if (disposed) return;
         let sawLiteChange = false;
         let sawThemeChange = false;
         for (let i = 0; i < (muts?.length || 0); i += 1) {
-          if (muts[i]?.attributeName === 'data-ag-lite-mode') sawLiteChange = true;
-          else sawThemeChange = true;
+          const attrName = muts[i]?.attributeName;
+          if (attrName === 'data-ag-lite-mode') sawLiteChange = true;
+          else if (!attrName || THEME_ATTR_SET.has(attrName)) sawThemeChange = true;
         }
         if (sawLiteChange) syncLiteModeToHostPages();
         if (sawThemeChange) noteThemeFlip();
-      });
-      try {
-        const filter = ['class', 'data-theme', 'data-agy-theme', 'data-color-scheme', 'data-mode', 'data-ag-lite-mode'];
-        if (document.documentElement) themeAttrObserver.observe(document.documentElement, { attributes: true, attributeFilter: filter });
-        if (document.body) themeAttrObserver.observe(document.body, { attributes: true, attributeFilter: filter });
-      } catch { }
+      };
+      const sharedBus = (typeof window !== 'undefined' && window?.__AGSharedDomBus)
+        || document.defaultView?.__AGSharedDomBus
+        || null;
+      if (sharedBus && sharedBus.doc === document && sharedBus.rootAttrBus && typeof sharedBus.rootAttrBus.subscribe === 'function') {
+        themeAttrUnsub = sharedBus.rootAttrBus.subscribe(onThemeAttrMuts);
+      } else if (typeof MutationObserver === 'function') {
+        themeAttrObserver = new MutationObserver(onThemeAttrMuts);
+        try {
+          const filter = ['class', 'data-theme', 'data-agy-theme', 'data-color-scheme', 'data-mode', 'data-ag-lite-mode'];
+          if (document.documentElement) themeAttrObserver.observe(document.documentElement, { attributes: true, attributeFilter: filter });
+          if (document.body) themeAttrObserver.observe(document.body, { attributes: true, attributeFilter: filter });
+        } catch { }
+      }
     }
     if (!liteModeChangeHandler) {
       liteModeChangeHandler = () => {
@@ -8468,6 +8541,8 @@ function createHostSettingsController(deps = {}) {
       hostThemePaletteHandler = null;
     }
     unbindTriSwitchPassThrough();
+    try { themeAttrUnsub?.(); } catch { }
+    themeAttrUnsub = null;
     try { themeAttrObserver?.disconnect?.(); } catch { }
     themeAttrObserver = null;
     themeFlipGuardUntil = 0;
@@ -8599,6 +8674,7 @@ function createHostSettingsController(deps = {}) {
     glowNavButtonEl = null;
     pageEl = null;
     pageShadow = null;
+    pageHydrated = false;
     compactPageEl = null;
     compactPageShadow = null;
     accountsPageEl = null;
@@ -8616,6 +8692,7 @@ function createHostSettingsController(deps = {}) {
   }
 
   function openColorsDrawer() {
+    if ((!pageEl || !pageHydrated) && activeContentPane) ensureCustomPageMounted('settings', activeContentPane);
     const colorsBody = findElInPage('ag-ns-colors-body');
     const colorsBtn = findElInPage('ag-ns-toggle-colors');
     const colorsLbl = findElInPage('ag-ns-toggle-colors-label');

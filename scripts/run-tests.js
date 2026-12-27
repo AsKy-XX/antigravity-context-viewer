@@ -607,7 +607,8 @@ const TEST_FILES = [
   'tests/meter-install-snapshot-dedupe-and-lock-preflight.test.js',
   'tests/meter-session-error-recovery-phase1-2.test.js',
   'tests/meter-w74-profile-share-community-nav-and-sidecar-select.test.js',
-  'tests/meter-w75-plan-portal-native-yield-and-account-lkg.test.js'
+  'tests/meter-w75-plan-portal-native-yield-and-account-lkg.test.js',
+  'tests/meter-perf-zero-waste-waves1-4.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);

@@ -487,7 +487,7 @@ test('writeSqliteLedgerAllSync clears stale JSON watermarks when legacy JSON is 
       version: '1.0.0',
       updatedAt: '2026-12-10T10:05:00Z',
       calls: { 'base-1': baseCall }
-    });
+    }, { allowFullSqliteReplace: true });
     assert.equal(writeRes.ok, true);
 
     const migAbsent = storage.ensureSqliteLedgerMigratedSync(jsonPath);

@@ -12646,10 +12646,30 @@ svg[hidden] {
     }
 
     var themeMo = null;
-    if (typeof MutationObserver === 'function') {
+    var rootAttrUnsub = null;
+    var rootNodeForMo = typeof trackEl.getRootNode === 'function' ? trackEl.getRootNode() : null;
+    var hostForMo = rootNodeForMo && rootNodeForMo.host ? rootNodeForMo.host : null;
+    var sharedBusForTheme = (win && win.__AGSharedDomBus) || (doc && doc.defaultView && doc.defaultView.__AGSharedDomBus) || null;
+    var useSharedRootAttrBus = Boolean(
+      doc && sharedBusForTheme && sharedBusForTheme.doc === doc &&
+      sharedBusForTheme.rootAttrBus && typeof sharedBusForTheme.rootAttrBus.subscribe === 'function'
+    );
+    if (useSharedRootAttrBus) {
+      rootAttrUnsub = sharedBusForTheme.rootAttrBus.subscribe(function (muts) {
+        if (destroyed || destroyIfTrackDisconnected()) return;
+        if (Array.isArray(muts) && muts.length > 0) {
+          var sawTheme = false;
+          for (var mi = 0; mi < muts.length; mi++) {
+            var an = muts[mi] && muts[mi].attributeName;
+            if (an === 'data-theme' || an === 'class') { sawTheme = true; break; }
+          }
+          if (!sawTheme) return;
+        }
+        refreshOpticsIfNeeded(false);
+      });
+    }
+    if (typeof MutationObserver === 'function' && (hostForMo || (!useSharedRootAttrBus && doc && doc.documentElement))) {
       try {
-        var rootNodeForMo = typeof trackEl.getRootNode === 'function' ? trackEl.getRootNode() : null;
-        var hostForMo = rootNodeForMo && rootNodeForMo.host ? rootNodeForMo.host : null;
         themeMo = new MutationObserver(function () {
           if (destroyed || destroyIfTrackDisconnected()) return;
           refreshOpticsIfNeeded(false);
@@ -12657,7 +12677,7 @@ svg[hidden] {
         if (hostForMo) {
           themeMo.observe(hostForMo, { attributes: true, attributeFilter: ['data-theme', 'data-panel-tone', 'class'] });
         }
-        if (doc && doc.documentElement) {
+        if (!useSharedRootAttrBus && doc && doc.documentElement) {
           themeMo.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
         }
       } catch (err) {
@@ -12666,17 +12686,32 @@ svg[hidden] {
     }
 
     var ro = null;
+    var roRafId = 0;
     if (typeof ResizeObserver === 'function') {
       try {
         ro = new ResizeObserver(function () {
           if (destroyed || destroyIfTrackDisconnected()) return;
           if (isPointerDown || isDragging) return;
-          if (!(trackEl.offsetWidth > 0 && trackEl.offsetHeight > 0)) {
-            hasInitialSnap = false;
-            stopLoop();
-            return;
+          if (roRafId) return;
+          var scheduleRaf = (win && typeof win.requestAnimationFrame === 'function')
+            ? win.requestAnimationFrame.bind(win)
+            : (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
+          var runSync = function () {
+            roRafId = 0;
+            if (destroyed || destroyIfTrackDisconnected()) return;
+            if (isPointerDown || isDragging) return;
+            if (!(trackEl.offsetWidth > 0 && trackEl.offsetHeight > 0)) {
+              hasInitialSnap = false;
+              stopLoop();
+              return;
+            }
+            sync({ animate: false });
+          };
+          if (scheduleRaf) {
+            roRafId = scheduleRaf(runSync);
+          } else {
+            runSync();
           }
-          sync({ animate: false });
         });
         ro.observe(trackEl);
         var obsItems = getItems();
@@ -12764,9 +12799,22 @@ svg[hidden] {
           } catch (e) { }
           reducedMotionSubscribed = false;
         }
+        if (rootAttrUnsub) {
+          try { rootAttrUnsub(); } catch (e) { }
+          rootAttrUnsub = null;
+        }
         if (themeMo) {
           try { themeMo.disconnect(); } catch (e) { }
           themeMo = null;
+        }
+        if (roRafId) {
+          var cancelRaf = (win && typeof win.cancelAnimationFrame === 'function')
+            ? win.cancelAnimationFrame.bind(win)
+            : (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : null);
+          if (cancelRaf) {
+            try { cancelRaf(roRafId); } catch (e) { }
+          }
+          roRafId = 0;
         }
         if (ro) {
           try { ro.disconnect(); } catch (e) { }

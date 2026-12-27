@@ -912,9 +912,10 @@
     return (m && !isPlaceholderSessionToken(m[1])) ? m[1] : '';
   }
 
-  const HOST_SIDEBAR_CTX_CACHE_TTL_MS = 16;
+  const HOST_SIDEBAR_CTX_CACHE_TTL_MS = 5000;
   const hostSidebarContextCache = new WeakMap();
   const hostSidebarContextStats = { hits: 0, misses: 0, invalidations: 0 };
+  const hostSidebarArchivedIdsCache = new WeakMap();
 
   function invalidateHostSidebarContextCache(doc) {
     if (doc && typeof doc === 'object') {
@@ -1352,12 +1353,29 @@
         || Array.isArray(flatItems)
       );
 
+      const nextArchivedIds = Array.from(archivedByStore);
+      const prevArchivedIds = hostSidebarArchivedIdsCache.get(doc);
+      let stableArchivedIds = nextArchivedIds;
+      if (Array.isArray(prevArchivedIds) && prevArchivedIds.length === nextArchivedIds.length) {
+        let sameAll = true;
+        for (let ai = 0; ai < nextArchivedIds.length; ai += 1) {
+          if (prevArchivedIds[ai] !== nextArchivedIds[ai]) {
+            sameAll = false;
+            break;
+          }
+        }
+        if (sameAll) stableArchivedIds = prevArchivedIds;
+      }
+      if (stableArchivedIds === nextArchivedIds) {
+        hostSidebarArchivedIdsCache.set(doc, stableArchivedIds);
+      }
+
       const result = {
         unarchivedIds: Array.from(unarchivedMap.values()),
         projectGroups,
         groupLabelById,
         titleById,
-        archivedIds: Array.from(archivedByStore),
+        archivedIds: stableArchivedIds,
         metaById,
         pinnedIds: Array.from(pinnedSet),
         activeWorkspace,

@@ -6916,7 +6916,7 @@
         clearInterval(routePollTimer);
         routePollTimer = null;
       }
-      if (active && options.enableScopePoll !== false) {
+      if (active && options.enableScopePoll === true) {
         routePollTimer = setInterval(() => {
           if (isBackgroundPollSuspended(doc, win)) return;
           syncScope();

@@ -4055,6 +4055,7 @@
         try { doc.removeEventListener('keydown', onKeyDown, true); } catch { }
         try { win?.removeEventListener?.('popstate', checkSessionDrift); } catch { }
         try { win?.removeEventListener?.('hashchange', checkSessionDrift); } catch { }
+        try { win?.removeEventListener?.('ag-route-change', checkSessionDrift); } catch { }
         try { win?.removeEventListener?.('ag-host-theme-palette-change', syncModalTheme); } catch { }
         try { backdrop.remove(); } catch { }
         try {
@@ -4131,6 +4132,7 @@
       try { doc.addEventListener('keydown', onKeyDown, true); } catch { }
       try { win?.addEventListener?.('popstate', checkSessionDrift); } catch { }
       try { win?.addEventListener?.('hashchange', checkSessionDrift); } catch { }
+      try { win?.addEventListener?.('ag-route-change', checkSessionDrift); } catch { }
       try { win?.addEventListener?.('ag-host-theme-palette-change', syncModalTheme); } catch { }
       if (initialActiveCid && typeof cfg.getActiveSessionId === 'function') {
         driftTimer = setInterval(checkSessionDrift, 250);
@@ -4805,8 +4807,26 @@
       return modalOpen || popoverOpen;
     }
 
+    let liteModeAttrUnsub = null;
     function attachLiteModeAttrObserver() {
-      if (disposed || liteModeAttrObserver || !doc) return;
+      if (disposed || liteModeAttrObserver || liteModeAttrUnsub || !doc) return;
+      const sharedBus = win?.__AGSharedDomBus;
+      if (sharedBus && sharedBus.doc === doc && sharedBus.rootAttrBus && typeof sharedBus.rootAttrBus.subscribe === 'function') {
+        try {
+          liteModeAttrUnsub = sharedBus.rootAttrBus.subscribe((muts) => {
+            if (disposed) return;
+            if (Array.isArray(muts) && muts.length > 0 && !muts.some((m) => m && m.attributeName === LITE_MODE_ATTR)) {
+              return;
+            }
+            const domFlag = readDomLiteModeFlag(doc);
+            if (domFlag !== null) liteModeEventState = null;
+            syncLiteModeAttrs();
+          });
+          return;
+        } catch {
+          liteModeAttrUnsub = null;
+        }
+      }
       const MutationObs = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
       if (!MutationObs) return;
       const obsTargets = [];
@@ -4829,6 +4849,10 @@
     }
 
     function detachLiteModeAttrObserver() {
+      if (liteModeAttrUnsub) {
+        try { liteModeAttrUnsub(); } catch { }
+        liteModeAttrUnsub = null;
+      }
       if (liteModeAttrObserver) {
         try { liteModeAttrObserver.disconnect(); } catch { }
         liteModeAttrObserver = null;
@@ -5453,6 +5477,31 @@
       markAllTabsDirty();
     }
 
+    const setAttrIfChangedStorage = (el, name, val) => {
+      if (!el || typeof el.getAttribute !== 'function' || typeof el.setAttribute !== 'function') return;
+      const next = String(val);
+      if (el.getAttribute(name) !== next) el.setAttribute(name, next);
+    };
+    let cachedTitleToCidSessionsRef = null;
+    let cachedTitleToCidSessionsLen = -1;
+    let cachedTitleToCidMap = null;
+    const getTitleToCidMap = () => {
+      const list = Array.isArray(storageSnapshot.sessions) ? storageSnapshot.sessions : [];
+      if (list === cachedTitleToCidSessionsRef && list.length === cachedTitleToCidSessionsLen && cachedTitleToCidMap) {
+        return cachedTitleToCidMap;
+      }
+      const m = new Map();
+      for (let i = 0; i < list.length; i += 1) {
+        const s = list[i];
+        if (!s || !s.conversationId) continue;
+        const t = String(s.title || '').trim();
+        if (t && !m.has(t)) m.set(t, String(s.conversationId).trim());
+      }
+      cachedTitleToCidSessionsRef = list;
+      cachedTitleToCidSessionsLen = list.length;
+      cachedTitleToCidMap = m;
+      return m;
+    };
     let isSyncingStorageDom = false;
     function syncSidebarBadges() {
       if (!doc || typeof doc.querySelectorAll !== 'function' || disposed) return 0;
@@ -5466,14 +5515,14 @@
       const rows = Array.from(doc.querySelectorAll(SIDEBAR_ROW_SELECTOR));
       const copy = getCopy();
       const theme = resolveThemeNow();
+      const titleToCidMap = getTitleToCidMap();
       let mountedCount = 0;
 
       for (const row of rows) {
         const rowTitle = extractRowTitle(row, '');
         let cid = extractRowConversationId(row);
-        if (!cid && rowTitle && Array.isArray(storageSnapshot.sessions) && storageSnapshot.sessions.length > 0) {
-          const byTitle = storageSnapshot.sessions.find((s) => s && String(s.title || '').trim() === rowTitle);
-          if (byTitle && byTitle.conversationId) cid = String(byTitle.conversationId).trim();
+        if (!cid && rowTitle && titleToCidMap.size > 0) {
+          cid = titleToCidMap.get(rowTitle) || '';
         }
         if (!cid) continue;
         if (rowTitle) {
@@ -5524,18 +5573,18 @@
           sbrStatusEl.appendChild(badge);
         }
 
-        row.setAttribute(SIDEBAR_ROW_MOUNT_ATTR, 'true');
-        badge.setAttribute(SIDEBAR_BADGE_THEME_ATTR, theme);
-        badge.setAttribute('data-session-id', cid);
+        setAttrIfChangedStorage(row, SIDEBAR_ROW_MOUNT_ATTR, 'true');
+        setAttrIfChangedStorage(badge, SIDEBAR_BADGE_THEME_ATTR, theme);
+        setAttrIfChangedStorage(badge, 'data-session-id', cid);
         if (badge.textContent !== compactLabel) {
           badge.textContent = compactLabel;
         }
         if (isLarge) {
-          badge.setAttribute('data-storage-warn', 'amber');
-          badge.setAttribute('title', formatTemplate(copy.largeWarnTip, { size: formatFullBytes(totalBytes) }));
+          setAttrIfChangedStorage(badge, 'data-storage-warn', 'amber');
+          setAttrIfChangedStorage(badge, 'title', formatTemplate(copy.largeWarnTip, { size: formatFullBytes(totalBytes) }));
         } else {
-          badge.removeAttribute('data-storage-warn');
-          badge.setAttribute('title', formatFullBytes(totalBytes));
+          if (badge.hasAttribute?.('data-storage-warn')) badge.removeAttribute?.('data-storage-warn');
+          setAttrIfChangedStorage(badge, 'title', formatFullBytes(totalBytes));
         }
         mountedCount += 1;
       }

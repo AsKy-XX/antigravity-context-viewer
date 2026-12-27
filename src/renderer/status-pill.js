@@ -1175,6 +1175,7 @@ const AGStatusPill = (function () {
     let liteModeActive = false;
     let liteModeEventState = null;
     let liteModeObserver = null;
+    let liteModeAttrUnsub = null;
     const thinkingSourceKey = `status-pill-${++statusPillThinkingSourceSeq}`;
     let deferredHiddenPatch = null;
     let appliedCount = 0;
@@ -2231,16 +2232,30 @@ const AGStatusPill = (function () {
       win.addEventListener?.(LITE_MODE_EVENT_NAMES[i], onLiteModeEvent);
       doc.addEventListener?.(LITE_MODE_EVENT_NAMES[i], onLiteModeEvent);
     }
-    const LiteMoCtor = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
-    if (typeof LiteMoCtor === 'function' && (doc.documentElement || doc.body)) {
-      try {
-        liteModeObserver = new LiteMoCtor(() => {
-          syncLiteModeAttr();
-        });
-        if (doc.documentElement) liteModeObserver.observe(doc.documentElement, { attributes: true, attributeFilter: [LITE_MODE_ATTR] });
-        if (doc.body && doc.body !== doc.documentElement) liteModeObserver.observe(doc.body, { attributes: true, attributeFilter: [LITE_MODE_ATTR] });
-      } catch {
-        liteModeObserver = null;
+    const sharedBus = (win && win.__AGSharedDomBus) || doc?.defaultView?.__AGSharedDomBus || null;
+    if (sharedBus && sharedBus.doc === doc && sharedBus.rootAttrBus && typeof sharedBus.rootAttrBus.subscribe === 'function') {
+      liteModeAttrUnsub = sharedBus.rootAttrBus.subscribe((muts) => {
+        if (Array.isArray(muts) && muts.length > 0) {
+          let sawLite = false;
+          for (let i = 0; i < muts.length; i += 1) {
+            if (muts[i]?.attributeName === LITE_MODE_ATTR) { sawLite = true; break; }
+          }
+          if (!sawLite) return;
+        }
+        syncLiteModeAttr();
+      });
+    } else {
+      const LiteMoCtor = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
+      if (typeof LiteMoCtor === 'function' && (doc.documentElement || doc.body)) {
+        try {
+          liteModeObserver = new LiteMoCtor(() => {
+            syncLiteModeAttr();
+          });
+          if (doc.documentElement) liteModeObserver.observe(doc.documentElement, { attributes: true, attributeFilter: [LITE_MODE_ATTR] });
+          if (doc.body && doc.body !== doc.documentElement) liteModeObserver.observe(doc.body, { attributes: true, attributeFilter: [LITE_MODE_ATTR] });
+        } catch {
+          liteModeObserver = null;
+        }
       }
     }
 
@@ -2390,6 +2405,8 @@ const AGStatusPill = (function () {
       mountObsRafId = 0;
       try { mountObserver?.disconnect?.(); } catch { }
       mountObserver = null;
+      try { liteModeAttrUnsub?.(); } catch { }
+      liteModeAttrUnsub = null;
       try { liteModeObserver?.disconnect?.(); } catch { }
       liteModeObserver = null;
       liteModeActive = false;

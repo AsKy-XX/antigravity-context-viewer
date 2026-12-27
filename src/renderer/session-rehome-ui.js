@@ -1502,15 +1502,77 @@
       return false;
     }
 
+    let menuObserverTimer = null;
+
+    function detachMenuObserver() {
+      if (menuObserverTimer) {
+        try { clearTimeout(menuObserverTimer); } catch { }
+        menuObserverTimer = null;
+      }
+      if (menuObserver) {
+        try { menuObserver.disconnect(); } catch { }
+        menuObserver = null;
+      }
+    }
+
+    function attachMenuObserverOnDemand() {
+      if (disposed || !started || !doc?.body) return;
+      const MutationObsCtor = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
+      if (!MutationObsCtor) return;
+      if (!menuObserver) {
+        try {
+          menuObserver = new MutationObsCtor((mutations) => {
+            if (disposed || !started || !lastContextSessionId) {
+              detachMenuObserver();
+              return;
+            }
+            if ((Date.now() - lastContextSessionAt) > CONTEXT_SESSION_TTL_MS) {
+              clearContextSessionTrigger();
+              return;
+            }
+            for (const m of mutations) {
+              for (const added of Array.from(m.addedNodes || [])) {
+                if (!added || added.nodeType !== 1) continue;
+                const menu = added.getAttribute?.('role') === 'menu'
+                  ? added
+                  : added.querySelector?.('[role="menu"]');
+                if (!menu) continue;
+                const txt = String(menu.textContent || '');
+                if (SINGLE_SESSION_MENU_RE.test(txt) && !HOST_CUSTOMIZER_MENU_RE.test(txt)) {
+                  const targetSid = lastContextSessionId;
+                  clearContextSessionTrigger();
+                  injectRehomeMenuItem(menu, targetSid);
+                  return;
+                }
+              }
+            }
+          });
+          menuObserver.observe(doc.body, { childList: true, subtree: true });
+        } catch {
+          menuObserver = null;
+        }
+      }
+      if (menuObserverTimer) {
+        try { clearTimeout(menuObserverTimer); } catch { }
+      }
+      menuObserverTimer = setTimeout(() => {
+        menuObserverTimer = null;
+        clearContextSessionTrigger();
+      }, CONTEXT_SESSION_TTL_MS + 250);
+      if (menuObserverTimer && typeof menuObserverTimer.unref === 'function') menuObserverTimer.unref();
+    }
+
     function recordContextSessionTrigger(sid) {
       if (!sid) return;
       lastContextSessionId = sid;
       lastContextSessionAt = Date.now();
+      attachMenuObserverOnDemand();
     }
 
     function clearContextSessionTrigger() {
       lastContextSessionId = '';
       lastContextSessionAt = 0;
+      detachMenuObserver();
     }
 
     function start() {
@@ -1539,35 +1601,6 @@
         try { doc.addEventListener('contextmenu', contextMenuHandler, true); } catch { }
         try { doc.addEventListener('pointerdown', kebabClickHandler, true); } catch { }
       }
-      const MutationObsCtor = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
-      if (MutationObsCtor && doc?.body) {
-        try {
-          menuObserver = new MutationObsCtor((mutations) => {
-            if (disposed || !started || !lastContextSessionId) return;
-            if ((Date.now() - lastContextSessionAt) > CONTEXT_SESSION_TTL_MS) {
-              clearContextSessionTrigger();
-              return;
-            }
-            for (const m of mutations) {
-              for (const added of Array.from(m.addedNodes || [])) {
-                if (!added || added.nodeType !== 1) continue;
-                const menu = added.getAttribute?.('role') === 'menu'
-                  ? added
-                  : added.querySelector?.('[role="menu"]');
-                if (!menu) continue;
-                const txt = String(menu.textContent || '');
-                if (SINGLE_SESSION_MENU_RE.test(txt) && !HOST_CUSTOMIZER_MENU_RE.test(txt)) {
-                  const targetSid = lastContextSessionId;
-                  clearContextSessionTrigger();
-                  injectRehomeMenuItem(menu, targetSid);
-                  return;
-                }
-              }
-            }
-          });
-          menuObserver.observe(doc.body, { childList: true, subtree: true });
-        } catch { }
-      }
       if (win && typeof win.addEventListener === 'function') {
         routeSyncListener = () => {
           try { syncActiveOutsidePillFromHost(); } catch { }
@@ -1576,17 +1609,20 @@
           try { syncActiveThemeNodes(); } catch { }
         };
         try { win.addEventListener('popstate', routeSyncListener); } catch { }
+        try { win.addEventListener('hashchange', routeSyncListener); } catch { }
         try { win.addEventListener('ag-sidebar-batch-mutated', routeSyncListener); } catch { }
         try { win.addEventListener('ag-host-theme-palette-change', themeSyncListener); } catch { }
         try { win.addEventListener('ag-host-theme-config-updated', themeSyncListener); } catch { }
       }
-      if (options.enableOutsidePillAutoSync !== false && typeof setInterval === 'function') {
+      if (options.enableOutsidePillAutoSync === true && typeof setInterval === 'function') {
         syncActiveOutsidePillFromHost();
         pillSyncTimer = setInterval(() => {
           if (doc?.hidden === true) return;
           try { syncActiveOutsidePillFromHost(); } catch { }
         }, Math.max(800, Number(options.outsidePillSyncMs) || 1800));
         if (pillSyncTimer && typeof pillSyncTimer.unref === 'function') pillSyncTimer.unref();
+      } else {
+        try { syncActiveOutsidePillFromHost(); } catch { }
       }
     }
 
@@ -1604,6 +1640,7 @@
       }
       if (routeSyncListener && win && typeof win.removeEventListener === 'function') {
         try { win.removeEventListener('popstate', routeSyncListener); } catch { }
+        try { win.removeEventListener('hashchange', routeSyncListener); } catch { }
         try { win.removeEventListener('ag-sidebar-batch-mutated', routeSyncListener); } catch { }
       }
       routeSyncListener = null;
@@ -1621,8 +1658,7 @@
       }
       kebabClickHandler = null;
       detachModalKeydown();
-      try { menuObserver?.disconnect?.(); } catch { }
-      menuObserver = null;
+      detachMenuObserver();
       closeModal();
       clearUndoBar();
       removeOutsideProjectPill();
