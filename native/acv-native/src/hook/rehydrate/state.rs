@@ -3,10 +3,17 @@ use std::io::Read;
 use std::path::Path;
 
 use crate::emit::to_py_pretty_json;
-use crate::fsguard::{is_reg_nosym, open_rb_nofollow, save_state_atomic};
+use crate::fsguard::{
+    is_reg_nosym, open_rb_nofollow, save_state_atomic, try_acquire_session_lock, SessionFileLock,
+};
 use crate::py::json::parse_json_py;
 
 pub const SCHEMA_VERSION: u64 = 2;
+pub const SESSION_LOCK_NAME: &str = ".rehydrate_state.lock";
+
+pub fn acquire_rehydrate_lock(logs_dir: &Path) -> Option<SessionFileLock> {
+    try_acquire_session_lock(logs_dir, SESSION_LOCK_NAME)
+}
 
 pub fn load_state(path: &Path) -> (Map<String, Value>, bool) {
     if !is_reg_nosym(path) {

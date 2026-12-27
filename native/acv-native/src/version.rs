@@ -10,8 +10,7 @@ pub const TARGET_TRIPLE: &str = env!("ACV_TARGET");
 pub const BUILD_GIT_SHA: &str = env!("ACV_GIT_SHA");
 pub const BUILD_PROFILE: &str = env!("ACV_PROFILE");
 
-pub const PINNED_REHYDRATE: &str =
-    "449252b8515b8ab0ae0bf342c871e314e24cd0cf5b1a5e10aacfc1bb2b443c8c";
+pub const PINNED_REHYDRATE: &str = "ea999abf23a9961e92e2aeaebdb7caae5be732a4f4e3c24968689c688c71d1dd";
 pub const PINNED_NUDGE: &str =
     "c5e318b918198339cca6da7342f4a338a545be24842aaef876a1c220ea0c6c9f";
 pub const PINNED_ATTACH: &str =

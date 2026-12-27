@@ -216,17 +216,54 @@ pub fn file_identity(file: &File) -> io::Result<FileIdentity> {
         use std::os::windows::fs::MetadataExt;
         use std::os::windows::io::AsRawHandle;
         use windows_sys::Win32::Storage::FileSystem::{
-            GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+            FileIdInfo, GetFileInformationByHandle, GetFileInformationByHandleEx,
+            BY_HANDLE_FILE_INFORMATION, FILE_ID_INFO,
         };
 
-        let mut info = MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::zeroed();
-        let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle() as _, info.as_mut_ptr()) };
-        if ok == 0 {
-            return Err(io::Error::last_os_error());
-        }
-        let info = unsafe { info.assume_init() };
-        let ino = ((info.nFileIndexHigh as u64) << 32) | (info.nFileIndexLow as u64);
-        let dev = info.dwVolumeSerialNumber as u64;
+        let raw_handle = file.as_raw_handle() as _;
+        let mut id_info = MaybeUninit::<FILE_ID_INFO>::zeroed();
+        let ex_ok = unsafe {
+            GetFileInformationByHandleEx(
+                raw_handle,
+                FileIdInfo,
+                id_info.as_mut_ptr() as *mut _,
+                std::mem::size_of::<FILE_ID_INFO>() as u32,
+            )
+        };
+        let (ino, dev) = if ex_ok != 0 {
+            let id_info = unsafe { id_info.assume_init() };
+            let ident = id_info.FileId.Identifier;
+            let id_lo = u64::from_le_bytes([
+                ident[0], ident[1], ident[2], ident[3], ident[4], ident[5], ident[6], ident[7],
+            ]);
+            let id_hi = u64::from_le_bytes([
+                ident[8], ident[9], ident[10], ident[11], ident[12], ident[13], ident[14],
+                ident[15],
+            ]);
+            let dev64 = id_info.VolumeSerialNumber;
+            if id_hi == 0 {
+                (id_lo, dev64)
+            } else {
+                let mut bh = MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::zeroed();
+                let bh_ok = unsafe { GetFileInformationByHandle(raw_handle, bh.as_mut_ptr()) };
+                if bh_ok == 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                let bh = unsafe { bh.assume_init() };
+                let ino64 = ((bh.nFileIndexHigh as u64) << 32) | (bh.nFileIndexLow as u64);
+                (ino64, dev64)
+            }
+        } else {
+            let mut info = MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::zeroed();
+            let ok = unsafe { GetFileInformationByHandle(raw_handle, info.as_mut_ptr()) };
+            if ok == 0 {
+                return Err(io::Error::last_os_error());
+            }
+            let info = unsafe { info.assume_init() };
+            let ino64 = ((info.nFileIndexHigh as u64) << 32) | (info.nFileIndexLow as u64);
+            let dev32 = info.dwVolumeSerialNumber as u64;
+            (ino64, dev32)
+        };
         let ticks = meta.last_write_time() as i128;
         let unix_ticks = ticks - 116_444_736_000_000_000i128;
         let mtime_ns = (unix_ticks * 100) as i64;
@@ -236,6 +273,101 @@ pub fn file_identity(file: &File) -> io::Result<FileIdentity> {
             dev,
             mtime_ns,
         })
+    }
+}
+
+pub struct SessionFileLock {
+    file: File,
+}
+
+impl Drop for SessionFileLock {
+    fn drop(&mut self) {
+        #[cfg(windows)]
+        {
+            use std::os::windows::io::AsRawHandle;
+            use windows_sys::Win32::Storage::FileSystem::UnlockFile;
+            unsafe {
+                let _ = UnlockFile(self.file.as_raw_handle() as _, 0, 0, 1, 0);
+            }
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::io::AsRawFd;
+            unsafe {
+                let _ = libc::flock(self.file.as_raw_fd(), libc::LOCK_UN);
+            }
+        }
+    }
+}
+
+pub fn try_acquire_session_lock(dir: &Path, lock_name: &str) -> Option<SessionFileLock> {
+    if is_link(dir) {
+        return None;
+    }
+    let lock_path = dir.join(lock_name);
+    if is_link(&lock_path) {
+        return None;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        use std::os::unix::io::AsRawFd;
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&lock_path)
+            .ok()?;
+        let meta = file.metadata().ok()?;
+        if !meta.file_type().is_file() {
+            return None;
+        }
+        let rc = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
+        if rc != 0 {
+            return None;
+        }
+        if is_link(dir) || is_link(&lock_path) {
+            unsafe {
+                let _ = libc::flock(file.as_raw_fd(), libc::LOCK_UN);
+            }
+            return None;
+        }
+        Some(SessionFileLock { file })
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Storage::FileSystem::{LockFile, UnlockFile};
+        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        const FILE_SHARE_ALL: u32 = 0x7;
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .share_mode(FILE_SHARE_ALL)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(&lock_path)
+            .ok()?;
+        let meta = file.metadata().ok()?;
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 || !meta.file_type().is_file()
+        {
+            return None;
+        }
+        let ok = unsafe { LockFile(file.as_raw_handle() as _, 0, 0, 1, 0) };
+        if ok == 0 {
+            return None;
+        }
+        if is_link(dir) || is_link(&lock_path) {
+            unsafe {
+                let _ = UnlockFile(file.as_raw_handle() as _, 0, 0, 1, 0);
+            }
+            return None;
+        }
+        Some(SessionFileLock { file })
     }
 }
 

@@ -726,3 +726,108 @@ fn test_w53_pr587_v2b_delegated_task_invariants() {
     let stripped = strip_protocol_tags(spoof);
     assert!(!stripped.contains("[LATEST ACTIVE DELEGATED TASK]"));
 }
+
+#[test]
+fn test_w63_session_lock_u64_identity_delegated_budget_and_pin() {
+    use crate::fsguard::{file_identity, open_rb_nofollow, try_acquire_session_lock};
+    use crate::hook::rehydrate::render::open_fence;
+    use crate::hook::rehydrate::scan::{value_as_u64, value_eq_u64};
+    use crate::hook::rehydrate::state::SESSION_LOCK_NAME;
+    use crate::hook::rehydrate::stream::{truncate_delegated_brief, DELEGATED_PROMPT_MAX_BYTES};
+    use crate::version::{version_json_value, PINNED_REHYDRATE};
+    use serde_json::json;
+    use std::fs;
+    use std::path::PathBuf;
+
+    let tmp_root = std::env::temp_dir().join(format!(
+        "acv_w63_unit_{}",
+        std::process::id()
+    ));
+    let dir_a = tmp_root.join("sess_a");
+    let dir_b = tmp_root.join("sess_b");
+    let _ = fs::remove_dir_all(&tmp_root);
+    fs::create_dir_all(&dir_a).unwrap();
+    fs::create_dir_all(&dir_b).unwrap();
+
+    {
+        let lock_a = try_acquire_session_lock(&dir_a, SESSION_LOCK_NAME);
+        assert!(lock_a.is_some());
+        assert!(try_acquire_session_lock(&dir_a, SESSION_LOCK_NAME).is_none());
+        let lock_b = try_acquire_session_lock(&dir_b, SESSION_LOCK_NAME);
+        assert!(lock_b.is_some());
+        drop(lock_b);
+        drop(lock_a);
+    }
+    let lock_a2 = try_acquire_session_lock(&dir_a, SESSION_LOCK_NAME);
+    assert!(lock_a2.is_some());
+    drop(lock_a2);
+
+    let probe_path = dir_a.join("probe.jsonl");
+    fs::write(&probe_path, "{\"step_index\":0}\n").unwrap();
+    let f = open_rb_nofollow(&probe_path).unwrap();
+    let id = file_identity(&f).unwrap();
+    assert_eq!(id.size, 17);
+    assert!(id.ino > 0 || id.dev > 0);
+
+    let hi_dev: u64 = 0x843e_1323_3e13_0d94;
+    let hi_val = json!(hi_dev);
+    assert_eq!(value_as_u64(Some(&hi_val)), Some(hi_dev));
+    assert!(value_eq_u64(Some(&hi_val), hi_dev));
+    assert!(!value_eq_u64(Some(&json!(hi_dev & 0xffff_ffff)), hi_dev));
+    assert_eq!(value_as_u64(Some(&json!(-1))), None);
+    assert_eq!(value_as_u64(Some(&json!(u64::MAX))), Some(u64::MAX));
+
+    let single_bt = format!("`PLAN.md` {}END", "中".repeat(1700));
+    let single_tilde = format!("~PLAN.md~ {}END", "中".repeat(1700));
+    let triple_bt = format!("```python {}END", "中".repeat(1700));
+    let triple_tilde = format!("~~~txt {}END", "中".repeat(1700));
+    let huge_fence = format!("{}\n{}\nEND", "`".repeat(400), "中".repeat(1000));
+    for sample in [single_bt, single_tilde, triple_bt, triple_tilde, huge_fence] {
+        let out = truncate_delegated_brief(&sample);
+        assert!(out.len() <= DELEGATED_PROMPT_MAX_BYTES, "len={}", out.len());
+        assert_eq!(open_fence(&out), "");
+        assert!(!out.contains('\u{FFFD}'));
+        if !sample.starts_with("````````") {
+            assert!(out.ends_with("END") || out.contains("END\n```") || out.contains("END\n~~~"));
+            assert_eq!(out.matches("PLAN.md").count() <= 1, true);
+        }
+    }
+
+    let plain_ctrl = format!(
+        "{}🙂{}🙂{}",
+        "a".repeat(1599),
+        "中".repeat(200),
+        "z".repeat(598)
+    );
+    let plain_out = truncate_delegated_brief(&plain_ctrl);
+    assert_eq!(plain_out.len(), 2234);
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let py_path = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("rehydrate")
+        .join("rehydrate_after_compact.py");
+    let raw = fs::read(&py_path).unwrap();
+    let mut lf = Vec::with_capacity(raw.len());
+    let mut i = 0usize;
+    while i < raw.len() {
+        if raw[i] == b'\r' && i + 1 < raw.len() && raw[i + 1] == b'\n' {
+            lf.push(b'\n');
+            i += 2;
+        } else {
+            lf.push(raw[i]);
+            i += 1;
+        }
+    }
+    let vjson = version_json_value();
+    let pin = vjson["parityPins"]["rehydrate_after_compact.py"]
+        .as_str()
+        .unwrap();
+    assert_eq!(pin, PINNED_REHYDRATE);
+    assert_eq!(pin.len(), 64);
+
+    let _ = fs::remove_dir_all(&tmp_root);
+}

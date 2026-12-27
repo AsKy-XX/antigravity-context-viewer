@@ -13,7 +13,7 @@ use crate::hook::rehydrate::redact::{
     clean_inline, redact, redact_sensitive_paths_in_text, strip_protocol_tags,
     strip_system_container_tags,
 };
-use crate::hook::rehydrate::render::open_fence;
+use crate::hook::rehydrate::render::{close_fences, open_fence};
 use crate::hook::rehydrate::scan::{
     anchor_digest, bytes_contains, cp_uid, detect_native_summary, extract_cp_text,
     find_step_index_hint, read_bounded_line, BoundedLineRead, DEADLINE_CHECK_BYTES, MAX_LINE_BYTES,
@@ -1207,32 +1207,49 @@ pub fn match_subagent_cid(stored_cid: &str, target_cid: &str) -> bool {
         .starts_with(&short.to_ascii_lowercase())
 }
 
-pub fn truncate_delegated_brief(body: &str) -> String {
+fn is_fence_line(line: &str) -> bool {
+    let st = line.trim_start_matches(' ');
+    if line.len() - st.len() > 3 {
+        return false;
+    }
+    if st.starts_with("```") {
+        let count = st.bytes().take_while(|&b| b == b'`').count();
+        let rest = &st[count..];
+        return !rest.contains('`') || py_strip(rest).is_empty();
+    }
+    st.starts_with("~~~")
+}
+
+fn build_delegated_brief(body: &str, head_limit: usize, tail_limit: usize) -> String {
     let raw = body.as_bytes();
-    if raw.len() <= DELEGATED_PROMPT_MAX_BYTES {
-        return body.to_string();
-    }
-    let mut head = u8slice(body, 1600).to_string();
-    let h_closer = open_fence(&head);
-    if !h_closer.is_empty() {
-        head = format!("{}\n{}", head, h_closer);
-    }
-    let mut tail_start = raw.len().saturating_sub(600);
+    let head = u8slice(body, head_limit);
+    let head_end = head.len();
+    let h_closer = open_fence(head);
+    let head_sec = if !h_closer.is_empty() {
+        format!("{}\n{}", head, h_closer)
+    } else {
+        head.to_string()
+    };
+    let mut tail_start = raw.len().saturating_sub(tail_limit).max(head_end);
     while tail_start < raw.len() && (raw[tail_start] & 0xC0) == 0x80 {
         tail_start += 1;
     }
-    if tail_start > 0 && raw[tail_start - 1] != b'\n' {
+    if tail_start > head_end && raw[tail_start - 1] != b'\n' {
         let line_start = raw[..tail_start]
             .iter()
             .rposition(|&b| b == b'\n')
             .map(|p| p + 1)
             .unwrap_or(0);
-        let prefix_seg = &body[line_start..tail_start];
-        let st_seg = prefix_seg.trim_start_matches(' ');
-        if prefix_seg.len() - st_seg.len() <= 3
-            && (st_seg.starts_with('`') || st_seg.starts_with('~'))
-        {
-            tail_start = line_start;
+        if line_start >= head_end && tail_start - line_start <= 64 {
+            let line_end = raw[tail_start..]
+                .iter()
+                .position(|&b| b == b'\n')
+                .map(|p| tail_start + p)
+                .unwrap_or(raw.len());
+            let full_line = &body[line_start..line_end];
+            if is_fence_line(full_line) {
+                tail_start = line_start;
+            }
         }
     }
     let prefix_before_tail = &body[..tail_start];
@@ -1245,13 +1262,36 @@ pub fn truncate_delegated_brief(body: &str) -> String {
     };
     let mut combined = format!(
         "{}\n... (delegated brief truncated) ...\n{}",
-        head, tail_sec
+        head_sec, tail_sec
     );
     let end_closer = open_fence(&combined);
     if !end_closer.is_empty() {
         combined = format!("{}\n{}", combined, end_closer);
     }
     combined
+}
+
+pub fn truncate_delegated_brief(body: &str) -> String {
+    if body.len() <= DELEGATED_PROMPT_MAX_BYTES {
+        return body.to_string();
+    }
+    let mut head_limit: usize = 1600;
+    let mut tail_limit: usize = 600;
+    for _ in 0..8 {
+        let cand = build_delegated_brief(body, head_limit, tail_limit);
+        if cand.len() <= DELEGATED_PROMPT_MAX_BYTES {
+            return cand;
+        }
+        let over = cand.len() - DELEGATED_PROMPT_MAX_BYTES;
+        if head_limit > 0 {
+            head_limit = head_limit.saturating_sub(over);
+        } else if tail_limit > 0 {
+            tail_limit = tail_limit.saturating_sub(over);
+        } else {
+            break;
+        }
+    }
+    close_fences(body, DELEGATED_PROMPT_MAX_BYTES as isize)
 }
 
 pub fn extract_delegated_task_messages(
