@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.18 (2026-12-28)</b> · Fixed cold-start side-by-side squeezed Insights entries and missing Community sidebar entry on Antigravity 2.43.1. Upgraded vertical list container promotion with single-column row CSS, swept attribute-stripped hydration clones, and added cross-world DOM owner self-disposal. Closed cold-start ordering and recovery loops with outer-sidebar observer gating, throttled mount re-dispatch, and bounded startup heal pulses without needing Ctrl+R. · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.19 (2026-12-28)</b> · Fixed Storage Cleanup Center truncation and hidden scrollbars (PR #618 / #617) by moving status/retention cards into Tab 3 and decoupling Tab 2 body scroll from fixed footer for single-scrollbar zero-occlusion layouts; split .ag-scc-retention-checkbox to preserve row selection contracts; hardened sidebar rescue single-column mounting, wrapper penetration, root-boundary guards, and dedupe safety. Thanks @Leon40818 · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
