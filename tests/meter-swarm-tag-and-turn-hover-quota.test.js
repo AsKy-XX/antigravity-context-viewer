@@ -7,11 +7,13 @@ process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const activityMod = require(path.join(ROOT, 'src', 'renderer', 'activity-dashboard.js'));
+const { pruneUnreferencedBackupSnapshots } = require(path.join(ROOT, 'lib', 'install.js'));
 
 function extractFunctionSource(code, fnName) {
   const sig = `function ${fnName}(`;
@@ -278,5 +280,84 @@ test('extractTurnQuotaWindowView renders reconciled_real, estimated, and sub-0.1
       /w\.status\s*===\s*'concurrent_ambiguous'\s*&&\s*w\.deltaPp\s*!=\s*null/,
       `${relPath} should keep real concurrent_ambiguous snapshots instead of clobbering with estimates`
     );
+  }
+});
+
+test('pruneUnreferencedBackupSnapshots preserves manifest-referenced snapshots and top-level backups while capping unreferenced snapshots to 5', () => {
+  const sandboxDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-prune-unreferenced-snaps-'));
+  try {
+    const backupsDir = path.join(sandboxDir, 'backups');
+    const snapshotsDir = path.join(backupsDir, 'snapshots');
+    fs.mkdirSync(snapshotsDir, { recursive: true });
+
+    const topBaseBackup = path.join(backupsDir, 'app-1.0.0-base.asar');
+    const topPrevBackup = path.join(backupsDir, 'pre-meter-1.0.0-abc123.asar');
+    fs.writeFileSync(topBaseBackup, 'top-base', 'utf8');
+    fs.writeFileSync(topPrevBackup, 'top-prev', 'utf8');
+
+    const baseTimeSec = Math.floor(Date.now() / 1000) - 2000;
+    const referencedSnap = path.join(snapshotsDir, 'app-1.0.0-preinstall-referenced-old.asar');
+    fs.writeFileSync(referencedSnap, 'referenced-old', 'utf8');
+    fs.utimesSync(referencedSnap, baseTimeSec - 500, baseTimeSec - 500);
+
+    const nonAsarFile = path.join(snapshotsDir, 'snapshot-notes.txt');
+    fs.writeFileSync(nonAsarFile, 'keep-non-asar', 'utf8');
+
+    const unreferencedSnaps = [];
+    for (let i = 0; i < 8; i += 1) {
+      const snapPath = path.join(
+        snapshotsDir,
+        `app-1.0.0-preinstall-20261227-10000${i}-deadbeef.asar`
+      );
+      fs.writeFileSync(snapPath, `unref-${i}`, 'utf8');
+      fs.utimesSync(snapPath, baseTimeSec + i * 20, baseTimeSec + i * 20);
+      unreferencedSnaps.push(snapPath);
+    }
+
+    const manifestPath = path.join(sandboxDir, 'installation.json');
+    fs.writeFileSync(manifestPath, '{invalid-json', 'utf8');
+    const badRes = pruneUnreferencedBackupSnapshots(sandboxDir);
+    assert.equal(badRes.skipped, true);
+    assert.equal(badRes.removed, 0);
+    for (const p of unreferencedSnaps) {
+      assert.equal(fs.existsSync(p), true);
+    }
+
+    const manifestPayload = {
+      backup: topBaseBackup,
+      previousInstalledBackup: topPrevBackup,
+      targets: {
+        t1: {
+          backupsByVersion: {
+            '1.0.0': {
+              backup: referencedSnap.toUpperCase()
+            }
+          }
+        }
+      }
+    };
+    fs.writeFileSync(manifestPath, JSON.stringify(manifestPayload, null, 2), 'utf8');
+
+    const res = pruneUnreferencedBackupSnapshots(sandboxDir);
+    assert.equal(res.skipped, false);
+    assert.equal(res.scanned, 9);
+    assert.equal(res.keptReferenced, 1);
+    assert.equal(res.keptUnreferenced, 5);
+    assert.equal(res.removed, 3);
+    assert.equal(res.failed, 0);
+
+    assert.equal(fs.existsSync(topBaseBackup), true);
+    assert.equal(fs.existsSync(topPrevBackup), true);
+    assert.equal(fs.existsSync(nonAsarFile), true);
+    assert.equal(fs.existsSync(referencedSnap), true);
+
+    for (let i = 0; i < 3; i += 1) {
+      assert.equal(fs.existsSync(unreferencedSnaps[i]), false);
+    }
+    for (let i = 3; i < 8; i += 1) {
+      assert.equal(fs.existsSync(unreferencedSnaps[i]), true);
+    }
+  } finally {
+    fs.rmSync(sandboxDir, { recursive: true, force: true });
   }
 });
