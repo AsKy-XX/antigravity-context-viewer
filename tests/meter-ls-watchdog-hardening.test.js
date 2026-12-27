@@ -30,11 +30,7 @@ function mkTmpDir(t, prefix = 'ag-ls-hardening-') {
   return dir;
 }
 
-// ============================================================================
-// PILLAR 1: Freeze Detection, Fail-Closed Scoped Rescue & Pending Send Vault
-// ============================================================================
-
-test('Pending Send Vault: vault:* scope allows ephemeral attachments when includeAttachments is false, stays hidden from normal draft list/count, and expires after 20m TTL', (t) => {
+test('Pending Send Vault: enforces persistence and includeAttachments privacy switches, stays hidden from normal draft list/count, and expires after 20m TTL', (t) => {
   const tmp = mkTmpDir(t, 'ag-vault-');
   const agDir = path.join(tmp, '.antigravity');
   fs.mkdirSync(agDir, { recursive: true });
@@ -55,6 +51,63 @@ test('Pending Send Vault: vault:* scope allows ephemeral attachments when includ
   assert.equal(normalAttach.ok, false);
 
   const vaultScope = 'vault:11111111-1111-4111-8111-111111111111';
+  const blockedAttachDefault = collector.handleComposerDraftFile(
+    {
+      action: 'attach',
+      scopeKey: vaultScope,
+      name: 'screenshot.png',
+      data: payloadBytes
+    },
+    opts
+  );
+  assert.equal(blockedAttachDefault.ok, false);
+  assert.equal(blockedAttachDefault.error, 'disabled');
+
+  const blockedSaveDefault = collector.handleComposerDraftsAction(
+    {
+      action: 'save',
+      scopeKey: vaultScope,
+      text: 'Must not persist while draft persistence is off'
+    },
+    opts
+  );
+  assert.equal(blockedSaveDefault.ok, false);
+  assert.equal(blockedSaveDefault.error, 'disabled');
+
+  collector.savePluginSettings(
+    {
+      composerDraftPersistenceEnabled: true,
+      uiPreferences: {
+        composerDraftPolicy: {
+          includeAttachments: false
+        }
+      }
+    },
+    opts
+  );
+  const blockedAttachPrivacyOff = collector.handleComposerDraftFile(
+    {
+      action: 'attach',
+      scopeKey: vaultScope,
+      name: 'screenshot.png',
+      data: payloadBytes
+    },
+    opts
+  );
+  assert.equal(blockedAttachPrivacyOff.ok, false);
+  assert.equal(blockedAttachPrivacyOff.error, 'disabled');
+
+  collector.savePluginSettings(
+    {
+      composerDraftPersistenceEnabled: true,
+      uiPreferences: {
+        composerDraftPolicy: {
+          includeAttachments: true
+        }
+      }
+    },
+    opts
+  );
   const vaultAttach = collector.handleComposerDraftFile(
     {
       action: 'attach',
@@ -99,7 +152,7 @@ test('Pending Send Vault: vault:* scope allows ephemeral attachments when includ
   const expiredMap = collector.sanitizeComposerDraftsMap(
     { [vaultScope]: { text: 'old pending send', updatedAt: Date.now() - 25 * 60 * 1000 } },
     Date.now(),
-    { includeAttachments: false }
+    { includeAttachments: true }
   );
   assert.equal(Object.hasOwn(expiredMap, vaultScope), false);
 });
@@ -305,7 +358,6 @@ test('4-Tier Fail-Closed LS Restart: app-quitting guard, NO_SCOPED_LS_TARGET ref
   assert.equal(failClosedRes.ok, false);
   assert.equal(failClosedRes.code, 'NO_SCOPED_LS_TARGET');
 
-  // Tier 2 origin-port resolver + lsReady: false MUST keep active alert armed
   meterMain.resetLsWatchdogStateForTest();
   const fakeWc = {
     id: 77,
@@ -342,7 +394,6 @@ test('4-Tier Fail-Closed LS Restart: app-quitting guard, NO_SCOPED_LS_TARGET ref
   assert.equal(notReadyRes.lsReady, false);
   assert.ok(meterMain.getActiveLsHealthAlertState());
 
-  // Tier 3 readiness verification fails closed when LS never becomes ready
   const tier3NotReady = await meterMain.restartCurrentHostLanguageServer({
     senderOrigin: 'http://127.0.0.1:45678',
     restartCooldownMs: 0,
@@ -365,7 +416,6 @@ test('4-Tier Fail-Closed LS Restart: app-quitting guard, NO_SCOPED_LS_TARGET ref
   assert.ok(meterMain.getActiveLsHealthAlertState());
   meterMain.resetLsWatchdogStateForTest();
 
-  // PID+TTL scoped AG_CV_PLANNED_RESTART hook in modular-installer
   const sampleLs = `
 async function startLanguageServer(port, csrf, options = {}) {
   const args = [];
@@ -393,7 +443,6 @@ function checkExit(handle, code, signal) {
   assert.equal(cleaned.includes('AG_CV_PLANNED_RESTART'), false);
   assert.match(cleaned, /const isSelfRestart = code === LS_RESTART_EXIT_CODE && !signal;/);
 
-  // Descendant tree isolation & macOS parsePsOutput ppid support
   const procList = [
     { pid: 100, ppid: 1, cmd: 'Antigravity' },
     { pid: 200, ppid: 100, cmd: 'Antigravity Helper' },
@@ -713,7 +762,7 @@ test('UI Health Banner & Main Wiring: keeps banner visible on lsReady=false, sup
   assert.match(mainSrc, /checkLsHealth/);
 });
 
-test('Pending Send Vault Real Disk E2E: includeAttachments=false stages, restores, and cleans up vault:<scope> attachments with zero orphan .bin files', async (t) => {
+test('Pending Send Vault Real Disk E2E: includeAttachments=true stages, restores, and cleans up vault:<scope> attachments with zero orphan .bin files', async (t) => {
   const tmp = mkTmpDir(t, 'ag-vault-realdisk-');
   const agDir = path.join(tmp, '.antigravity');
   fs.mkdirSync(agDir, { recursive: true });
@@ -723,7 +772,7 @@ test('Pending Send Vault Real Disk E2E: includeAttachments=false stages, restore
       composerDraftPersistenceEnabled: true,
       uiPreferences: {
         composerDraftPolicy: {
-          includeAttachments: false,
+          includeAttachments: true,
           autoSaveSeconds: 15,
           maxAgeDays: 7,
           maxEntries: 40,
@@ -1012,7 +1061,7 @@ test('Pending Send Vault Real Disk E2E: includeAttachments=false stages, restore
     window: win,
     storage: storageShim,
     enabled: true,
-    policy: { includeAttachments: false },
+    policy: { includeAttachments: true },
     getRouteId: () => cid,
     getDraftRemote: async (scopeKey) =>
       collector.handleComposerDraftsAction({ action: 'get', scopeKey }, storeOpts),
@@ -1028,7 +1077,7 @@ test('Pending Send Vault Real Disk E2E: includeAttachments=false stages, restore
   });
   ctrl.start();
 
-  assert.equal((docListeners.get('drop') || []).length, 0);
+  assert.equal((docListeners.get('drop') || []).length, 1);
 
   emitL(docListeners, {
     type: 'keydown',
@@ -1086,7 +1135,6 @@ test('Pending Send Vault Real Disk E2E: includeAttachments=false stages, restore
   assert.deepEqual(Array.from(reattachedFiles[0]._bytes), Array.from(pngBytes));
   assert.equal(countBinFiles(), 0);
 
-  // Persisted reconciliation purges vault + remote .bin silently with zero double-send
   fileInput.files = [makeFakeFile('persisted-shot.png', pngBytes)];
   chipElements = [];
   editorEl.textContent = 'Already persisted turn with file';
@@ -1110,10 +1158,6 @@ test('Pending Send Vault Real Disk E2E: includeAttachments=false stages, restore
   assert.equal(countBinFiles(), 0);
   ctrl.dispose();
 });
-
-// ============================================================================
-// PILLAR 2: Sidebar Host RPC Signature Isolation & Failure Rollback
-// ============================================================================
 
 test('Sidebar RPC Isolation: positional updateConversationAnnotations does NOT poison ES6/body-destructured/bound deleteCascadeTrajectory and avoids in-place Redux mutation', async () => {
   const cid = '99999999-9999-4999-8999-999999999999';
@@ -1177,7 +1221,6 @@ test('Sidebar RPC Isolation: positional updateConversationAnnotations does NOT p
   await sidebarRecent.invokeAgentUpdateConversationAnnotations(mixedSvc3, cid, { title: 'y' });
   assert.equal(updateAttempts3, 2);
 
-  // applyOptimisticReduxAnnotation must NOT mutate frozen Redux state in place
   const frozenRec = Object.freeze({
     summary: 'Old',
     annotations: Object.freeze({ pinned: false })
@@ -1192,10 +1235,6 @@ test('Sidebar RPC Isolation: positional updateConversationAnnotations does NOT p
   assert.equal(dispatched[0].payload.annotations.markedAsUnread, true);
   assert.equal(frozenRec.annotations.pinned, false);
 });
-
-// ============================================================================
-// PILLAR 3: Ledger Write-Lock, Coalescing Anti-Cross-Contamination & Redaction
-// ============================================================================
 
 test('Ledger Coalescing & FIFO: computeRecordCallsCoalesceKey hashes full sessions/attribution, fails closed on unknown keys, and preserves strict FIFO barrier', async (t) => {
   const baseOpts = {
@@ -1295,7 +1334,6 @@ test('Ledger Lock & Partition Sync: immutable .lock + nonce .hb, EACCES fail-fas
   assert.equal(fs.readdirSync(tmp).filter((f) => f.endsWith('.hb')).length, 0);
   assert.equal(fs.existsSync(lockFile), false);
 
-  // Expired createdAtMs lock reclaimed even when mtime is fresh
   fs.writeFileSync(
     lockFile,
     JSON.stringify({
@@ -1312,7 +1350,6 @@ test('Ledger Lock & Partition Sync: immutable .lock + nonce .hb, EACCES fail-fas
   assert.ok(acquiredAfterStale && acquiredAfterStale.nonce);
   await acquiredAfterStale.releaseAsync();
 
-  // Non-retryable EACCES fails fast
   const t0 = Date.now();
   const mockOpen = t.mock.method(fsp, 'open', async () => {
     const err = new Error('permission denied');
@@ -1329,7 +1366,6 @@ test('Ledger Lock & Partition Sync: immutable .lock + nonce .hb, EACCES fail-fas
   }
   assert.ok(Date.now() - t0 < 1000);
 
-  // Empty-string account_scope_key SQLite matching
   const sqliteLedger = path.join(tmp, 'pricing_ledger_v1.json');
   assert.equal(
     storage.upsertSqliteLedgerCallsSync(sqliteLedger, {
@@ -1360,7 +1396,6 @@ test('Ledger Lock & Partition Sync: immutable .lock + nonce .hb, EACCES fail-fas
   );
   assert.deepEqual(matchedKeys, ['unattr-1']);
 
-  // Cleared scope partition file is written empty when onlyScopes targets that scope
   const scopeA = 'acct_0123456789abcdef';
   collector.syncAccountLedgerPartitions(sqliteLedger, {
     c1: {
@@ -1382,7 +1417,6 @@ test('Ledger Lock & Partition Sync: immutable .lock + nonce .hb, EACCES fail-fas
     assert.equal(Object.keys(JSON.parse(fs.readFileSync(scopeFile, 'utf8')).calls || {}).length, 0);
   }
 
-  // Trailing flush returns busy:true on .partition-sync lock contention
   const partLock = await storage.acquireFileLockAsync(path.join(partDir, '.partition-sync'), {
     timeoutMs: 2000,
     staleMs: 30000

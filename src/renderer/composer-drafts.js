@@ -88,6 +88,8 @@
   const LOCAL_CACHE_KEY = 'ag_composer_drafts_cache_v1';
   const PENDING_SEND_VAULT_KEY = 'ag_pending_send_vault_v1';
   const PENDING_SEND_VAULT_TTL_MS = 20 * 60 * 1000;
+  const PENDING_SEND_VAULT_MAX_ENTRIES = 8;
+  const PENDING_SEND_VAULT_MAX_TEXT_BYTES = 64 * 1024;
   const DRAFTS_CHANGED_EVENT = 'ag:composer-drafts-changed';
   const DRAFTS_WILL_RECLAIM_EVENT = 'ag:composer-drafts-will-reclaim';
   const DRAFTS_FLUSH_EVENT = 'ag:composer-drafts-flush';
@@ -3158,6 +3160,8 @@
           if (inFlightNewChatSend && inFlightNewChatSend.prevScope === prevScope) {
             cancelInFlightNewChatSend();
           }
+          purgePendingSendVaultEntry(prevScope);
+          purgePendingSendVaultEntry(entry.targetUuid);
           deleteDraftForScope(prevScope, { forceRemote: true });
           return true;
         }
@@ -4231,10 +4235,16 @@
     const pendingSendVaultMemory = createSafeCacheMap();
     const ephemeralVaultFilesByScope = new Map();
     const pendingVaultWritePromises = new Map();
+    const pendingVaultNormalSendBaselines = new Map();
 
     function makePendingVaultScopeKey(scopeKey) {
       const clean = normalizeStrictScopeKey(scopeKey);
       return clean ? `vault:${clean}` : '';
+    }
+
+    function deleteRemoteVaultQuietly(vaultScopeKey) {
+      if (!vaultScopeKey || typeof options.deleteDraftRemote !== 'function') return;
+      try { Promise.resolve(options.deleteDraftRemote(vaultScopeKey)).catch(() => { }); } catch { }
     }
 
     function readPendingSendVault() {
@@ -4249,36 +4259,73 @@
         } catch { }
       }
       const out = createSafeCacheMap();
+      const expiredVaultScopes = [];
       let pruned = false;
       for (const [k, v] of Object.entries(rawMap || {})) {
         if (!v || typeof v !== 'object') { pruned = true; continue; }
         const sentAtMs = Number(v.sentAtMs || 0);
+        const safeScope = normalizeStrictScopeKey(v.scopeKey || k);
         if (!Number.isFinite(sentAtMs) || sentAtMs <= 0 || (now - sentAtMs) > PENDING_SEND_VAULT_TTL_MS) {
           pruned = true;
+          const vk = v.vaultScopeKey || (safeScope ? makePendingVaultScopeKey(safeScope) : '');
+          if (vk) expiredVaultScopes.push(vk);
+          if (safeScope) {
+            ephemeralVaultFilesByScope.delete(safeScope);
+            pendingVaultNormalSendBaselines.delete(safeScope);
+          }
           continue;
         }
-        const safeScope = normalizeStrictScopeKey(v.scopeKey || k);
         if (!safeScope) { pruned = true; continue; }
         out[safeScope] = { ...v, scopeKey: safeScope };
       }
-      if (pruned) writePendingSendVault(out);
+      if (pruned) {
+        writePendingSendVault(out);
+        for (const vk of expiredVaultScopes) {
+          deleteRemoteVaultQuietly(vk);
+        }
+      }
       return out;
     }
 
     function writePendingSendVault(mapObj) {
+      const entries = Object.entries(mapObj || {})
+        .filter(([k, v]) => !isForbiddenScopeKey(k) && v && typeof v === 'object')
+        .sort((a, b) => (Number(b[1]?.sentAtMs || 0) - Number(a[1]?.sentAtMs || 0)));
+      const kept = entries.slice(0, PENDING_SEND_VAULT_MAX_ENTRIES);
+      const evicted = entries.slice(PENDING_SEND_VAULT_MAX_ENTRIES);
+      for (const [evKey, evVal] of evicted) {
+        ephemeralVaultFilesByScope.delete(evKey);
+        pendingVaultNormalSendBaselines.delete(evKey);
+        const vk = evVal?.vaultScopeKey || makePendingVaultScopeKey(evKey);
+        if (vk) deleteRemoteVaultQuietly(vk);
+      }
       for (const k of Object.keys(pendingSendVaultMemory)) delete pendingSendVaultMemory[k];
-      for (const [k, v] of Object.entries(mapObj || {})) {
-        if (!isForbiddenScopeKey(k) && v && typeof v === 'object') pendingSendVaultMemory[k] = { ...v };
+      for (const [k, v] of kept) {
+        pendingSendVaultMemory[k] = { ...v };
       }
       if (storage && typeof storage.setItem === 'function') {
-        try {
-          const keys = Object.keys(pendingSendVaultMemory);
-          if (keys.length === 0) {
-            storage.removeItem?.(PENDING_SEND_VAULT_KEY);
-          } else {
+        const keys = Object.keys(pendingSendVaultMemory);
+        if (keys.length === 0) {
+          try { storage.removeItem?.(PENDING_SEND_VAULT_KEY); } catch { }
+          return;
+        }
+        const orderedKeys = kept.map(([k]) => k);
+        while (orderedKeys.length > 0) {
+          try {
             storage.setItem(PENDING_SEND_VAULT_KEY, JSON.stringify(pendingSendVaultMemory));
+            return;
+          } catch {
+            const oldestKey = orderedKeys.pop();
+            if (!oldestKey) break;
+            const dropped = pendingSendVaultMemory[oldestKey];
+            delete pendingSendVaultMemory[oldestKey];
+            ephemeralVaultFilesByScope.delete(oldestKey);
+            pendingVaultNormalSendBaselines.delete(oldestKey);
+            const vk = dropped?.vaultScopeKey || makePendingVaultScopeKey(oldestKey);
+            if (vk) deleteRemoteVaultQuietly(vk);
           }
-        } catch { }
+        }
+        try { storage.removeItem?.(PENDING_SEND_VAULT_KEY); } catch { }
       }
     }
 
@@ -4287,25 +4334,28 @@
     }
 
     function stagePendingSendToVault(scopeKey, rawText, extra = {}) {
+      if (!enabled || disposed) return null;
       const safeScope = normalizeStrictScopeKey(scopeKey);
       if (!safeScope) return null;
       const text = typeof rawText === 'string' ? rawText : '';
-      const ephemeralFiles = ephemeralVaultFilesByScope.get(safeScope) || [];
+      const allowAttachmentPersistence = policy.includeAttachments === true;
+      const ephemeralFiles = allowAttachmentPersistence ? (ephemeralVaultFilesByScope.get(safeScope) || []) : [];
       const attachmentNames = Array.from(new Set([
         ...(Array.isArray(extra.attachmentNames) ? extra.attachmentNames : []),
         ...ephemeralFiles.map((f) => String(f?.name || '').trim()).filter(Boolean)
       ]));
-      const hasFiles = Boolean(extra.hasFiles || attachmentNames.length > 0);
+      const hasFiles = Boolean(allowAttachmentPersistence && (extra.hasFiles || attachmentNames.length > 0));
       if (!text.trim() && !hasFiles) return null;
       const now = nowFn();
       const vaultScopeKey = makePendingVaultScopeKey(safeScope);
+      const localClamped = clampDraftTextUtf8(text, PENDING_SEND_VAULT_MAX_TEXT_BYTES);
       const entry = {
         scopeKey: safeScope,
         vaultScopeKey,
-        text,
+        text: localClamped.text,
         promptFingerprint: hashPromptFingerprint(text),
         promptExcerpt: text.replace(/\s+/g, ' ').trim().slice(0, 120),
-        attachmentNames,
+        attachmentNames: allowAttachmentPersistence ? attachmentNames : [],
         hasFiles,
         sentAtMs: now,
         domClearedAt: Number(extra.domClearedAt || 0),
@@ -4324,7 +4374,7 @@
           ).catch(() => { })
         );
       }
-      if (typeof options.fileAction === 'function' && vaultScopeKey && ephemeralFiles.length > 0) {
+      if (allowAttachmentPersistence && typeof options.fileAction === 'function' && vaultScopeKey && ephemeralFiles.length > 0) {
         for (const f of ephemeralFiles.slice(0, 8)) {
           if (!f || typeof f.arrayBuffer !== 'function' || !f.name) continue;
           const fileSize = Number(f.size || 0);
@@ -4384,7 +4434,7 @@
             } catch { }
           })());
         }
-      } else if (typeof options.fileAction === 'function' && vaultScopeKey && policy.includeAttachments) {
+      } else if (allowAttachmentPersistence && typeof options.fileAction === 'function' && vaultScopeKey) {
         const knownRemoteFiles = knownScopeFiles.get(safeScope) || getOwnCacheEntry(readLocalCache(), safeScope)?.files || [];
         if (Array.isArray(knownRemoteFiles) && knownRemoteFiles.length > 0) {
           for (const item of knownRemoteFiles.slice(0, 8)) {
@@ -4458,6 +4508,7 @@
       vault[safeScope].domClearedAt = nowFn();
       writePendingSendVault(vault);
       ephemeralVaultFilesByScope.delete(safeScope);
+      pendingVaultNormalSendBaselines.set(safeScope, readCurrentMessageCount(safeScope));
     }
 
     function purgePendingSendVaultEntry(scopeKey) {
@@ -4466,15 +4517,73 @@
       const vault = readPendingSendVault();
       const rec = vault[safeScope];
       const vaultScopeKey = rec?.vaultScopeKey || makePendingVaultScopeKey(safeScope);
-      delete vault[safeScope];
-      writePendingSendVault(vault);
+      const hadEntry = Boolean(rec);
+      if (hadEntry) {
+        delete vault[safeScope];
+        writePendingSendVault(vault);
+      }
       ephemeralVaultFilesByScope.delete(safeScope);
-      if (typeof options.deleteDraftRemote === 'function' && vaultScopeKey) {
-        try { Promise.resolve(options.deleteDraftRemote(vaultScopeKey)).catch(() => { }); } catch { }
+      pendingVaultNormalSendBaselines.delete(safeScope);
+      const inFlight = pendingVaultWritePromises.get(safeScope);
+      if (inFlight) {
+        pendingVaultWritePromises.delete(safeScope);
+        if (vaultScopeKey) {
+          void Promise.resolve(inFlight).finally(() => {
+            deleteRemoteVaultQuietly(vaultScopeKey);
+          });
+        }
+      } else if (hadEntry && vaultScopeKey) {
+        deleteRemoteVaultQuietly(vaultScopeKey);
       }
     }
 
+    function confirmPendingSendPersisted(scopeKey) {
+      const safeScope = normalizeStrictScopeKey(scopeKey);
+      if (!safeScope) return false;
+      const vault = readPendingSendVault();
+      if (vault[safeScope]) {
+        purgePendingSendVaultEntry(safeScope);
+        return true;
+      }
+      return false;
+    }
+
+    function clearAllPendingSendVaultLocal(opts = {}) {
+      const remoteKeys = new Set();
+      for (const [k, v] of Object.entries(pendingSendVaultMemory)) {
+        const vk = v?.vaultScopeKey || makePendingVaultScopeKey(k);
+        if (vk) remoteKeys.add(vk);
+      }
+      if (storage && typeof storage.getItem === 'function') {
+        try {
+          const parsed = JSON.parse(storage.getItem(PENDING_SEND_VAULT_KEY) || 'null');
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            for (const [k, v] of Object.entries(parsed)) {
+              const vk = v?.vaultScopeKey || makePendingVaultScopeKey(v?.scopeKey || k);
+              if (vk) remoteKeys.add(vk);
+            }
+          }
+        } catch { }
+      }
+      for (const k of Object.keys(pendingSendVaultMemory)) delete pendingSendVaultMemory[k];
+      ephemeralVaultFilesByScope.clear();
+      pendingVaultNormalSendBaselines.clear();
+      try {
+        storage?.removeItem?.(PENDING_SEND_VAULT_KEY);
+        if (!storage) win?.localStorage?.removeItem?.(PENDING_SEND_VAULT_KEY);
+      } catch { }
+      if (opts?.deleteRemote === true) {
+        for (const vk of remoteKeys) {
+          deleteRemoteVaultQuietly(vk);
+        }
+      }
+      return Array.from(remoteKeys);
+    }
+
     async function invokeVerifyPendingSend(entry, customVerifier = null) {
+      const wsFromScope = entry.scopeKey.startsWith('draft:new:')
+        ? entry.scopeKey.slice('draft:new:'.length)
+        : '';
       const req = {
         scopeKey: entry.scopeKey,
         cascadeId: UUID_RE.test(entry.scopeKey) ? entry.scopeKey : '',
@@ -4482,7 +4591,8 @@
         promptFingerprint: entry.promptFingerprint,
         promptExcerpt: entry.promptExcerpt,
         attachmentNames: entry.attachmentNames || [],
-        sentAtMs: entry.sentAtMs
+        sentAtMs: entry.sentAtMs,
+        ...(wsFromScope && wsFromScope !== '_home' ? { workspacePath: wsFromScope } : {})
       };
       if (typeof customVerifier === 'function') {
         return await customVerifier(req);
@@ -6946,6 +7056,7 @@
       dismissedSignatures.clear();
       restoredScopes.clear();
       remoteKnownScopes.clear();
+      clearAllPendingSendVaultLocal({ deleteRemote: opts?.deleteVaultRemote !== false });
       detachActiveDraftObserver();
       hideRecoveryBanner();
       try {
@@ -6959,10 +7070,13 @@
 
     function clearAllDrafts() {
       if (clearAllInFlight) return clearAllInFlight;
-      const localOk = clearAllLocal({ settleCurrentScope: true });
       const previous = Array.from(writes.values());
       writes.clear();
-      clearAllInFlight = Promise.all(previous).then(async () => {
+      const prevVaultWrites = Array.from(pendingVaultWritePromises.values());
+      pendingVaultWritePromises.clear();
+      const localOk = clearAllLocal({ settleCurrentScope: true, deleteVaultRemote: false });
+      clearAllInFlight = Promise.allSettled([...previous, ...prevVaultWrites]).then(async () => {
+        clearAllPendingSendVaultLocal({ deleteRemote: false });
         let remote;
         try {
           remote = typeof options.clearDraftsRemote === 'function'
@@ -7013,6 +7127,16 @@
       isComposing = false;
       pendingSend = null;
       recoverySettledScope = '';
+      const inFlightVaultWrites = Array.from(pendingVaultWritePromises.values());
+      pendingVaultWritePromises.clear();
+      const remoteVaultScopes = clearAllPendingSendVaultLocal({ deleteRemote: false });
+      if (remoteVaultScopes.length > 0 || inFlightVaultWrites.length > 0) {
+        void Promise.allSettled(inFlightVaultWrites).then(() => {
+          for (const vk of remoteVaultScopes) {
+            deleteRemoteVaultQuietly(vk);
+          }
+        });
+      }
       cancelDebounceTimer();
       cancelPendingSendTimer();
       syncExternalDraftsEventListener(false);
@@ -7029,6 +7153,15 @@
       let hit = false;
       if (inFlightNewChatSend && checkInFlightNewChatSend()) hit = true;
       if (firstTurnReconciles.size && checkFirstTurnReconciles(targetUuid)) hit = true;
+      const checkScope = normalizeStrictScopeKey(targetUuid || activeScopeKey);
+      if (checkScope && pendingVaultNormalSendBaselines.has(checkScope)) {
+        const baseline = Number(pendingVaultNormalSendBaselines.get(checkScope) || 0);
+        const curCount = readCurrentMessageCount(checkScope);
+        if (curCount > baseline) {
+          purgePendingSendVaultEntry(checkScope);
+          hit = true;
+        }
+      }
       return hit;
     }
 
@@ -7072,6 +7205,7 @@
       clearAllLocal,
       clearAllDrafts,
       getPendingSendVaultEntries,
+      confirmPendingSendPersisted,
       reconcilePendingSendVault,
       getBannerHost: () => bannerHost
     };

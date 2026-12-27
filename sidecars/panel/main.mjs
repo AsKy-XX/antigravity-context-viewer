@@ -137,7 +137,8 @@ export const SIDECAR_READ_ONLY_INVOKE_ROUTES = new Set([
   '/session-search-query',
   '/config-backup-snapshots',
   '/config-sync-status',
-  '/gemini-reset-status'
+  '/gemini-reset-status',
+  '/ls-health-alert-state'
 ]);
 export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/scan',
@@ -211,6 +212,9 @@ export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/enhance-apply',
   '/enhance-restore',
   '/restart-language-servers',
+  '/ls-health-alert-state',
+  '/check-ls-health',
+  '/verify-pending-send',
   '/context-unlock-status',
   '/context-unlock-apply',
   '/context-unlock-restore',

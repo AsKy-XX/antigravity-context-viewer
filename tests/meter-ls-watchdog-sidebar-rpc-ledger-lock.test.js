@@ -136,7 +136,6 @@ test('Ledger lock hardening: heartbeat prevents stale reclaim of live holder, SQ
     fs.writeFileSync(lockTarget, '{}', 'utf8');
     const lockFile = `${lockTarget}.lock`;
 
-    // Verify parseLockFileMetadata recognizes heartbeatAtMs and preserves live lease
     const recentHb = Date.now() - 50;
     fs.writeFileSync(
       lockFile,
@@ -159,7 +158,6 @@ test('Ledger lock hardening: heartbeat prevents stale reclaim of live holder, SQ
     );
     fs.unlinkSync(lockFile);
 
-    // Verify SQLite hot path: speedMetricsOnly + listSqliteLedgerAccountScopesSync + partition sync outside main lock
     const sqlDir = path.join(tmpDir, 'sqlite-ledger');
     fs.mkdirSync(sqlDir, { recursive: true });
     collector.resetSqlitePartitionSyncThrottleForTest();
@@ -234,7 +232,6 @@ test('Ledger lock hardening: heartbeat prevents stale reclaim of live holder, SQ
     assert.equal(scopeARes.ok, true);
     assert.deepEqual(scopeAKeys, ['c-speed-1']);
 
-    // Verify concurrent recordModelCallsAsync calls coalesce cleanly without lock timeout
     const concurrentBatch = Array.from({ length: 8 }, (_, idx) =>
       collector.recordModelCallsAsync(
         [
@@ -331,7 +328,6 @@ test('LS watchdog main process: detects freeze console messages, redacts process
   assert.equal(sentEvents[0].channel, 'context-meter:ls-health-alert');
   assert.equal(sentEvents[0].payload.cleared, false);
 
-  // Duplicate within cooldown window is throttled
   const alertDup = meterMain.handleRendererConsoleForLsWatchdog(
     fakeWc,
     '[conversation_start_confirmation_timed_out] Timed out waiting again',
@@ -343,7 +339,6 @@ test('LS watchdog main process: detects freeze console messages, redacts process
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(snapshotCalls, 1);
 
-  // Snapshot parser test on POSIX mock output
   const posixSnap = await meterMain.captureLanguageServerProcessTreeSnapshotAsync({
     platform: 'linux',
     languageServerModule: { getLsProcess: () => ({ pid: 500, exitCode: null, signalCode: null }) },
@@ -523,7 +518,6 @@ test('LS watchdog renderer banner: accessible ARIA structure, hot-restart action
   assert.equal(doc.getElementById('ag-ls-health-alert-region')?.getAttribute('role'), 'region');
   assert.equal(ariaNotifications.length, 1);
 
-  // Escape dismisses and restores prior focus when focus was inside the banner
   const dismissBtn = alertEl.querySelector('[data-testid="ag-ls-health-dismiss-btn"]');
   doc.activeElement = dismissBtn;
   for (const fn of docListeners.get('keydown') || []) {
@@ -532,7 +526,6 @@ test('LS watchdog renderer banner: accessible ARIA structure, hot-restart action
   assert.equal(alertEl.hidden, true);
   assert.equal(prevFocusRestored, true);
 
-  // Re-show and trigger Hot Restart button
   AGUiFeedback.showLsHealthAlertBanner(
     { kind: 'executor_input_stalled', cleared: false },
     {

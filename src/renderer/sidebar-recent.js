@@ -1347,8 +1347,9 @@
       || /cannot\s+encode\b[\s\S]*\bgot\s+string/i.test(msg)
       || /\b(?:req|request|params|payload|opts)\s+must\s+be\s+an?\s+object/i.test(msg)
       || /invalid\s+request\s+object/i.test(msg)
-      || /\bcascadeId\s+(?:is\s+required|must\s+be|missing|cannot\s+be\s+empty)/i.test(msg)
-      || /\bmissing\s+(?:required\s+)?(?:field\s+)?cascadeId\b/i.test(msg);
+      || /\b(?:cascadeId|cascade_ids?)\s+(?:is\s+required|must\s+be|missing|cannot\s+be\s+empty)/i.test(msg)
+      || /\bmissing\s+(?:required\s+)?(?:field\s+)?(?:cascadeId|cascade_ids?)\b/i.test(msg)
+      || /\binvalid\s+uuid\b/i.test(msg);
   }
 
   function buildHostProtoAnnotations(annotations) {
@@ -1384,16 +1385,13 @@
       if (isReadableSource) {
         const hasDestructuredFirstParam = /^\s*(?:async\s+)?(?:function(?:\s+[A-Za-z_$][\w$]*)?\s*|[A-Za-z_$][\w$]*\s*)?\(\s*\{/.test(src);
         if (hasDestructuredFirstParam) {
-          setCachedAgentMethodMode(agentService, methodName, 'object');
           return 'object';
         }
         if (methodName === 'updateConversationAnnotations') {
           if (/\.\s*cascadeId\b/.test(src) && /\.\s*annotations\b/.test(src)) {
-            setCachedAgentMethodMode(agentService, methodName, 'object');
             return 'object';
           }
           if (/cascadeIds\s*:/.test(src) && /mergeAnnotations\s*:/.test(src)) {
-            setCachedAgentMethodMode(agentService, methodName, 'positional');
             return 'positional';
           }
         }
@@ -1401,18 +1399,15 @@
           const readsPropCascadeId = /\.\s*cascadeId\b/.test(src)
             || /(?:const|let|var)\s*\{[^}]*\bcascadeId\b/.test(src);
           if (readsPropCascadeId) {
-            setCachedAgentMethodMode(agentService, methodName, 'object');
             return 'object';
           }
           const buildsProtoWithParam = /cascadeId\s*:\s*[A-Za-z_$][\w$]*\s*[},]/.test(src);
           if (buildsProtoWithParam) {
-            setCachedAgentMethodMode(agentService, methodName, 'positional');
             return 'positional';
           }
         }
       }
       if (methodName === 'updateConversationAnnotations' && fn.length >= 2) {
-        setCachedAgentMethodMode(agentService, methodName, 'positional');
         return 'positional';
       }
     }
@@ -1649,6 +1644,9 @@
       }
 
       const optState = getDocOptimisticState(doc);
+      if (!optState.renameSeqById) optState.renameSeqById = new Map();
+      const curRenameSeq = (Number(optState.renameSeqById.get(meta.normId)) || 0) + 1;
+      optState.renameSeqById.set(meta.normId, curRenameSeq);
       const prevOptTitle = optState.titles.has(meta.normId) ? optState.titles.get(meta.normId) : undefined;
       const prevRowTitleAttr = recentRow.title;
       const nativeTitleEl = liveNativeRow?.querySelector?.('[data-testid="conversation-title"], span.truncate, .truncate') || null;
@@ -1659,6 +1657,7 @@
       recentRow.title = meta.projectName ? `${nextTitle} \u00b7 ${meta.projectName}` : nextTitle;
 
       const rollbackRenameUi = () => {
+        if (optState.renameSeqById?.get(meta.normId) !== curRenameSeq) return;
         if (prevOptTitle === undefined) {
           optState.titles.delete(meta.normId);
           clearOptimisticKey(optState, 'titles', meta.normId);
@@ -1680,6 +1679,7 @@
       if (nativeTitleEl && nativeTitleEl !== liveNativeInput) {
         nativeTitleEl.textContent = nextTitle;
       }
+      applyOptimisticReduxAnnotation(services.reduxStore, meta.cascadeId, { title: nextTitle });
 
       if (typeof services.hostActions?.rename === 'function') {
         try {
@@ -1702,7 +1702,6 @@
           rollbackRenameUi();
         }
       }
-      applyOptimisticReduxAnnotation(services.reduxStore, meta.cascadeId, { title: nextTitle });
       if (typeof AGSidebarStatus !== 'undefined' && typeof AGSidebarStatus.invalidateHostSidebarContextCache === 'function') {
         AGSidebarStatus.invalidateHostSidebarContextCache(doc);
       }
@@ -2344,6 +2343,12 @@
         recentCtrl?.refresh?.();
         throw err;
       }
+      if (!invoked) {
+        if (!wasArchived) { optState.archived.delete(meta.normId); clearOptimisticKey(optState, 'archived', meta.normId); }
+        if (wasDeleted) { optState.deleted.add(meta.normId); touchOptimisticKey(optState, 'deleted', meta.normId); }
+        recentCtrl?.refresh?.();
+        return { ok: false, action: 'archive', invoked: false, reason: 'no_host_action_available' };
+      }
       applyOptimisticReduxAnnotation(services.reduxStore, cascadeId, { archived: true });
       if (typeof AGSidebarStatus !== 'undefined' && typeof AGSidebarStatus.invalidateHostSidebarContextCache === 'function') {
         AGSidebarStatus.invalidateHostSidebarContextCache(doc);
@@ -2407,6 +2412,12 @@
         recentCtrl?.refresh?.();
         throw err;
       }
+      if (!invoked) {
+        if (wasArchived) { optState.archived.add(meta.normId); touchOptimisticKey(optState, 'archived', meta.normId); }
+        if (wasDeleted) { optState.deleted.add(meta.normId); touchOptimisticKey(optState, 'deleted', meta.normId); }
+        recentCtrl?.refresh?.();
+        return { ok: false, action: 'unarchive', invoked: false, reason: 'no_host_action_available' };
+      }
       applyOptimisticReduxAnnotation(services.reduxStore, cascadeId, { archived: false });
       if (typeof AGSidebarStatus !== 'undefined' && typeof AGSidebarStatus.invalidateHostSidebarContextCache === 'function') {
         AGSidebarStatus.invalidateHostSidebarContextCache(doc);
@@ -2455,6 +2466,12 @@
         if (wasArchived) { optState.archived.add(meta.normId); touchOptimisticKey(optState, 'archived', meta.normId); }
         recentCtrl?.refresh?.();
         throw err;
+      }
+      if (!invoked) {
+        if (!wasDeleted) { optState.deleted.delete(meta.normId); clearOptimisticKey(optState, 'deleted', meta.normId); }
+        if (wasArchived) { optState.archived.add(meta.normId); touchOptimisticKey(optState, 'archived', meta.normId); }
+        recentCtrl?.refresh?.();
+        return { ok: false, action: 'delete', invoked: false, reason: 'no_host_action_available' };
       }
       if (services.reduxStore && typeof services.reduxStore.dispatch === 'function') {
         try {

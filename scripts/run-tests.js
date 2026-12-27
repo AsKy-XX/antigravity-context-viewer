@@ -597,7 +597,8 @@ const TEST_FILES = [
   'tests/session-rehome.test.js',
   'tests/meter-w70-pr604-pr605-rehome-safety.test.js',
   'tests/meter-ls-watchdog-sidebar-rpc-ledger-lock.test.js',
-  'tests/meter-ls-watchdog-hardening.test.js'
+  'tests/meter-ls-watchdog-hardening.test.js',
+  'tests/meter-w71-pr607-watchdog-vault-safety.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);

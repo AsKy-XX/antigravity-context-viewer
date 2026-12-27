@@ -88739,14 +88739,31 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       };
 
       const SILENT_HANG_THRESHOLD_MS = 60000;
+      const SILENT_HANG_CONFIRM_THRESHOLD_MS = 90000;
       const SILENT_HANG_PROBE_COOLDOWN_MS = 30000;
-      let silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0 };
+      const SILENT_HANG_WAKE_GAP_MS = 15000;
+      const readMonoNowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 0);
+      let silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0, initialProbeDone: false };
+      let lastSilentTickWallMs = 0;
+      let lastSilentTickMonoMs = 0;
       let silentHangProbeInFlight = false;
       maybeCheckSilentHangInTick = (activeRouteId) => {
         if (isWatchdogSuppressed()) return;
+        const now = Date.now();
+        const monoNow = readMonoNowMs();
+        const wallDelta = lastSilentTickWallMs > 0 ? (now - lastSilentTickWallMs) : 0;
+        const monoDelta = (monoNow > 0 && lastSilentTickMonoMs > 0) ? (monoNow - lastSilentTickMonoMs) : wallDelta;
+        const wakeJumpDetected = lastSilentTickWallMs > 0 && (
+          wallDelta > SILENT_HANG_WAKE_GAP_MS
+          || wallDelta < -5000
+          || Math.abs(wallDelta - monoDelta) > 10000
+        );
+        lastSilentTickWallMs = now;
+        lastSilentTickMonoMs = monoNow;
+
         const cid = typeof activeRouteId === 'string' ? activeRouteId.trim() : '';
         if (!cid || !UUID_STRICT_RE.test(cid) || state.compacting) {
-          silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0 };
+          silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0, initialProbeDone: false };
           return;
         }
         const scanStatus = String(state.scan?.cascadeStatus || '').toUpperCase();
@@ -88758,7 +88775,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           || (state.livePendingRequest && state.livePendingRequest.cascadeId === cid && state.livePendingRequest.stage !== 'queued')
         );
         if (!isExpectedRunning) {
-          silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0 };
+          silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0, initialProbeDone: false };
           return;
         }
         const latestCall = Array.isArray(state.sessionCalls) && state.sessionCalls.length
@@ -88768,10 +88785,26 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           ? Number(state.scan.session.steps)
           : (Number.isFinite(Number(state.count)) ? Number(state.count) : 0);
         const stepSig = String(state.scan?.lastStepSignature || state.turnState?.lastStepSignature || '');
-        const progressSig = `${stepCount}|${state.scan?.generatorCount ?? ''}|${state.scan?.latestCallId ?? ''}|${stepSig}|${state.sessionCalls?.length ?? 0}|${latestCall?.callId || ''}|${latestCall?.outputTokens ?? ''}|${latestCall?.status || ''}|${state.latest?.actual ?? ''}`;
-        const now = Date.now();
+        const streamProgressSig = [
+          state.turnState?.streamBytes ?? '',
+          state.turnState?.thinkingChars ?? '',
+          state.turnState?.outputChars ?? '',
+          state.turnState?.updatedAt ?? '',
+          state.turnState?.stepCount ?? '',
+          state.scan?.totalOutputTokens ?? '',
+          state.livePendingRequest?.bytesReceived ?? '',
+          state.livePendingRequest?.lastChunkAt ?? ''
+        ].join(':');
+        const progressSig = `${stepCount}|${state.scan?.generatorCount ?? ''}|${state.scan?.latestCallId ?? ''}|${stepSig}|${streamProgressSig}|${state.sessionCalls?.length ?? 0}|${latestCall?.callId || ''}|${latestCall?.outputTokens ?? ''}|${latestCall?.status || ''}|${state.latest?.actual ?? ''}`;
+        if (wakeJumpDetected) {
+          silentHangTrack = { route: cid, sig: progressSig, sinceMs: now, lastProbeAt: 0, initialProbeDone: false };
+          return;
+        }
         if (silentHangTrack.route !== cid || silentHangTrack.sig !== progressSig) {
-          silentHangTrack = { route: cid, sig: progressSig, sinceMs: now, lastProbeAt: 0 };
+          if (silentHangTrack.route === cid && silentHangTrack.sig && silentHangTrack.sig !== progressSig) {
+            try { composerDraftsCtrl?.confirmPendingSendPersisted?.(cid); } catch { }
+          }
+          silentHangTrack = { route: cid, sig: progressSig, sinceMs: now, lastProbeAt: 0, initialProbeDone: false };
           return;
         }
         const stalledMs = now - silentHangTrack.sinceMs;
@@ -88779,27 +88812,42 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         if (silentHangProbeInFlight || (silentHangTrack.lastProbeAt > 0 && (now - silentHangTrack.lastProbeAt) < SILENT_HANG_PROBE_COOLDOWN_MS)) {
           return;
         }
+        const canConfirmSilentStall = silentHangTrack.initialProbeDone === true && stalledMs >= SILENT_HANG_CONFIRM_THRESHOLD_MS;
+        const effectiveProbeStalledMs = canConfirmSilentStall
+          ? stalledMs
+          : Math.min(stalledMs, SILENT_HANG_CONFIRM_THRESHOLD_MS - 1000);
         silentHangProbeInFlight = true;
         silentHangTrack.lastProbeAt = now;
         void (async () => {
           try {
             const probePayload = {
               cascadeId: cid,
-              stalledMs,
+              stalledMs: effectiveProbeStalledMs,
               lastStepCount: stepCount,
               lastStepSignature: stepSig,
               expectedRunning: true
             };
             const res = await invokeLsBridgeEndpoint('checkLsHealth', '/check-ls-health', probePayload);
             if (isWatchdogSuppressed() || state.route !== cid) return;
-            if (res && res.ok !== false && (res.state === 'ls_rpc_unresponsive' || res.state === 'silent_turn_stalled')) {
-              handleLsAlertEvent({
-                kind: res.state,
-                cascadeId: cid,
-                stalledMs,
-                detectedAt: Date.now(),
-                cleared: false
-              });
+            if (res && res.ok !== false) {
+              if (res.state === 'progressing' || res.state === 'active_child_process') {
+                silentHangTrack.sinceMs = Date.now();
+                silentHangTrack.initialProbeDone = false;
+                return;
+              }
+              if (res.state === 'healthy') {
+                silentHangTrack.initialProbeDone = true;
+                return;
+              }
+              if (res.state === 'ls_rpc_unresponsive' || (res.state === 'silent_turn_stalled' && canConfirmSilentStall)) {
+                handleLsAlertEvent({
+                  kind: res.state,
+                  cascadeId: cid,
+                  stalledMs,
+                  detectedAt: Date.now(),
+                  cleared: false
+                });
+              }
             }
           } catch { }
           finally {
