@@ -1,50 +1,62 @@
-# v1.1.97
+# v1.1.98
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.1.97_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.1.97_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.1.97_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.1.97.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.1.98_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.1.98_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.1.98_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.1.98.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **共享部署运行时清单统一六端校验与公共工具函数收敛 (#595)**. 新增 `lib/runtime-manifest.js` 与 `lib/runtime-utils.js`, 将桌面安装、备份恢复、实时注入、原生插件、VS Code 扩展与发行打包共六端的运行时文件清单及跨模块通用辅助函数收敛至单一权威来源, 并升级 `check-release-manifest` 静态传递依赖可达性与六端一致性校验, 防止新增模块在多端分发时漏装.
-- **输入框 DOM 启发式探测抽离与单跳工具栏查询优化 (#595)**. 抽离共享模块 `composer-dom-heuristics.js`, 统一草稿箱、流光特效、主面板、下一句提示与打字预测特效共六处调用方的对话内联工具卡片过滤与主输入框识别逻辑, 并将祖先遍历中的工具栏按钮探测收敛为每跳单次 DOM 查询与有界徽标扫描.
-- **增量格式校验、未引用函数扫描与词法器维护门禁加固 (#595)**. 新增 `check-changed-format` 增量代码格式检查、`check-dead-functions` 跨模块未引用函数与静态方法检测、可选 pre-commit 钩子及按变更范围分流的 Lint CI 工作流, 统一采用 `Object.hasOwn` 替代旧式原型属性调用并在词法扫描器中区分正则字面量、模板插值嵌套花括号与除法运算符, 并继续优化.
+- **请求账本多维筛选、SQLite 首屏分页加速与批注草稿容量保护 (#596)**. 支持在请求账本按模型、会话、日期区间、状态与批注条件统一筛选查询及导出, 加速 SQLite 历史首屏分页读取并在查询或导出失败时支持原地重试, 同时支持为请求与执行轨迹步骤写入本地评分、标签和备注, 提供未保存批注草稿保护与本地批注容量上限回收管理.
+- **默认脱敏与绝对时间截止请求重放及原始指标对比 (#596)**. 新增桌面请求重放抽屉, 仅在用户显式点击运行时复用已配置的外部模型发起请求, 默认开启凭据与敏感字段脱敏, 统一收敛单次重放绝对时间截止上限与主动中止回收, 支持同屏对比原始请求耗时与 Token 指标并在关闭抽屉或切换请求时丢弃过期回包.
+- **可选 Opt-In OTLP 遥测导出、关闭即刻中止保护与双极性 WCAG AA 主题对齐 (#596)**. 新增默认关闭的可选 OTLP/HTTP JSON 遥测导出与按请求投递状态追踪, 支持通过模块配置或标准 OTEL 端点环境变量按需启用并在关闭开关时即刻中止在途队列与重试计时, 同时将新增筛选栏、批注控件、重放抽屉与导出横幅接入 `colors.js` 双极性 WCAG AA (`>= 4.5:1`) 主题令牌及 32 种界面语言, 并继续优化.
 
 ### 致谢
 
-- 感谢社区贡献者 @creep-crow (#595) 提交共享部署运行时清单、输入框 DOM 启发式探测抽离与静态维护门禁体系.
+- 感谢社区贡献者 @creep-crow (#596) 提交请求账本多维筛选分页、本地问题批注、桌面脱敏请求重放与可选 OTLP 遥测导出体系.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1197-en">
+<details id="v1198-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.1.97_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.1.97_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.1.97_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.1.97.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.1.98_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.1.98_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.1.98_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.1.98.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Shared Deployment Runtime Manifest Across Six Targets & Utility Consolidation (#595)**. Added `lib/runtime-manifest.js` and `lib/runtime-utils.js` to unify runtime file lists and shared helpers across desktop install, restore, live host injection, native plugin, VS Code extension, and release packaging under transitive dependency reachability and six-target parity verification in `check-release-manifest`.
-- **Shared Composer DOM Heuristics & Single-Hop Toolbar Query Optimization (#595)**. Extracted `composer-dom-heuristics.js` so composer drafts, glow effects, main shell, next-prompt suggestions, and typing prediction share inline tool-card exclusion and main-composer chrome detection with single-query per-hop button inspection and bounded badge scanning.
-- **Incremental Format Gate, Dead-Function Scanner & Lexer Maintenance Hardening (#595)**. Added `check-changed-format`, `check-dead-functions`, optional pre-commit hooks, and path-scoped Lint CI workflows, standardized `Object.hasOwn` checks across JS/MJS/CJS sources, and hardened the JS token scanner across regex literals, nested template braces, and division operators, with continued optimizations.
+- **Request Ledger Multi-Dimensional Filtering, SQLite First-Page Acceleration & Annotation Draft Protection (#596)**. Unified model, session, date-range, status, and annotation filters across Request Ledger queries and exports with accelerated SQLite first-page pagination and retryable export error states, plus local per-request and execution-step ratings, tags, and notes backed by unsaved draft preservation and bounded storage eviction.
+- **Default-Redacted Request Replay with Non-Resetting Deadlines & Metric Diffing (#596)**. Added an explicit user-triggered desktop Request Replay drawer against configured external models with credential redaction enabled by default, a non-resetting absolute deadline with instant abort cleanup, side-by-side latency and token comparisons against original turns, and stale-response disposal on drawer close or request switches.
+- **Opt-In OTLP Telemetry Export with Instant Disable Abort & Dual-Polarity WCAG AA Theme Tokens (#596)**. Added opt-in (off by default) OTLP/HTTP JSON telemetry export with per-request delivery tracking via settings or standard OTEL endpoint environment variables and immediate in-flight abort teardown when disabled, while wiring all new filter bars, annotation controls, replay drawers, and export banners to `colors.js` dual-polarity WCAG AA (`>= 4.5:1`) theme tokens across 32 locales, with continued optimizations.
 
 ### Credits
 
-- Community contribution by @creep-crow (#595).
+- Community contribution by @creep-crow (#596).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.1.98 - 2026-12-27
+
+### 简体中文
+- 为请求账本新增模型、会话、日期与批注多维统一筛选导出及 SQLite 首屏分页加速, 支持请求与执行步骤本地评分、标签和备注并补齐未保存草稿保护与容量上限回收管理 (`#596`, 感谢 @creep-crow).
+- 新增显式触发的桌面请求重放抽屉, 默认启用敏感凭据脱敏并统一收敛单次重放绝对时间截止上限与中止清理, 支持原始指标对比及切换/关闭时的过期结果丢弃 (`#596`).
+- 新增默认关闭的可选 OTLP/HTTP JSON 遥测导出、按请求投递追踪与关闭即刻中止保护, 并将新增筛选栏、批注控件与重放抽屉统一接入 `colors.js` 双极性 WCAG AA (`>= 4.5:1`) 主题令牌与 32 种语言, 并继续优化 (`#596`).
+
+### English
+- Added unified model, session, date, and annotation filtering across Request Ledger queries and exports with accelerated SQLite first-page pagination, plus local request/step ratings, tags, and notes with unsaved draft preservation and bounded capacity management (`#596`, thanks to @creep-crow).
+- Added an explicit user-triggered desktop Request Replay drawer with default credential redaction, non-resetting absolute deadline enforcement, side-by-side original metric diffing, and stale-result disposal on switch or close (`#596`).
+- Added opt-in (default-off) OTLP/HTTP JSON telemetry export with per-request delivery tracking and instant disable abort protection, while aligning all new filter, annotation, and replay controls to `colors.js` dual-polarity WCAG AA (`>= 4.5:1`) theme tokens across 32 locales, with continued optimizations (`#596`).
 
 ## v1.1.97 - 2026-12-27
 
