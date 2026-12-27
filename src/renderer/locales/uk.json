@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Одразу показати всі вбудовані та плагінні дії в одному меню",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Компактне меню з пунктом Більше вбудованих опцій",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Додати статус і експорт у системне меню",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Залишити стандартне контекстне меню"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Залишити стандартне контекстне меню",
+  "lsWatchdog.regionLabel": "Сповіщення про стан мовного сервера",
+  "lsWatchdog.title": "Канал запуску мовного сервера не відповідає",
+  "lsWatchdog.titleRpcUnresponsive": "Мовний сервер не відповідає",
+  "lsWatchdog.titleSilentStalled": "Схоже, поточний чат завис",
+  "lsWatchdog.descStartTimeout": "Перевищено час очікування запуску нового чату або субагента. Автоперезапуск пропущено для захисту активних чатів; натисніть для гарячого перезапуску мовного сервера без закриття застосунку.",
+  "lsWatchdog.descExecutorStalled": "Виконавець не обробив попередній ввід; цей чат міг зависнути. Натисніть для гарячого перезапуску мовного сервера без закриття застосунку.",
+  "lsWatchdog.descRpcUnresponsive": "Мовний сервер не відповів на дві послідовні локальні перевірки стану. Натисніть для гарячого перезапуску без закриття програми; чернетки та очікувані надсилання захищені.",
+  "lsWatchdog.descSilentStalled": "У поточному чаті немає прогресу та активних дочірніх команд — можливо, він тихо завис. Натисніть для гарячого перезапуску мовного сервера без закриття програми.",
+  "lsWatchdog.btnRestart": "Перезапустити сервер",
+  "lsWatchdog.restarting": "Перезапуск...",
+  "lsWatchdog.restartOk": "Мовний сервер перезапущено. Повторіть надсилання або почніть новий чат.",
+  "lsWatchdog.restartFail": "Не вдалося перезапустити мовний сервер. Спробуйте ще раз або перезапустіть застосунок вручну.",
+  "lsWatchdog.btnDismiss": "Закрити"
 }

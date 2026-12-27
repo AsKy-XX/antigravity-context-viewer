@@ -595,7 +595,9 @@ const TEST_FILES = [
   'tests/meter-phase1-3-audit-regressions.test.js',
   'tests/meter-w69-pr601-vault-safety-and-perf.test.js',
   'tests/session-rehome.test.js',
-  'tests/meter-w70-pr604-pr605-rehome-safety.test.js'
+  'tests/meter-w70-pr604-pr605-rehome-safety.test.js',
+  'tests/meter-ls-watchdog-sidebar-rpc-ledger-lock.test.js',
+  'tests/meter-ls-watchdog-hardening.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);

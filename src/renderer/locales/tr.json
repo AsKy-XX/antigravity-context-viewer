@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Tüm yerel ve eklenti işlemlerini tek menüde göster",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Diğer yerel seçenekler içeren kompakt menüyü göster",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Sistem yerel menüsüne durum ve dışa aktarma ekle",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Uygulamanın orijinal sağ tık menüsünü koru"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Uygulamanın orijinal sağ tık menüsünü koru",
+  "lsWatchdog.regionLabel": "Dil sunucusu durum uyarısı",
+  "lsWatchdog.title": "Dil sunucusu başlatma kanalı yanıt vermiyor",
+  "lsWatchdog.titleRpcUnresponsive": "Dil sunucusu yanıt vermiyor",
+  "lsWatchdog.titleSilentStalled": "Mevcut sohbet donmuş görünüyor",
+  "lsWatchdog.descStartTimeout": "Yeni sohbet veya alt aracı başlatma onayı zaman aşımına uğradı. Etkin sohbetleri korumak için otomatik yeniden başlatma atlandı; uygulamayı kapatmadan dil sunucusunu hızla yeniden başlatmak için tıklayın.",
+  "lsWatchdog.descExecutorStalled": "Yürütücü önceki girdiyi işlemedi; bu sohbet takılmış olabilir. Uygulamayı kapatmadan dil sunucusunu hızla yeniden başlatmak için tıklayın.",
+  "lsWatchdog.descRpcUnresponsive": "Dil sunucusu art arda iki yerel sağlık denetimine yanıt vermedi. Uygulamayı kapatmadan dil sunucusunu sıcak yeniden başlatmak için tıklayın; taslaklar ve bekleyen gönderimler korunur.",
+  "lsWatchdog.descSilentStalled": "Aktif bir alt komut çalışmadığı hâlde mevcut sohbette ilerleme yok ve sessizce donmuş olabilir. Uygulamayı kapatmadan dil sunucusunu sıcak yeniden başlatmak için tıklayın.",
+  "lsWatchdog.btnRestart": "Sunucuyu Yeniden Başlat",
+  "lsWatchdog.restarting": "Yeniden başlatılıyor...",
+  "lsWatchdog.restartOk": "Dil sunucusu yeniden başlatıldı. Yeniden göndermeyi deneyin veya yeni bir sohbet başlatın.",
+  "lsWatchdog.restartFail": "Dil sunucusu yeniden başlatılamadı. Tekrar deneyin veya uygulamayı manuel olarak yeniden başlatın.",
+  "lsWatchdog.btnDismiss": "Kapat"
 }

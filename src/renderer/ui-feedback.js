@@ -56,6 +56,8 @@ const {
   syncUiFeedbackVisibilityState,
   showFeedbackToast,
   dismissFeedbackToast,
+  showLsHealthAlertBanner,
+  dismissLsHealthAlertBanner,
   runWithFeedback,
   computeRangeSliderPercent,
   syncRangeSliderPercent,
@@ -65,6 +67,8 @@ const {
 
   const AG_UI_FEEDBACK_STYLE_ID = 'ag-ui-feedback-common-style';
   const GLOBAL_TOAST_ID = 'ag-global-feedback-toast';
+  const LS_ALERT_REGION_ID = 'ag-ls-health-alert-region';
+  const LS_ALERT_ID = 'ag-ls-health-alert';
 
   const SWITCH_NOT_CLAUSE = ':where(:not([role="switch"]):not(.ag-ns-switch):not(.ctx-ext-switch):not(.ctx-switch):not(.toggle-switch):not(.ag-action-switch):not(#ag-overview-mode-toggle-btn):not([data-ag-overview-mode-toggle="true"]))';
 
@@ -776,6 +780,26 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
   flex: 1 1 auto;
   overflow-wrap: anywhere;
 }
+.ag-fb-toast-action {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.ag-fb-toast-action:hover {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.ag-fb-toast-action[hidden] {
+  display: none !important;
+}
 .ag-fb-toast-close {
   flex: 0 0 auto;
   display: inline-flex;
@@ -829,6 +853,159 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
     transform: none !important;
   }
 }
+/* @ag-ide-exclude-start:ls-health-watchdog-css */
+#${LS_ALERT_REGION_ID} {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483646;
+  width: min(680px, calc(100vw - 24px));
+  pointer-events: none;
+}
+#${LS_ALERT_ID} {
+  margin: 0 auto;
+  inset: auto;
+  top: 12px;
+  left: 50%;
+  width: min(680px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.52);
+  background: var(--ag-panel-popover-bg, rgba(24, 24, 28, 0.96));
+  color: var(--ag-host-fg, #f4f4f6);
+  font-family: var(--ag-host-font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  pointer-events: auto;
+  box-sizing: border-box;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 180ms ease, transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition-behavior: allow-discrete;
+}
+#${LS_ALERT_ID}[popover] {
+  position: fixed;
+  transform: translate(-50%, -8px);
+}
+#${LS_ALERT_ID}.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+#${LS_ALERT_ID}[popover].is-visible {
+  transform: translate(-50%, 0);
+}
+#${LS_ALERT_ID}[hidden] {
+  display: none !important;
+}
+html[data-ag-popover-tone="light"] #${LS_ALERT_ID},
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${LS_ALERT_ID},
+:root[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${LS_ALERT_ID},
+#${LS_ALERT_ID}[data-theme="light"] {
+  border-color: rgba(180, 83, 9, 0.45);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+}
+.ag-ls-alert-body {
+  min-width: 0;
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ag-ls-alert-title {
+  font-weight: 600;
+  color: #fde68a;
+  overflow-wrap: anywhere;
+}
+html[data-ag-popover-tone="light"] .ag-ls-alert-title,
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-title,
+#${LS_ALERT_ID}[data-theme="light"] .ag-ls-alert-title {
+  color: #92400e;
+}
+.ag-ls-alert-desc {
+  color: var(--ag-host-fg-secondary, rgba(244, 244, 246, 0.84));
+  overflow-wrap: anywhere;
+}
+html[data-ag-popover-tone="light"] .ag-ls-alert-desc,
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-desc,
+#${LS_ALERT_ID}[data-theme="light"] .ag-ls-alert-desc {
+  color: var(--ag-host-fg-secondary, #3f3f46);
+}
+.ag-ls-alert-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+.ag-ls-alert-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 28px;
+  min-inline-size: 28px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--ag-host-control-border, rgba(255, 255, 255, 0.18));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+.ag-ls-alert-btn-primary {
+  border-color: rgba(245, 158, 11, 0.56);
+  background: rgba(245, 158, 11, 0.18);
+  color: #fef3c7;
+}
+html[data-ag-popover-tone="light"] .ag-ls-alert-btn-primary,
+html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-primary,
+#${LS_ALERT_ID}[data-theme="light"] .ag-ls-alert-btn-primary {
+  border-color: rgba(180, 83, 9, 0.45);
+  background: rgba(217, 119, 6, 0.14);
+  color: #78350f;
+}
+.ag-ls-alert-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ag-ls-alert-btn:focus-visible {
+  outline: 2px solid var(--ag-host-accent, var(--primary, #4f8cff));
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ag-ls-alert-btn:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ag-host-fg, #f4f4f6) 12%, transparent);
+  }
+  .ag-ls-alert-btn-primary:not(:disabled):hover {
+    background: rgba(245, 158, 11, 0.28);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #${LS_ALERT_ID},
+  #${LS_ALERT_ID}.is-visible {
+    transform: none !important;
+    transition: opacity 140ms ease !important;
+  }
+  #${LS_ALERT_ID}[popover],
+  #${LS_ALERT_ID}[popover].is-visible {
+    transform: translate(-50%, 0) !important;
+  }
+}
+/* @ag-ide-exclude-end:ls-health-watchdog-css */
 `.trim();
   }
 
@@ -1162,11 +1339,30 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
 
   function ensureToastParts(docObj, toastEl) {
     let textEl = toastEl.querySelector?.('.ag-fb-toast-text') || null;
+    let actionBtn = toastEl.querySelector?.('.ag-fb-toast-action') || null;
     let closeBtn = toastEl.querySelector?.('.ag-fb-toast-close') || null;
     if (!textEl) {
       textEl = docObj.createElement('span');
       textEl.className = 'ag-fb-toast-text';
       toastEl.appendChild(textEl);
+    }
+    if (!actionBtn) {
+      actionBtn = docObj.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = 'ag-fb-toast-action';
+      actionBtn.setAttribute('data-testid', 'ag-fb-toast-action');
+      actionBtn.hidden = true;
+      actionBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation?.();
+        const handler = toastEl._agFbActionHandler;
+        toastEl._agFbActionHandler = null;
+        actionBtn.hidden = true;
+        beginToastLeave(toastEl);
+        if (typeof handler === 'function') {
+          try { handler(); } catch { }
+        }
+      });
+      toastEl.appendChild(actionBtn);
     }
     if (!closeBtn) {
       closeBtn = docObj.createElement('button');
@@ -1210,7 +1406,7 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
         }
       }, true);
     }
-    return { textEl, closeBtn };
+    return { textEl, actionBtn, closeBtn };
   }
 
   function dismissFeedbackToast(docOrOpts = null, opts = {}) {
@@ -1260,8 +1456,19 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
         toastEl.setAttribute('data-ag-no-drag-surface', 'true');
         (docObj.body || docObj.documentElement)?.appendChild?.(toastEl);
       }
-      const { textEl } = ensureToastParts(docObj, toastEl);
+      const { textEl, actionBtn } = ensureToastParts(docObj, toastEl);
       textEl.textContent = msg;
+      if (actionBtn) {
+        if (typeof opts.onAction === 'function' && opts.actionLabel) {
+          toastEl._agFbActionHandler = opts.onAction;
+          actionBtn.textContent = String(opts.actionLabel);
+          actionBtn.hidden = false;
+        } else {
+          toastEl._agFbActionHandler = null;
+          actionBtn.textContent = '';
+          actionBtn.hidden = true;
+        }
+      }
       const docEl = docObj.documentElement;
       const resolvedTheme = docEl?.getAttribute?.('data-ag-popover-tone')
         || docEl?.getAttribute?.('data-panel-tone')
@@ -1305,6 +1512,266 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
     } catch {
       return null;
     }
+  }
+
+  function dismissLsHealthAlertBanner(docOrOpts = null) {
+    // @ag-ide-exclude-start:ls-health-watchdog-ui
+    try {
+      const hasDocNode = docOrOpts && typeof docOrOpts === 'object' && (docOrOpts.nodeType === 9 || typeof docOrOpts.getElementById === 'function');
+      const docObj = hasDocNode
+        ? docOrOpts
+        : (docOrOpts?.document || (typeof document !== 'undefined' ? document : null));
+      if (!docObj || typeof docObj.getElementById !== 'function') return false;
+      const alertEl = docObj.getElementById(LS_ALERT_ID);
+      if (!alertEl || alertEl.hidden) return false;
+      const activeEl = docObj.activeElement || null;
+      const focusInside = Boolean(activeEl && typeof alertEl.contains === 'function' && alertEl.contains(activeEl));
+      const prevFocus = alertEl._agLsPrevFocus || null;
+      alertEl._agLsPrevFocus = null;
+      alertEl.classList?.remove?.('is-visible');
+      try {
+        if (typeof alertEl.hidePopover === 'function' && alertEl.hasAttribute?.('popover')) {
+          alertEl.hidePopover();
+        }
+      } catch { }
+      alertEl.hidden = true;
+      if (focusInside && prevFocus && prevFocus.isConnected !== false && typeof prevFocus.focus === 'function') {
+        try { prevFocus.focus(); } catch { }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+    // @ag-ide-exclude-end:ls-health-watchdog-ui
+    return false;
+  }
+
+  function showLsHealthAlertBanner(payload = {}, opts = {}) {
+    // @ag-ide-exclude-start:ls-health-watchdog-ui
+    const supportsManualPopover = (docObj) => {
+      try {
+        const winObj = docObj?.defaultView || (typeof window !== 'undefined' ? window : null);
+        const proto = winObj?.HTMLElement?.prototype || (typeof HTMLElement !== 'undefined' ? HTMLElement.prototype : null);
+        return Boolean(proto && Object.hasOwn(proto, 'popover'));
+      } catch {
+        return false;
+      }
+    };
+    try {
+      const docObj = opts.document || (typeof document !== 'undefined' ? document : null);
+      if (!docObj || typeof docObj.createElement !== 'function') return null;
+      if (payload && payload.cleared === true) {
+        dismissLsHealthAlertBanner(docObj);
+        return null;
+      }
+      ensureUiFeedbackStyles(docObj);
+      const copy = (opts.copy && typeof opts.copy === 'object') ? opts.copy : {};
+      const alertKind = String(payload?.kind || 'start_confirmation_timed_out');
+      const regionLabel = String(copy.regionLabel || 'Language server health alert');
+      const titleText = String(
+        alertKind === 'ls_rpc_unresponsive'
+          ? (copy.titleRpcUnresponsive || copy.title || 'Language server is unresponsive')
+          : (alertKind === 'silent_turn_stalled'
+            ? (copy.titleSilentStalled || copy.title || 'Current chat appears stalled')
+            : (copy.title || 'Language server startup channel is unresponsive'))
+      );
+      const descText = String(
+        alertKind === 'executor_input_stalled'
+          ? (copy.descExecutorStalled || 'Executor did not process the previous input; this chat may be stalled. Click to hot-restart the language server without closing the app.')
+          : (alertKind === 'ls_rpc_unresponsive'
+            ? (copy.descRpcUnresponsive || 'Language server did not respond to consecutive health probes. Click to hot-restart the language server without closing the app.')
+            : (alertKind === 'silent_turn_stalled'
+              ? (copy.descSilentStalled || 'The current turn has made no progress with no active command running. Click to hot-restart the language server without closing the app.')
+              : (copy.descStartTimeout || 'New chat or subagent startup timed out. Auto-restart was skipped to protect active chats; click to hot-restart the language server without closing the app.')))
+      );
+      const restartLabel = String(copy.btnRestart || 'Hot Restart Server');
+      const restartingLabel = String(copy.restarting || 'Restarting...');
+      const dismissLabel = String(copy.btnDismiss || 'Dismiss');
+
+      let regionEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(LS_ALERT_REGION_ID) : null;
+      if (!regionEl) {
+        regionEl = docObj.createElement('div');
+        regionEl.id = LS_ALERT_REGION_ID;
+        regionEl.setAttribute('role', 'region');
+        regionEl.setAttribute('aria-label', regionLabel);
+        regionEl.setAttribute('data-ag-no-drag-surface', 'true');
+        if (typeof markPluginOwnedNode === 'function') markPluginOwnedNode(regionEl);
+        else if (typeof globalThis.__AG_MARK_PLUGIN_NODE__ === 'function') globalThis.__AG_MARK_PLUGIN_NODE__(regionEl);
+        else {
+          try { regionEl.setAttribute('data-ag-plugin-i18n', 'true'); } catch { }
+          try { regionEl.classList?.add?.('ag-i18n-skip-editor-instance'); } catch { }
+        }
+        (docObj.body || docObj.documentElement)?.appendChild?.(regionEl);
+      } else {
+        regionEl.setAttribute('aria-label', regionLabel);
+      }
+
+      let alertEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(LS_ALERT_ID) : null;
+      const canUsePopover = supportsManualPopover(docObj);
+      if (!alertEl) {
+        alertEl = docObj.createElement('div');
+        alertEl.id = LS_ALERT_ID;
+        alertEl.hidden = true;
+        alertEl.setAttribute('role', 'alert');
+        alertEl.setAttribute('aria-live', 'assertive');
+        alertEl.setAttribute('aria-atomic', 'true');
+        alertEl.setAttribute('data-testid', 'ag-ls-health-alert');
+        alertEl.setAttribute('data-ag-no-drag-surface', 'true');
+        if (canUsePopover) {
+          alertEl.setAttribute('popover', 'manual');
+        }
+        if (typeof markPluginOwnedNode === 'function') markPluginOwnedNode(alertEl);
+        else if (typeof globalThis.__AG_MARK_PLUGIN_NODE__ === 'function') globalThis.__AG_MARK_PLUGIN_NODE__(alertEl);
+
+        const bodyEl = docObj.createElement('div');
+        bodyEl.className = 'ag-ls-alert-body';
+        const titleEl = docObj.createElement('div');
+        titleEl.className = 'ag-ls-alert-title';
+        const descEl = docObj.createElement('div');
+        descEl.className = 'ag-ls-alert-desc';
+        bodyEl.appendChild(titleEl);
+        bodyEl.appendChild(descEl);
+
+        const actionsEl = docObj.createElement('div');
+        actionsEl.className = 'ag-ls-alert-actions';
+        const restartBtn = docObj.createElement('button');
+        restartBtn.type = 'button';
+        restartBtn.className = 'ag-ls-alert-btn ag-ls-alert-btn-primary';
+        restartBtn.setAttribute('data-testid', 'ag-ls-health-restart-btn');
+        const dismissBtn = docObj.createElement('button');
+        dismissBtn.type = 'button';
+        dismissBtn.className = 'ag-ls-alert-btn';
+        dismissBtn.setAttribute('data-testid', 'ag-ls-health-dismiss-btn');
+        if (canUsePopover) {
+          dismissBtn.setAttribute('popovertarget', LS_ALERT_ID);
+          dismissBtn.setAttribute('popovertargetaction', 'hide');
+        }
+        actionsEl.appendChild(restartBtn);
+        actionsEl.appendChild(dismissBtn);
+
+        alertEl.appendChild(bodyEl);
+        alertEl.appendChild(actionsEl);
+        regionEl.appendChild(alertEl);
+
+        dismissBtn.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          dismissLsHealthAlertBanner(docObj);
+        });
+        restartBtn.addEventListener('click', async (ev) => {
+          ev?.stopPropagation?.();
+          if (restartBtn.disabled || alertEl._agLsRestartBusy) return;
+          const handler = alertEl._agLsOnRestart;
+          if (typeof handler !== 'function') return;
+          alertEl._agLsRestartBusy = true;
+          restartBtn.disabled = true;
+          restartBtn.setAttribute('aria-busy', 'true');
+          restartBtn.textContent = alertEl._agLsRestartingLabel || 'Restarting...';
+          try {
+            const res = await handler();
+            if (res && res.ok !== false && res.lsReady !== false) {
+              dismissLsHealthAlertBanner(docObj);
+              if (alertEl._agLsRestartOkText) {
+                showFeedbackToast(alertEl._agLsRestartOkText, { tone: 'ok', document: docObj, durationMs: 5000 });
+              }
+            } else {
+              const rawReason = res?.error || (res?.lsReady === false ? 'ls_not_ready' : '');
+              const reason = rawReason ? ` (${String(rawReason).slice(0, 80)})` : '';
+              if (alertEl._agLsRestartFailText) {
+                showFeedbackToast(`${alertEl._agLsRestartFailText}${reason}`, { tone: 'err', document: docObj, durationMs: 7000 });
+              }
+            }
+          } catch (err) {
+            const reason = err?.message ? ` (${String(err.message).slice(0, 80)})` : '';
+            if (alertEl._agLsRestartFailText) {
+              showFeedbackToast(`${alertEl._agLsRestartFailText}${reason}`, { tone: 'err', document: docObj, durationMs: 7000 });
+            }
+          } finally {
+            alertEl._agLsRestartBusy = false;
+            restartBtn.disabled = false;
+            restartBtn.removeAttribute('aria-busy');
+            restartBtn.textContent = alertEl._agLsRestartLabel || 'Hot Restart Server';
+          }
+        });
+      }
+
+      if (docObj && !docObj.__agLsAlertEscBound && typeof docObj.addEventListener === 'function') {
+        docObj.__agLsAlertEscBound = true;
+        docObj.addEventListener('keydown', (ev) => {
+          if (ev?.isComposing || ev?.keyCode === 229 || ev?.key !== 'Escape') return;
+          const activeAlert = typeof docObj.getElementById === 'function' ? docObj.getElementById(LS_ALERT_ID) : null;
+          if (activeAlert && !activeAlert.hidden) {
+            dismissLsHealthAlertBanner(docObj);
+          }
+        }, true);
+      }
+
+      const titleNode = alertEl.querySelector?.('.ag-ls-alert-title');
+      const descNode = alertEl.querySelector?.('.ag-ls-alert-desc');
+      const restartBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-restart-btn"]');
+      const dismissBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-dismiss-btn"]');
+      if (titleNode) titleNode.textContent = titleText;
+      if (descNode) descNode.textContent = descText;
+      if (restartBtn && !alertEl._agLsRestartBusy) restartBtn.textContent = restartLabel;
+      if (dismissBtn) dismissBtn.textContent = dismissLabel;
+
+      alertEl._agLsOnRestart = typeof opts.onRestart === 'function' ? opts.onRestart : null;
+      alertEl._agLsRestartLabel = restartLabel;
+      alertEl._agLsRestartingLabel = restartingLabel;
+      alertEl._agLsRestartOkText = String(copy.restartOk || 'Language server restarted. Retry sending or start a new chat.');
+      alertEl._agLsRestartFailText = String(copy.restartFail || 'Failed to hot-restart language server. Retry or restart the app manually.');
+      if (alertEl.hidden) {
+        alertEl._agLsPrevFocus = docObj.activeElement || null;
+      }
+
+      const syncAlertThemeAttr = () => {
+        try {
+          const dEl = docObj?.documentElement;
+          const activeAlert = typeof docObj?.getElementById === 'function' ? docObj.getElementById(LS_ALERT_ID) : alertEl;
+          if (!activeAlert) return;
+          const nextTheme = dEl?.getAttribute?.('data-ag-popover-tone')
+            || dEl?.getAttribute?.('data-panel-tone')
+            || dEl?.getAttribute?.('data-theme');
+          if (nextTheme === 'light' || nextTheme === 'dark') {
+            activeAlert.setAttribute('data-theme', nextTheme);
+          } else {
+            activeAlert.removeAttribute?.('data-theme');
+          }
+        } catch { }
+      };
+      syncAlertThemeAttr();
+      const winForTheme = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
+      if (winForTheme && !docObj.__agLsAlertThemeSyncBound && typeof winForTheme.addEventListener === 'function') {
+        docObj.__agLsAlertThemeSyncBound = true;
+        winForTheme.addEventListener('ag-host-theme-palette-change', syncAlertThemeAttr);
+      }
+      alertEl.setAttribute('data-kind', alertKind);
+      alertEl.hidden = false;
+      try {
+        if (canUsePopover && typeof alertEl.showPopover === 'function') {
+          if (!alertEl.matches?.(':popover-open')) {
+            alertEl.showPopover();
+          }
+        }
+      } catch { }
+      const winObj = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
+      if (typeof winObj?.requestAnimationFrame === 'function') {
+        winObj.requestAnimationFrame(() => {
+          if (!alertEl.hidden) alertEl.classList?.add?.('is-visible');
+        });
+      } else {
+        alertEl.classList?.add?.('is-visible');
+      }
+      try {
+        if (typeof docObj.ariaNotify === 'function') {
+          docObj.ariaNotify(`${titleText}. ${descText} Actions available.`, { priority: 'high' });
+        }
+      } catch { }
+      return alertEl;
+    } catch {
+      return null;
+    }
+    // @ag-ide-exclude-end:ls-health-watchdog-ui
+    return null;
   }
 
   async function runWithFeedback(button, asyncFn, opts = {}) {
@@ -1413,6 +1880,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
     syncUiFeedbackVisibilityState,
     showFeedbackToast,
     dismissFeedbackToast,
+    showLsHealthAlertBanner,
+    dismissLsHealthAlertBanner,
     runWithFeedback,
     computeRangeSliderPercent,
     syncRangeSliderPercent,
@@ -2231,6 +2700,8 @@ if (typeof module !== 'undefined' && module.exports) {
     syncUiFeedbackVisibilityState,
     showFeedbackToast,
     dismissFeedbackToast,
+    showLsHealthAlertBanner,
+    dismissLsHealthAlertBanner,
     runWithFeedback,
     computeRangeSliderPercent,
     syncRangeSliderPercent,

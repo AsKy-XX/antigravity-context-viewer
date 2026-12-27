@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Vis alle innebygde handlinger og utvidelseshandlinger i én meny",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Vis kompakt meny med Flere innebygde alternativer",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Legg til status og eksport i den innebygde systemmenyen",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Behold appens opprinnelige høyreklikkmeny"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Behold appens opprinnelige høyreklikkmeny",
+  "lsWatchdog.regionLabel": "Statusvarsel for språkserver",
+  "lsWatchdog.title": "Oppstartskanalen for språkserveren svarer ikke",
+  "lsWatchdog.titleRpcUnresponsive": "Språkserveren svarer ikke",
+  "lsWatchdog.titleSilentStalled": "Gjeldende chat ser ut til å ha stoppet",
+  "lsWatchdog.descStartTimeout": "Tidsavbrudd ved oppstart av ny chat eller underagent. Automatisk omstart ble hoppet over for å beskytte aktive chatter; klikk for å starte språkserveren på nytt uten å lukke appen.",
+  "lsWatchdog.descExecutorStalled": "Kjøreren har ikke behandlet forrige inndata; denne chatten kan ha hengt seg opp. Klikk for å starte språkserveren på nytt uten å lukke appen.",
+  "lsWatchdog.descRpcUnresponsive": "Språkserveren svarte ikke på to påfølgende lokale helsekontroller. Klikk for å varmstarte språkserveren uten å lukke appen; utkast og ventende sendinger er beskyttet.",
+  "lsWatchdog.descSilentStalled": "Gjeldende chat har ingen fremgang og ingen aktiv barnekommando kjører, så den kan ha hengt seg opp i det stille. Klikk for å varmstarte språkserveren uten å lukke appen.",
+  "lsWatchdog.btnRestart": "Start server på nytt",
+  "lsWatchdog.restarting": "Starter på nytt...",
+  "lsWatchdog.restartOk": "Språkserveren er startet på nytt. Prøv å sende igjen eller start en ny chat.",
+  "lsWatchdog.restartFail": "Kunne ikke starte språkserveren på nytt. Prøv igjen eller start appen manuelt på nytt.",
+  "lsWatchdog.btnDismiss": "Lukk"
 }

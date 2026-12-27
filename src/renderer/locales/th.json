@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "แสดงคำสั่งดั้งเดิมและปลั๊กอินทั้งหมดในเมนูเดียว",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "แสดงเมนูกระชับพร้อมตัวเลือกดั้งเดิมเพิ่มเติม",
   "settingsExtra.sidebarContextMenuModeCompatTip": "เพิ่มสถานะและส่งออกในเมนูดั้งเดิมของระบบ",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "ใช้เมนูคลิกขวาดั้งเดิมของแอปโดยตรง"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "ใช้เมนูคลิกขวาดั้งเดิมของแอปโดยตรง",
+  "lsWatchdog.regionLabel": "การแจ้งเตือนสถานะเซิร์ฟเวอร์ภาษา",
+  "lsWatchdog.title": "ช่องทางการเริ่มต้นของเซิร์ฟเวอร์ภาษาไม่ตอบสนอง",
+  "lsWatchdog.titleRpcUnresponsive": "เซิร์ฟเวอร์ภาษาไม่ตอบสนอง",
+  "lsWatchdog.titleSilentStalled": "แชตปัจจุบันดูเหมือนจะค้างอยู่",
+  "lsWatchdog.descStartTimeout": "หมดเวลายืนยันการเริ่มแชทใหม่หรือซับเอเจนต์ ข้ามการรีสตาร์ทอัตโนมัติเพื่อปกป้องแชทที่ทำงานอยู่ คลิกเพื่อรีสตาร์ทเซิร์ฟเวอร์ภาษาทันทีโดยไม่ต้องปิดแอป",
+  "lsWatchdog.descExecutorStalled": "ตัวประมวลผลยังไม่ได้จัดการอินพุตก่อนหน้า แชทนี้อาจค้างอยู่ คลิกเพื่อรีสตาร์ทเซิร์ฟเวอร์ภาษาทันทีโดยไม่ต้องปิดแอป",
+  "lsWatchdog.descRpcUnresponsive": "เซิร์ฟเวอร์ภาษาไม่ตอบสนองต่อการตรวจสอบสถานะภายในเครื่องสองครั้งติดต่อกัน คลิกเพื่อรีสตาร์ตเซิร์ฟเวอร์ภาษาแบบด่วนโดยไม่ต้องปิดแอป ฉบับร่างและข้อความที่รอส่งได้รับการปกป้องไว้แล้ว",
+  "lsWatchdog.descSilentStalled": "แชตปัจจุบันไม่มีความคืบหน้าและไม่มีคำสั่งย่อยที่กำลังทำงานอยู่ อาจค้างเงียบโดยไม่แจ้งเตือน คลิกเพื่อรีสตาร์ตเซิร์ฟเวอร์ภาษาแบบด่วนโดยไม่ต้องปิดแอป",
+  "lsWatchdog.btnRestart": "รีสตาร์ทเซิร์ฟเวอร์",
+  "lsWatchdog.restarting": "กำลังรีสตาร์ท...",
+  "lsWatchdog.restartOk": "รีสตาร์ทเซิร์ฟเวอร์ภาษาแล้ว ลองส่งอีกครั้งหรือเริ่มแชทใหม่",
+  "lsWatchdog.restartFail": "รีสตาร์ทเซิร์ฟเวอร์ภาษาไม่สำเร็จ ลองอีกครั้งหรือรีสตาร์ทแอปด้วยตนเอง",
+  "lsWatchdog.btnDismiss": "ปิด"
 }

@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Barcha asl va plagin amallarini bitta menyuda ko‘rsatish",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Boshqa asl parametrlar bilan ixcham menyuni ko‘rsatish",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Tizimning asl menyusiga holat va eksportni qo‘shish",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Ilovaning asl o‘ng tugma menyusini saqlash"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Ilovaning asl o‘ng tugma menyusini saqlash",
+  "lsWatchdog.regionLabel": "Til serveri holati haqida ogohlantirish",
+  "lsWatchdog.title": "Til serverining ishga tushirish kanali javob bermayapti",
+  "lsWatchdog.titleRpcUnresponsive": "Til serveri javob bermayapti",
+  "lsWatchdog.titleSilentStalled": "Joriy suhbat to‘xtab qolganga o‘xshaydi",
+  "lsWatchdog.descStartTimeout": "Yangi chat yoki subagentni ishga tushirish vaqti tugadi. Faol chatlarni himoya qilish uchun avtomatik qayta ishga tushirish o'tkazib yuborildi; ilovani yopmasdan til serverini tezkor qayta ishga tushirish uchun bosing.",
+  "lsWatchdog.descExecutorStalled": "Ijrochi oldingi kiritishni qayta ishlamadi; bu chat qotib qolgan bo'lishi mumkin. Ilovani yopmasdan til serverini tezkor qayta ishga tushirish uchun bosing.",
+  "lsWatchdog.descRpcUnresponsive": "Til serveri ketma-ket ikkita mahalliy tekshiruvga javob bermadi. Ilovani yopmasdan til serverini tezkor qayta ishga tushirish uchun bosing; qoralamalar va kutilayotgan yuborishlar himoyalangan.",
+  "lsWatchdog.descSilentStalled": "Faol quyi buyruq yo‘qligiga qaramay joriy suhbatda siljish yo‘q va u jim to‘xtab qolgan bo‘lishi mumkin. Ilovani yopmasdan til serverini tezkor qayta ishga tushirish uchun bosing.",
+  "lsWatchdog.btnRestart": "Serverni qayta ishga tushirish",
+  "lsWatchdog.restarting": "Qayta ishga tushirilmoqda...",
+  "lsWatchdog.restartOk": "Til serveri qayta ishga tushirildi. Qayta yuborishga urining yoki yangi chat boshlang.",
+  "lsWatchdog.restartFail": "Til serverini qayta ishga tushirib bo'lmadi. Qayta urining yoki ilovani qo'lda qayta ishga tushiring.",
+  "lsWatchdog.btnDismiss": "Yopish"
 }

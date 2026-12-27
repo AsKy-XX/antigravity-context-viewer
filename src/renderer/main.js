@@ -83599,6 +83599,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   let autoSwitchWaitingIdle = false;
   let autoSwitchDebounceTimer = null;
   let lastIdleDomSweepAtMs = 0;
+  let maybeCheckSilentHangInTick = null;
+  let lastSidebarOptimisticContextKey = '';
   function tick() {
     if (state.disposed || (globalThis.__AGContextMeterActiveHost && globalThis.__AGContextMeterActiveHost !== host)) {
       earlyForceDispose();
@@ -83917,6 +83919,20 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       const tickNow = Date.now();
       renderQuotaBoard(tickNow);
       quotaBoardCtrl?.tickLiveCountdowns?.(tickNow);
+    }
+    if (quotaTickCounter === 0) {
+      try {
+        const curAcct = String(accountsUiState?.overview?.activeAccountEmail || '').trim().toLowerCase();
+        const curWs = String(state.scan?.workspacePath || '').trim().toLowerCase();
+        const nextOptCtxKey = `${curAcct}|${curWs}`;
+        if (nextOptCtxKey !== '|' && lastSidebarOptimisticContextKey && nextOptCtxKey !== lastSidebarOptimisticContextKey) {
+          SIDEBAR_RECENT_MOD?.clearDocOptimisticState?.(document);
+        }
+        if (nextOptCtxKey !== '|') lastSidebarOptimisticContextKey = nextOptCtxKey;
+      } catch { }
+    }
+    if (quotaTickCounter === 0 && typeof maybeCheckSilentHangInTick === 'function') {
+      try { maybeCheckSilentHangInTick(id); } catch { }
     }
   }
 
@@ -88614,9 +88630,248 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     }
   }
 
+  // @ag-ide-exclude-start:ls-health-watchdog
   if (!isEmbeddedIde) {
     ensureAuxHostResizeWatchdog();
+    try {
+      const buildLsWatchdogCopy = () => ({
+        regionLabel: typeof t === 'function' ? t('lsWatchdog.regionLabel') : 'Language server health alert',
+        title: typeof t === 'function' ? t('lsWatchdog.title') : 'Language server startup channel is unresponsive',
+        titleRpcUnresponsive: typeof t === 'function' ? t('lsWatchdog.titleRpcUnresponsive') : 'Language server is unresponsive',
+        titleSilentStalled: typeof t === 'function' ? t('lsWatchdog.titleSilentStalled') : 'Current chat appears stalled',
+        descStartTimeout: typeof t === 'function' ? t('lsWatchdog.descStartTimeout') : 'New chat or subagent startup timed out. Auto-restart was skipped to protect active chats; click to hot-restart the language server without closing the app.',
+        descExecutorStalled: typeof t === 'function' ? t('lsWatchdog.descExecutorStalled') : 'Executor did not process the previous input; this chat may be stalled. Click to hot-restart the language server without closing the app.',
+        descRpcUnresponsive: typeof t === 'function' ? t('lsWatchdog.descRpcUnresponsive') : 'Language server did not respond to consecutive health probes. Click to hot-restart the language server without closing the app.',
+        descSilentStalled: typeof t === 'function' ? t('lsWatchdog.descSilentStalled') : 'The current turn has made no progress with no active command running. Click to hot-restart the language server without closing the app.',
+        btnRestart: typeof t === 'function' ? t('lsWatchdog.btnRestart') : 'Hot Restart Server',
+        restarting: typeof t === 'function' ? t('lsWatchdog.restarting') : 'Restarting...',
+        restartOk: typeof t === 'function' ? t('lsWatchdog.restartOk') : 'Language server restarted. Retry sending or start a new chat.',
+        restartFail: typeof t === 'function' ? t('lsWatchdog.restartFail') : 'Failed to hot-restart language server. Retry or restart the app manually.',
+        btnDismiss: typeof t === 'function' ? t('lsWatchdog.btnDismiss') : 'Dismiss'
+      });
+      const isWatchdogSuppressed = () => Boolean(
+        state.disposed
+        || state.pluginSuspended
+        || (pluginToggleGate && typeof pluginToggleGate.isSuspended === 'function' && pluginToggleGate.isSuspended())
+      );
+      const flushComposerDraftsBeforeLsRestart = async (timeoutMs = 1500) => {
+        if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+        try {
+          const beforeEv = typeof CustomEvent === 'function'
+            ? new CustomEvent('ag:ls-hot-restart-before', { detail: { triggeredAt: Date.now() } })
+            : null;
+          if (beforeEv) window.dispatchEvent(beforeEv);
+        } catch { }
+        const waiters = [];
+        try {
+          const flushEv = typeof CustomEvent === 'function'
+            ? new CustomEvent('ag:composer-drafts-flush', { detail: { waiters, reason: 'ls_hot_restart' } })
+            : null;
+          if (flushEv) window.dispatchEvent(flushEv);
+        } catch { }
+        if (waiters.length > 0) {
+          await Promise.race([
+            Promise.allSettled(waiters),
+            new Promise((resolve) => setTimeout(resolve, timeoutMs))
+          ]);
+        }
+      };
+      const invokeLsBridgeEndpoint = async (ipcMethodName, httpRoute, payload = {}) => {
+        if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.[ipcMethodName] === 'function') {
+          return await window.contextMeterAPI[ipcMethodName](payload);
+        }
+        if (typeof hasHostTransport === 'function' && hasHostTransport() && typeof invokeHostTransport === 'function') {
+          return await invokeHostTransport(httpRoute, payload);
+        }
+        if (typeof hasLiveHttpBridge === 'function' && hasLiveHttpBridge() && typeof postLiveHttpEndpoint === 'function') {
+          return await postLiveHttpEndpoint(httpRoute, payload);
+        }
+        if (typeof window !== 'undefined' && typeof window.__agInvokePluginBackendRoute === 'function') {
+          return await window.__agInvokePluginBackendRoute(httpRoute, payload);
+        }
+        return null;
+      };
+      const triggerLsHotRestart = async () => {
+        await flushComposerDraftsBeforeLsRestart(1500);
+        let res = null;
+        if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.restartLanguageServers === 'function') {
+          res = await window.contextMeterAPI.restartLanguageServers({ includeCli: false });
+        } else {
+          res = await invokeLsBridgeEndpoint('restartLanguageServers', '/restart-language-servers', { includeCli: false });
+        }
+        if (!res || typeof res !== 'object') {
+          return { ok: false, error: 'restart_bridge_unavailable' };
+        }
+        if (res.ok !== false && res.lsReady !== false) {
+          try {
+            if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+              window.dispatchEvent(new CustomEvent('ag:ls-hot-restart-complete', {
+                detail: { restartedAt: Date.now(), result: res }
+              }));
+            }
+          } catch { }
+        }
+        return res;
+      };
+      const handleLsAlertEvent = (alertPayload) => {
+        if (!alertPayload || typeof alertPayload !== 'object') return;
+        if (alertPayload.cleared === true) {
+          if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document);
+          return;
+        }
+        if (isWatchdogSuppressed()) return;
+        if (typeof showLsHealthAlertBanner === 'function') {
+          showLsHealthAlertBanner(alertPayload, {
+            document,
+            copy: buildLsWatchdogCopy(),
+            onRestart: triggerLsHotRestart
+          });
+        }
+      };
+      const pullActiveLsHealthAlert = async () => {
+        if (isWatchdogSuppressed()) return;
+        try {
+          const res = await invokeLsBridgeEndpoint('getLsHealthAlert', '/ls-health-alert-state', {});
+          if (res && res.ok !== false && res.alert && res.alert.cleared !== true) {
+            handleLsAlertEvent(res.alert);
+          }
+        } catch { }
+      };
+
+      const SILENT_HANG_THRESHOLD_MS = 60000;
+      const SILENT_HANG_PROBE_COOLDOWN_MS = 30000;
+      let silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0 };
+      let silentHangProbeInFlight = false;
+      maybeCheckSilentHangInTick = (activeRouteId) => {
+        if (isWatchdogSuppressed()) return;
+        const cid = typeof activeRouteId === 'string' ? activeRouteId.trim() : '';
+        if (!cid || !UUID_STRICT_RE.test(cid) || state.compacting) {
+          silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0 };
+          return;
+        }
+        const scanStatus = String(state.scan?.cascadeStatus || '').toUpperCase();
+        const isExpectedRunning = Boolean(
+          state.turnState?.streaming
+          || scanStatus.includes('RUNNING')
+          || scanStatus.includes('EXECUTING')
+          || scanStatus.includes('STREAMING')
+          || (state.livePendingRequest && state.livePendingRequest.cascadeId === cid && state.livePendingRequest.stage !== 'queued')
+        );
+        if (!isExpectedRunning) {
+          silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0 };
+          return;
+        }
+        const latestCall = Array.isArray(state.sessionCalls) && state.sessionCalls.length
+          ? state.sessionCalls[state.sessionCalls.length - 1]
+          : null;
+        const stepCount = Number.isFinite(Number(state.scan?.session?.steps))
+          ? Number(state.scan.session.steps)
+          : (Number.isFinite(Number(state.count)) ? Number(state.count) : 0);
+        const stepSig = String(state.scan?.lastStepSignature || state.turnState?.lastStepSignature || '');
+        const progressSig = `${stepCount}|${state.scan?.generatorCount ?? ''}|${state.scan?.latestCallId ?? ''}|${stepSig}|${state.sessionCalls?.length ?? 0}|${latestCall?.callId || ''}|${latestCall?.outputTokens ?? ''}|${latestCall?.status || ''}|${state.latest?.actual ?? ''}`;
+        const now = Date.now();
+        if (silentHangTrack.route !== cid || silentHangTrack.sig !== progressSig) {
+          silentHangTrack = { route: cid, sig: progressSig, sinceMs: now, lastProbeAt: 0 };
+          return;
+        }
+        const stalledMs = now - silentHangTrack.sinceMs;
+        if (stalledMs < SILENT_HANG_THRESHOLD_MS) return;
+        if (silentHangProbeInFlight || (silentHangTrack.lastProbeAt > 0 && (now - silentHangTrack.lastProbeAt) < SILENT_HANG_PROBE_COOLDOWN_MS)) {
+          return;
+        }
+        silentHangProbeInFlight = true;
+        silentHangTrack.lastProbeAt = now;
+        void (async () => {
+          try {
+            const probePayload = {
+              cascadeId: cid,
+              stalledMs,
+              lastStepCount: stepCount,
+              lastStepSignature: stepSig,
+              expectedRunning: true
+            };
+            const res = await invokeLsBridgeEndpoint('checkLsHealth', '/check-ls-health', probePayload);
+            if (isWatchdogSuppressed() || state.route !== cid) return;
+            if (res && res.ok !== false && (res.state === 'ls_rpc_unresponsive' || res.state === 'silent_turn_stalled')) {
+              handleLsAlertEvent({
+                kind: res.state,
+                cascadeId: cid,
+                stalledMs,
+                detectedAt: Date.now(),
+                cleared: false
+              });
+            }
+          } catch { }
+          finally {
+            silentHangProbeInFlight = false;
+          }
+        })();
+      };
+
+      let unsubLsAlert = null;
+      if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.onLsHealthAlert === 'function') {
+        unsubLsAlert = window.contextMeterAPI.onLsHealthAlert(handleLsAlertEvent);
+      } else if (typeof console !== 'undefined') {
+        const origWarn = console.warn;
+        const origError = console.error;
+        let lastPassiveAlertAt = 0;
+        const inspectConsoleArgs = (args) => {
+          try {
+            if (isWatchdogSuppressed()) return;
+            const joined = Array.from(args || []).map((a) => (typeof a === 'string' ? a : (a?.message || ''))).join(' ');
+            let kind = null;
+            if (/conversation_start_confirmation_timed_out/i.test(joined)) kind = 'start_confirmation_timed_out';
+            else if (/executor has not processed the previous input yet/i.test(joined)) kind = 'executor_input_stalled';
+            if (!kind) return;
+            const now = Date.now();
+            if (now - lastPassiveAlertAt < 15000) return;
+            lastPassiveAlertAt = now;
+            handleLsAlertEvent({ kind, detectedAt: now, cleared: false });
+          } catch { }
+        };
+        let wrappedWarn = null;
+        let wrappedError = null;
+        if (typeof origWarn === 'function') {
+          wrappedWarn = function (...args) {
+            inspectConsoleArgs(args);
+            return origWarn.apply(this, args);
+          };
+          console.warn = wrappedWarn;
+        }
+        if (typeof origError === 'function') {
+          wrappedError = function (...args) {
+            inspectConsoleArgs(args);
+            return origError.apply(this, args);
+          };
+          console.error = wrappedError;
+        }
+        unsubLsAlert = () => {
+          try { if (wrappedWarn && console.warn === wrappedWarn) console.warn = origWarn; } catch { }
+          try { if (wrappedError && console.error === wrappedError) console.error = origError; } catch { }
+        };
+      }
+      if (pluginToggleGate && typeof pluginToggleGate.register === 'function') {
+        pluginToggleGate.register('ls-health-watchdog', {
+          order: 41,
+          initialMounted: !state.pluginSuspended,
+          dispose: () => {
+            silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0 };
+            try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
+          },
+          mount: () => {
+            void pullActiveLsHealthAlert();
+          }
+        });
+      }
+      void pullActiveLsHealthAlert();
+      activeDisposers.add(() => {
+        maybeCheckSilentHangInTick = null;
+        try { unsubLsAlert?.(); } catch { }
+        try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
+      });
+    } catch { }
   }
+  // @ag-ide-exclude-end:ls-health-watchdog
   __chartsReady = true;
   render();
   tick();

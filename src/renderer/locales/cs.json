@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Zobrazit všechny nativní i doplňkové akce najednou bez dalšího kliknutí",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Zobrazit stručnou nabídku s tlačítkem Další nativní možnosti",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Přidat stav a export do nativní nabídky systému",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Ponechat původní nativní kontextovou nabídku"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Ponechat původní nativní kontextovou nabídku",
+  "lsWatchdog.regionLabel": "Upozornění na stav jazykového serveru",
+  "lsWatchdog.title": "Spouštěcí kanál jazykového serveru neodpovídá",
+  "lsWatchdog.titleRpcUnresponsive": "Jazykový server neodpovídá",
+  "lsWatchdog.titleSilentStalled": "Aktuální chat se zdá být zaseknutý",
+  "lsWatchdog.descStartTimeout": "Vypršel časový limit pro spuštění nového chatu nebo subagenta. Automatický restart byl přeskočen pro ochranu aktivních chatů; kliknutím rychle restartujete jazykový server bez zavření aplikace.",
+  "lsWatchdog.descExecutorStalled": "Exekutor nezpracoval předchozí vstup; tento chat může být zaseknutý. Kliknutím rychle restartujete jazykový server bez zavření aplikace.",
+  "lsWatchdog.descRpcUnresponsive": "Jazykový server neodpověděl na dvě po sobě jdoucí místní kontroly stavu. Kliknutím jej za chodu restartujete bez zavření aplikace; koncepty i odesílané zprávy jsou chráněny.",
+  "lsWatchdog.descSilentStalled": "Aktuální chat nevykazuje žádný pokrok ani neběží žádný podřízený příkaz a může být potichu zaseknutý. Kliknutím restartujete jazykový server za chodu bez zavření aplikace.",
+  "lsWatchdog.btnRestart": "Restartovat server",
+  "lsWatchdog.restarting": "Restartování...",
+  "lsWatchdog.restartOk": "Jazykový server byl restartován. Zkuste zprávu odeslat znovu nebo začněte nový chat.",
+  "lsWatchdog.restartFail": "Restart jazykového serveru selhal. Zkuste to znovu nebo aplikaci restartujte ručně.",
+  "lsWatchdog.btnDismiss": "Zavřít"
 }

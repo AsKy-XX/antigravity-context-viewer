@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Afficher toutes les actions natives et du plugin en un seul menu",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Afficher le menu compact avec Plus d’options natives",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Ajouter le statut et l’exportation au menu natif du système",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Conserver le menu contextuel natif d’origine"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Conserver le menu contextuel natif d’origine",
+  "lsWatchdog.regionLabel": "Alerte d'état du serveur de langage",
+  "lsWatchdog.title": "Le canal de démarrage du serveur de langage ne répond plus",
+  "lsWatchdog.titleRpcUnresponsive": "Le serveur de langage ne répond pas",
+  "lsWatchdog.titleSilentStalled": "La discussion actuelle semble bloquée",
+  "lsWatchdog.descStartTimeout": "Délai dépassé lors du démarrage d'une nouvelle discussion ou d'un sous-agent. Le redémarrage automatique a été ignoré pour protéger les discussions actives ; cliquez pour redémarrer le serveur de langage sans fermer l'application.",
+  "lsWatchdog.descExecutorStalled": "L'exécuteur n'a pas traité l'entrée précédente ; cette discussion semble bloquée. Cliquez pour redémarrer le serveur de langage sans fermer l'application.",
+  "lsWatchdog.descRpcUnresponsive": "Le serveur de langage n’a pas répondu à deux sondes de santé locales consécutives. Cliquez pour le redémarrer à chaud sans fermer l’application ; vos brouillons et envois en cours sont protégés.",
+  "lsWatchdog.descSilentStalled": "La discussion actuelle ne progresse plus et aucune commande enfant n’est active ; elle est peut-être bloquée silencieusement. Cliquez pour redémarrer à chaud le serveur de langage sans fermer l’application.",
+  "lsWatchdog.btnRestart": "Redémarrer le serveur",
+  "lsWatchdog.restarting": "Redémarrage...",
+  "lsWatchdog.restartOk": "Serveur de langage redémarré. Réessayez d'envoyer ou démarrez une nouvelle discussion.",
+  "lsWatchdog.restartFail": "Échec du redémarrage du serveur de langage. Réessayez ou redémarrez l'application manuellement.",
+  "lsWatchdog.btnDismiss": "Ignorer"
 }

@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Ipakita lahat ng native at plugin actions sa iisang right-click menu",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Ipakita ang kompaktong menu na may Higit pang native na opsyon",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Idagdag ang status at export sa native system menu",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Panatilihin ang orihinal na right-click menu ng app"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Panatilihin ang orihinal na right-click menu ng app",
+  "lsWatchdog.regionLabel": "Alerto sa katayuan ng language server",
+  "lsWatchdog.title": "Hindi tumutugon ang startup channel ng language server",
+  "lsWatchdog.titleRpcUnresponsive": "Hindi tumutugon ang language server",
+  "lsWatchdog.titleSilentStalled": "Mukhang natigil ang kasalukuyang chat",
+  "lsWatchdog.descStartTimeout": "Nag-time out ang pagsisimula ng bagong chat o subagent. Hindi awtomatikong nag-restart upang maprotektahan ang mga aktibong chat; i-click upang i-hot-restart ang language server nang hindi isinasara ang app.",
+  "lsWatchdog.descExecutorStalled": "Hindi naproseso ng executor ang nakaraang input; maaaring na-stuck ang chat na ito. I-click upang i-hot-restart ang language server nang hindi isinasara ang app.",
+  "lsWatchdog.descRpcUnresponsive": "Nabigo ang language server na tumugon sa dalawang magkasunod na lokal na health probe. I-click upang i-hot-restart ito nang hindi isinasara ang app; protektado ang mga draft at nakabinbing padala.",
+  "lsWatchdog.descSilentStalled": "Walang pag-usad ang kasalukuyang chat at walang tumatakbong child command kaya maaaring tahimik itong natigil. I-click upang i-hot-restart ang language server nang hindi isinasara ang app.",
+  "lsWatchdog.btnRestart": "I-restart ang Server",
+  "lsWatchdog.restarting": "Nagre-restart...",
+  "lsWatchdog.restartOk": "Na-restart na ang language server. Subukang magpadala muli o magsimula ng bagong chat.",
+  "lsWatchdog.restartFail": "Nabigo ang pag-restart ng language server. Subukan muli o manu-manong i-restart ang app.",
+  "lsWatchdog.btnDismiss": "Isara"
 }

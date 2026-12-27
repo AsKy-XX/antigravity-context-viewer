@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Exibir todas as ações nativas e do plugin em um único menu",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Exibir menu compacto com Mais opções nativas",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Adicionar status e exportação ao menu nativo do sistema",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Manter o menu de contexto nativo original"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Manter o menu de contexto nativo original",
+  "lsWatchdog.regionLabel": "Alerta de integridade do servidor de linguagem",
+  "lsWatchdog.title": "O canal de inicialização do servidor de linguagem não responde",
+  "lsWatchdog.titleRpcUnresponsive": "O servidor de linguagem não responde",
+  "lsWatchdog.titleSilentStalled": "O chat atual parece travado",
+  "lsWatchdog.descStartTimeout": "Tempo limite esgotado ao iniciar um novo chat ou subagente. A reinicialização automática foi ignorada para proteger chats ativos; clique para reiniciar o servidor de linguagem sem fechar o aplicativo.",
+  "lsWatchdog.descExecutorStalled": "O executor não processou a entrada anterior; este chat pode estar travado. Clique para reiniciar o servidor de linguagem sem fechar o aplicativo.",
+  "lsWatchdog.descRpcUnresponsive": "O servidor de linguagem não respondeu a duas verificações locais consecutivas. Clique para reiniciá-lo a quente sem fechar o aplicativo; rascunhos e envios pendentes estão protegidos.",
+  "lsWatchdog.descSilentStalled": "O chat atual não mostra progresso e não há comandos filhos ativos, podendo estar travado silenciosamente. Clique para reiniciar o servidor de linguagem a quente sem fechar o aplicativo.",
+  "lsWatchdog.btnRestart": "Reiniciar servidor",
+  "lsWatchdog.restarting": "Reiniciando...",
+  "lsWatchdog.restartOk": "Servidor de linguagem reiniciado. Tente enviar novamente ou inicie um novo chat.",
+  "lsWatchdog.restartFail": "Falha ao reiniciar o servidor de linguagem. Tente novamente ou reinicie o aplicativo manualmente.",
+  "lsWatchdog.btnDismiss": "Dispensar"
 }

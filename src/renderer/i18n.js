@@ -7677,6 +7677,21 @@ const PANEL_I18N = {
   "sessionStorageUi.pruneOrphanBookmarksUnavailableTip": { 'zh-CN': "当前无法可靠枚举全部活跃会话，已暂停孤儿书签清理以保护数据", 'zh-TW': "目前無法可靠列舉全部活躍對話，已暫停孤兒書籤清理以保護資料", en: "Cannot reliably enumerate all active sessions; orphan bookmark cleanup paused to protect data" },
   "sessionStorageUi.clearAllBookmarksTip": { 'zh-CN': "清空全部持久化书签（需二次点击确认）", 'zh-TW': "清空全部持久化書籤（需二次點擊確認）", en: "Clear all persisted bookmarks (requires a second click to confirm)" },
   "sessionStorageUi.clearAllBookmarksDisabledTip": { 'zh-CN': "当前没有任何可清空的持久化书签", 'zh-TW': "目前沒有任何可清空的持久化書籤", en: "No persisted bookmarks to clear" },
+  // @ag-ide-exclude-start:ls-health-watchdog-i18n
+  "lsWatchdog.regionLabel": { 'zh-CN': "语言服务状态告警", 'zh-TW': "語言服務狀態告警", en: "Language server health alert" },
+  "lsWatchdog.title": { 'zh-CN': "检测到语言服务启动通道无响应", 'zh-TW': "偵測到語言服務啟動通道無回應", en: "Language server startup channel is unresponsive" },
+  "lsWatchdog.titleRpcUnresponsive": { 'zh-CN': "检测到语言服务无响应", 'zh-TW': "偵測到語言服務無回應", en: "Language server is unresponsive" },
+  "lsWatchdog.titleSilentStalled": { 'zh-CN': "检测到当前对话可能已静默卡死", 'zh-TW': "偵測到目前對話可能已靜默卡死", en: "Current chat appears stalled" },
+  "lsWatchdog.descStartTimeout": { 'zh-CN': "新对话或子代理启动确认超时。为避免影响正在运行的其他对话，未自动重启；点击右侧按钮可一键热重启语言服务（无需退出客户端）。", 'zh-TW': "新對話或子代理啟動確認逾時。為避免影響正在執行的其他對話，未自動重啟；點擊右側按鈕可一鍵熱重啟語言服務（無需結束用戶端）。", en: "New chat or subagent startup timed out. Auto-restart was skipped to protect active chats; click to hot-restart the language server without closing the app." },
+  "lsWatchdog.descExecutorStalled": { 'zh-CN': "检测到执行器未处理上一条输入，当前对话可能已卡死。点击右侧按钮可一键热重启语言服务（无需退出客户端）。", 'zh-TW': "偵測到執行器未處理上一則輸入，目前對話可能已卡死。點擊右側按鈕可一鍵熱重啟語言服務（無需結束用戶端）。", en: "Executor did not process the previous input; this chat may be stalled. Click to hot-restart the language server without closing the app." },
+  "lsWatchdog.descRpcUnresponsive": { 'zh-CN': "语言服务连续两次本地健康探针均无响应。点击右侧按钮可一键热重启语言服务（无需退出客户端，草稿与待发送内容将自动保护）。", 'zh-TW': "語言服務連續兩次本機健康探針皆無回應。點擊右側按鈕可一鍵熱重啟語言服務（無需結束用戶端，草稿與待傳送內容將自動保護）。", en: "Language server failed consecutive local health probes. Click to hot-restart the language server without closing the app; drafts and pending sends are protected." },
+  "lsWatchdog.descSilentStalled": { 'zh-CN': "当前对话长时间无任何进展且未检测到正在运行的子命令，可能已静默卡死。点击右侧按钮可一键热重启语言服务（无需退出客户端）。", 'zh-TW': "目前對話長時間無任何進展且未偵測到正在執行的子命令，可能已靜默卡死。點擊右側按鈕可一鍵熱重啟語言服務（無需結束用戶端）。", en: "The current chat has made no progress with no active child command running and may be silently stalled. Click to hot-restart the language server without closing the app." },
+  "lsWatchdog.btnRestart": { 'zh-CN': "热重启语言服务", 'zh-TW': "熱重啟語言服務", en: "Hot Restart Server" },
+  "lsWatchdog.restarting": { 'zh-CN': "正在重启…", 'zh-TW': "正在重啟…", en: "Restarting..." },
+  "lsWatchdog.restartOk": { 'zh-CN': "语言服务已热重启，请重试发送或新建对话", 'zh-TW': "語言服務已熱重啟，請重試傳送或建立新對話", en: "Language server restarted. Retry sending or start a new chat." },
+  "lsWatchdog.restartFail": { 'zh-CN': "语言服务热重启失败，请稍后重试或手动重启客户端", 'zh-TW': "語言服務熱重啟失敗，請稍後重試或手動重啟用戶端", en: "Failed to hot-restart language server. Retry or restart the app manually." },
+  "lsWatchdog.btnDismiss": { 'zh-CN': "忽略", 'zh-TW': "忽略", en: "Dismiss" },
+  // @ag-ide-exclude-end:ls-health-watchdog-i18n
 };
 
 function tForLang(lang, key, vars = null) {

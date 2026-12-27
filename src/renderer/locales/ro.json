@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Afișează toate acțiunile native și ale extensiei într-un singur meniu",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Afișează meniul compact cu Mai multe opțiuni native",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Adaugă starea și exportul în meniul nativ al sistemului",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Păstrează meniul contextual nativ original"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Păstrează meniul contextual nativ original",
+  "lsWatchdog.regionLabel": "Alertă de stare a serverului de limbaj",
+  "lsWatchdog.title": "Canalul de pornire al serverului de limbaj nu răspunde",
+  "lsWatchdog.titleRpcUnresponsive": "Serverul de limbaj nu răspunde",
+  "lsWatchdog.titleSilentStalled": "Conversația curentă pare blocată",
+  "lsWatchdog.descStartTimeout": "Confirmarea pornirii unui chat nou sau a unui subagent a expirat. Repornirea automată a fost omisă pentru a proteja chaturile active; fă clic pentru a reporni serverul de limbaj fără a închide aplicația.",
+  "lsWatchdog.descExecutorStalled": "Executorul nu a procesat intrarea anterioară; acest chat ar putea fi blocat. Fă clic pentru a reporni serverul de limbaj fără a închide aplicația.",
+  "lsWatchdog.descRpcUnresponsive": "Serverul de limbaj nu a răspuns la două verificări locale consecutive. Faceți clic pentru a-l reporni la cald fără a închide aplicația; ciornele și trimiterile în așteptare sunt protejate.",
+  "lsWatchdog.descSilentStalled": "Conversația curentă nu progresează și nu rulează nicio comandă copil, putând fi blocată silențios. Faceți clic pentru a reporni la cald serverul de limbaj fără a închide aplicația.",
+  "lsWatchdog.btnRestart": "Repornește serverul",
+  "lsWatchdog.restarting": "Se repornește...",
+  "lsWatchdog.restartOk": "Serverul de limbaj a fost repornit. Încearcă din nou să trimiți sau începe un chat nou.",
+  "lsWatchdog.restartFail": "Repornirea serverului de limbaj a eșuat. Încearcă din nou sau repornește manual aplicația.",
+  "lsWatchdog.btnDismiss": "Ignoră"
 }

@@ -8793,5 +8793,18 @@
   "settingsExtra.sidebarContextMenuModeEnhancedTip": "Papar semua tindakan asli dan pemalam dalam satu menu",
   "settingsExtra.sidebarContextMenuModeEnhancedCompactTip": "Papar menu ringkas dengan Lagi pilihan asli",
   "settingsExtra.sidebarContextMenuModeCompatTip": "Tambah status dan eksport pada menu asli sistem",
-  "settingsExtra.sidebarContextMenuModeNativeTip": "Kekalkan menu klik kanan asal aplikasi"
+  "settingsExtra.sidebarContextMenuModeNativeTip": "Kekalkan menu klik kanan asal aplikasi",
+  "lsWatchdog.regionLabel": "Amaran status pelayan bahasa",
+  "lsWatchdog.title": "Saluran permulaan pelayan bahasa tidak bertindak balas",
+  "lsWatchdog.titleRpcUnresponsive": "Pelayan bahasa tidak bertindak balas",
+  "lsWatchdog.titleSilentStalled": "Sembang semasa kelihatan terhenti",
+  "lsWatchdog.descStartTimeout": "Tamat masa pengesahan permulaan sembang baharu atau subejen. Mula semula automatik dilangkau untuk melindungi sembang aktif; klik untuk mula semula pantas pelayan bahasa tanpa menutup aplikasi.",
+  "lsWatchdog.descExecutorStalled": "Pelaksana belum memproses input sebelumnya; sembang ini mungkin tersekat. Klik untuk mula semula pantas pelayan bahasa tanpa menutup aplikasi.",
+  "lsWatchdog.descRpcUnresponsive": "Pelayan bahasa gagal bertindak balas terhadap dua pemeriksaan kesihatan setempat berturut-turut. Klik untuk memulakan semula pelayan bahasa tanpa menutup aplikasi; draf dan hantaran tertunda dilindungi.",
+  "lsWatchdog.descSilentStalled": "Sembang semasa tiada kemajuan dan tiada arahan anak yang aktif, mungkin terhenti secara senyap. Klik untuk memulakan semula pelayan bahasa tanpa menutup aplikasi.",
+  "lsWatchdog.btnRestart": "Mula Semula Pelayan",
+  "lsWatchdog.restarting": "Memulakan semula...",
+  "lsWatchdog.restartOk": "Pelayan bahasa telah dimulakan semula. Cuba hantar lagi atau mulakan sembang baharu.",
+  "lsWatchdog.restartFail": "Gagal memulakan semula pelayan bahasa. Cuba lagi atau mulakan semula aplikasi secara manual.",
+  "lsWatchdog.btnDismiss": "Abaikan"
 }

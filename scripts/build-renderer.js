@@ -84,7 +84,9 @@ function readVerifiedRendererSource(dir, fileName) {
 }
 
 function stripIdeExcludedBlocks(src) {
-  return String(src || '').replace(/\/\/\s*@ag-ide-exclude-start:[^\n]*\n[\s\S]*?\/\/\s*@ag-ide-exclude-end:[^\n]*(?:\n|$)/g, '');
+  return String(src || '')
+    .replace(/\/\/\s*@ag-ide-exclude-start:[^\n]*\n[\s\S]*?\/\/\s*@ag-ide-exclude-end:[^\n]*(?:\n|$)/g, '')
+    .replace(/\/\*\s*@ag-ide-exclude-start:[\s\S]*?\*\/\s*[\s\S]*?\/\*\s*@ag-ide-exclude-end:[\s\S]*?\*\/(?:\n|$)/g, '');
 }
 
 const IDE_REGEX_PRECEDING_KEYWORDS = new Set([
@@ -871,7 +873,7 @@ function buildRenderer(options = {}) {
     .replace('__AG_ANTIGRAVITY_COLOR_SVG_DATA_URI__', () => antigravitySvgDataUri);
 
   if (isIdeTarget) {
-    output = slimIdeJsSource(output)
+    output = slimIdeJsSource(stripIdeExcludedBlocks(output))
       .replace(`const METER_VERSION='${meterVersion}';`, `const METER_VERSION = '${meterVersion}';`)
       .replace('/* @INSERT_STYLES_AND_TEMPLATE */', () => domString.trimStart());
   }
