@@ -1817,7 +1817,7 @@
         --ag-scc-inset: var(--ag-panel-inset, var(--ag-host-surface-inset, color-mix(in srgb, var(--ag-scc-bg) 84%, #000000)));
         --ag-scc-elevated: var(--ag-panel-elevated, var(--ag-host-surface-elevated, var(--ag-panel-row-bg, #333945)));
         --ag-scc-border: var(--ag-host-border, rgba(255, 255, 255, 0.11));
-        --ag-scc-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.18)));
+        --ag-scc-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.38)));
         --ag-scc-fg: var(--ag-host-fg, #f4f4f6);
         --ag-scc-fg-secondary: var(--ag-host-fg-secondary, #d4d7df);
         --ag-scc-muted: var(--ag-host-fg-muted, #aeb4c0);
@@ -1868,7 +1868,7 @@
         --ag-scc-inset: var(--ag-panel-inset, var(--ag-host-surface-inset, #eef0f4));
         --ag-scc-elevated: var(--ag-panel-elevated, var(--ag-host-surface-elevated, #ffffff));
         --ag-scc-border: var(--ag-host-border, rgba(15, 23, 42, 0.11));
-        --ag-scc-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.18)));
+        --ag-scc-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.38)));
         --ag-scc-fg: var(--ag-host-fg, #18181b);
         --ag-scc-fg-secondary: var(--ag-host-fg-secondary, #3f3f46);
         --ag-scc-muted: var(--ag-host-fg-muted, #52525b);
@@ -1910,6 +1910,7 @@
       }
       #${CLEANUP_MODAL_ID} ::-webkit-scrollbar,
       #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar,
+      #${CLEANUP_MODAL_ID} .ag-scc-all-body-scroll::-webkit-scrollbar,
       .ag-sdm-backdrop ::-webkit-scrollbar,
       .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar {
         display: block !important;
@@ -1918,6 +1919,7 @@
       }
       #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-button,
       #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-button,
+      #${CLEANUP_MODAL_ID} .ag-scc-all-body-scroll::-webkit-scrollbar-button,
       .ag-sdm-backdrop ::-webkit-scrollbar-button,
       .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-button {
         display: none !important;
@@ -1928,6 +1930,8 @@
       #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-corner,
       #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-track,
       #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-corner,
+      #${CLEANUP_MODAL_ID} .ag-scc-all-body-scroll::-webkit-scrollbar-track,
+      #${CLEANUP_MODAL_ID} .ag-scc-all-body-scroll::-webkit-scrollbar-corner,
       .ag-sdm-backdrop ::-webkit-scrollbar-track,
       .ag-sdm-backdrop ::-webkit-scrollbar-corner,
       .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-track,
@@ -1936,21 +1940,23 @@
       }
       #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-thumb,
       #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-thumb,
+      #${CLEANUP_MODAL_ID} .ag-scc-all-body-scroll::-webkit-scrollbar-thumb,
       .ag-sdm-backdrop ::-webkit-scrollbar-thumb,
       .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-thumb {
-        background: color-mix(in srgb, var(--ag-scc-fg, var(--ag-host-fg, #cbd5e1)) 28%, transparent) !important;
+        background: color-mix(in srgb, var(--ag-scc-fg, var(--ag-host-fg, #cbd5e1)) 35%, transparent) !important;
         border-radius: 999px !important;
       }
       #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-thumb:hover,
       #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-thumb:hover,
+      #${CLEANUP_MODAL_ID} .ag-scc-all-body-scroll::-webkit-scrollbar-thumb:hover,
       .ag-sdm-backdrop ::-webkit-scrollbar-thumb:hover,
       .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-thumb:hover {
-        background: color-mix(in srgb, var(--ag-scc-fg, var(--ag-host-fg, #cbd5e1)) 44%, transparent) !important;
+        background: color-mix(in srgb, var(--ag-scc-fg, var(--ag-host-fg, #cbd5e1)) 50%, transparent) !important;
       }
       .ag-scc-drawer {
         position: relative;
         width: min(708px, 100%);
-        height: min(84vh, 760px);
+        height: min(90vh, 760px);
         min-height: min(440px, calc(100vh - 32px));
         max-height: min(94vh, calc(100vh - 32px));
         display: flex;
@@ -1982,7 +1988,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 10px 20px;
+        padding: 7px 20px;
         border-bottom: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-bg);
         flex-shrink: 0;
@@ -2053,9 +2059,14 @@
         flex-direction: column;
         overflow: hidden;
       }
-      #ag-scc-panel-all.ag-scc-tab-panel {
+      .ag-scc-all-body-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
         overflow-y: auto;
+        scrollbar-gutter: stable;
         overscroll-behavior: contain;
+        display: flex;
+        flex-direction: column;
       }
       .ag-scc-tab-panel[hidden] {
         display: none !important;
@@ -2318,7 +2329,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 7px 18px;
+        padding: 5px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
         background: color-mix(in srgb, var(--ag-scc-accent) 7%, var(--ag-scc-bg));
         font-size: 11.5px;
@@ -2347,7 +2358,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 6px 10px;
-        padding: 7px 18px;
+        padding: 5px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-bg);
         flex-shrink: 0;
@@ -2389,8 +2400,8 @@
         outline-offset: 2px;
       }
       .ag-scc-split-body {
-        flex: 1 1 220px;
-        min-height: 180px;
+        flex: 1 1 auto;
+        min-height: 156px;
         display: flex;
         overflow: hidden;
         background: var(--ag-scc-bg);
@@ -2421,7 +2432,7 @@
         min-height: 0;
         overflow-y: auto;
         scrollbar-gutter: stable;
-        overscroll-behavior: contain;
+        overscroll-behavior: auto;
         padding: 12px 14px;
         background: var(--ag-scc-bg);
         flex-direction: column;
@@ -2458,10 +2469,10 @@
       .ag-scc-footer-actions .ag-scc-primary-btn {
         flex: 1 1 220px;
         width: auto;
-        height: 36px;
+        height: 34px;
       }
       .ag-scc-footer-actions .ag-scc-secondary-btn {
-        height: 36px;
+        height: 34px;
       }
       .ag-scc-secondary-btn {
         appearance: none;
@@ -2656,7 +2667,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 14px;
-        padding: 15px 20px 14px;
+        padding: 10px 20px;
         border-bottom: 1px solid var(--ag-scc-border);
         min-width: 0;
         flex-shrink: 0;
@@ -2807,7 +2818,7 @@
         transform: scale(0.97);
       }
       .ag-scc-overview {
-        padding: 14px 18px;
+        padding: 7px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-bg);
         flex-shrink: 0;
@@ -2815,8 +2826,8 @@
       .ag-scc-kpi-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-        margin-bottom: 12px;
+        gap: 8px;
+        margin-bottom: 6px;
       }
       .ag-scc-kpi-card {
         min-width: 0;
@@ -2826,13 +2837,14 @@
         background: var(--ag-scc-surface);
       }
       .ag-scc-kpi-label {
-        font-size: 11.5px;
+        font-size: 11px;
         color: var(--ag-scc-fg-secondary);
-        margin-bottom: 4px;
+        margin-bottom: 2px;
       }
       .ag-scc-kpi-val {
-        font-size: 18px;
+        font-size: 16px;
         font-weight: 500;
+        line-height: 1.2;
         font-variant-numeric: tabular-nums;
         color: var(--ag-scc-fg);
       }
@@ -2840,7 +2852,7 @@
         color: var(--ag-scc-amber-fg);
       }
       .ag-scc-kpi-sub {
-        margin-top: 3px;
+        margin-top: 2px;
         font-size: 11px;
         line-height: 1.4;
         text-wrap: pretty;
@@ -2849,8 +2861,8 @@
       .ag-scc-legend {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 8px;
+        gap: 8px;
+        margin-top: 5px;
         font-size: 11.5px;
         color: var(--ag-scc-fg-secondary);
       }
@@ -2891,7 +2903,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 11px 18px;
+        padding: 6px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
         min-width: 0;
         flex-shrink: 0;
@@ -2997,19 +3009,19 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 8px 12px;
-        padding: 9px 18px;
+        gap: 6px 12px;
+        padding: 5px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-bg);
         flex-shrink: 0;
       }
       .ag-scc-health-left {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         gap: 7px;
         min-width: 0;
-        flex: 1 1 280px;
+        flex: 1 1 240px;
       }
       .ag-scc-health-title {
         display: inline-flex;
@@ -3045,6 +3057,8 @@
         font-weight: 400;
         font-variant-numeric: tabular-nums;
         color: var(--ag-scc-muted);
+        flex: 1 1 auto;
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -3286,7 +3300,7 @@
         min-height: 0;
         overflow-y: auto;
         scrollbar-gutter: stable;
-        overscroll-behavior: contain;
+        overscroll-behavior: auto;
         padding: 10px 18px;
         display: flex;
         flex-direction: column;
@@ -3307,6 +3321,7 @@
       .ag-scc-row:hover {
         background: var(--ag-scc-surface-hover);
       }
+      .ag-scc-retention-checkbox,
       .ag-scc-row-checkbox {
         appearance: none;
         -webkit-appearance: none;
@@ -3329,6 +3344,7 @@
           transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
           opacity 140ms ease;
       }
+      .ag-scc-retention-checkbox::after,
       .ag-scc-row-checkbox::after {
         content: "";
         position: absolute;
@@ -3342,40 +3358,49 @@
         transform: translate(-50%, -50%) rotate(42deg) scale(0.55);
         transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease;
       }
+      .ag-scc-retention-checkbox:hover:not(:disabled),
       .ag-scc-row-checkbox:hover:not(:disabled) {
         border-color: var(--ag-scc-accent);
         background: var(--ag-scc-accent-soft-bg);
       }
+      .ag-scc-retention-checkbox:active:not(:disabled),
       .ag-scc-row-checkbox:active:not(:disabled) {
         transform: scale(0.95);
       }
+      .ag-scc-retention-checkbox:checked,
       .ag-scc-row-checkbox:checked {
         background: var(--ag-scc-accent);
         border-color: var(--ag-scc-accent);
       }
+      .ag-scc-retention-checkbox:checked:hover:not(:disabled),
       .ag-scc-row-checkbox:checked:hover:not(:disabled) {
         background: var(--ag-scc-accent);
         border-color: var(--ag-scc-accent);
         opacity: 0.92;
       }
+      .ag-scc-retention-checkbox:checked::after,
       .ag-scc-row-checkbox:checked::after {
         opacity: 1;
         transform: translate(-50%, -50%) rotate(42deg) scale(1);
       }
+      .ag-scc-retention-checkbox:focus-visible,
       .ag-scc-row-checkbox:focus-visible {
         outline: 2px solid var(--ag-scc-accent);
         outline-offset: 2px;
       }
+      .ag-scc-retention-checkbox:disabled,
       .ag-scc-row-checkbox:disabled {
         opacity: 0.38;
         cursor: not-allowed;
         border-color: var(--ag-scc-border);
         background: var(--ag-scc-inset);
       }
+      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-retention-checkbox,
       #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox {
         border-color: var(--ag-scc-control-border);
         background: var(--ag-scc-bg);
       }
+      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-retention-checkbox:disabled,
       #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox:disabled {
         opacity: 0.42;
         border-color: var(--ag-scc-border);
@@ -3489,13 +3514,10 @@
         transform: scale(0.97);
       }
       .ag-scc-footer {
-        position: sticky;
-        bottom: 0;
-        z-index: 3;
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        padding: 12px 18px 15px;
+        gap: 5px;
+        padding: 8px 18px 10px;
         border-top: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-bg);
         flex-shrink: 0;
@@ -3569,6 +3591,8 @@
         .ag-scc-chip-btn,
         .ag-scc-row-draft-btn,
         .ag-scc-select-btn,
+        .ag-scc-retention-checkbox,
+        .ag-scc-retention-checkbox::after,
         .ag-scc-row-checkbox,
         .ag-scc-row-checkbox::after,
         .ag-scc-undo-btn,
@@ -3591,6 +3615,7 @@
         .ag-scc-chip-btn:active,
         .ag-scc-row-draft-btn:active:not(:disabled),
         .ag-scc-select-btn:active,
+        .ag-scc-retention-checkbox:active:not(:disabled),
         .ag-scc-row-checkbox:active:not(:disabled),
         .ag-scc-undo-btn:active,
         .ag-scc-primary-btn:active {
@@ -6702,8 +6727,13 @@
       const allPanel = doc.createElement('div');
       allPanel.id = 'ag-scc-panel-all';
       allPanel.className = 'ag-scc-tab-panel';
-      allPanel.setAttribute('data-native-scrollbar', 'true');
       allPanel.setAttribute('role', 'tabpanel');
+
+      const allBodyScroll = doc.createElement('div');
+      allBodyScroll.id = 'ag-scc-all-body-scroll';
+      allBodyScroll.className = 'ag-scc-all-body-scroll';
+      allBodyScroll.setAttribute('data-native-scrollbar', 'true');
+      allPanel.appendChild(allBodyScroll);
 
       const overview = doc.createElement('div');
       overview.id = 'ag-scc-overview-wrap';
@@ -6744,7 +6774,7 @@
       const legend = doc.createElement('div');
       legend.className = 'ag-scc-legend';
       overview.appendChild(legend);
-      allPanel.appendChild(overview);
+      allBodyScroll.appendChild(overview);
 
       const healthBar = doc.createElement('div');
       healthBar.id = 'ag-scc-health-advisor-bar';
@@ -6885,7 +6915,7 @@
       healthActions.appendChild(copyHealthBtn);
 
       healthBar.appendChild(healthActions);
-      allPanel.appendChild(healthBar);
+      allBodyScroll.appendChild(healthBar);
 
       const currentAnchorBar = doc.createElement('div');
       currentAnchorBar.id = 'ag-scc-current-anchor-bar';
@@ -6938,7 +6968,7 @@
       anchorActions.appendChild(anchorFocusBtn);
       currentAnchorBar.appendChild(anchorLeft);
       currentAnchorBar.appendChild(anchorActions);
-      allPanel.appendChild(currentAnchorBar);
+      allBodyScroll.appendChild(currentAnchorBar);
 
       const cachePanel = doc.createElement('div');
       cachePanel.id = 'ag-scc-panel-cache';
@@ -7475,7 +7505,7 @@
       rightControls.appendChild(selectAllBtn);
 
       toolbar.appendChild(rightControls);
-      allPanel.appendChild(toolbar);
+      allBodyScroll.appendChild(toolbar);
 
       const filterRow = doc.createElement('div');
       filterRow.id = 'ag-scc-age-filter-bar';
@@ -7518,7 +7548,7 @@
         renderCleanupModalContents();
       });
       filterRow.appendChild(protectRecentBtn);
-      allPanel.appendChild(filterRow);
+      allBodyScroll.appendChild(filterRow);
 
       const splitBody = doc.createElement('div');
       splitBody.id = 'ag-scc-split-body';
@@ -7611,7 +7641,7 @@
         }
       }
       splitBody.appendChild(inspectorPane);
-      allPanel.appendChild(splitBody);
+      allBodyScroll.appendChild(splitBody);
 
       const footer = doc.createElement('div');
       footer.className = 'ag-scc-footer';
@@ -7785,6 +7815,7 @@
         focusPanel,
         focusScroll,
         allPanel,
+        allBodyScroll,
         cachePanel,
         overview,
         totalKpi,
@@ -8445,7 +8476,7 @@
             const lbl = doc.createElement('label');
             const chk = doc.createElement('input');
             chk.type = 'checkbox';
-            chk.className = 'ag-scc-row-checkbox';
+            chk.className = 'ag-scc-retention-checkbox';
             chk.setAttribute('data-retention-check', subId);
             const hasFiles = (Number(bucket.fileCount) || 0) > 0 && !bucket.blockedReason;
             chk.disabled = modalState.busy || !hasFiles;
