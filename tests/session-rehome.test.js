@@ -74,7 +74,6 @@ function makeSandbox(t, prefix = 'acv-rehome-') {
     fs.mkdirSync(d, { recursive: true });
   }
 
-  // Init lightweight .git metadata in projectB for git root probing.
   fs.mkdirSync(path.join(projectB, '.git'), { recursive: true });
   fs.writeFileSync(path.join(projectB, '.git', 'HEAD'), 'ref: refs/heads/main\n', 'utf8');
   fs.writeFileSync(
@@ -216,7 +215,6 @@ function makeSandbox(t, prefix = 'acv-rehome-') {
     db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
     db.close();
 
-    // Insert corresponding summary row into conversation_summaries.db
     const sumChunks = [
       protoPatch.encodeFieldString(1, title),
       protoPatch.encodeFieldVarint(2, steps.length),
@@ -266,7 +264,6 @@ function makeSandbox(t, prefix = 'acv-rehome-') {
     return { dbPath, metaBlob, rawSummary };
   };
 
-  // Mock LS API simulating real ConnectRPC behavior (including async summary write-through debounce).
   const createMockLsApi = (cfg = {}) => {
     const rpcCalls = [];
     const trajectoryStatusOverrides = cfg.statusOverrides || {};
@@ -317,7 +314,6 @@ function makeSandbox(t, prefix = 'acv-rehome-') {
           return { project: JSON.parse(fs.readFileSync(p, 'utf8')) };
         }
         if (method === 'GetProjectTrustStatus') {
-          // Reproduce Stage 0 P14 finding: host returns isProjectTrusted=true even for outside-of-project!
           return { isProjectTrusted: true };
         }
         if (method === 'GetAllCascadeTrajectories') {
@@ -446,7 +442,6 @@ test('1. WireSafeProtoPatcher preserves unknown fields byte-for-byte, strips f19
   const wsB = protoPatch.normalizeWorkspaceUriPair(sb.projectB, { homeDir: sb.homeDir });
   const wsB2 = protoPatch.normalizeWorkspaceUriPair(sb.projectB2, { homeDir: sb.homeDir });
 
-  // Build original metadata blob with f1, f5(parent), f6(root), f7, f17(depth), f18, f19(env), f26(mem), and unknown f99(bytes)+f205(varint)+f206(fixed32)+f207(fixed64).
   const f206Tag = protoPatch.encodeVarint((206n << 3n) | 5n);
   const f206Raw = Buffer.concat([f206Tag, Buffer.from([0x11, 0x22, 0x33, 0x44])]);
   const f207Tag = protoPatch.encodeVarint((207n << 3n) | 1n);
@@ -485,14 +480,12 @@ test('1. WireSafeProtoPatcher preserves unknown fields byte-for-byte, strips f19
   assert.deepEqual(parsedMulti.workspaceUris, [wsB.folderUriEncoded, wsB2.folderUriEncoded]);
   assert.equal(parsedMulti.workspaces.length, 2);
 
-  // Unknown fields must survive byte-for-byte.
   const entries = protoPatch.parseRawTlvEntries(patchedMulti);
   assert.ok(entries.find((e) => e.fieldNumber === 99)?.rawBytes.equals(f99Raw));
   assert.ok(entries.find((e) => e.fieldNumber === 205)?.rawBytes.equals(f205Raw));
   assert.ok(entries.find((e) => e.fieldNumber === 206)?.rawBytes.equals(f206Raw));
   assert.ok(entries.find((e) => e.fieldNumber === 207)?.rawBytes.equals(f207Raw));
 
-  // Reverse rehome to outside-of-project: f18="outside-of-project", zero f1/f7.
   const patchedOut = protoPatch.patchTrajectoryMetadataBlob(patchedMulti, {
     targetProjectId: protoPatch.OUTSIDE_OF_PROJECT_ID,
     workspaceTargets: [],
@@ -509,19 +502,18 @@ test('1. WireSafeProtoPatcher preserves unknown fields byte-for-byte, strips f19
       ?.rawBytes.equals(f99Raw)
   );
 
-  // Malformed protobuf streams must throw deterministically.
   assert.throws(() => protoPatch.parseRawTlvEntries(Buffer.from([0x0b])), {
     code: 'ERR_PROTO_UNSUPPORTED_WIRE_TYPE'
-  }); // wireType=3
+  });
   assert.throws(() => protoPatch.parseRawTlvEntries(Buffer.from([0x0c])), {
     code: 'ERR_PROTO_UNSUPPORTED_WIRE_TYPE'
-  }); // wireType=4
+  });
   assert.throws(() => protoPatch.parseRawTlvEntries(Buffer.from([0x0e])), {
     code: 'ERR_PROTO_UNSUPPORTED_WIRE_TYPE'
-  }); // wireType=6
+  });
   assert.throws(() => protoPatch.parseRawTlvEntries(Buffer.from([0x0f])), {
     code: 'ERR_PROTO_UNSUPPORTED_WIRE_TYPE'
-  }); // wireType=7
+  });
   assert.throws(() => protoPatch.parseRawTlvEntries(Buffer.from([0x12, 0x10, 0x41, 0x42])), {
     code: 'ERR_PROTO_TRUNCATED'
   });
@@ -556,7 +548,6 @@ test('2. Dual URI normalization, Git metadata detection, and forbidden/8.3/symli
   assert.equal(gitMeta.branch, 'main');
   assert.equal(gitMeta.originUrl, 'https://example.com/org/beta.git');
 
-  // Forbidden paths must be rejected.
   assert.throws(
     () => protoPatch.normalizeWorkspaceUriPair('ssh://host/repo', { homeDir: sb.homeDir }),
     { code: 'ERR_REHOME_UNSUPPORTED_ENV' }
@@ -594,7 +585,6 @@ test('2. Dual URI normalization, Git metadata detection, and forbidden/8.3/symli
       { code: 'ERR_REHOME_FORBIDDEN_PATH' }
     );
   }
-  // Symlink/junction pointing to forbidden sensitive directory must be rejected via realpath check.
   assert.throws(
     () =>
       protoPatch.normalizeWorkspaceUriPair(sb.projectA, {
@@ -630,13 +620,13 @@ test('3. local-api.js callBinary sends application/proto, parses JSON error bodi
       }
       binaryCalls += 1;
       if (req.headers['x-codeium-csrf-token'] !== 'csrf-v2') {
-        activeCsrf = 'csrf-v2'; // rotate token on host so forced refresh picks up csrf-v2
+        activeCsrf = 'csrf-v2';
         res.writeHead(401, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ code: 'unauthenticated', message: 'csrf expired' }));
         return;
       }
       res.writeHead(200, { 'Content-Type': 'application/proto' });
-      res.end(bodyBuf); // echo exact binary bytes back
+      res.end(bodyBuf);
     });
   });
 
@@ -700,7 +690,6 @@ test('4. Three-source BFS transitive closure (parents, annotations side_question
   });
   sb.createConvDb(sideQ, { projectId: 'proj-alpha', workspacePaths: [sb.projectA] });
 
-  // Annotations side_question + deliberate cycle sideQ -> rootId to verify cycle guard.
   fs.writeFileSync(
     path.join(sb.agDir, 'annotations', `${rootId}.pbtxt`),
     `side_question_cascade_ids: "${sideQ}"\n`,
@@ -717,7 +706,6 @@ test('4. Three-source BFS transitive closure (parents, annotations side_question
   assert.deepEqual(new Set(closure.closureIds), new Set([rootId, child1, grandChild, sideQ]));
   assert.equal(closure.closureIds.length, 4);
 
-  // Attempting to preflight a child subagent while parent exists must fail with ERR_REHOME_SUBAGENT_ROOT_REQUIRED.
   const lsApi = sb.createMockLsApi();
   const childPreflight = await rehomeMod.handleRehomePreflight(
     { sessionId: child1, targetProjectId: 'proj-beta' },
@@ -762,7 +750,6 @@ test('5. PreToolUse former-workspace write fence (G-08): write_file, run_command
     stateDir: sb.autoGuardStateDir
   };
 
-  // 1) write_file into former project A is deterministically denied (even above workspace_file).
   const resWriteOld = autoGuardHook.evaluateToolCallPure(
     {
       conversationId: cid,
@@ -774,7 +761,6 @@ test('5. PreToolUse former-workspace write fence (G-08): write_file, run_command
   assert.equal(resWriteOld.decision, 'deny');
   assert.equal(resWriteOld.source, 'rehome_quarantine');
 
-  // 2) run_command with Cwd pointing to former project A is denied even for allowlisted git status.
   const resCmdOldCwd = autoGuardHook.evaluateToolCallPure(
     {
       conversationId: cid,
@@ -786,7 +772,6 @@ test('5. PreToolUse former-workspace write fence (G-08): write_file, run_command
   assert.equal(resCmdOldCwd.decision, 'deny');
   assert.equal(resCmdOldCwd.source, 'rehome_quarantine');
 
-  // 3) Monorepo deepest-prefix: active child pkgActive is allowed, sibling pkgFormerSibling is denied.
   const resMonoActive = autoGuardHook.evaluateToolCallPure(
     {
       conversationId: cid,
@@ -808,7 +793,6 @@ test('5. PreToolUse former-workspace write fence (G-08): write_file, run_command
   assert.equal(resMonoSibling.decision, 'deny');
   assert.equal(resMonoSibling.source, 'rehome_quarantine');
 
-  // 4) Unrelated session or missing conversationId is NEVER falsely blocked.
   const resNoCid = autoGuardHook.evaluateToolCallPure(
     {
       workspacePaths: [sb.projectA],
@@ -818,7 +802,6 @@ test('5. PreToolUse former-workspace write fence (G-08): write_file, run_command
   );
   assert.equal(resNoCid.decision, 'auto_approve');
 
-  // 5) Lifting quarantine via rehome_quarantine_lift unblocks former workspace writes.
   const liftRes = await rehomeMod.handleRehomeQuarantineLift(
     { sessionId: cid, reason: 'manual_override' },
     sb.baseOpts
@@ -845,7 +828,6 @@ test('6. Preflight safety gates: P8 zero GetCascadeTrajectory, same-project, vir
   });
   const lsApi = sb.createMockLsApi();
 
-  // Same project check.
   const sameRes = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: protoPatch.OUTSIDE_OF_PROJECT_ID },
     { ...sb.baseOpts, lsApi }
@@ -853,7 +835,6 @@ test('6. Preflight safety gates: P8 zero GetCascadeTrajectory, same-project, vir
   assert.equal(sameRes.ok, false);
   assert.equal(sameRes.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_SAME_PROJECT);
 
-  // Virtual 0-folderUri project blocks Lane B.
   const virtRes = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: 'proj-virtual' },
     { ...sb.baseOpts, lsApi }
@@ -863,7 +844,6 @@ test('6. Preflight safety gates: P8 zero GetCascadeTrajectory, same-project, vir
   assert.equal(virtRes.recommendedLane, 'C1');
   assert.deepEqual(virtRes.allowedLanes, ['C1']);
 
-  // Trust monotonicity: outside-of-project -> high autoApprove project blocks in-place despite GetProjectTrustStatus returning true!
   const escRes = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: 'proj-high-trust' },
     { ...sb.baseOpts, lsApi }
@@ -879,7 +859,6 @@ test('6. Preflight safety gates: P8 zero GetCascadeTrajectory, same-project, vir
   assert.equal(blockedCommit.ok, false);
   assert.equal(blockedCommit.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_TRUST_ESCALATION);
 
-  // Large-session scan budget exceeded -> High Risk advisory + G-08 fence, while preserving Lane B (never force-stripping history to C1).
   const timeoutRes = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: 'proj-beta' },
     { ...sb.baseOpts, lsApi, riskScanMaxBytes: 5 }
@@ -891,10 +870,8 @@ test('6. Preflight safety gates: P8 zero GetCascadeTrajectory, same-project, vir
   assert.ok(timeoutRes.allowedLanes.includes('B'));
   assert.ok(timeoutRes.allowedLanes.includes('C1'));
 
-  // Verify Stage 0 P8 invariant: zero GetCascadeTrajectory calls across all preflights.
   assert.equal(lsApi.rpcCalls.filter((c) => c.method === 'GetCascadeTrajectory').length, 0);
 
-  // TOCTOU expiration & state drift.
   let fakeNow = 1000000;
   const tokRes = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: 'proj-beta' },
@@ -909,7 +886,6 @@ test('6. Preflight safety gates: P8 zero GetCascadeTrajectory, same-project, vir
   assert.equal(expiredRes.ok, false);
   assert.equal(expiredRes.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_TOKEN_EXPIRED);
 
-  // State drift: mutate DB between preflight and commit.
   const driftPref = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: 'proj-beta' },
     { ...sb.baseOpts, lsApi }
@@ -944,7 +920,6 @@ test('7. Lane B cold in-place rehome end-to-end: zero asset loss, unknown f99 su
     title: 'Alpha Cold Chat'
   });
 
-  // Populate host brain/ artifacts, legacy plugin fake workspace.json, non-plugin metadata.json, composer draft, bookmarks, search index.
   const brainDir = path.join(sb.agDir, 'brain', cid);
   fs.mkdirSync(path.join(brainDir, '.system_generated', 'logs'), { recursive: true });
   const transcriptPath = path.join(brainDir, '.system_generated', 'logs', 'transcript.jsonl');
@@ -969,13 +944,11 @@ test('7. Lane B cold in-place rehome end-to-end: zero asset loss, unknown f99 su
     'utf8'
   );
 
-  // Save a composer draft for cid.
   collectorMod.handleComposerDraftsAction(
     { action: 'save', scopeKey: cid, text: 'run ./scripts/deploy.sh', updatedAt: Date.now() },
     { agDir: sb.settingsDir }
   );
 
-  // Build search index entry with old workspaceHint.
   const searchDisp = searchIdxMod.createSessionSearchDispatcher({
     stateDir: sb.stateDir,
     appDataDirs: [sb.agDir],
@@ -1014,7 +987,6 @@ test('7. Lane B cold in-place rehome end-to-end: zero asset loss, unknown f99 su
   assert.equal(commit.quarantinedDraftText, 'run ./scripts/deploy.sh');
   assert.equal(commit.cleanedLegacyBindings.length, 1);
 
-  // Verify conv.db: project updated to proj-beta-multi (2 dirs), steps untouched, f99 intact, f26 stripped.
   const dbCheck = rehomeDrivers.runSqliteTaskSync({
     op: 'inspect_conv_db',
     dbPath: path.join(sb.agDir, 'conversations', `${cid}.db`)
@@ -1033,7 +1005,6 @@ test('7. Lane B cold in-place rehome end-to-end: zero asset loss, unknown f99 su
     'keep-me-through-rehome'
   );
 
-  // Verify host brain artifact & non-plugin metadata.json untouched; legacy fake workspace.json backed up & removed.
   assert.equal(
     fs.readFileSync(path.join(brainDir, 'artifact.md'), 'utf8'),
     '# Important Artifact\n'
@@ -1042,10 +1013,8 @@ test('7. Lane B cold in-place rehome end-to-end: zero asset loss, unknown f99 su
   assert.equal(fs.existsSync(path.join(brainDir, 'workspace.json')), false);
   assert.equal(fs.existsSync(commit.cleanedLegacyBindings[0].backupPath), true);
 
-  // Verify search index refreshed authoritatively to Beta Multi.
   assert.equal(searchDisp.index.getSession(cid).projectName, 'Beta Multi');
 
-  // Verify rehomeFloorBySession persisted & preserved across normal batchMeta writes.
   const metaDoc = batchMod.loadBatchMetaSync(sb.stateDir, fs, { stateDir: sb.stateDir });
   assert.ok(metaDoc.rehomeFloorBySession[cid] > 0);
   batchMod.batchSetPinned(
@@ -1055,7 +1024,6 @@ test('7. Lane B cold in-place rehome end-to-end: zero asset loss, unknown f99 su
   const metaAfterPin = batchMod.loadBatchMetaSync(sb.stateDir, fs, { stateDir: sb.stateDir });
   assert.equal(metaAfterPin.rehomeFloorBySession[cid], metaDoc.rehomeFloorBySession[cid]);
 
-  // Verify computeTokenHistoryDiskStateAsync reflects conversation_summaries.db / -wal changes.
   const diskSigAfter = await collectorMod.computeTokenHistoryDiskStateAsync({
     agDir: sb.agDir,
     agCliDir: sb.agDir
@@ -1114,7 +1082,6 @@ test('8. Fault injection across all 5 breakpoints triggers atomic row-level roll
     );
   }
 
-  // Breakpoint 5: ROLLBACK_LS_DOWN -> ROLLBACK_PENDING_SUMMARY_SYNC -> auto-recovered by rehome_status.
   const sb = makeSandbox(t, 'acv-fault-lsdown-');
   const cid = '55555555-5555-4555-8555-555555555502';
   sb.createConvDb(cid, {
@@ -1142,7 +1109,6 @@ test('8. Fault injection across all 5 breakpoints triggers atomic row-level roll
   assert.equal(commitRes.ok, false);
   assert.equal(commitRes.state, 'ROLLBACK_PENDING_SUMMARY_SYNC');
 
-  // Next rehome_status with live LS must reconcile pending summary sync back to ROLLED_BACK.
   const statusRes = await rehomeMod.handleRehomeStatus({}, { ...sb.baseOpts, lsApi });
   assert.equal(statusRes.ok, true);
   assert.ok(
@@ -1167,7 +1133,6 @@ test('9. Dual-mode LIFO Undo (U1_PRISTINE, U2_COMPENSATING preserving new turns,
   });
   const lsApi = sb.createMockLsApi({ writeThroughDelayMs: 0 });
 
-  // Chain A -> B -> C to verify single-session LIFO enforcement.
   const p1 = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: 'proj-beta' },
     { ...sb.baseOpts, lsApi }
@@ -1189,23 +1154,19 @@ test('9. Dual-mode LIFO Undo (U1_PRISTINE, U2_COMPENSATING preserving new turns,
   );
   assert.equal(c2.ok, true);
 
-  // Attempting to undo c1 before c2 must fail with ERR_REHOME_UNDO_NOT_LATEST.
   const outOfOrder = await rehomeMod.handleRehomeUndo({ txId: c1.txId }, { ...sb.baseOpts, lsApi });
   assert.equal(outOfOrder.ok, false);
   assert.equal(outOfOrder.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_UNDO_NOT_LATEST);
 
-  // Undo c2 cleanly via U1_PRISTINE (0 new turns).
   const u1 = await rehomeMod.handleRehomeUndo({ txId: c2.txId }, { ...sb.baseOpts, lsApi });
   assert.equal(u1.ok, true, u1.error);
   assert.equal(u1.undoMode, 'U1_PRISTINE');
   assert.equal(u1.preservedNewTurns, 0);
 
-  // Duplicate undo of c2 must fail with ERR_REHOME_ALREADY_UNDONE.
   const dupUndo = await rehomeMod.handleRehomeUndo({ txId: c2.txId }, { ...sb.baseOpts, lsApi });
   assert.equal(dupUndo.ok, false);
   assert.equal(dupUndo.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_ALREADY_UNDONE);
 
-  // Now simulate user sending 2 new turns while in proj-beta, then undoing c1 -> U2_COMPENSATING!
   const db = new DatabaseSync(dbPath);
   db.prepare('INSERT INTO steps (step_index, data) VALUES (?, ?)').run(
     1,
@@ -1222,7 +1183,6 @@ test('9. Dual-mode LIFO Undo (U1_PRISTINE, U2_COMPENSATING preserving new turns,
   assert.equal(u2.undoMode, 'U2_COMPENSATING');
   assert.equal(u2.preservedNewTurns, 2);
 
-  // Confirm all 3 steps are 100% preserved and project returned to proj-alpha.
   const postU2 = rehomeDrivers.runSqliteTaskSync({ op: 'inspect_conv_db', dbPath });
   assert.equal(postU2.stepCount, 3);
   assert.equal(
@@ -1231,7 +1191,6 @@ test('9. Dual-mode LIFO Undo (U1_PRISTINE, U2_COMPENSATING preserving new turns,
     'proj-alpha'
   );
 
-  // Crash recovery: leftover PREPARED with diverged steps -> NEEDS_MANUAL_RECONCILE (never overwrites).
   const dirs = rehomeMod.resolveRehomeDirs(sb.baseOpts);
   const crashTx = 'rh_crash_diverged';
   const crashDir = path.join(dirs.vaultRoot, crashTx);
@@ -1267,7 +1226,6 @@ test('9. Dual-mode LIFO Undo (U1_PRISTINE, U2_COMPENSATING preserving new turns,
   );
   assert.equal(rehomeDrivers.runSqliteTaskSync({ op: 'inspect_conv_db', dbPath }).stepCount, 3);
 
-  // Differential Locus Canary drift (G-10): inject undeclared binding column -> L1 tripped, L3 stays green!
   const driftDb = new DatabaseSync(dbPath);
   driftDb.exec('ALTER TABLE executor_metadata ADD COLUMN project_id TEXT');
   driftDb
@@ -1290,7 +1248,6 @@ test('9. Dual-mode LIFO Undo (U1_PRISTINE, U2_COMPENSATING preserving new turns,
 test('10. Warm & zero-turn lanes: Lane A2 respawn + stub archive fallback, Lane B2 Cold-Clone Re-Key, and Lane C1 16KB sanitized handoff', async (t) => {
   const sb = makeSandbox(t, 'acv-lanes-');
 
-  // --- Lane A2 (0-turn respawn with plain-text draft carryover + stub archive fallback) ---
   const cidA = '77777777-7777-4777-8777-777777777701';
   sb.createConvDb(cidA, { projectId: 'proj-alpha', workspacePaths: [sb.projectA], steps: [] });
   collectorMod.handleComposerDraftsAction(
@@ -1325,7 +1282,6 @@ test('10. Warm & zero-turn lanes: Lane A2 respawn + stub archive fallback, Lane 
   assert.equal(undoA.ok, false);
   assert.equal(undoA.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_UNDO_UNSUPPORTED_LANE);
 
-  // --- Lane B2 (Stage 0 P2b promoted warm flat session -> zero-restart Cold-Clone Re-Key) ---
   const cidB2 = '77777777-7777-4777-8777-777777777702';
   sb.createConvDb(cidB2, {
     projectId: protoPatch.OUTSIDE_OF_PROJECT_ID,
@@ -1364,7 +1320,6 @@ test('10. Warm & zero-turn lanes: Lane A2 respawn + stub archive fallback, Lane 
   assert.equal(comB2.ok, true, comB2.error);
   assert.equal(comB2.laneUsed, 'B2');
   assert.ok(comB2.newSessionId && comB2.newSessionId !== cidB2);
-  // Cloned DB preserves all 3 steps and points to proj-beta, while source DB remains untouched.
   const clonedInspect = rehomeDrivers.runSqliteTaskSync({
     op: 'inspect_conv_db',
     dbPath: path.join(sb.agDir, 'conversations', `${comB2.newSessionId}.db`)
@@ -1381,7 +1336,6 @@ test('10. Warm & zero-turn lanes: Lane A2 respawn + stub archive fallback, Lane 
     true
   );
 
-  // --- Lane C1 (16KB sanitized handoff brief redacting secrets & former project path) ---
   const cidC1 = '77777777-7777-4777-8777-777777777703';
   sb.createConvDb(cidC1, {
     projectId: 'proj-alpha',
@@ -1429,7 +1383,6 @@ test('10. Warm & zero-turn lanes: Lane A2 respawn + stub archive fallback, Lane 
   assert.equal(comC1.handoffDraft.text.includes(sb.projectA), false);
   assert.ok(comC1.handoffDraft.text.includes('<former-project>'));
 
-  // Undo C1 unarchives source session.
   const undoC1 = await rehomeMod.handleRehomeUndo(
     { txId: comC1.txId },
     { ...sb.baseOpts, lsApi: lsApiB2 }
@@ -1447,7 +1400,6 @@ test('11. Project-memory Fail-Closed floor (G-11), Collector pause lease (G-04),
     steps: [{ userInput: { userResponse: 'hi' } }]
   });
 
-  // 1) Project-memory Fail-Closed floor: drop pre-rehome and missing-timestamp turns.
   storageMod.manageProjectMemory(sb.projectB, { action: 'toggle', enabled: true });
   const floorMs = Date.now() + 10000;
   collectorMod.captureProjectPreferences(
@@ -1471,7 +1423,6 @@ test('11. Project-memory Fail-Closed floor (G-11), Collector pause lease (G-04),
   assert.equal(memRead.notes.length, 1);
   assert.ok(memRead.notes[0].text.includes('迁移后的新项目偏好应当保留'));
 
-  // 2) Collector pause lease blocks collect() and loadConversationDbMeta() while active.
   const lease = await collectorMod.acquireCollectorPauseLease([cid], {
     ttlMs: 10000,
     drainTimeoutMs: 500
@@ -1489,7 +1440,6 @@ test('11. Project-memory Fail-Closed floor (G-11), Collector pause lease (G-04),
   lease.release();
   assert.equal(collectorMod.isCascadePausedByRehome(cid), false);
 
-  // 3) Disk space pre-check returns ERR_REHOME_DISK_SPACE_LOW.
   const lsApi = sb.createMockLsApi({ writeThroughDelayMs: 0 });
   const preDisk = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: 'proj-beta' },
@@ -1507,7 +1457,6 @@ test('11. Project-memory Fail-Closed floor (G-11), Collector pause lease (G-04),
   assert.equal(lowDiskRes.ok, false);
   assert.equal(lowDiskRes.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_DISK_SPACE_LOW);
 
-  // 4) System Node fallback executes real VACUUM INTO via child process.
   const sysBackup = path.join(sb.root, 'sys-node-vacuum.sqlite');
   const sysRes = await rehomeDrivers.executeSqliteTask(
     {
@@ -1520,7 +1469,6 @@ test('11. Project-memory Fail-Closed floor (G-11), Collector pause lease (G-04),
   assert.equal(sysRes.ok, true);
   assert.equal(fs.existsSync(sysBackup), true);
 
-  // 5) IDE Bridge rejects rehome_* on /session-batch-action with ERR_DESKTOP_HUB_ONLY.
   const ideBridge = createIdeBridge({ homeDir: sb.homeDir });
   const ideRes = await ideBridge.dispatch('/session-batch-action', { action: 'rehome_status' });
   assert.equal(ideRes.ok, false);
@@ -1531,7 +1479,6 @@ test('11. Project-memory Fail-Closed floor (G-11), Collector pause lease (G-04),
 test('13. Worker-thread SQLite path, external cloud-sync drift on undo (ERR_REHOME_NEEDS_MANUAL_RECONCILE), and U2 reverse trust escalation block', async (t) => {
   const sb = makeSandbox(t, 'acv-edge-');
 
-  // 1) Real worker_threads execution (useWorker: true, inlineSqlite: false).
   const cidW = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01';
   const dbW = sb.createConvDb(cidW, {
     projectId: 'proj-alpha',
@@ -1546,7 +1493,6 @@ test('13. Worker-thread SQLite path, external cloud-sync drift on undo (ERR_REHO
   assert.equal(workerRes.ok, true);
   assert.equal(fs.existsSync(workerBackup), true);
 
-  // 2) External cloud-sync metadata drift without step growth -> ERR_REHOME_NEEDS_MANUAL_RECONCILE.
   const lsApi = sb.createMockLsApi({ writeThroughDelayMs: 0 });
   const preW = await rehomeMod.handleRehomePreflight(
     { sessionId: cidW, targetProjectId: 'proj-beta' },
@@ -1558,7 +1504,6 @@ test('13. Worker-thread SQLite path, external cloud-sync drift on undo (ERR_REHO
   );
   assert.equal(comW.ok, true);
 
-  // Simulate another device cloud-syncing a modified metadata blob without adding steps.
   const extDb = new DatabaseSync(dbW);
   const altBlob = protoPatch.encodeFieldString(18, 'proj-gamma');
   extDb.prepare("UPDATE trajectory_metadata_blob SET data = ? WHERE id = 'main'").run(altBlob);
@@ -1570,14 +1515,12 @@ test('13. Worker-thread SQLite path, external cloud-sync drift on undo (ERR_REHO
   assert.equal(driftUndo.ok, false);
   assert.equal(driftUndo.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_NEEDS_MANUAL_RECONCILE);
 
-  // 3) U2 compensating undo blocked by reverse trust escalation (high-trust -> outside -> new turn -> undo back to high-trust).
   const cidT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02';
   const dbT = sb.createConvDb(cidT, {
     projectId: 'proj-high-trust',
     workspacePaths: [sb.projectC],
     steps: [{ userInput: { userResponse: 'started in high trust' } }]
   }).dbPath;
-  // Moving high-trust -> outside-of-project is allowed (downgrade).
   const preDown = await rehomeMod.handleRehomePreflight(
     { sessionId: cidT, targetProjectId: protoPatch.OUTSIDE_OF_PROJECT_ID },
     { ...sb.baseOpts, lsApi }
@@ -1588,7 +1531,6 @@ test('13. Worker-thread SQLite path, external cloud-sync drift on undo (ERR_REHO
     { ...sb.baseOpts, lsApi }
   );
   assert.equal(comDown.ok, true);
-  // Add a new untrusted turn while in outside-of-project.
   const tdb = new DatabaseSync(dbT);
   tdb
     .prepare('INSERT INTO steps (step_index, data) VALUES (?, ?)')
@@ -1600,7 +1542,6 @@ test('13. Worker-thread SQLite path, external cloud-sync drift on undo (ERR_REHO
       )
     );
   tdb.close();
-  // Attempting U2 compensating undo back into high-trust autoApprove project must be blocked!
   const blockedU2 = await rehomeMod.handleRehomeUndo(
     { txId: comDown.txId },
     { ...sb.baseOpts, lsApi }
@@ -1620,7 +1561,6 @@ test('12. Renderer UI contract: zero color emoji, lossless ag:composer-drafts-fl
     'UI source must contain zero color emoji'
   );
 
-  // Lightweight mock DOM/window for controller interaction verification.
   const eventsFired = [];
   const navigatedTo = [];
   const createMockEl = (tag) => {
@@ -1766,7 +1706,6 @@ test('12. Renderer UI contract: zero color emoji, lossless ag:composer-drafts-fl
   const commitRes = await ctrl.submitActiveRehome();
   assert.equal(commitRes.ok, true);
 
-  // Must fire lossless ag:composer-drafts-flush, NEVER destructive ag:composer-drafts-will-reclaim.
   assert.ok(eventsFired.some((e) => e.type === 'ag:composer-drafts-flush'));
   assert.equal(
     eventsFired.some((e) => e.type === 'ag:composer-drafts-will-reclaim'),
@@ -1778,13 +1717,11 @@ test('12. Renderer UI contract: zero color emoji, lossless ag:composer-drafts-fl
   );
   assert.deepEqual(navigatedTo, ['/c/_new', '/c/99999999-9999-4999-8999-999999999901']);
 
-  // Lane A1 pure-frontend draft transfer for uninstantiated /c/_new.
   const a1Res = await ctrl.switchUninstantiatedDraftProject('proj-alpha', 'proj-beta');
   assert.equal(a1Res.ok, true);
   assert.equal(a1Res.laneUsed, 'A1');
   assert.equal(a1Res.movedText, 'unsaved draft text');
 
-  // Outside-of-project top pill & single-session context menu item injection.
   const headerAnchor = createMockEl('header');
   body.appendChild(headerAnchor);
   const pill = ctrl.syncOutsideProjectPill({
@@ -1809,7 +1746,6 @@ test('12. Renderer UI contract: zero color emoji, lossless ag:composer-drafts-fl
   assert.ok(menuItem);
   assert.equal(menuItem.getAttribute('data-testid'), 'ag-rehome-menu-item');
   assert.equal(menuEl.children.length, 1);
-  // Idempotent duplicate injection check.
   ctrl.injectRehomeMenuItem(menuEl, '99999999-9999-4999-8999-999999999901');
   assert.equal(menuEl.children.length, 1);
 
@@ -1861,14 +1797,12 @@ test('14. live-host.js HTTP /session-batch-action front-routes rehome_* with Ori
       req.end(body);
     });
 
-  // 1) Cross-origin malicious site without CSRF token must be rejected.
   const evilRes = await postJson(
     { action: 'rehome_list_projects' },
     { Origin: 'https://evil.example' }
   );
   assert.equal(evilRes.status, 403);
 
-  // 2) Valid loopback request with X-AG-Context-Token front-routes to meter-session-rehome.
   const listRes = await postJson(
     {
       action: 'rehome_list_projects',
@@ -1914,8 +1848,6 @@ test('14. live-host.js HTTP /session-batch-action front-routes rehome_* with Ori
 test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants, CLI block, 7-table canary, columnar trajectory_meta rekey, protobuf step_type risk, byte-exact rollback & Fail-Closed verify', async (t) => {
   const sb = makeSandbox(t, 'acv-host-fidelity-');
 
-  // 1) Real Antigravity 2.0 project JSON permissionGrants shapes must evaluate as standard (level=1),
-  //    while unknown non-empty grant keys stay Fail-Closed (level=3).
   sb.writeProjectJson('proj-real-v2', 'Real V2 Desktop Project', [sb.uriB], {
     permissionGrants: { v2Migrated: true }
   });
@@ -1935,7 +1867,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
     'default-cli-project must be excluded from desktop targets'
   );
 
-  // Create real 7-table Antigravity 2.0 conv.db (with columnar trajectory_meta, parent_references, battle_mode_infos, protobuf steps).
   const cidReal = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01';
   const origTrajId = '12345678-1234-4123-8123-1234567890ab';
   const dbPath = path.join(sb.agDir, 'conversations', `${cidReal}.db`);
@@ -1958,7 +1889,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
   db.prepare('INSERT INTO parent_references (idx, data) VALUES (0, ?)').run(
     Buffer.from('parent-uuid-ref', 'utf8')
   );
-  // Insert real step_type=14 (userInput), step_type=15 (planner mentioning write_file in prose), step_type=132 (real write_file tool call).
   db.prepare('INSERT INTO steps (idx, step_type, status, step_payload) VALUES (0, 14, 3, ?)').run(
     Buffer.from('real protobuf user prompt', 'utf8')
   );
@@ -1971,7 +1901,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
   db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
   db.close();
 
-  // Add app_data_dir column to summaries DB and insert cidReal + a CLI session.
   const sdb = new DatabaseSync(sb.summariesDbPath);
   sdb.exec(
     "ALTER TABLE conversation_summaries ADD COLUMN app_data_dir TEXT NOT NULL DEFAULT 'antigravity'"
@@ -2004,7 +1933,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
 
   const lsApi = sb.createMockLsApi({ writeThroughDelayMs: 0 });
 
-  // 2) Preflight outside-of-project -> proj-real-v2 ({"v2Migrated": true}) must PASS trust gate and recommend Lane B!
   const preV2 = await rehomeMod.handleRehomePreflight(
     { sessionId: cidReal, targetProjectId: 'proj-real-v2' },
     { ...sb.baseOpts, lsApi }
@@ -2021,11 +1949,9 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
     '7-table real Antigravity DB with parent_references must pass canary'
   );
   assert.equal(preV2.recommendedLane, 'B');
-  // Verify protobuf step_type risk scan accurately counted step_type=14 (userInputSteps=1) and only step_type=132 write tool (writeToolHits=1, ignoring step_type=15 prose).
   assert.equal(preV2.riskReport.userInputSteps, 1);
   assert.equal(preV2.riskReport.writeToolHits, 1);
 
-  // Unknown non-empty grant key still stays Fail-Closed!
   const preUnknownGrant = await rehomeMod.handleRehomePreflight(
     { sessionId: cidReal, targetProjectId: 'proj-unknown-grant' },
     { ...sb.baseOpts, lsApi }
@@ -2034,7 +1960,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
   assert.equal(preUnknownGrant.trustCheck.allowedInPlace, false);
   assert.equal(preUnknownGrant.blockedCode, rehomeMod.REHOME_ERRORS.ERR_REHOME_TRUST_ESCALATION);
 
-  // Target = default-cli-project is rejected with ERR_REHOME_UNSUPPORTED_ENV.
   const preCliTarget = await rehomeMod.handleRehomePreflight(
     { sessionId: cidReal, targetProjectId: 'default-cli-project' },
     { ...sb.baseOpts, lsApi }
@@ -2042,7 +1967,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
   assert.equal(preCliTarget.ok, false);
   assert.equal(preCliTarget.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_UNSUPPORTED_ENV);
 
-  // Source with app_data_dir='antigravity-cli' in conversation_summaries.db is blocked from in-place even when payload.appDataDir is omitted.
   const cidCli = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02';
   sb.createConvDb(cidCli, {
     projectId: 'default-cli-project',
@@ -2064,8 +1988,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
   assert.equal(preCliSrc.blockedCode, rehomeMod.REHOME_ERRORS.ERR_REHOME_UNSUPPORTED_ENV);
   assert.equal(preCliSrc.recommendedLane, 'C1');
 
-  // 3) ColdCloneRekeyDriver on real columnar trajectory_meta re-keys BOTH cascade_id & trajectory_id,
-  // updates CortexTrajectoryMetadata.f6 (root_conversation_id) to newSessionId, and updates CascadeTrajectorySummary.f4 & f17.f6!
   fs.writeFileSync(path.join(sb.agDir, 'presence', `${cidReal}.lock`), 'warm', 'utf8');
   const preWarm = await rehomeMod.handleRehomePreflight(
     { sessionId: cidReal, targetProjectId: 'proj-real-nested' },
@@ -2135,7 +2057,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
     'CascadeTrajectorySummary.f17.f18 must equal target projectId'
   );
 
-  // 4) bumpCascadeSummaryTimestampOnly preserves nested f9.f3 (repository) & unknown subfields byte-for-byte on rollback!
   const origSumWithRepo = Buffer.concat([
     protoPatch.encodeFieldString(1, 'Repo Session'),
     protoPatch.encodeFieldVarint(2, 5),
@@ -2150,7 +2071,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
     'rollback summary bump must preserve nested repository f9 bytes verbatim'
   );
 
-  // 5) verifyRehomeWriteThrough fails closed when GetAllCascadeTrajectories omits the session or retains stale workspaces for outside-of-project.
   const staleLsApi = {
     async call(method) {
       if (method === 'GetAllCascadeTrajectories') {
@@ -2174,7 +2094,6 @@ test('15. Real Antigravity 2.0 host schema fidelity: v2Migrated permissionGrants
   assert.equal(failVerify.ok, false);
   assert.equal(failVerify.lsMatch, false);
 
-  // 6) Canary detects undeclared project binding column added to conversation_summaries itself.
   const driftSumDb = new DatabaseSync(sb.summariesDbPath);
   driftSumDb.exec(
     "ALTER TABLE conversation_summaries ADD COLUMN secondary_project_id TEXT DEFAULT ''"
@@ -2198,7 +2117,6 @@ test('16. Multi-root Lane C1 redaction + meter-session-export transcript parsing
     steps: [{ userInput: { userResponse: 'multi-root turn' } }]
   });
 
-  // Write real Antigravity export-format transcript.jsonl referencing BOTH projectB and projectB2 (plus file URI).
   const logsDir = path.join(sb.agDir, 'brain', cid, '.system_generated', 'logs');
   fs.mkdirSync(logsDir, { recursive: true });
   fs.writeFileSync(
@@ -2232,17 +2150,14 @@ test('16. Multi-root Lane C1 redaction + meter-session-export transcript parsing
   );
   assert.equal(com.ok, true, com.error);
   const briefText = com.handoffDraft.text;
-  // Must have extracted real USER_INPUT & PLANNER_RESPONSE via meter-session-export parser (not empty placeholder).
   assert.equal(briefText.includes('No prior user/assistant messages'), false);
   assert.ok(briefText.includes('### USER'));
   assert.ok(briefText.includes('### ASSISTANT'));
-  // BOTH multi-root source paths and encoded URI must be redacted!
   assert.equal(briefText.includes(sb.projectB), false);
   assert.equal(briefText.includes(sb.projectB2), false);
   assert.equal(briefText.includes(sb.uriB2), false);
   assert.ok(briefText.includes('<former-project>'));
 
-  // AutoGuard Hook edge cases: snake_case conversation_id, spaced monorepo child active path, and relative ../ escape.
   const spacedMono = path.join(sb.root, 'my spaced repo');
   const spacedActive = path.join(spacedMono, 'packages', 'active pkg');
   const spacedFormerSibling = path.join(spacedMono, 'packages', 'other pkg');
@@ -2274,10 +2189,9 @@ test('16. Multi-root Lane C1 redaction + meter-session-export transcript parsing
     stateDir: sb.autoGuardStateDir
   };
 
-  // 1) Quoted command targeting spaced active child in monorepo must NOT be falsely blocked!
   const activeCmdRes = autoGuardHook.evaluateToolCallPure(
     {
-      conversation_id: cid, // snake_case
+      conversation_id: cid,
       workspacePaths: [spacedActive],
       toolCall: {
         name: 'run_command',
@@ -2292,7 +2206,6 @@ test('16. Multi-root Lane C1 redaction + meter-session-export transcript parsing
     'spaced active monorepo child must win via deepest-prefix'
   );
 
-  // 2) Relative escape (../other pkg/file.js) from active Cwd into former sibling must be DENIED!
   const relEscapeRes = autoGuardHook.evaluateToolCallPure(
     {
       hookArgsCommon: { root_conversation_id: cid },
@@ -2504,7 +2417,6 @@ test('17. Real composer-drafts.js + session-rehome-ui.js integration: lossless f
     }
   };
 
-  // Mount REAL composer-drafts.js controller!
   const draftsCtrl = composerDraftsUi.createComposerDraftsController({
     document: mockDoc,
     window: mockWin,
@@ -2526,7 +2438,6 @@ test('17. Real composer-drafts.js + session-rehome-ui.js integration: lossless f
   });
   draftsCtrl.start();
 
-  // Mount REAL session-rehome-ui.js controller wired to the same window/document!
   let activeCid = 'dddddddd-dddd-4ddd-8ddd-dddddddddd01';
   let activeIsOutside = true;
   const rehomeCtrl = sessionRehomeUi.createSessionRehomeController({
@@ -2542,10 +2453,8 @@ test('17. Real composer-drafts.js + session-rehome-ui.js integration: lossless f
   });
   rehomeCtrl.start();
 
-  // Simulate user typing into live editor (creates debounced pendingDraftPayload with 60s timer).
   for (const fn of docListeners.get('input') || []) fn({ target: textarea, isTrusted: true });
 
-  // 1) Lane A1 real draft transfer via lossless flush + ag:composer-drafts-changed movedFrom!
   const a1Res = await rehomeCtrl.switchUninstantiatedDraftProject('proj-alpha', 'proj-beta');
   assert.equal(a1Res.ok, true);
   assert.equal(a1Res.movedText, 'unsaved live draft before rehome');
@@ -2556,7 +2465,6 @@ test('17. Real composer-drafts.js + session-rehome-ui.js integration: lossless f
   );
   assert.ok(remoteDeleted.includes('draft:new:proj-alpha'), 'Lane A1 must delete old draft key');
 
-  // 2) Quarantine event clears live editor and renders read-only banner without losing text.
   currentConvId = activeCid;
   mockWin.location.pathname = `/c/${activeCid}`;
   textarea.value = 'dangerous ./run-old.sh';
@@ -2570,7 +2478,6 @@ test('17. Real composer-drafts.js + session-rehome-ui.js integration: lossless f
   const qBanner = body.querySelector('[data-testid="ag-rehome-quarantined-draft-banner"]');
   assert.ok(qBanner, 'read-only quarantined draft banner must be mounted');
 
-  // 3) Localized CJK session menu triggers auto-injection, while host group/sort customizer menu does NOT!
   const rowEl = createDomEl('a');
   rowEl.setAttribute('href', `/c/${activeCid}`);
   for (const fn of docListeners.get('contextmenu') || []) fn({ target: rowEl });
@@ -2594,7 +2501,6 @@ test('17. Real composer-drafts.js + session-rehome-ui.js integration: lossless f
     'Host group/sort customizer menu must NOT receive Rehome item'
   );
 
-  // 4) Auto outside-of-project pill sync mounts on outside-of-project and unmounts once moved to project.
   rehomeCtrl.syncActiveOutsidePillFromHost();
   assert.equal(rehomeCtrl.getState().outsidePillMounted, true);
   activeIsOutside = false;
@@ -2608,7 +2514,6 @@ test('17. Real composer-drafts.js + session-rehome-ui.js integration: lossless f
 test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversation archive/unarchive, indexed closure optimization, and dock Migrate delegation', async (t) => {
   const sb = makeSandbox(t, 'acv-p0-p1-fixes-');
 
-  // Track native ConversationService calls while ensuring source .db files stay 100% intact.
   const nativeAnnotationsByCid = new Map();
   const convServiceCalls = [];
   const baseLsApi = sb.createMockLsApi({ writeThroughDelayMs: 0 });
@@ -2633,7 +2538,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
     }
   };
 
-  // Seed an expired vault backup snapshot (> 7 days old) to confirm Lane B2 invokes pruneRehomeVaultLru.
   const staleVaultDir = path.join(sb.stateDir, 'rehome_vault', 'rh_old_expired_tx');
   const staleSnapPath = path.join(staleVaultDir, 'stale.vacuum.sqlite');
   fs.mkdirSync(staleVaultDir, { recursive: true });
@@ -2649,8 +2553,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
     'utf8'
   );
 
-  // (a) Lane B2 outside-of-project -> proj-beta with plain-text draft:
-  // non-quarantined draft moves cleanly to newSessionId, source archived natively + in plugin while .db stays intact.
   const cidPlain = 'eeee1111-1111-4111-8111-111111111101';
   sb.createConvDb(cidPlain, {
     projectId: protoPatch.OUTSIDE_OF_PROJECT_ID,
@@ -2729,7 +2631,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
     'source .db must stay intact for lossless Undo'
   );
 
-  // Undo Lane B2 unarchives natively + in plugin and restores preDraftText back to C_old.
   const undoPlain = await rehomeMod.handleRehomeUndo(
     { txId: comPlain.txId },
     { ...sb.baseOpts, lsApi: lsApiWithConv }
@@ -2750,8 +2651,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
     'Undo must restore pre-rehome draft back to C_old'
   );
 
-  // (b) Lane B2 from real project A -> project B with risky draft:
-  // draft is quarantined, cleared from C_old, and returned as quarantinedDraftText for C_new.
   const cidRisky = 'eeee2222-2222-4222-8222-222222222202';
   sb.createConvDb(cidRisky, {
     projectId: 'proj-alpha',
@@ -2789,8 +2688,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
     'quarantined draft must be cleared from C_old'
   );
 
-  // (c) Fast indexed closure scan: indexed DBs with nested raw_summary f17 are NOT re-opened,
-  // while unindexed DBs missing from conversation_summaries.db ARE still scanned and discovered.
   const rootFast = 'eeee3333-3333-4333-8333-333333333301';
   const unindexedChild = 'eeee3333-3333-4333-8333-333333333302';
   const indexedUnrelated = 'eeee3333-3333-4333-8333-333333333303';
@@ -2811,7 +2708,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
     workspacePaths: [sb.projectA],
     steps: [{ userInput: { userResponse: 'unrelated' } }]
   });
-  // Remove unindexedChild from conversation_summaries.db and replace indexedUnrelated raw_summary with real nested f17 metadata.
   const sdbFast = new DatabaseSync(sb.summariesDbPath);
   sdbFast
     .prepare('DELETE FROM conversation_summaries WHERE conversation_id = ?')
@@ -2839,7 +2735,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
     'unindexed child DB must still be discovered'
   );
 
-  // (d) Legacy migrate_project is rejected by dispatchRehomeAction with ERR_REHOME_LEGACY_MIGRATE_DEPRECATED.
   assert.equal(rehomeMod.isLegacyMigrateActionName('migrate_project'), true);
   const depRes = await rehomeMod.dispatchRehomeAction(
     { action: 'migrate_project', sessionIds: [cidPlain], targetProject: sb.projectB },
@@ -2848,7 +2743,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
   assert.equal(depRes.ok, false);
   assert.equal(depRes.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_LEGACY_MIGRATE_DEPRECATED);
 
-  // (e) Batch dock Migrate button delegates to real session-rehome-ui (single & multi-selection sequential queue), never legacy migrate_project.
   const batchUi = require('../src/renderer/session-batch-manager');
   const delegatedCalls = [];
   const sentBackendActions = [];
@@ -2979,7 +2873,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
   );
   batchCtrl.dispose();
 
-  // (f) verifyRehomeWriteThrough verifies cold sessions outside GetAllCascadeTrajectories top-N via GetConversation (and fails closed on mismatch).
   const coldCid = 'eeee4444-4444-4444-8444-444444444401';
   sb.createConvDb(coldCid, {
     projectId: 'proj-beta',
@@ -3042,8 +2935,6 @@ test('18. Lane B2 draft move/quarantine + vault LRU prune, native UpdateConversa
 test('19. Adversarial review regressions: U1 write-through convergence & warm guard, rollback timestamp monotonicity, corrupt/missing summary fallback, B2 Undo new-turn preservation, and UI quarantine/race/queue fixes', async (t) => {
   const sb = makeSandbox(t, 'acv-adv-regressions-');
 
-  // (a) U1_PRISTINE waits for LS async write-through debounce (~45ms simulated) before returning,
-  // preventing stale summaryHash / ERR_REHOME_STATE_DRIFT on immediate follow-up preflight+commit.
   const cidRace = 'ffff1111-1111-4111-8111-111111111101';
   sb.createConvDb(cidRace, {
     projectId: protoPatch.OUTSIDE_OF_PROJECT_ID,
@@ -3077,7 +2968,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
     protoPatch.OUTSIDE_OF_PROJECT_ID,
     'U1_PRISTINE must wait until conversation_summaries.db reflects restored projectId before returning'
   );
-  // Immediate follow-up preflight + commit must NOT fail with ERR_REHOME_STATE_DRIFT!
   const preRace2 = await rehomeMod.handleRehomePreflight(
     { sessionId: cidRace, targetProjectId: 'proj-beta' },
     { ...sb.baseOpts, lsApi: delayedLsApi }
@@ -3093,7 +2983,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
     `follow-up commit after U1 undo must succeed without drift: ${comRace2.error}`
   );
 
-  // (b) U1_PRISTINE refuses to mutate disk when session is warm (presence lock present), preventing hot split-brain.
   const lockWarm = path.join(sb.agDir, 'presence', `${cidRace}.lock`);
   fs.writeFileSync(lockWarm, 'warm', 'utf8');
   const warmU1 = await rehomeMod.handleRehomeUndo(
@@ -3104,7 +2993,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
   assert.equal(warmU1.code, rehomeMod.REHOME_ERRORS.ERR_REHOME_HOT_ROLLBACK);
   fs.unlinkSync(lockWarm);
 
-  // (c) bumpCascadeSummaryTimestampOnly strictly exceeds current summary timestamp even when future-skewed.
   const futureSec = 2500000000n;
   const origSumFuture = Buffer.concat([
     protoPatch.encodeFieldString(1, 'Future Ts'),
@@ -3122,8 +3010,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
     'rollback timestamp must strictly exceed current DB timestamp'
   );
 
-  // (d) patchCascadeTrajectorySummary recovers from corrupt raw_summary bytes when metadataBlobBuf is provided,
-  // and ColdCloneRekeyDriver preserves stepCount + valid protocol defaults when source raw_summary is missing/corrupt.
   const metaFallback = protoPatch.patchTrajectoryMetadataBlob(Buffer.alloc(0), {
     targetProjectId: 'proj-beta',
     workspaceTargets: [protoPatch.normalizeWorkspaceUriPair(sb.projectB, { homeDir: sb.homeDir })],
@@ -3164,7 +3050,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
       { userInput: { userResponse: 's2' } }
     ]
   });
-  // Delete source summary row so ColdCloneRekeyDriver must synthesize from DB + metadataBlobBuf.
   const sdbDel = new DatabaseSync(sb.summariesDbPath);
   sdbDel.prepare('DELETE FROM conversation_summaries WHERE conversation_id = ?').run(cidNoSum);
   sdbDel.close();
@@ -3190,8 +3075,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
     3
   );
 
-  // (e) Lane B2 Undo preserves C_new unarchived when C_new gained new user turns,
-  // and cleans unmodified moved draft from C_new when C_new had zero new turns.
   const nativeArchMap = new Map();
   const lsWithArch = {
     ...fastLsApi,
@@ -3224,7 +3107,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
     { ...sb.baseOpts, lsApi: lsWithArch }
   );
   assert.equal(comB2T.ok, true, comB2T.error);
-  // Add a brand-new turn to C_new before undoing.
   const b2NewDb = new DatabaseSync(
     path.join(sb.agDir, 'conversations', `${comB2T.newSessionId}.db`)
   );
@@ -3253,9 +3135,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
     'C_old must still be unarchived on B2 Undo'
   );
 
-  // (f) UI regressions: Lane C1 quarantine clears source sessionId (NOT newSessionId),
-  // preflightSeq prevents stale dropdown responses from overwriting newer selection,
-  // and sequential queue forwards chosen targetProjectId to the next session.
   const uiEvents = [];
   const createEl = (tag) => {
     const attrs = new Map();
@@ -3423,18 +3302,15 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
   });
   uiCtrl.start();
 
-  // Open sequential queue of 2 sessions; initial preflight for proj-alpha hangs while user switches to proj-beta.
   const openPromise = uiCtrl.openRehomeForSelection([
     '11111111-1111-4111-8111-1111111111a1',
     '11111111-1111-4111-8111-1111111111a2'
   ]);
-  // Wait microtasks until list_projects settles and slow preflight for proj-alpha is in-flight.
   await new Promise((r) => setTimeout(r, 15));
   const selectEl = body.querySelector('[data-testid="ag-rehome-project-select"]');
   assert.ok(selectEl, 'project select must be rendered');
   selectEl.dispatchChange('proj-beta');
   await new Promise((r) => setTimeout(r, 15));
-  // Now resolve the slow proj-alpha preflight AFTER proj-beta has already settled!
   resolveSlowPreflight?.();
   await openPromise;
   await new Promise((r) => setTimeout(r, 10));
@@ -3455,7 +3331,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
     'quarantine event must clear source sessionId (C_old), NEVER newSessionId holding Lane C1 handoffDraft'
   );
 
-  // Wait for queued session #2 to open and confirm it preserved chosen targetProjectId = 'proj-beta'!
   await new Promise((r) => setTimeout(r, 20));
   assert.ok(
     seenPreflightTargets.some(
@@ -3465,7 +3340,6 @@ test('19. Adversarial review regressions: U1 write-through convergence & warm gu
     'sequential queue must forward previously chosen targetProjectId to next session'
   );
 
-  // Verify quarantined draft banner CSS in composer-drafts.js does not collide with bottom:18px undo bar.
   const draftsSrc = fs.readFileSync(
     path.join(__dirname, '..', 'src', 'renderer', 'composer-drafts.js'),
     'utf8'
@@ -3492,7 +3366,6 @@ test('20. Ecosystem analytics & index parity: Lane B -> Project B and -> outside
     steps: [{ userInput: { userResponse: 'run analytics audit' } }]
   });
 
-  // Transcript permanently carries legacy workspacePath pointing to projectA.
   const logsDir = path.join(sb.agDir, 'brain', cid, '.system_generated', 'logs');
   fs.mkdirSync(logsDir, { recursive: true });
   fs.writeFileSync(
@@ -3512,7 +3385,6 @@ test('20. Ecosystem analytics & index parity: Lane B -> Project B and -> outside
   const nameA = path.basename(sb.projectA);
   const nameC = path.basename(sb.projectC);
 
-  // Ledger call also carries stale legacy workspaceTag = nameA.
   const ledgerPath = path.join(sb.agDir, 'pricing_ledger_v1.json');
   fs.writeFileSync(
     ledgerPath,
@@ -3557,7 +3429,6 @@ test('20. Ecosystem analytics & index parity: Lane B -> Project B and -> outside
     skipAutoRepair: true
   };
 
-  // Baseline: attributed to nameA across analytics, storage-stats, and cold search index.
   collector.invalidateRehomeCaches([cid], { agDir: sb.agDir, stateDir: sb.stateDir });
   const beforeHist = await collector.collectTokenHistoryAsync(histOpts);
   assert.equal(beforeHist.summary.grandTotalTokens, 3500);
@@ -3570,7 +3441,6 @@ test('20. Ecosystem analytics & index parity: Lane B -> Project B and -> outside
     3500
   );
 
-  // 1) Rehome Lane B: proj-alpha -> proj-gamma (nameC).
   const preB = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: 'proj-gamma' },
     { ...sb.baseOpts, lsApi }
@@ -3602,7 +3472,6 @@ test('20. Ecosystem analytics & index parity: Lane B -> Project B and -> outside
     undefined
   );
 
-  // Storage center must overwrite stale workspaceLabel with authoritative nameC.
   const stScanner = storageStats.createSessionStorageScanner({
     appDataDirs: [sb.agDir],
     homeDir: sb.homeDir,
@@ -3619,7 +3488,6 @@ test('20. Ecosystem analytics & index parity: Lane B -> Project B and -> outside
     'storage-stats workspaceLabel must update to new project'
   );
 
-  // Cold-boot search index (simulating app restart) must read authoritative nameC from conversation_summaries.db.
   const coldSearchB = searchIndexMod.createSessionSearchIndex({
     appDataDirs: [sb.agDir],
     autoDetect: false,
@@ -3639,7 +3507,6 @@ test('20. Ecosystem analytics & index parity: Lane B -> Project B and -> outside
     'cold search index must not match old project'
   );
 
-  // 2) Reverse Rehome Lane B: proj-gamma -> outside-of-project.
   const preOut = await rehomeMod.handleRehomePreflight(
     { sessionId: cid, targetProjectId: protoPatch.OUTSIDE_OF_PROJECT_ID },
     { ...sb.baseOpts, lsApi }
@@ -3713,7 +3580,6 @@ test('21. Lane B2 cold-clone zero double-counting, project re-attribution, .pbtx
       { userInput: { userResponse: 'turn 2' } }
     ]
   });
-  // Source annotation previously had archived: true + pinned: true (flat single-session closure).
   const nameA = path.basename(sb.projectA);
   const nameC = path.basename(sb.projectC);
   const annDir = path.join(sb.agDir, 'annotations');
@@ -3723,10 +3589,8 @@ test('21. Lane B2 cold-clone zero double-counting, project re-attribution, .pbtx
     'title: "Pinned Important Session"\npinned: true\narchived: true\n',
     'utf8'
   );
-  // Make session warm so preflight recommends Lane B2.
   fs.writeFileSync(path.join(sb.agDir, 'presence', `${cidOld}.lock`), 'warm', 'utf8');
 
-  // Seed pricing ledger with 1 real responseId call + 1 step-fallback call (missing responseId).
   const ledgerPath = path.join(sb.agDir, 'pricing_ledger_v1.json');
   const baseCalls = {
     'resp-b2-hist-1': {
@@ -3791,7 +3655,6 @@ test('21. Lane B2 cold-clone zero double-counting, project re-attribution, .pbtx
   const cidNew = com.newSessionId;
   assert.ok(cidNew);
 
-  // Verify cloned .pbtxt stripped archived & side_question_cascade_ids while preserving pinned & title.
   const clonedPbtxt = fs.readFileSync(path.join(annDir, `${cidNew}.pbtxt`), 'utf8');
   assert.equal(
     /archived\s*:/i.test(clonedPbtxt),
@@ -3809,7 +3672,6 @@ test('21. Lane B2 cold-clone zero double-counting, project re-attribution, .pbtx
     'cloned .pbtxt must preserve user pinned preference'
   );
 
-  // Simulate live collector re-scanning cloned step #2 under cidNew (fallback key collision!) + 1 genuine new turn #5.
   const afterCloneCalls = {
     ...baseCalls,
     [`${cidNew}#2`]: {
@@ -3866,7 +3728,6 @@ test('21. Lane B2 cold-clone zero double-counting, project re-attribution, .pbtx
     skipAutoRepair: true
   };
   const histB2 = await collector.collectTokenHistoryAsync(histOpts);
-  // Exact sum = 2200 + 1300 + 1100 = 4600 (NEVER 5900!).
   assert.equal(
     histB2.summary.grandTotalTokens,
     4600,
@@ -3884,7 +3745,6 @@ test('21. Lane B2 cold-clone zero double-counting, project re-attribution, .pbtx
     'Same-day session count must not double to 2'
   );
 
-  // All merged history + new turn attributed cleanly to nameC under cidNew; nameA has 0.
   assert.equal(
     histB2.crossSessionInsights.sessionArchives.length,
     1,
@@ -3899,7 +3759,6 @@ test('21. Lane B2 cold-clone zero double-counting, project re-attribution, .pbtx
     undefined
   );
 
-  // Undo Lane B2 -> rehomeLinks cleared, original ledger untouched -> cidOld returns cleanly to nameA!
   fs.writeFileSync(
     ledgerPath,
     JSON.stringify(
@@ -4255,7 +4114,6 @@ test('24. ContextMenuHub sidebar right-click enhanced (full) vs enhanced_compact
   });
   hub.start();
 
-  // 1) enhanced (Full): normal row & recent row produce identical unified menu with Move to project and NO redundant More native options.
   doc.fireContextMenu(titleSpan);
   assert.equal(hub.isMenuOpen(), true);
   assert.equal(hub.getSidebarContextMenuMode(), 'enhanced');
@@ -4308,7 +4166,6 @@ test('24. ContextMenuHub sidebar right-click enhanced (full) vs enhanced_compact
     'Clicking Move to project on recent-session menu must invoke onRehomeSession'
   );
 
-  // 2) enhanced_compact (Compact two-step): normal row & recent row both render compact plugin menu with rehome + More native options.
   hub.setConfig({ sidebarContextMenuMode: 'enhanced_compact' });
   assert.equal(hub.getSidebarContextMenuMode(), 'enhanced_compact');
   doc.fireContextMenu(titleSpan);
@@ -4576,15 +4433,12 @@ test('25. session-rehome-ui native menu button matches sibling computed style, i
 
   const item = ctrl.injectRehomeMenuItem(menuEl, '88888888-8888-4888-8888-888888888801');
   assert.ok(item);
-  // Cloned native separator should be inserted before our item.
   const injectedSep = menuEl.querySelector('[data-testid="ag-rehome-menu-sep"]');
   assert.ok(injectedSep, 'Should insert cloned native separator before injected item');
   assert.equal(injectedSep.className, 'my-1 h-px bg-border');
-  // Safe classes copied (bg-accent & danger classes stripped).
   assert.ok(item.classList.contains('flex'));
   assert.ok(item.classList.contains('ag-rehome-menu-item'));
   assert.equal(item.classList.contains('bg-accent'), false);
-  // Computed typography/padding/color/icon metrics copied from non-danger native sibling.
   assert.equal(item.style.fontSize, '13.5px');
   assert.equal(item.style.paddingLeft, '8px');
   assert.equal(item.style.color, 'rgb(203, 213, 225)');
@@ -4594,7 +4448,6 @@ test('25. session-rehome-ui native menu button matches sibling computed style, i
   assert.equal(ourSvg.getAttribute('stroke-width'), '1.6');
   assert.equal(item.querySelector('.ag-rehome-menu-item-icon').style.color, 'rgb(148, 163, 184)');
 
-  // Hover highlight sync clears sibling data-highlighted and sets own highlight.
   item.dispatchEvent({ type: 'pointerenter' });
   assert.equal(nativeArchive.getAttribute('data-highlighted'), null);
   assert.equal(item.getAttribute('data-highlighted'), '');
@@ -4602,7 +4455,6 @@ test('25. session-rehome-ui native menu button matches sibling computed style, i
   item.dispatchEvent({ type: 'pointerleave' });
   assert.equal(item.getAttribute('data-highlighted'), null);
 
-  // Clicking item dispatches Escape to dismiss native menu and opens modal + syncs theme.
   item.dispatchEvent({ type: 'click', stopPropagation() {} });
   assert.equal(
     escDispatched,
@@ -4611,7 +4463,6 @@ test('25. session-rehome-ui native menu button matches sibling computed style, i
   );
   assert.ok(syncThemeCalls >= 1, 'Opening modal must sync theme tokens');
 
-  // Theme palette change event re-syncs mounted nodes.
   const beforePaletteCalls = syncThemeCalls;
   win.dispatchEvent({ type: 'ag-host-theme-palette-change' });
   assert.ok(
@@ -4627,8 +4478,6 @@ test('26. Real-world active/long session rehome regression: stale 0-byte presenc
   const rootCid = 'abababab-1111-4111-8111-111111111101';
   const subCid = 'abababab-1111-4111-8111-111111111102';
 
-  // Build a realistic coding session with >=6 write tool steps, JS code mentioning process.env / ev.key,
-  // and a completed historical subagent child.
   const codingSteps = [
     { step_type: 14, userInput: { userResponse: 'Fix storage center layout and key handling' } }
   ];
@@ -4653,14 +4502,11 @@ test('26. Real-world active/long session rehome regression: stale 0-byte presenc
     nestingDepth: 1,
     steps: [{ step_type: 14, userInput: { userResponse: 'Subagent task done' } }]
   });
-  // Write a stale 0-byte presence/<cid>.lock stub (exactly how Antigravity leaves historical locks on disk).
   const staleLockPath = path.join(sb.agDir, 'presence', `${rootCid}.lock`);
   fs.writeFileSync(staleLockPath, Buffer.alloc(0));
 
   const lsApi = sb.createMockLsApi({ writeThroughDelayMs: 0 });
 
-  // (a) Stale 0-byte unlocked presence stub must NOT trigger warm; JS process.env/ev.key must NOT trigger credentialPatternHits;
-  // writeToolHits >= 5 must NOT force-downgrade to blank C1!
   const lockProbe = rehomeMod.probePresenceLockState(staleLockPath);
   assert.equal(lockProbe.exists, true);
   assert.equal(lockProbe.active, false);
@@ -4684,8 +4530,6 @@ test('26. Real-world active/long session rehome regression: stale 0-byte presenc
   );
   assert.deepEqual(preCold.allowedLanes, ['B', 'B2', 'C1']);
 
-  // (b) When migrating the CURRENT active session (isActiveInRenderer=true) that also has historical subagents
-  // (closureTree.length === 2), preflight MUST recommend Lane B2 (full-history zero-restart clone), NEVER blank C1!
   const preWarmActive = await rehomeMod.handleRehomePreflight(
     { sessionId: rootCid, targetProjectId: 'proj-beta', isActiveInRenderer: true },
     { ...sb.baseOpts, lsApi }
@@ -4728,11 +4572,9 @@ test('26. Real-world active/long session rehome regression: stale 0-byte presenc
     'Historical subagent DB stays intact and readable'
   );
 
-  // Undo B2 restores original source cleanly.
   const undoB2 = await rehomeMod.handleRehomeUndo({ txId: comB2.txId }, { ...sb.baseOpts, lsApi });
   assert.equal(undoB2.ok, true, undoB2.error);
 
-  // (c) Real secret files (.env / private key block) MUST still be detected by credential scan.
   const secretCid = 'abababab-1111-4111-8111-111111111103';
   sb.createConvDb(secretCid, {
     projectId: 'proj-alpha',
@@ -4748,8 +4590,6 @@ test('26. Real-world active/long session rehome regression: stale 0-byte presenc
     'Real .env file / PEM header must still trigger credentialPatternHits'
   );
 
-  // (d) Frontend UI regressions: passes isActiveInRenderer, navigates back to /c/<sessionId> after Lane B,
-  // and displays explicit non-misleading C1 warning + button + toast when C1 is forced.
   const makeMiniDom = () => {
     const createEl = (tag) => {
       const attrs = new Map();

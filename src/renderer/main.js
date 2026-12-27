@@ -55003,6 +55003,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       onExportSession: (info) => {
         sessionExportCtrl?.openExportModal?.(info || {});
       },
+      isSessionQuarantined: (sid) => quarantinedSessionIds.has(normalizeQuarantinedSessionIdKey(sid)),
       onRehomeSession: (info) => {
         const sid = String(info?.sessionId || '').trim();
         if (!sid) return;
@@ -58259,6 +58260,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   }
 
   let hostSettingsCtrlConfig = null;
+  // @ag-ide-exclude-start:desktop-host-settings-bootstrap
   if (typeof createHostSettingsController === 'function') {
     hostSettingsCtrlConfig = {
       t,
@@ -60808,6 +60810,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     earlyDisposeHooks.push(() => hostSettingsCtrl?.dispose?.());
     earlyDisposeHooks.push(() => { if (nsEnhanceRestoreArmTimer) { clearTimeout(nsEnhanceRestoreArmTimer); nsEnhanceRestoreArmTimer = null; } });
   }
+  // @ag-ide-exclude-end:desktop-host-settings-bootstrap
   let sidebarAccountCtrlConfig = null;
   if (typeof createSidebarAccountController === 'function') {
     sidebarAccountCtrlConfig = {
@@ -87224,7 +87227,6 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         if (typeof window !== 'undefined' && typeof invokePluginBackendRoute === 'function') {
           window.__agInvokePluginBackendRoute = invokePluginBackendRoute;
         }
-        // @ag-ide-exclude-start: desktop-session-rehome-ui-bootstrap
         if (!sessionRehomeUiCtrl && typeof globalThis.__AGSessionRehome?.createSessionRehomeController === 'function') {
           sessionRehomeUiCtrl = globalThis.__AGSessionRehome.createSessionRehomeController({
             document,
@@ -87258,7 +87260,6 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           if (typeof sessionRehomeUiCtrl?.mount === 'function') sessionRehomeUiCtrl.mount();
           else if (typeof sessionRehomeUiCtrl?.start === 'function') sessionRehomeUiCtrl.start();
         }
-        // @ag-ide-exclude-end: desktop-session-rehome-ui-bootstrap
       } catch { }
       try {
         if (!sessionStorageUiCtrl && typeof globalThis.__AGSessionStorageUi?.createSessionStorageUiController === 'function') {

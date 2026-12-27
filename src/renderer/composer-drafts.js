@@ -2464,14 +2464,66 @@
       syncBannerLiteMode();
     }
 
+    function resolveQuarantineStripTone(fallbackTheme) {
+      const docTone = String(
+        doc?.documentElement?.getAttribute?.('data-ag-popover-tone')
+        || doc?.getElementById?.('ag-context-meter')?.getAttribute?.('data-panel-tone')
+        || doc?.documentElement?.getAttribute?.('data-panel-tone')
+        || ''
+      ).trim().toLowerCase();
+      if (docTone === 'light' || docTone === 'dark') return docTone;
+      return fallbackTheme === 'light' ? 'light' : 'dark';
+    }
+
+    function syncQuarantineDraftStripTheme(stripNode = null) {
+      const strip = stripNode || doc?.querySelector?.('[data-testid="ag-rehome-quarantined-draft-banner"]');
+      if (!strip || strip.isConnected === false) return;
+      const theme = getThemeNow() === 'light' ? 'light' : 'dark';
+      const tone = resolveQuarantineStripTone(theme);
+      try { strip.setAttribute?.('data-theme', theme); } catch { }
+      try { strip.setAttribute?.('data-panel-tone', tone); } catch { }
+      if (typeof options.syncThemeTarget === 'function') {
+        try { options.syncThemeTarget(strip); } catch { }
+      }
+      if (isLiteModeNow()) {
+        try { strip.setAttribute?.('data-ag-lite-mode', 'true'); } catch { }
+      } else {
+        try { strip.removeAttribute?.('data-ag-lite-mode'); } catch { }
+      }
+    }
+
+    function ensureRehomeQuarantineStripStyles() {
+      if (!doc || !doc.head) return;
+      const styleId = 'ag-rehome-quarantined-draft-styles';
+      if (doc.getElementById?.(styleId)) return;
+      const st = doc.createElement('style');
+      st.id = styleId;
+      st.textContent = [
+        '.ag-rehome-quarantine-strip{position:fixed;right:18px;bottom:76px;z-index:2147483000;max-width:420px;padding:10px 12px;border-radius:10px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.35)));background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,var(--ag-custom-panel-bg,#1d1e23)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#f4f4f6));font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:6px;font-family:system-ui,-apple-system,sans-serif;}',
+        '.ag-rehome-quarantine-strip[data-panel-tone="light"],.ag-rehome-quarantine-strip[data-theme="light"]:not([data-panel-tone="dark"]){background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,#ffffff));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#0f172a));border-color:var(--ag-host-control-border,var(--ag-host-border,rgba(15,23,42,0.18)));box-shadow:0 8px 22px rgba(15,23,42,0.14);}',
+        '.ag-rehome-quarantine-title{font-weight:600;color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));}',
+        '.ag-rehome-quarantine-pre{margin:0;white-space:pre-wrap;word-break:break-word;max-height:96px;overflow:auto;padding:6px;border-radius:6px;background:var(--ag-panel-inset,var(--ag-panel-row-bg,rgba(128,128,128,0.12)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));border:1px solid var(--ag-host-border,rgba(148,163,184,0.2));font-family:inherit;font-size:11px;}',
+        '.ag-rehome-quarantine-actions{display:flex;gap:8px;justify-content:flex-end;}',
+        '.ag-rehome-quarantine-btn{padding:4px 10px;border-radius:6px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.4)));background:transparent;color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));cursor:pointer;font-size:11px;transition:background-color 110ms ease,border-color 110ms ease;}',
+        '.ag-rehome-quarantine-btn:hover{background:var(--ag-panel-row-bg,rgba(128,128,128,0.14));}',
+        '.ag-rehome-quarantine-btn:focus-visible{outline:2px solid var(--ag-host-accent,#2563eb);outline-offset:2px;}',
+        'body[data-ag-lite-mode="true"] .ag-rehome-quarantine-strip,.ag-rehome-quarantine-strip[data-ag-lite-mode="true"],[data-lite="true"] .ag-rehome-quarantine-strip{box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:none !important;}',
+        'body[data-ag-lite-mode="true"] .ag-rehome-quarantine-btn,.ag-rehome-quarantine-strip[data-ag-lite-mode="true"] .ag-rehome-quarantine-btn,[data-lite="true"] .ag-rehome-quarantine-btn{transition:none !important;}',
+        '@media (prefers-reduced-motion:reduce){.ag-rehome-quarantine-strip,.ag-rehome-quarantine-btn{transition:none !important;animation:none !important;}}'
+      ].join('\n');
+      doc.head.appendChild(st);
+    }
+
     function onHostThemePaletteChange() {
       if (!started || disposed) return;
       syncBannerHostTheme();
+      syncQuarantineDraftStripTheme();
     }
 
     function onLiteModeChange() {
       if (!started || disposed) return;
       syncBannerLiteMode();
+      syncQuarantineDraftStripTheme();
     }
 
     function detachActiveDraftObserver() {
@@ -6138,34 +6190,38 @@
       }
       if (!text.trim() || !doc?.body) return;
       try {
+        ensureRehomeQuarantineStripStyles();
         const existingStrip = doc.querySelector?.('[data-testid="ag-rehome-quarantined-draft-banner"]');
         if (existingStrip && existingStrip.parentNode) existingStrip.parentNode.removeChild(existingStrip);
         const strip = doc.createElement('div');
+        strip.className = 'ag-rehome-quarantine-strip';
         strip.setAttribute('data-testid', 'ag-rehome-quarantined-draft-banner');
+        strip.setAttribute('data-ag-ws-owned', 'true');
+        strip.setAttribute('data-ag-meter-ui', 'true');
+        strip.setAttribute('data-ag-plugin-i18n', 'true');
         strip.setAttribute('role', 'status');
-        strip.style.cssText = 'position:fixed;right:18px;bottom:76px;z-index:2147483000;max-width:420px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.95);color:#f8fafc;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:6px;';
         const titleEl = doc.createElement('div');
-        titleEl.style.cssText = 'font-weight:600;';
+        titleEl.className = 'ag-rehome-quarantine-title';
         titleEl.textContent = String(detail.title || 'Pre-rehome draft (read-only quarantine)');
         const previewEl = doc.createElement('pre');
+        previewEl.className = 'ag-rehome-quarantine-pre';
         previewEl.setAttribute('data-testid', 'ag-rehome-quarantined-draft-text');
-        previewEl.style.cssText = 'margin:0;white-space:pre-wrap;word-break:break-word;max-height:96px;overflow:auto;padding:6px;border-radius:6px;background:rgba(255,255,255,0.06);font-family:inherit;font-size:11px;';
         previewEl.textContent = text;
         const actionsEl = doc.createElement('div');
-        actionsEl.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;';
+        actionsEl.className = 'ag-rehome-quarantine-actions';
         const copyBtn = doc.createElement('button');
         copyBtn.type = 'button';
+        copyBtn.className = 'ag-rehome-quarantine-btn';
         copyBtn.setAttribute('data-testid', 'ag-rehome-quarantined-draft-copy');
         copyBtn.textContent = String(detail.copyLabel || 'Copy');
-        copyBtn.style.cssText = 'padding:4px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:transparent;color:inherit;cursor:pointer;font-size:11px;';
         copyBtn.addEventListener('click', () => {
           try { win?.navigator?.clipboard?.writeText?.(text); } catch { }
         });
         const dismissBtn = doc.createElement('button');
         dismissBtn.type = 'button';
+        dismissBtn.className = 'ag-rehome-quarantine-btn';
         dismissBtn.setAttribute('data-testid', 'ag-rehome-quarantined-draft-dismiss');
         dismissBtn.textContent = String(detail.dismissLabel || 'Dismiss');
-        dismissBtn.style.cssText = 'padding:4px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:transparent;color:inherit;cursor:pointer;font-size:11px;';
         dismissBtn.addEventListener('click', () => {
           try { strip.parentNode?.removeChild(strip); } catch { }
         });
@@ -6175,6 +6231,7 @@
         strip.appendChild(previewEl);
         strip.appendChild(actionsEl);
         doc.body.appendChild(strip);
+        syncQuarantineDraftStripTheme(strip);
       } catch { }
     }
 

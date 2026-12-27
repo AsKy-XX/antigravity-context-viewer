@@ -25,6 +25,7 @@
       reasonTrustEscalation: '目标项目自动执行权限更高，已阻止直接迁移',
       reasonSchemaDrift: '检测到宿主数据结构变化，已启用安全降级',
       fenceAutoHint: '迁移后将自动开启旧工作区写拦截围栏，防止误改原项目文件。',
+      fenceNotInstalledHint: '当前未启用 AutoGuard 护栏，旧目录写拦截未激活。',
       optUseCleanHandoff: '改为仅新建空白脱敏交接会话 (Lane C1，不保留完整历史)',
       riskLow: '低风险',
       riskMedium: '中风险',
@@ -78,6 +79,7 @@
       reasonTrustEscalation: '目標專案自動執行權限較高，已阻止直接遷移',
       reasonSchemaDrift: '偵測到宿主資料結構變化，已啟用安全降級',
       fenceAutoHint: '遷移後將自動開啟舊工作區寫入攔截圍欄，防止誤改原專案檔案。',
+      fenceNotInstalledHint: '目前未啟用 AutoGuard 護欄，舊目錄寫入攔截未啟用。',
       optUseCleanHandoff: '改為僅新建空白脫敏交接對話 (Lane C1，不保留完整歷史)',
       riskLow: '低風險',
       riskMedium: '中風險',
@@ -131,6 +133,7 @@
       reasonTrustEscalation: 'Target project has higher auto-execution trust; in-place move blocked',
       reasonSchemaDrift: 'Host schema drift detected; downgraded safely to clean handoff',
       fenceAutoHint: 'A former-workspace write fence is enabled automatically after moving to prevent accidental edits to the old project.',
+      fenceNotInstalledHint: 'AutoGuard hook is not enabled; former-workspace write fence is inactive.',
       optUseCleanHandoff: 'Use blank sanitized handoff session instead (Lane C1, drops full history)',
       riskLow: 'Low risk',
       riskMedium: 'Medium risk',
@@ -172,9 +175,22 @@
   const STYLE_TAG_ID = 'ag-session-rehome-styles';
   const MODAL_TESTID = 'ag-session-rehome-modal';
   const UNDO_BAR_TESTID = 'ag-session-rehome-undo-bar';
-  // Match localized single-row session menus (EN / ZH-CN / ZH-TW / JA / KO) using Unicode escapes for i18n-strict compliance.
+  const CONTEXT_SESSION_TTL_MS = 2500;
   const SINGLE_SESSION_MENU_RE = /(?:rename|delete|archive|\u91cd\u547d\u540d|\u91cd\u65b0\u547d\u540d|\u5220\u9664|\u522a\u9664|\u5f52\u6863|\u6b78\u6a94|\u5c01\u5b58|\u540d\u524d\u3092\u5909\u66f4|\uc774\ub984\s*\ubcc0\uacbd)/i;
   const HOST_CUSTOMIZER_MENU_RE = /(?:group\s+by|sort\s+by|\u5206\u7ec4\u4f9d\u636e|\u5206\u7d44\u4f9d\u64da|\u5206\u7ec4\u65b9\u5f0f|\u6392\u5e8f\u65b9\u5f0f)/i;
+
+  function markRehomeOwnedNode(node) {
+    if (!node || typeof node.setAttribute !== 'function') return node;
+    try { node.setAttribute('data-ag-ws-owned', 'true'); } catch { }
+    try { node.setAttribute('data-ag-meter-ui', 'true'); } catch { }
+    try { node.setAttribute('data-ag-plugin-i18n', 'true'); } catch { }
+    try {
+      if (typeof rootScope?.markPluginOwnedNode === 'function') {
+        rootScope.markPluginOwnedNode(node);
+      }
+    } catch { }
+    return node;
+  }
 
   function resolveRehomeCopy(rawLang) {
     const normFn = rootScope && typeof rootScope.__AG_NORMALIZE_PANEL_LANG__ === 'function'
@@ -201,38 +217,59 @@
     return [
       '.ag-rehome-backdrop{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.52);opacity:0;transition:opacity .16s ease;}',
       '.ag-rehome-backdrop[data-open="true"]{opacity:1;}',
-      '.ag-rehome-dialog{width:460px;max-width:calc(100vw - 32px);border-radius:12px;padding:18px;background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,var(--ag-custom-panel-bg,#1d1e23)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#f4f4f6));border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.28)));box-shadow:0 20px 50px rgba(0,0,0,0.45);transform:translateY(6px);opacity:0;transition:transform .16s ease,opacity .16s ease;font-family:system-ui,-apple-system,sans-serif;font-size:13px;}',
+      '.ag-rehome-dialog{width:460px;max-width:calc(100vw - 32px);border-radius:12px;padding:18px;background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,var(--ag-custom-panel-bg,#1d1e23)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#f4f4f6));border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.28)));box-shadow:0 20px 50px rgba(0,0,0,0.45);transform:translateY(6px);opacity:0;transition:transform .16s ease,opacity .16s ease;font-family:system-ui,-apple-system,sans-serif;font-size:13px;outline:none;}',
       '.ag-rehome-backdrop[data-open="true"] .ag-rehome-dialog{transform:translateY(0);opacity:1;}',
       '.ag-rehome-backdrop[data-panel-tone="light"] .ag-rehome-dialog,.ag-rehome-backdrop[data-theme="light"]:not([data-panel-tone="dark"]) .ag-rehome-dialog{background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,#ffffff));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#0f172a));border-color:var(--ag-host-control-border,var(--ag-host-border,rgba(15,23,42,0.16)));box-shadow:0 16px 40px rgba(15,23,42,0.16);}',
       '.ag-rehome-header{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;margin-bottom:12px;}',
-      '.ag-rehome-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}',
-      '.ag-rehome-select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.35)));background:var(--ag-panel-inset,var(--ag-panel-row-bg,rgba(128,128,128,0.12)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));font-size:13px;}',
-      '.ag-rehome-backdrop[data-panel-tone="light"] .ag-rehome-select,.ag-rehome-backdrop[data-theme="light"]:not([data-panel-tone="dark"]) .ag-rehome-select{background:var(--ag-panel-inset,var(--ag-panel-row-bg,#f8fafc));}',
+      '.ag-rehome-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;position:relative;}',
+      '.ag-rehome-select-wrap{position:relative;width:100%;}',
+      '.ag-rehome-select-native-proxy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;pointer-events:none;opacity:0;}',
+      '.ag-rehome-select-trigger{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.35)));background:var(--ag-panel-inset,var(--ag-panel-row-bg,rgba(128,128,128,0.12)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));font-size:13px;font-family:inherit;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;text-align:left;box-sizing:border-box;transition:background-color 110ms ease,border-color 110ms ease;}',
+      '.ag-rehome-select-trigger:hover:not(:disabled){background:var(--ag-panel-row-bg,rgba(128,128,128,0.16));}',
+      '.ag-rehome-select-trigger:focus-visible{outline:2px solid var(--ag-host-accent,#2563eb);outline-offset:2px;}',
+      '.ag-rehome-select-trigger:disabled{opacity:0.6;cursor:not-allowed;}',
+      '.ag-rehome-select-trigger-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.ag-rehome-select-trigger-caret{flex-shrink:0;opacity:0.8;display:inline-flex;align-items:center;}',
+      '.ag-rehome-select-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:2147483210;max-height:220px;overflow-y:auto;padding:4px;border-radius:9px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.35)));background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,var(--ag-custom-panel-bg,#1d1e23)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#f4f4f6));box-shadow:0 12px 30px rgba(0,0,0,0.4);display:flex;flex-direction:column;gap:2px;}',
+      '.ag-rehome-select-menu[hidden]{display:none;}',
+      '.ag-rehome-backdrop[data-panel-tone="light"] .ag-rehome-select-trigger,.ag-rehome-backdrop[data-theme="light"]:not([data-panel-tone="dark"]) .ag-rehome-select-trigger{background:var(--ag-panel-inset,var(--ag-panel-row-bg,#f8fafc));}',
+      '.ag-rehome-backdrop[data-panel-tone="light"] .ag-rehome-select-menu,.ag-rehome-backdrop[data-theme="light"]:not([data-panel-tone="dark"]) .ag-rehome-select-menu{background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,#ffffff));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#0f172a));box-shadow:0 10px 26px rgba(15,23,42,0.16);}',
+      '.ag-rehome-select-option{appearance:none;-webkit-appearance:none;width:100%;border:0;border-radius:6px;padding:7px 9px;background:transparent;color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));font-family:inherit;font-size:12.5px;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:background-color 90ms ease;}',
+      '.ag-rehome-select-option:hover,.ag-rehome-select-option:focus-visible,.ag-rehome-select-option.is-active{background:var(--ag-panel-row-bg,rgba(128,128,128,0.16));outline:none;}',
+      '.ag-rehome-select-option[aria-selected="true"]{background:var(--ag-host-accent-soft-bg,rgba(59,130,246,0.18));color:var(--ag-host-accent-on-soft,var(--ag-panel-popover-fg,var(--ag-host-fg,inherit)));font-weight:600;}',
       '.ag-rehome-card{padding:10px 12px;border-radius:8px;border:1px solid var(--ag-host-border,rgba(148,163,184,0.24));background:var(--ag-panel-row-bg,rgba(128,128,128,0.08));color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));margin-bottom:12px;display:flex;flex-direction:column;gap:6px;font-size:12px;}',
-      '.ag-rehome-lane-desc{font-size:12px;line-height:1.45;color:var(--ag-panel-popover-fg-secondary,var(--ag-host-fg-secondary,inherit));}',
+      '.ag-rehome-lane-desc{font-size:12px;line-height:1.45;color:var(--ag-panel-popover-fg-secondary,var(--ag-host-fg-secondary,var(--ag-panel-popover-fg,inherit)));}',
       '.ag-rehome-c1-warn{padding:8px 10px;border-radius:8px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(245,158,11,0.45)));background:var(--ag-panel-inset,var(--ag-panel-row-bg,rgba(245,158,11,0.1)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));font-size:12px;line-height:1.45;}',
-      '.ag-rehome-fence-hint{font-size:11.5px;line-height:1.4;color:var(--ag-panel-popover-fg-secondary,var(--ag-host-fg-secondary,inherit));}',
+      '.ag-rehome-fence-hint{font-size:11.5px;line-height:1.4;color:var(--ag-panel-popover-fg-secondary,var(--ag-host-fg-secondary,var(--ag-panel-popover-fg,inherit)));}',
+      '.ag-rehome-fence-inactive{font-size:11.5px;line-height:1.4;color:#fbbf24;}',
+      '.ag-rehome-backdrop[data-panel-tone="light"] .ag-rehome-fence-inactive,.ag-rehome-backdrop[data-theme="light"]:not([data-panel-tone="dark"]) .ag-rehome-fence-inactive{color:#92400e;}',
       '.ag-rehome-badges{display:flex;flex-wrap:wrap;gap:6px;}',
-      '.ag-rehome-badge{padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.32)));color:var(--ag-panel-popover-fg-secondary,var(--ag-host-fg-secondary,inherit));}',
+      '.ag-rehome-badge{padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.32)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));}',
       '.ag-rehome-options{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;font-size:12px;}',
       '.ag-rehome-options label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;}',
-      '.ag-rehome-error{color:#f87171;font-size:12px;margin-bottom:10px;}',
+      '.ag-rehome-error{color:#fca5a5;font-size:12px;margin-bottom:10px;}',
+      '.ag-rehome-backdrop[data-panel-tone="light"] .ag-rehome-error,.ag-rehome-backdrop[data-theme="light"]:not([data-panel-tone="dark"]) .ag-rehome-error{color:#b91c1c;}',
       '.ag-rehome-footer{display:flex;justify-content:flex-end;gap:8px;}',
       '.ag-rehome-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.35)));background:transparent;color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:5px;transition:background-color 110ms ease,border-color 110ms ease;}',
       '.ag-rehome-btn:hover:not(:disabled){background:var(--ag-panel-row-bg,rgba(128,128,128,0.12));}',
-      '.ag-rehome-btn.is-primary{background:var(--ag-host-accent,#2563eb);border-color:var(--ag-host-accent,#2563eb);color:var(--ag-host-accent-fg,#ffffff);}',
+      '.ag-rehome-btn:focus-visible{outline:2px solid var(--ag-host-accent,#2563eb);outline-offset:2px;}',
+      '.ag-rehome-btn.is-primary{background:var(--ag-host-accent,#2563eb);border-color:var(--ag-host-accent,#2563eb);color:var(--ag-host-accent-text,#ffffff);}',
       '.ag-rehome-btn:disabled{opacity:0.55;cursor:not-allowed;}',
       '.ag-rehome-undo-bar{position:fixed;right:18px;bottom:18px;z-index:2147483100;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,var(--ag-custom-panel-bg,#1d1e23)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#f4f4f6));border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.3)));box-shadow:0 12px 32px rgba(0,0,0,0.36);font-size:12px;transform:translateY(0);opacity:1;transition:transform .16s ease,opacity .16s ease;}',
       '.ag-rehome-undo-bar[data-panel-tone="light"],.ag-rehome-undo-bar[data-theme="light"]:not([data-panel-tone="dark"]){background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,#ffffff));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#0f172a));border-color:var(--ag-host-control-border,var(--ag-host-border,rgba(15,23,42,0.16)));box-shadow:0 10px 26px rgba(15,23,42,0.14);}',
-      '.ag-rehome-outside-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--ag-host-accent-border,var(--ag-host-control-border,rgba(148,163,184,0.35)));background:var(--ag-host-accent-soft-bg,rgba(59,130,246,0.14));color:var(--ag-host-accent-on-soft,var(--ag-host-fg,inherit));cursor:pointer;font-size:12px;line-height:1.2;transition:transform .12s ease,opacity .12s ease;}',
+      '.ag-rehome-outside-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--ag-host-accent-border,var(--ag-host-control-border,rgba(148,163,184,0.35)));background:var(--ag-host-accent-soft-bg,rgba(59,130,246,0.14));color:var(--ag-host-accent-on-soft,var(--ag-host-fg,inherit));cursor:pointer;font-size:12px;line-height:1.2;-webkit-app-region:no-drag;app-region:no-drag;transition:transform .12s ease,opacity .12s ease;}',
       '.ag-rehome-outside-pill:hover{transform:translateY(-1px);}',
+      '.ag-rehome-outside-pill:focus-visible{outline:2px solid var(--ag-host-accent,#2563eb);outline-offset:2px;}',
       '.ag-rehome-menu-sep{height:1px;margin:4px -4px;background:var(--ag-host-border,rgba(148,163,184,0.2));pointer-events:none;}',
       '.ag-rehome-menu-item{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:6px 8px;border:0;background:transparent;color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));cursor:default;font-family:inherit;font-size:inherit;font-weight:400;line-height:1.4;text-align:left;border-radius:6px;box-sizing:border-box;outline:none;user-select:none;transition:background-color 110ms ease,color 110ms ease;}',
       '.ag-rehome-menu-item:hover,.ag-rehome-menu-item:focus-visible,.ag-rehome-menu-item.is-highlighted,.ag-rehome-menu-item[data-highlighted]{background:var(--ag-panel-row-bg,rgba(128,128,128,0.16));}',
       '.ag-rehome-menu-item:focus-visible{outline:1.5px solid var(--ag-host-accent-border,var(--ag-host-control-border,rgba(148,163,184,0.5)));outline-offset:-1.5px;}',
       '.ag-rehome-menu-item-icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:currentColor;}',
       '.ag-rehome-menu-item-icon svg{display:block;flex-shrink:0;}',
-      '.ag-rehome-menu-item-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+      '.ag-rehome-menu-item-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      'body[data-ag-lite-mode="true"] .ag-rehome-backdrop,body[data-ag-lite-mode="true"] .ag-rehome-dialog,body[data-ag-lite-mode="true"] .ag-rehome-btn,body[data-ag-lite-mode="true"] .ag-rehome-undo-bar,body[data-ag-lite-mode="true"] .ag-rehome-outside-pill,body[data-ag-lite-mode="true"] .ag-rehome-select-trigger,body[data-ag-lite-mode="true"] .ag-rehome-select-option,body[data-ag-lite-mode="true"] .ag-rehome-menu-item,[data-lite="true"] .ag-rehome-backdrop,[data-lite="true"] .ag-rehome-dialog,[data-lite="true"] .ag-rehome-btn,[data-lite="true"] .ag-rehome-undo-bar,[data-lite="true"] .ag-rehome-outside-pill,[data-lite="true"] .ag-rehome-select-trigger,[data-lite="true"] .ag-rehome-select-option,[data-lite="true"] .ag-rehome-menu-item{transition:none !important;animation:none !important;}',
+      'body[data-ag-lite-mode="true"] .ag-rehome-dialog,body[data-ag-lite-mode="true"] .ag-rehome-undo-bar,body[data-ag-lite-mode="true"] .ag-rehome-select-menu,[data-lite="true"] .ag-rehome-dialog,[data-lite="true"] .ag-rehome-undo-bar,[data-lite="true"] .ag-rehome-select-menu{box-shadow:0 4px 12px rgba(0,0,0,0.22);}',
+      '@media (prefers-reduced-motion:reduce){.ag-rehome-backdrop,.ag-rehome-dialog,.ag-rehome-btn,.ag-rehome-undo-bar,.ag-rehome-outside-pill,.ag-rehome-select-trigger,.ag-rehome-select-option,.ag-rehome-menu-item{transition:none !important;animation:none !important;}}'
     ].join('\n');
   }
 
@@ -248,7 +285,12 @@
     let modalOpenSeq = 0;
     let preflightSeq = 0;
     let lastContextSessionId = '';
-    let contextClickHandler = null;
+    let lastContextSessionAt = 0;
+    let contextMenuHandler = null;
+    let kebabClickHandler = null;
+    let modalKeydownHandler = null;
+    let openerFocusEl = null;
+    let activeSelectMenuOpen = false;
     let menuObserver = null;
     let pillSyncTimer = null;
     let routeSyncListener = null;
@@ -343,13 +385,82 @@
       return flushedSnapshots;
     }
 
+    function detachModalKeydown() {
+      if (modalKeydownHandler && doc && typeof doc.removeEventListener === 'function') {
+        try { doc.removeEventListener('keydown', modalKeydownHandler, true); } catch { }
+      }
+      modalKeydownHandler = null;
+    }
+
+    function listFocusableElementsInDialog() {
+      if (!backdropEl) return [];
+      const dialog = backdropEl.firstChild;
+      if (!dialog || typeof dialog.querySelectorAll !== 'function') return [];
+      const nodes = Array.from(dialog.querySelectorAll('button:not([disabled]), [tabindex="0"], input:not([disabled])') || []);
+      return nodes.filter((el) => el && el.hidden !== true && el.getAttribute?.('aria-hidden') !== 'true');
+    }
+
+    function focusFirstModalControl() {
+      if (!backdropEl || backdropEl.hidden) return;
+      const focusables = listFocusableElementsInDialog();
+      const target = focusables[0] || backdropEl.firstChild;
+      if (target && typeof target.focus === 'function') {
+        try { target.focus({ preventScroll: true }); } catch { try { target.focus(); } catch { } }
+      }
+    }
+
+    function attachModalKeydown() {
+      detachModalKeydown();
+      if (!doc || typeof doc.addEventListener !== 'function') return;
+      modalKeydownHandler = (ev) => {
+        if (disposed || !activeState || !backdropEl || backdropEl.hidden) return;
+        if (ev.key === 'Escape') {
+          if (activeSelectMenuOpen) {
+            activeSelectMenuOpen = false;
+            try { ev.preventDefault?.(); ev.stopPropagation?.(); } catch { }
+            renderModalContent();
+            const trig = backdropEl?.querySelector?.('[data-testid="ag-rehome-project-trigger"]');
+            try { trig?.focus?.({ preventScroll: true }); } catch { try { trig?.focus?.(); } catch { } }
+            return;
+          }
+          try { ev.preventDefault?.(); ev.stopPropagation?.(); } catch { }
+          closeModal();
+          return;
+        }
+        if (ev.key === 'Tab') {
+          const focusables = listFocusableElementsInDialog();
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const cur = doc.activeElement;
+          if (ev.shiftKey) {
+            if (!cur || cur === first || !backdropEl.contains?.(cur)) {
+              try { ev.preventDefault?.(); } catch { }
+              try { last.focus?.(); } catch { }
+            }
+          } else if (cur === last || !backdropEl.contains?.(cur)) {
+            try { ev.preventDefault?.(); } catch { }
+            try { first.focus?.(); } catch { }
+          }
+        }
+      };
+      try { doc.addEventListener('keydown', modalKeydownHandler, true); } catch { }
+    }
+
     function closeModal() {
       modalOpenSeq += 1;
       preflightSeq += 1;
       activeState = null;
+      activeSelectMenuOpen = false;
+      detachModalKeydown();
       if (backdropEl) {
         backdropEl.setAttribute('data-open', 'false');
         backdropEl.hidden = true;
+      }
+      const prevOpener = openerFocusEl;
+      openerFocusEl = null;
+      if (prevOpener && prevOpener.isConnected !== false && typeof prevOpener.focus === 'function') {
+        try { prevOpener.focus({ preventScroll: true }); } catch { try { prevOpener.focus(); } catch { } }
       }
     }
 
@@ -360,7 +471,7 @@
       undoBarEl = null;
     }
 
-    function showUndoBar({ txId, laneUsed, sessionId, hasFence, undoAvailable }) {
+    function showUndoBar({ txId, laneUsed, sessionId, hasFence, undoAvailable, autoGuardHookInstalled }) {
       if (disposed || !doc?.body) return;
       clearUndoBar();
       const copy = getCopy();
@@ -368,6 +479,7 @@
       bar.className = 'ag-rehome-undo-bar';
       bar.setAttribute('data-testid', UNDO_BAR_TESTID);
       bar.setAttribute('role', 'status');
+      markRehomeOwnedNode(bar);
 
       const title = doc.createElement('span');
       const resolvedLane = String(laneUsed || 'B').toUpperCase();
@@ -397,7 +509,7 @@
         bar.appendChild(undoBtn);
       }
 
-      if (hasFence && sessionId) {
+      if (hasFence && autoGuardHookInstalled !== false && sessionId) {
         const liftBtn = doc.createElement('button');
         liftBtn.type = 'button';
         liftBtn.className = 'ag-rehome-btn';
@@ -459,7 +571,6 @@
       return await invokeAction({ action: 'rehome_quarantine_lift', sessionId, reason });
     }
 
-    // Sub-scenario A1: uninstantiated /c/_new pure-frontend draft transfer.
     async function switchUninstantiatedDraftProject(sourceProjectId, targetProjectId) {
       const srcKey = `draft:new:${String(sourceProjectId || 'default').trim()}`;
       const dstKey = `draft:new:${String(targetProjectId || 'default').trim()}`;
@@ -482,20 +593,31 @@
       backdrop.setAttribute('data-testid', MODAL_TESTID);
       backdrop.setAttribute('role', 'dialog');
       backdrop.setAttribute('aria-modal', 'true');
+      markRehomeOwnedNode(backdrop);
       backdrop.hidden = true;
 
       const dialog = doc.createElement('div');
       dialog.className = 'ag-rehome-dialog';
+      dialog.setAttribute('tabindex', '-1');
       backdrop.appendChild(dialog);
       backdrop.addEventListener('click', (ev) => {
-        if (ev.target === backdrop) closeModal();
-      });
-      backdrop.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape') closeModal();
+        if (ev.target === backdrop) {
+          closeModal();
+          return;
+        }
+        if (activeSelectMenuOpen && !ev.target?.closest?.('.ag-rehome-select-wrap')) {
+          activeSelectMenuOpen = false;
+          renderModalContent();
+        }
       });
 
       doc.body.appendChild(backdrop);
       backdropEl = backdrop;
+    }
+
+    function formatProjectOptionLabel(p, copy) {
+      if (!p) return '';
+      return p.isOutsideOfProject ? copy.outsideProjectLabel : `${p.name} (${p.workspacePaths?.[0] || p.id})`;
     }
 
     function renderModalContent() {
@@ -503,6 +625,9 @@
       const copy = getCopy();
       const dialog = backdropEl.firstChild;
       if (!dialog) return;
+      const prevActiveEl = doc?.activeElement || null;
+      const hadFocusInside = Boolean(prevActiveEl && backdropEl.contains?.(prevActiveEl));
+      const prevFocusTestId = hadFocusInside ? (prevActiveEl.getAttribute?.('data-testid') || '') : '';
       dialog.innerHTML = '';
 
       const header = doc.createElement('div');
@@ -525,37 +650,140 @@
       field.className = 'ag-rehome-field';
       const label = doc.createElement('label');
       label.textContent = copy.selectTargetLabel;
-      const select = doc.createElement('select');
-      select.className = 'ag-rehome-select';
-      select.setAttribute('data-testid', 'ag-rehome-project-select');
+
+      const selectWrap = doc.createElement('div');
+      selectWrap.className = 'ag-rehome-select-wrap';
+      const selectProxy = doc.createElement('select');
+      selectProxy.className = 'ag-rehome-select-native-proxy';
+      selectProxy.setAttribute('data-testid', 'ag-rehome-project-select');
+      selectProxy.setAttribute('aria-hidden', 'true');
+      selectProxy.setAttribute('tabindex', '-1');
+
+      const triggerBtn = doc.createElement('button');
+      triggerBtn.type = 'button';
+      triggerBtn.className = 'ag-rehome-select-trigger';
+      triggerBtn.setAttribute('data-testid', 'ag-rehome-project-trigger');
+      triggerBtn.setAttribute('role', 'combobox');
+      triggerBtn.setAttribute('aria-haspopup', 'listbox');
+      triggerBtn.setAttribute('aria-expanded', activeSelectMenuOpen ? 'true' : 'false');
+      triggerBtn.setAttribute('aria-label', copy.selectTargetLabel);
+
+      const triggerLabel = doc.createElement('span');
+      triggerLabel.className = 'ag-rehome-select-trigger-label';
+      const triggerCaret = doc.createElement('span');
+      triggerCaret.className = 'ag-rehome-select-trigger-caret';
+      triggerCaret.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+      triggerBtn.appendChild(triggerLabel);
+      triggerBtn.appendChild(triggerCaret);
+
+      const menuEl = doc.createElement('div');
+      menuEl.className = 'ag-rehome-select-menu';
+      menuEl.setAttribute('role', 'listbox');
+      menuEl.setAttribute('data-testid', 'ag-rehome-project-menu');
+      markRehomeOwnedNode(menuEl);
+      menuEl.hidden = !activeSelectMenuOpen;
+
+      const applySelectedProject = (nextId) => {
+        const cleanId = String(nextId || '').trim();
+        activeSelectMenuOpen = false;
+        if (!activeState) return;
+        activeState.selectedProjectId = cleanId;
+        selectProxy.value = cleanId;
+        void runPreflightForSelected();
+      };
 
       if (activeState.loadingProjects) {
         const opt = doc.createElement('option');
         opt.value = '';
         opt.textContent = copy.loadingProjects;
-        select.appendChild(opt);
-        select.disabled = true;
+        selectProxy.appendChild(opt);
+        selectProxy.disabled = true;
+        triggerLabel.textContent = copy.loadingProjects;
+        triggerBtn.disabled = true;
+        menuEl.hidden = true;
       } else if (!activeState.projects || activeState.projects.length === 0) {
         const opt = doc.createElement('option');
         opt.value = '';
         opt.textContent = copy.noProjectsFound;
-        select.appendChild(opt);
-        select.disabled = true;
+        selectProxy.appendChild(opt);
+        selectProxy.disabled = true;
+        triggerLabel.textContent = copy.noProjectsFound;
+        triggerBtn.disabled = true;
+        menuEl.hidden = true;
       } else {
-        for (const p of activeState.projects) {
+        const projects = activeState.projects;
+        const selectedProj = projects.find((p) => p.id === activeState.selectedProjectId) || projects[0];
+        triggerLabel.textContent = formatProjectOptionLabel(selectedProj, copy);
+        for (const p of projects) {
+          const optText = formatProjectOptionLabel(p, copy);
           const opt = doc.createElement('option');
           opt.value = p.id;
-          opt.textContent = p.isOutsideOfProject ? copy.outsideProjectLabel : `${p.name} (${p.workspacePaths?.[0] || p.id})`;
+          opt.textContent = optText;
           if (p.id === activeState.selectedProjectId) opt.selected = true;
-          select.appendChild(opt);
+          selectProxy.appendChild(opt);
+
+          const optBtn = doc.createElement('button');
+          optBtn.type = 'button';
+          optBtn.className = 'ag-rehome-select-option';
+          optBtn.setAttribute('role', 'option');
+          optBtn.setAttribute('data-value', p.id);
+          optBtn.setAttribute('aria-selected', p.id === activeState.selectedProjectId ? 'true' : 'false');
+          optBtn.textContent = optText;
+          optBtn.addEventListener('click', (ev) => {
+            try { ev.stopPropagation?.(); } catch { }
+            applySelectedProject(p.id);
+          });
+          menuEl.appendChild(optBtn);
         }
-        select.addEventListener('change', () => {
-          activeState.selectedProjectId = select.value;
-          void runPreflightForSelected();
+        selectProxy.value = activeState.selectedProjectId || '';
+        selectProxy.addEventListener('change', () => {
+          applySelectedProject(selectProxy.value);
+        });
+        triggerBtn.addEventListener('click', (ev) => {
+          try { ev.stopPropagation?.(); } catch { }
+          activeSelectMenuOpen = !activeSelectMenuOpen;
+          renderModalContent();
+          if (activeSelectMenuOpen) {
+            const activeOpt = backdropEl?.querySelector?.('.ag-rehome-select-option[aria-selected="true"]')
+              || backdropEl?.querySelector?.('.ag-rehome-select-option');
+            try { activeOpt?.focus?.({ preventScroll: true }); } catch { try { activeOpt?.focus?.(); } catch { } }
+          }
+        });
+        triggerBtn.addEventListener('keydown', (ev) => {
+          if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'Enter' || ev.key === ' ') {
+            try { ev.preventDefault?.(); } catch { }
+            activeSelectMenuOpen = true;
+            renderModalContent();
+            const activeOpt = backdropEl?.querySelector?.('.ag-rehome-select-option[aria-selected="true"]')
+              || backdropEl?.querySelector?.('.ag-rehome-select-option');
+            try { activeOpt?.focus?.({ preventScroll: true }); } catch { try { activeOpt?.focus?.(); } catch { } }
+          }
+        });
+        menuEl.addEventListener('keydown', (ev) => {
+          const opts = Array.from(menuEl.querySelectorAll?.('.ag-rehome-select-option') || []);
+          if (opts.length === 0) return;
+          const idx = opts.indexOf(doc.activeElement);
+          if (ev.key === 'ArrowDown') {
+            try { ev.preventDefault?.(); } catch { }
+            opts[(idx + 1 + opts.length) % opts.length]?.focus?.();
+          } else if (ev.key === 'ArrowUp') {
+            try { ev.preventDefault?.(); } catch { }
+            opts[(idx - 1 + opts.length) % opts.length]?.focus?.();
+          } else if (ev.key === 'Home') {
+            try { ev.preventDefault?.(); } catch { }
+            opts[0]?.focus?.();
+          } else if (ev.key === 'End') {
+            try { ev.preventDefault?.(); } catch { }
+            opts[opts.length - 1]?.focus?.();
+          }
         });
       }
+
+      selectWrap.appendChild(selectProxy);
+      selectWrap.appendChild(triggerBtn);
+      selectWrap.appendChild(menuEl);
       field.appendChild(label);
-      field.appendChild(select);
+      field.appendChild(selectWrap);
       dialog.appendChild(field);
 
       const card = doc.createElement('div');
@@ -613,8 +841,14 @@
           card.appendChild(descEl);
           if ((effectiveLane === 'B' || effectiveLane === 'B2') && !pf.sourceProject?.isOutsideOfProject) {
             const fenceEl = doc.createElement('div');
-            fenceEl.className = 'ag-rehome-fence-hint';
-            fenceEl.textContent = copy.fenceAutoHint;
+            if (pf.autoGuardHookInstalled === false) {
+              fenceEl.className = 'ag-rehome-fence-inactive';
+              fenceEl.setAttribute('data-testid', 'ag-rehome-fence-inactive-hint');
+              fenceEl.textContent = copy.fenceNotInstalledHint;
+            } else {
+              fenceEl.className = 'ag-rehome-fence-hint';
+              fenceEl.textContent = copy.fenceAutoHint;
+            }
             card.appendChild(fenceEl);
           }
         }
@@ -694,6 +928,20 @@
       footer.appendChild(cancelBtn);
       footer.appendChild(confirmBtn);
       dialog.appendChild(footer);
+
+      if (!backdropEl.hidden) {
+        const curActive = doc?.activeElement || null;
+        if (hadFocusInside || !curActive || curActive === doc?.body || !backdropEl.contains?.(curActive)) {
+          const restoreTarget = prevFocusTestId
+            ? dialog.querySelector?.(`[data-testid="${prevFocusTestId}"]:not([disabled])`)
+            : null;
+          if (restoreTarget && typeof restoreTarget.focus === 'function') {
+            try { restoreTarget.focus({ preventScroll: true }); } catch { try { restoreTarget.focus(); } catch { } }
+          } else {
+            focusFirstModalControl();
+          }
+        }
+      }
     }
 
     function readCurrentActiveSessionIdLower() {
@@ -746,16 +994,26 @@
       activeState.error = '';
       renderModalContent();
 
+      let router = null;
+      let navigatedAwayForCommit = false;
+      const restoreOriginalSessionOnFailure = () => {
+        if (!navigatedAwayForCommit) return;
+        navigatedAwayForCommit = false;
+        try { router?.navigate?.({ to: `/c/${sessionId}` }); } catch { }
+      };
+
       try {
-        // Quiesce active view: lossless draft flush BEFORE navigating away (never use will-reclaim).
         const curId = readCurrentActiveSessionIdLower();
         const isViewingMigratedSession = Boolean(
           curId && (curId === sessionId.toLowerCase() || closureIds.some((id) => id.toLowerCase() === curId))
         );
         await flushComposerDraftsLosslessly(closureIds.length > 0 ? closureIds : [sessionId]);
-        const router = resolveRouter();
+        router = resolveRouter();
         if (isViewingMigratedSession) {
-          try { router?.navigate?.({ to: '/c/_new' }); } catch { }
+          try {
+            router?.navigate?.({ to: '/c/_new' });
+            navigatedAwayForCommit = true;
+          } catch { }
         }
 
         const commitRes = await invokeAction({
@@ -764,8 +1022,12 @@
           lane: chosenLane,
           options: { ...activeState.commitOptions }
         });
-        if (disposed) return null;
+        if (disposed) {
+          restoreOriginalSessionOnFailure();
+          return null;
+        }
         if (!commitRes || !commitRes.ok) {
+          restoreOriginalSessionOnFailure();
           activeState.submitting = false;
           activeState.error = commitRes?.error || commitRes?.code || 'Rehome commit failed';
           renderModalContent();
@@ -781,8 +1043,6 @@
         }
 
         if (commitRes.draftQuarantined && commitRes.quarantinedDraftText) {
-          // Always clear the source session's stale draft cache/editor, NEVER newSessionId (which may
-          // hold a freshly persisted Lane C1 handoff brief).
           dispatchCustom('ag:composer-drafts-quarantine-rehome', {
             scopeKey: sessionId,
             text: commitRes.quarantinedDraftText,
@@ -835,15 +1095,20 @@
             try { router?.navigate?.({ to: `/c/${sessionId}` }); } catch { }
           }
         }
+        navigatedAwayForCommit = false;
 
         closeModal();
         syncActiveOutsidePillFromHost();
+        const hookInstalledFlag = commitRes.autoGuardHookInstalled !== undefined
+          ? commitRes.autoGuardHookInstalled
+          : pf.autoGuardHookInstalled;
         showUndoBar({
           txId: commitRes.txId,
           laneUsed: commitRes.laneUsed,
           sessionId: commitRes.newSessionId || sessionId,
           hasFence: commitRes.laneUsed === 'B' || commitRes.laneUsed === 'B2',
-          undoAvailable: commitRes.undoAvailable !== false
+          undoAvailable: commitRes.undoAvailable !== false,
+          autoGuardHookInstalled: hookInstalledFlag
         });
         if (!disposed && nextQueue.length > 0) {
           void openRehomeModal(nextQueue[0], {
@@ -856,6 +1121,7 @@
         }
         return commitRes;
       } catch (err) {
+        restoreOriginalSessionOnFailure();
         if (!disposed && activeState) {
           activeState.submitting = false;
           activeState.error = err?.message || String(err);
@@ -895,11 +1161,17 @@
         }
       };
 
+      if (!openerFocusEl && doc?.activeElement && doc.activeElement !== doc.body) {
+        openerFocusEl = doc.activeElement;
+      }
       backdropEl.setAttribute('data-theme', getTheme());
       syncThemeToNode(backdropEl);
       backdropEl.hidden = false;
       backdropEl.setAttribute('data-open', 'true');
+      activeSelectMenuOpen = false;
+      attachModalKeydown();
       renderModalContent();
+      focusFirstModalControl();
 
       const projRes = await invokeAction({ action: 'rehome_list_projects' });
       if (disposed || !activeState || openSeq !== modalOpenSeq) return { ok: false, error: 'disposed' };
@@ -913,6 +1185,7 @@
         activeState.selectedProjectId = firstReal ? firstReal.id : '';
       }
       renderModalContent();
+      focusFirstModalControl();
       if (activeState.selectedProjectId) {
         await runPreflightForSelected();
       }
@@ -966,6 +1239,7 @@
         btn.type = 'button';
         btn.className = 'ag-rehome-outside-pill';
         btn.setAttribute('data-testid', 'ag-rehome-outside-pill');
+        markRehomeOwnedNode(btn);
         btn.addEventListener('click', () => {
           const curSid = btn.getAttribute('data-session-id') || '';
           if (curSid) void openRehomeModal(curSid);
@@ -1111,6 +1385,7 @@
           : doc.createElement('div');
         sep.setAttribute?.('role', 'separator');
         sep.setAttribute?.('data-testid', 'ag-rehome-menu-sep');
+        markRehomeOwnedNode(sep);
         if (!nativeSep) sep.className = 'ag-rehome-menu-sep';
         menuEl.appendChild(sep);
       }
@@ -1122,6 +1397,7 @@
       item.setAttribute('tabindex', '-1');
       item.setAttribute('data-testid', 'ag-rehome-menu-item');
       item.setAttribute('data-session-id', sessionId);
+      markRehomeOwnedNode(item);
       item.innerHTML = `<span class="ag-rehome-menu-item-icon">${REHOME_ICONS_SVG.folderMove}</span><span class="ag-rehome-menu-item-label"></span>`;
       const lbl = item.querySelector?.('.ag-rehome-menu-item-label');
       if (lbl) lbl.textContent = copy.menuAction;
@@ -1213,6 +1489,30 @@
 
     let controllerApi = null;
 
+    function isSidebarKebabTriggerTarget(target) {
+      let cur = target;
+      for (let depth = 0; cur && depth < 6; depth += 1) {
+        const tid = String(cur.getAttribute?.('data-testid') || '').toLowerCase();
+        if (tid === 'conversation-kebab' || tid.includes('kebab') || tid.includes('more-actions') || tid.includes('menu-trigger')) {
+          return true;
+        }
+        if (cur.getAttribute?.('aria-haspopup') === 'menu') return true;
+        cur = cur.parentElement || cur.parentNode || null;
+      }
+      return false;
+    }
+
+    function recordContextSessionTrigger(sid) {
+      if (!sid) return;
+      lastContextSessionId = sid;
+      lastContextSessionAt = Date.now();
+    }
+
+    function clearContextSessionTrigger() {
+      lastContextSessionId = '';
+      lastContextSessionAt = 0;
+    }
+
     function start() {
       if (disposed || started) return;
       started = true;
@@ -1221,18 +1521,33 @@
       }
       ensureStyles();
       if (doc && typeof doc.addEventListener === 'function') {
-        contextClickHandler = (ev) => {
+        contextMenuHandler = (ev) => {
           const sid = extractSessionIdFromNode(ev?.target);
-          if (sid) lastContextSessionId = sid;
+          if (sid) recordContextSessionTrigger(sid);
+          else clearContextSessionTrigger();
         };
-        try { doc.addEventListener('contextmenu', contextClickHandler, true); } catch { }
-        try { doc.addEventListener('pointerdown', contextClickHandler, true); } catch { }
+        kebabClickHandler = (ev) => {
+          if (ev && typeof ev.button === 'number' && ev.button === 2) {
+            const sid = extractSessionIdFromNode(ev?.target);
+            if (sid) recordContextSessionTrigger(sid);
+            return;
+          }
+          if (!isSidebarKebabTriggerTarget(ev?.target)) return;
+          const sid = extractSessionIdFromNode(ev?.target);
+          if (sid) recordContextSessionTrigger(sid);
+        };
+        try { doc.addEventListener('contextmenu', contextMenuHandler, true); } catch { }
+        try { doc.addEventListener('pointerdown', kebabClickHandler, true); } catch { }
       }
       const MutationObsCtor = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
       if (MutationObsCtor && doc?.body) {
         try {
           menuObserver = new MutationObsCtor((mutations) => {
             if (disposed || !started || !lastContextSessionId) return;
+            if ((Date.now() - lastContextSessionAt) > CONTEXT_SESSION_TTL_MS) {
+              clearContextSessionTrigger();
+              return;
+            }
             for (const m of mutations) {
               for (const added of Array.from(m.addedNodes || [])) {
                 if (!added || added.nodeType !== 1) continue;
@@ -1242,7 +1557,10 @@
                 if (!menu) continue;
                 const txt = String(menu.textContent || '');
                 if (SINGLE_SESSION_MENU_RE.test(txt) && !HOST_CUSTOMIZER_MENU_RE.test(txt)) {
-                  injectRehomeMenuItem(menu, lastContextSessionId);
+                  const targetSid = lastContextSessionId;
+                  clearContextSessionTrigger();
+                  injectRehomeMenuItem(menu, targetSid);
+                  return;
                 }
               }
             }
@@ -1265,6 +1583,7 @@
       if (options.enableOutsidePillAutoSync !== false && typeof setInterval === 'function') {
         syncActiveOutsidePillFromHost();
         pillSyncTimer = setInterval(() => {
+          if (doc?.hidden === true) return;
           try { syncActiveOutsidePillFromHost(); } catch { }
         }, Math.max(800, Number(options.outsidePillSyncMs) || 1800));
         if (pillSyncTimer && typeof pillSyncTimer.unref === 'function') pillSyncTimer.unref();
@@ -1275,6 +1594,7 @@
       if (disposed) return;
       disposed = true;
       started = false;
+      clearContextSessionTrigger();
       if (win && typeof win === 'object' && win.__agSessionRehomeCtrl === controllerApi) {
         try { win.__agSessionRehomeCtrl = null; } catch { }
       }
@@ -1292,11 +1612,15 @@
         try { win.removeEventListener('ag-host-theme-config-updated', themeSyncListener); } catch { }
       }
       themeSyncListener = null;
-      if (contextClickHandler && doc && typeof doc.removeEventListener === 'function') {
-        try { doc.removeEventListener('contextmenu', contextClickHandler, true); } catch { }
-        try { doc.removeEventListener('pointerdown', contextClickHandler, true); } catch { }
+      if (contextMenuHandler && doc && typeof doc.removeEventListener === 'function') {
+        try { doc.removeEventListener('contextmenu', contextMenuHandler, true); } catch { }
       }
-      contextClickHandler = null;
+      contextMenuHandler = null;
+      if (kebabClickHandler && doc && typeof doc.removeEventListener === 'function') {
+        try { doc.removeEventListener('pointerdown', kebabClickHandler, true); } catch { }
+      }
+      kebabClickHandler = null;
+      detachModalKeydown();
       try { menuObserver?.disconnect?.(); } catch { }
       menuObserver = null;
       closeModal();

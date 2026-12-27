@@ -16,12 +16,44 @@ const FILE_WRITE_TOOLS = new Set([
 
 const REHOME_MUTATING_FILE_TOOLS = new Set([
   ...FILE_WRITE_TOOLS,
+  'create_file',
+  'patch_file',
+  'save_file',
+  'apply_edits',
+  'mcp_agy-fast_fast_apply_edits',
   'delete_file',
   'remove_file',
   'move_file',
   'rename_file',
   'copy_file',
   'create_directory'
+]);
+
+const REHOME_COMMAND_TOOLS = new Set([
+  'run_command',
+  'bash',
+  'execute_command',
+  'run_checks',
+  'mcp_agy-fast_fast_run_checks',
+  'shell',
+  'exec'
+]);
+
+const REHOME_READONLY_TOOLS = new Set([
+  'read_file',
+  'view_file',
+  'view_file_outline',
+  'view_code_item',
+  'list_dir',
+  'find_by_name',
+  'grep_search',
+  'search_web',
+  'batch_search',
+  'quick_outline',
+  'read_slices',
+  'mcp_agy-fast_fast_batch_search',
+  'mcp_agy-fast_fast_quick_outline',
+  'mcp_agy-fast_fast_read_slices'
 ]);
 
 const REHOME_QUARANTINE_FILENAME = 'rehome_quarantine_v1.json';
@@ -176,8 +208,9 @@ function loadEffectiveConfig(options = {}) {
 
 function extractToolTarget(toolCall) {
   const name = String(toolCall?.name || '').trim();
+  const lowerName = name.toLowerCase();
   const args = toolCall?.args && typeof toolCall.args === 'object' ? toolCall.args : {};
-  if (name === 'run_command') {
+  if (name === 'run_command' || REHOME_COMMAND_TOOLS.has(lowerName) || /(?:^|[_-])(?:run_checks|execute_command|bash|shell)$/.test(lowerName)) {
     const cmd = String(args.CommandLine ?? args.command ?? args.cmd ?? '').trim();
     const cwd = String(args.Cwd ?? args.cwd ?? args.workingDirectory ?? args.WorkingDirectory ?? '').trim();
     return { kind: 'command', toolName: name, target: cmd, cwd };
@@ -194,9 +227,10 @@ function extractToolTarget(toolCall) {
         args.targetFile ??
         ''
     ).trim();
-    return { kind: 'file', toolName: name, target: filePath, cwd: '' };
+    const cwd = String(args.Cwd ?? args.cwd ?? args.workingDirectory ?? args.WorkingDirectory ?? '').trim();
+    return { kind: 'file', toolName: name, target: filePath, cwd };
   }
-  if (REHOME_MUTATING_FILE_TOOLS.has(name)) {
+  if (REHOME_MUTATING_FILE_TOOLS.has(name) || REHOME_MUTATING_FILE_TOOLS.has(lowerName) || /(?:^|[_-])(?:apply_edits|write_file|edit_file|create_file|delete_file|remove_file|patch_file|move_file|rename_file)$/.test(lowerName)) {
     const filePath = String(
       args.Path ??
         args.TargetFile ??
@@ -208,11 +242,14 @@ function extractToolTarget(toolCall) {
         args.target_file ??
         args.filePath ??
         args.targetFile ??
+        (Array.isArray(args.edits) && args.edits[0] && typeof args.edits[0].path === 'string' ? args.edits[0].path : '') ??
         ''
     ).trim();
-    return { kind: 'file_mutation', toolName: name, target: filePath, cwd: '' };
+    const cwd = String(args.Cwd ?? args.cwd ?? args.workingDirectory ?? args.WorkingDirectory ?? '').trim();
+    return { kind: 'file_mutation', toolName: name, target: filePath, cwd };
   }
-  return { kind: 'other', toolName: name, target: JSON.stringify(args).slice(0, 300), cwd: '' };
+  const cwd = String(args.Cwd ?? args.cwd ?? args.workingDirectory ?? args.WorkingDirectory ?? '').trim();
+  return { kind: 'other', toolName: name, target: JSON.stringify(args).slice(0, 300), cwd };
 }
 
 const MAX_SYMLINK_DEPTH = 40;
@@ -255,7 +292,7 @@ function splitRootAndSegments(inputPath) {
   return { root: parsedRoot, segments };
 }
 
-function expandPathWithDotDotSymlinks(rawInput, initialDepth = 0) {
+function expandPathWithDotDotSymlinks(rawInput, initialDepth = 0, baseCwd = '') {
   const normalized = normalizeRawPathInput(rawInput);
   if (!normalized) {
     return { ok: false, path: '', errorCode: 'EINVAL' };
@@ -273,7 +310,8 @@ function expandPathWithDotDotSymlinks(rawInput, initialDepth = 0) {
     cur = baseParts.root;
     queue = [...baseParts.segments, ...relParts.segments];
   } else {
-    const cwdParts = splitRootAndSegments(process.cwd());
+    const effCwd = (typeof baseCwd === 'string' && baseCwd.trim()) ? normalizeRawPathInput(baseCwd) : process.cwd();
+    const cwdParts = splitRootAndSegments(effCwd || process.cwd());
     const relParts = splitRootAndSegments(normalized);
     cur = cwdParts.root;
     queue = [...cwdParts.segments, ...relParts.segments];
@@ -1577,12 +1615,24 @@ function matchFirstRuleAny(rules, candidates) {
   return null;
 }
 
-function normalizeQuarantinePath(rawPath) {
-  const canonical = resolveCanonicalPath(rawPath);
+function normalizeQuarantinePath(rawPath, baseCwd = '') {
+  const normalized = normalizeRawPathInput(rawPath);
+  if (!normalized) return '';
+  let inputForResolve = normalized;
+  if (!path.isAbsolute(normalized) && typeof baseCwd === 'string' && baseCwd.trim()) {
+    try {
+      inputForResolve = path.resolve(normalizeRawPathInput(baseCwd), normalized);
+    } catch { }
+  }
+  const expanded = expandPathWithDotDotSymlinks(inputForResolve, 0, baseCwd);
+  if (expanded && expanded.ok && expanded.path) {
+    return formatForCompare(expanded.path);
+  }
+  const canonical = resolveCanonicalPath(inputForResolve);
   if (canonical && canonical.ok && canonical.path) {
     return formatForCompare(canonical.path);
   }
-  return normalizeForCompare(rawPath);
+  return normalizeForCompare(inputForResolve);
 }
 
 function isNormalizedPathInsideRoot(targetNorm, rootNorm) {
@@ -1649,8 +1699,76 @@ function evaluateRehomeQuarantine(input, config = {}, extracted = null) {
   const activeRoots = Array.isArray(entry.activeWorkspaceRoots) ? entry.activeWorkspaceRoots.filter(Boolean) : [];
 
   const parsed = extracted || extractToolTarget(input?.toolCall);
+  const toolLower = String(parsed.toolName || '').trim().toLowerCase();
+  if (REHOME_READONLY_TOOLS.has(toolLower)) return null;
   const args = input?.toolCall?.args && typeof input.toolCall.args === 'object' ? input.toolCall.args : {};
-  const candidatePaths = [];
+  const fallbackBaseCwd = String(
+    parsed.cwd ||
+      args.cwd ||
+      args.Cwd ||
+      args.workingDirectory ||
+      args.WorkingDirectory ||
+      input?.cwd ||
+      common?.cwd ||
+      (Array.isArray(input?.workspacePaths) && input.workspacePaths[0] ? input.workspacePaths[0] : '') ||
+      ''
+  ).trim();
+  const candidateEntries = [];
+  const pushCandidatePath = (rawP, itemCwd = '') => {
+    const s = String(rawP || '').trim();
+    if (!s) return;
+    const effCwd = String(itemCwd || fallbackBaseCwd || '').trim();
+    candidateEntries.push({ rawPath: s, baseCwd: effCwd });
+  };
+  const collectCommandPaths = (cmdText, cmdCwd = '') => {
+    const effCwd = String(cmdCwd || fallbackBaseCwd || '').trim();
+    if (effCwd) pushCandidatePath(effCwd, '');
+    const text = String(cmdText || '').trim();
+    if (!text) return;
+    const cmdTokens = [];
+    const tokenRe = /"([^"]+)"|'([^']+)'|([^\s"'|;&<>]+)/g;
+    let tokMatch;
+    while ((tokMatch = tokenRe.exec(text)) !== null) {
+      const rawTok = String(tokMatch[1] || tokMatch[2] || tokMatch[3] || '').trim();
+      if (rawTok) cmdTokens.push(rawTok);
+    }
+    for (const tok of cmdTokens) {
+      if (effCwd && /^\.\.?[\\/]/.test(tok)) {
+        try { pushCandidatePath(path.resolve(effCwd, tok), effCwd); } catch { }
+        continue;
+      }
+      if (/^(?:[a-zA-Z]:[\\/]|\/|file:\/\/)/i.test(tok)) {
+        pushCandidatePath(tok, effCwd);
+      }
+    }
+    for (const fRoot of formerRoots) {
+      const formerVariants = Array.from(new Set([
+        normalizeForCompare(fRoot),
+        normalizeQuarantinePath(fRoot)
+      ].filter(Boolean)));
+      for (const normFormer of formerVariants) {
+        const slashFwd = normFormer.replace(/\\/g, '/');
+        const cmdNorm = process.platform === 'win32' ? text.toLowerCase() : text;
+        const cmdFwd = cmdNorm.replace(/\\/g, '/');
+        if (cmdFwd.includes(slashFwd)) {
+          const alreadyCovered = candidateEntries.some((ce) => {
+            const cpNorm = normalizeQuarantinePath(ce.rawPath, ce.baseCwd).replace(/\\/g, '/');
+            return cpNorm && (cpNorm === slashFwd || cpNorm.startsWith(`${slashFwd}/`));
+          });
+          if (!alreadyCovered) {
+            const escaped = slashFwd.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(`${escaped}(?:[^\\s"'|;&<>]*)`, process.platform === 'win32' ? 'ig' : 'g');
+            const matches = text.replace(/\\/g, '/').match(re) || [];
+            if (matches.length > 0) {
+              for (const m of matches) pushCandidatePath(m, effCwd);
+            } else {
+              pushCandidatePath(fRoot, '');
+            }
+          }
+        }
+      }
+    }
+  };
 
   if (parsed.kind === 'file' || parsed.kind === 'file_mutation') {
     for (const rawP of [
@@ -1668,78 +1786,80 @@ function evaluateRehomeQuarantine(input, config = {}, extracted = null) {
       args.filePath,
       args.targetFile
     ]) {
-      const s = String(rawP || '').trim();
-      if (s) candidatePaths.push(s);
+      pushCandidatePath(rawP, fallbackBaseCwd);
     }
-  } else if (parsed.kind === 'command') {
-    const cmdCwd = String(parsed.cwd || input?.cwd || common?.cwd || '').trim();
-    if (cmdCwd) candidatePaths.push(cmdCwd);
-    const cmdText = String(parsed.target || '');
-
-    // Extract quoted and unquoted command tokens to preserve paths with spaces and resolve relative escapes (../).
-    const cmdTokens = [];
-    const tokenRe = /"([^"]+)"|'([^']+)'|([^\s"'|;&<>]+)/g;
-    let tokMatch;
-    while ((tokMatch = tokenRe.exec(cmdText)) !== null) {
-      const rawTok = String(tokMatch[1] || tokMatch[2] || tokMatch[3] || '').trim();
-      if (rawTok) cmdTokens.push(rawTok);
-    }
-    for (const tok of cmdTokens) {
-      if (cmdCwd && /^\.\.?[\\/]/.test(tok)) {
-        try { candidatePaths.push(path.resolve(cmdCwd, tok)); } catch { }
-        continue;
-      }
-      if (/^(?:[a-zA-Z]:[\\/]|\/|file:\/\/)/i.test(tok)) {
-        candidatePaths.push(tok);
-      }
-    }
-
-    // Fallback substring scan for unquoted or compound expressions referencing former roots.
-    for (const fRoot of formerRoots) {
-      const formerVariants = Array.from(new Set([
-        normalizeForCompare(fRoot),
-        normalizeQuarantinePath(fRoot)
-      ].filter(Boolean)));
-      for (const normFormer of formerVariants) {
-        const slashFwd = normFormer.replace(/\\/g, '/');
-        const cmdNorm = process.platform === 'win32' ? cmdText.toLowerCase() : cmdText;
-        const cmdFwd = cmdNorm.replace(/\\/g, '/');
-        if (cmdFwd.includes(slashFwd)) {
-          const alreadyCovered = candidatePaths.some((cp) => {
-            const cpNorm = normalizeQuarantinePath(cp).replace(/\\/g, '/');
-            return cpNorm && (cpNorm === slashFwd || cpNorm.startsWith(`${slashFwd}/`));
-          });
-          if (!alreadyCovered) {
-            const escaped = slashFwd.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const re = new RegExp(`${escaped}(?:[^\\s"'|;&<>]*)`, process.platform === 'win32' ? 'ig' : 'g');
-            const matches = cmdText.replace(/\\/g, '/').match(re) || [];
-            if (matches.length > 0) {
-              for (const m of matches) candidatePaths.push(m);
-            } else {
-              candidatePaths.push(fRoot);
-            }
-          }
+    if (Array.isArray(args.edits)) {
+      for (const ed of args.edits) {
+        if (ed && typeof ed === 'object') {
+          const edCwd = String(ed.cwd || ed.Cwd || fallbackBaseCwd || '').trim();
+          pushCandidatePath(ed.path || ed.Path || ed.filePath || ed.targetFile, edCwd);
         }
       }
     }
+    if (typeof args.verify === 'string' && args.verify.trim()) {
+      collectCommandPaths(args.verify, fallbackBaseCwd);
+    }
+  } else if (parsed.kind === 'command') {
+    collectCommandPaths(parsed.target, parsed.cwd || fallbackBaseCwd);
+    if (Array.isArray(args.commands)) {
+      for (const cmdItem of args.commands) {
+        if (typeof cmdItem === 'string') {
+          collectCommandPaths(cmdItem, fallbackBaseCwd);
+        } else if (cmdItem && typeof cmdItem === 'object') {
+          const itemCwd = String(cmdItem.cwd || cmdItem.Cwd || fallbackBaseCwd || '').trim();
+          collectCommandPaths(cmdItem.command || cmdItem.CommandLine || cmdItem.cmd || '', itemCwd);
+        }
+      }
+    }
+  } else {
+    const looksMutatingOrExec =
+      /(?:write|edit|patch|create|delete|remove|unlink|move|rename|copy|save|apply|exec|run|shell|bash|cmd|terminal)/i.test(toolLower)
+      || Array.isArray(args.edits)
+      || Array.isArray(args.commands);
+    if (looksMutatingOrExec) {
+      const walkArgs = (val, curCwd, depth) => {
+        if (!val || depth > 5) return;
+        if (Array.isArray(val)) {
+          for (const item of val) walkArgs(item, curCwd, depth + 1);
+          return;
+        }
+        if (typeof val !== 'object') return;
+        const nextCwd = String(val.cwd || val.Cwd || val.workingDirectory || curCwd || '').trim();
+        if (val.cwd || val.Cwd) pushCandidatePath(val.cwd || val.Cwd, '');
+        for (const key of ['path', 'Path', 'TargetFile', 'AbsolutePath', 'Destination', 'destination', 'file_path', 'target_file', 'filePath', 'targetFile']) {
+          if (typeof val[key] === 'string') pushCandidatePath(val[key], nextCwd);
+        }
+        for (const cmdKey of ['command', 'CommandLine', 'cmd', 'verify']) {
+          if (typeof val[cmdKey] === 'string') collectCommandPaths(val[cmdKey], nextCwd);
+        }
+        for (const subKey of ['edits', 'commands', 'files', 'targets', 'paths']) {
+          if (Array.isArray(val[subKey])) {
+            for (const subItem of val[subKey]) {
+              if (typeof subItem === 'string') pushCandidatePath(subItem, nextCwd);
+              else walkArgs(subItem, nextCwd, depth + 1);
+            }
+          }
+        }
+      };
+      walkArgs(args, fallbackBaseCwd, 0);
+    }
   }
 
-  for (const candPath of candidatePaths) {
-    const targetNorm = normalizeQuarantinePath(candPath);
+  for (const cand of candidateEntries) {
+    const targetNorm = normalizeQuarantinePath(cand.rawPath, cand.baseCwd);
     if (!targetNorm) continue;
     const formerLen = longestMatchingRootLength(targetNorm, formerRoots);
     if (formerLen < 0) continue;
     const activeLen = longestMatchingRootLength(targetNorm, activeRoots);
-    // Deepest-prefix wins so nested monorepo active sub-directories stay writable.
     if (activeLen >= formerLen) continue;
     return {
       decision: 'deny',
-      reason: `[Rehome Quarantine] Blocked tool write/command targeting former workspace (${candPath}). Lift quarantine if intentional.`,
+      reason: `[Rehome Quarantine] Blocked tool write/command targeting former workspace (${cand.rawPath}). Lift quarantine if intentional.`,
       source: 'rehome_quarantine',
       matchedRule: 'rehome_former_workspace_fence',
       kind: parsed.kind,
       toolName: parsed.toolName,
-      target: parsed.target || candPath
+      target: parsed.target || cand.rawPath
     };
   }
   return null;
