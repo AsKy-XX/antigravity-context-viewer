@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { findDeadPrivateFunctions } = require('../scripts/check-dead-functions');
+const { findLegacyHasOwnPropertyCalls, scanTextContent } = require('../scripts/check-clean');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 
@@ -31,6 +32,7 @@ test('repository has zero unreferenced private functions', () => {
 });
 
 test('catches synthetic unreferenced private functions including transitive dead helpers', () => {
+  const lineCommentPrefix = String.fromCharCode(47, 47);
   const tmpDir = createTempWorkspace({
     'lib/sample.js': [
       "'use strict';",
@@ -47,7 +49,7 @@ test('catches synthetic unreferenced private functions including transitive dead
       ''
     ].join('\n'),
     'lib/meter-renderer.js': [
-      '// Generated bundle copy must be ignored so it does not mask dead renderer functions',
+      `${lineCommentPrefix} Generated bundle copy must be ignored`,
       'function orphanRendererFn() { return false; }',
       ''
     ].join('\n')
@@ -122,12 +124,15 @@ test('does not flag exported functions, $-prefixed live functions, or named func
 });
 
 test('catches unused functions referenced only in comments and unused $-prefixed functions', () => {
+  const lineComment = String.fromCharCode(47, 47);
+  const blockOpen = String.fromCharCode(47, 42);
+  const blockClose = String.fromCharCode(42, 47);
   const tmpDir = createTempWorkspace({
     'lib/foo.mjs': [
-      '// TODO: remove oldThing soon',
-      '/* oldThing is deprecated */',
+      `${lineComment} TODO: remove oldThing soon`,
+      `${blockOpen} oldThing is deprecated ${blockClose}`,
       'function oldThing() {',
-      '  // oldThing',
+      `  ${lineComment} oldThing`,
       '  return 1;',
       '}',
       'function $unusedDollarFn() {',
@@ -136,7 +141,7 @@ test('catches unused functions referenced only in comments and unused $-prefixed
       'function usedInTemplateString() {',
       '  return 3;',
       '}',
-      'const html = `<button onclick="usedInTemplateString()">// not a comment</button>`;',
+      `const html = \`<button onclick="usedInTemplateString()">${lineComment} not a comment</button>\`;`,
       'void html;',
       ''
     ].join('\n')
@@ -146,6 +151,98 @@ test('catches unused functions referenced only in comments and unused $-prefixed
     const result = findDeadPrivateFunctions(tmpDir);
     const deadNames = result.dead.map((d) => `${d.file}:${d.name}`);
     assert.deepEqual(deadNames, ['lib/foo.mjs:oldThing', 'lib/foo.mjs:$unusedDollarFn']);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('keeps JS tokenizers synchronized on regex literals after if/while/for/else/do and block braces', () => {
+  const tmpDir = createTempWorkspace({
+    'lib/regex-control.js': [
+      "'use strict';",
+      'function runChecks(ok, s, items) {',
+      '  if (ok) /`/.test(s);',
+      '  else /"/.test(s);',
+      "  while (false) /'/.test(s);",
+      '  for (const item of items) /`/.test(item);',
+      '  do /`/.test(s); while (false);',
+      '  { void s; } /`/.test(s);',
+      '  return true;',
+      '}',
+      'function deadAfterIfRegex() { return 1; }',
+      'module.exports = { runChecks };',
+      ''
+    ].join('\n')
+  });
+
+  try {
+    const result = findDeadPrivateFunctions(tmpDir);
+    assert.deepEqual(
+      result.dead.map((d) => `${d.file}:${d.name}`),
+      ['lib/regex-control.js:deadAfterIfRegex']
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  const legacyCall = ['Object', 'prototype', 'hasOwnProperty', 'call'].join('.');
+  const cleanProbeSrc = [
+    'if (ok) /`/.test(s);',
+    'else /"/.test(s);',
+    "while (false) /'/.test(s);",
+    `const hit = ${legacyCall}(obj, 'k');`,
+    'void hit;'
+  ].join('\n');
+
+  const hits = findLegacyHasOwnPropertyCalls(cleanProbeSrc);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].line, 4);
+
+  const scanRes = scanTextContent('lib/probe.js', cleanProbeSrc, {
+    fileSet: new Set(),
+    patterns: []
+  });
+  assert.equal(
+    scanRes.blocking.some((item) => item.rule === 'legacy-hasownproperty-call'),
+    true
+  );
+});
+
+test('catches self-recursive dead functions, cross-module duplicate names, and JSON locale collisions', () => {
+  const tmpDir = createTempWorkspace({
+    'lib/a.js': [
+      "'use strict';",
+      'function dupHelper() { return 10; }',
+      'function selfRecursiveDead(n) { return n > 0 ? selfRecursiveDead(n - 1) : 0; }',
+      'function uniqueDeadHelper() { return 42; }',
+      'module.exports = { val: dupHelper() };',
+      ''
+    ].join('\n'),
+    'lib/b.js': [
+      "'use strict';",
+      'function dupHelper() { return 20; }',
+      'function activeB() { return 30; }',
+      'module.exports = { activeB };',
+      ''
+    ].join('\n'),
+    'src/renderer/locales/en.json': JSON.stringify(
+      {
+        label: 'uniqueDeadHelper',
+        hint: 'selfRecursiveDead dupHelper'
+      },
+      null,
+      2
+    )
+  });
+
+  try {
+    const result = findDeadPrivateFunctions(tmpDir);
+    const deadNames = result.dead.map((d) => `${d.file}:${d.name}`);
+    assert.deepEqual(deadNames, [
+      'lib/a.js:selfRecursiveDead',
+      'lib/a.js:uniqueDeadHelper',
+      'lib/b.js:dupHelper'
+    ]);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

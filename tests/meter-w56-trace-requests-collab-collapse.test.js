@@ -24,10 +24,16 @@ const TARGET_FILES = [
   'tests/meter-w56-trace-requests-collab-collapse.test.js'
 ];
 
-const COLORS_SRC_PREFIX = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'colors.js'), 'utf8')
-  .split('\n')
-  .slice(0, 2410)
-  .join('\n');
+function extractColorsThemeEnginePrefix() {
+  const raw = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'colors.js'), 'utf8');
+  const anchorIdx = raw.indexOf('\nconst HOST_PRIMARY_ACCENT_VARS =');
+  assert.ok(anchorIdx > 0, 'Expected HOST_PRIMARY_ACCENT_VARS top-level anchor in colors.js');
+  const prefix = raw.slice(0, anchorIdx);
+  new Function('host', 'resolveTheme', prefix);
+  return prefix;
+}
+
+const COLORS_SRC_PREFIX = extractColorsThemeEnginePrefix();
 const STYLES_CSS = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'styles.css'), 'utf8');
 const UI_FEEDBACK_SRC = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'ui-feedback.js'), 'utf8');
 const REQ_SORT_SRC = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'req-sort-dropdown.js'), 'utf8');

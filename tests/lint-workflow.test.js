@@ -7,7 +7,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const WORKFLOW_PATH = path.resolve(__dirname, '..', '.github', 'workflows', 'lint.yml');
+const REPO_ROOT = path.resolve(__dirname, '..');
+const WORKFLOW_PATH = path.join(REPO_ROOT, '.github', 'workflows', 'lint.yml');
+const PRE_COMMIT_PATH = path.join(REPO_ROOT, '.pre-commit-config.yaml');
 
 function extractStepRunScript(workflowYaml, stepId) {
   const lines = workflowYaml.split(/\r?\n/);
@@ -102,10 +104,7 @@ function initTempGitRepo(prefix, initialFiles) {
   return { tmpDir, git, baseSha };
 }
 
-function runWorkflowStep(script, cwd, baseSha, runnerTemp) {
-  const outputFile = path.join(runnerTemp, 'github-output.txt');
-  fs.writeFileSync(outputFile, '', 'utf8');
-  // MinGit ships Bash under usr/bin/sh.exe, even when bash.exe is absent from PATH.
+function resolveBashExecutable() {
   let shell = 'bash';
   if (process.platform === 'win32') {
     const gitDir = execFileSync('git', ['--exec-path'], {
@@ -116,6 +115,13 @@ function runWorkflowStep(script, cwd, baseSha, runnerTemp) {
     const bundled = path.resolve(gitDir, '../../../usr/bin/sh.exe');
     if (fs.existsSync(bundled)) shell = bundled;
   }
+  return shell;
+}
+
+function runWorkflowStep(script, cwd, baseSha, runnerTemp) {
+  const outputFile = path.join(runnerTemp, 'github-output.txt');
+  fs.writeFileSync(outputFile, '', 'utf8');
+  const shell = resolveBashExecutable();
   execFileSync(shell, ['-c', script], {
     cwd,
     encoding: 'utf8',
@@ -123,6 +129,7 @@ function runWorkflowStep(script, cwd, baseSha, runnerTemp) {
     timeout: 30000,
     env: {
       ...process.env,
+      ACV_REPO_ROOT: REPO_ROOT.replace(/\\/g, '/'),
       EVENT_NAME: 'pull_request',
       PR_BASE_REF: '',
       PR_BASE_SHA: baseSha,
@@ -236,4 +243,27 @@ test('lint workflow predicates remain false when only unrelated files are delete
     fs.rmSync(tmpDir, { recursive: true, force: true });
     fs.rmSync(runnerTemp, { recursive: true, force: true });
   }
+});
+
+test('lint workflow and pre-commit share added-only Prettier scope and avoid duplicate Windows Prettier runs', () => {
+  const workflowYaml = fs.readFileSync(WORKFLOW_PATH, 'utf8');
+  const preCommitYaml = fs.readFileSync(PRE_COMMIT_PATH, 'utf8');
+
+  const sharedScopeRefs = workflowYaml.match(/resolve-ci-lint-scope\.sh/g) || [];
+  assert.equal(sharedScopeRefs.length, 4);
+  assert.equal(workflowYaml.includes('PUSH_BEFORE_SHA" != "0000000000'), false);
+
+  const winJobStart = workflowYaml.indexOf('windows-format-check:');
+  const pyJobStart = workflowYaml.indexOf('python-lint:');
+  const winJobBlock = workflowYaml.slice(winJobStart, pyJobStart);
+  const winCheckInvocations = winJobBlock.match(/check-changed-format\.js --check/g) || [];
+  assert.equal(winCheckInvocations.length, 1);
+  assert.equal(winJobBlock.includes('npm run format:check:changed -- --list'), true);
+
+  assert.equal(
+    preCommitYaml.includes('node scripts/check-changed-format.js --check --added-only'),
+    true
+  );
+  assert.equal(preCommitYaml.includes('node scripts/check-dead-functions.js'), true);
+  assert.equal(preCommitYaml.includes('node scripts/check-release-manifest.js'), true);
 });

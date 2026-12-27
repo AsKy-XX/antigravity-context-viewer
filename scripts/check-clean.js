@@ -276,6 +276,10 @@ function isDigit(code) {
   return code >= 48 && code <= 57;
 }
 
+const CONTROL_PAREN_KEYWORDS = new Set(['if', 'while', 'for', 'with']);
+const EXPR_BRACE_PREV_PUNCT = new Set(['=', ':', '(', '[', ',', '?', '=>', '${']);
+const EXPR_BRACE_PREV_KEYWORDS = new Set(['return', 'throw', 'yield', 'await', 'case']);
+
 function canStartRegexLiteral(prevToken) {
   if (!prevToken) return true;
   if (prevToken.type === 'literal' || prevToken.type === 'number') return false;
@@ -283,12 +287,9 @@ function canStartRegexLiteral(prevToken) {
     return !prevToken.afterDot && REGEX_PRECEDING_KEYWORDS.has(prevToken.value);
   }
   if (prevToken.type === 'punct') {
-    return (
-      prevToken.value !== ')' &&
-      prevToken.value !== ']' &&
-      prevToken.value !== '++' &&
-      prevToken.value !== '--'
-    );
+    if (prevToken.value === ')') return Boolean(prevToken.closesControlHeader);
+    if (prevToken.value === '}') return !prevToken.closesExprBrace;
+    return prevToken.value !== ']' && prevToken.value !== '++' && prevToken.value !== '--';
   }
   return true;
 }
@@ -298,15 +299,19 @@ function scanJsTokens(source, onToken) {
   let i = 0;
   let line = 1;
   let prevToken = null;
+  let prevPrevToken = null;
   let inTemplateText = false;
   const templateBraceDepthStack = [];
+  const parenControlStack = [];
+  const braceExprStack = [];
 
-  const emit = (type, value, tokLine) => {
+  const emit = (type, value, tokLine, extra = {}) => {
     const afterDot =
       prevToken !== null &&
       prevToken.type === 'punct' &&
       (prevToken.value === '.' || prevToken.value === '?.');
-    const tok = { type, value, line: tokLine, afterDot };
+    const tok = { type, value, line: tokLine, afterDot, ...extra };
+    prevPrevToken = prevToken;
     prevToken = tok;
     onToken(tok);
   };
@@ -495,22 +500,60 @@ function scanJsTokens(source, onToken) {
       continue;
     }
 
-    if (ch === '{' && templateBraceDepthStack.length > 0) {
-      templateBraceDepthStack[templateBraceDepthStack.length - 1] += 1;
+    if (ch === '(') {
+      const isCtrl =
+        prevToken !== null &&
+        prevToken.type === 'ident' &&
+        !prevToken.afterDot &&
+        (CONTROL_PAREN_KEYWORDS.has(prevToken.value) ||
+          (prevToken.value === 'await' &&
+            prevPrevToken !== null &&
+            prevPrevToken.type === 'ident' &&
+            !prevPrevToken.afterDot &&
+            prevPrevToken.value === 'for'));
+      parenControlStack.push(isCtrl);
+      emit('punct', '(', line);
+      i += 1;
+      continue;
+    }
+    if (ch === ')') {
+      const closesControlHeader = parenControlStack.pop() === true;
+      emit('punct', ')', line, { closesControlHeader });
+      i += 1;
+      continue;
+    }
+
+    if (ch === '{') {
+      const isExprBrace =
+        prevToken !== null &&
+        ((prevToken.type === 'punct' && EXPR_BRACE_PREV_PUNCT.has(prevToken.value)) ||
+          (prevToken.type === 'ident' &&
+            !prevToken.afterDot &&
+            EXPR_BRACE_PREV_KEYWORDS.has(prevToken.value)));
+      braceExprStack.push(isExprBrace);
+      if (templateBraceDepthStack.length > 0) {
+        templateBraceDepthStack[templateBraceDepthStack.length - 1] += 1;
+      }
       emit('punct', '{', line);
       i += 1;
       continue;
     }
-    if (ch === '}' && templateBraceDepthStack.length > 0) {
-      const topIdx = templateBraceDepthStack.length - 1;
-      if (templateBraceDepthStack[topIdx] > 0) {
-        templateBraceDepthStack[topIdx] -= 1;
-        emit('punct', '}', line);
-      } else {
-        templateBraceDepthStack.pop();
-        inTemplateText = true;
-        emit('punct', '}', line);
+    if (ch === '}') {
+      const closesExprBrace = braceExprStack.pop() === true;
+      if (templateBraceDepthStack.length > 0) {
+        const topIdx = templateBraceDepthStack.length - 1;
+        if (templateBraceDepthStack[topIdx] > 0) {
+          templateBraceDepthStack[topIdx] -= 1;
+          emit('punct', '}', line, { closesExprBrace });
+        } else {
+          templateBraceDepthStack.pop();
+          inTemplateText = true;
+          emit('punct', '}', line, { closesExprBrace: true });
+        }
+        i += 1;
+        continue;
       }
+      emit('punct', '}', line, { closesExprBrace });
       i += 1;
       continue;
     }
@@ -915,4 +958,11 @@ if (require.main === module) {
   if (!report.ok) process.exit(1);
 }
 
-module.exports = { runCheckClean, formatReport, readZipEntries, scanTextContent };
+module.exports = {
+  runCheckClean,
+  formatReport,
+  readZipEntries,
+  scanTextContent,
+  scanJsTokens,
+  findLegacyHasOwnPropertyCalls
+};

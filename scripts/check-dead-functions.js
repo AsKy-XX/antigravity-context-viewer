@@ -18,7 +18,7 @@ const SKIP_DIRS = new Set([
   'out'
 ]);
 const DECL_EXTS = new Set(['.js', '.mjs', '.cjs']);
-const REF_EXTS = new Set(['.js', '.mjs', '.cjs', '.html', '.htm', '.ts', '.tsx', '.jsx', '.json']);
+const REF_EXTS = new Set(['.js', '.mjs', '.cjs', '.html', '.htm', '.ts', '.tsx', '.jsx']);
 const JS_COMMENT_EXTS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx']);
 const HTML_COMMENT_EXTS = new Set(['.html', '.htm']);
 const NON_PRIVATE_FN_PREV_TOKENS = new Set([
@@ -62,12 +62,30 @@ const REGEX_PREV_KEYWORDS = new Set([
   'throw',
   'in',
   'of',
+  'instanceof',
   'typeof',
   'void',
   'delete',
   'new',
+  'else',
+  'do',
   'yield',
   'await'
+]);
+const CONTROL_PAREN_KEYWORDS = new Set(['if', 'while', 'for', 'with']);
+const EXPR_BRACE_PREV_TOKENS = new Set([
+  '=',
+  ':',
+  '(',
+  '[',
+  ',',
+  '?',
+  '=>',
+  'return',
+  'throw',
+  'yield',
+  'await',
+  'case'
 ]);
 
 function isIdentStart(ch) {
@@ -97,6 +115,23 @@ function forEachIdentifier(text, callback) {
   }
 }
 
+function canTokenStartRegex(prevToken, prevAfterDot, lastClosedControlParen, lastClosedExprBrace) {
+  if (!prevToken) return true;
+  if (
+    prevToken === 'STRING' ||
+    prevToken === 'TEMPLATE' ||
+    prevToken === 'REGEX' ||
+    prevToken === 'NUMBER'
+  ) {
+    return false;
+  }
+  if (prevToken === ')') return Boolean(lastClosedControlParen);
+  if (prevToken === '}') return !lastClosedExprBrace;
+  if (prevToken === ']' || prevToken === '++' || prevToken === '--') return false;
+  if (/^[(\[{,;=!&|?:+\-~*%^<>]$/.test(prevToken) || prevToken === '=>') return true;
+  return !prevAfterDot && REGEX_PREV_KEYWORDS.has(prevToken);
+}
+
 function stripJsComments(source) {
   const len = source.length;
   const out = [];
@@ -104,7 +139,24 @@ function stripJsComments(source) {
   let i = 0;
   let braceDepth = 0;
   let prevToken = '';
+  let prevPrevToken = '';
+  let prevAfterDot = false;
+  let prevPrevAfterDot = false;
+  let lastClosedControlParen = false;
+  let lastClosedExprBrace = false;
   const templateBraceStack = [];
+  const parenControlStack = [];
+  const braceExprStack = [];
+
+  function recordToken(tok, extra = {}) {
+    const afterDot = prevToken === '.' || prevToken === '?.';
+    prevPrevToken = prevToken;
+    prevPrevAfterDot = prevAfterDot;
+    prevToken = tok;
+    prevAfterDot = afterDot;
+    lastClosedControlParen = Boolean(extra.closesControlParen);
+    lastClosedExprBrace = Boolean(extra.closesExprBrace);
+  }
 
   function flushUpTo(pos) {
     if (pos > sliceStart) {
@@ -121,19 +173,20 @@ function stripJsComments(source) {
       }
       if (c === '`') {
         i += 1;
-        prevToken = 'TEMPLATE';
+        recordToken('TEMPLATE');
         return;
       }
       if (c === '$' && source[i + 1] === '{') {
         templateBraceStack.push(braceDepth);
+        braceExprStack.push(true);
         braceDepth += 1;
-        prevToken = '{';
+        recordToken('{');
         i += 2;
         return;
       }
       i += 1;
     }
-    prevToken = 'TEMPLATE';
+    recordToken('TEMPLATE');
   }
 
   while (i < len) {
@@ -168,15 +221,15 @@ function stripJsComments(source) {
     if (ch === '"' || ch === "'") {
       const quote = ch;
       i += 1;
-      while (i < len && source[i] !== quote) {
+      while (i < len && source[i] !== quote && source[i] !== '\n') {
         if (source[i] === '\\') {
           i += 2;
           continue;
         }
         i += 1;
       }
-      if (i < len) i += 1;
-      prevToken = 'STRING';
+      if (i < len && source[i] === quote) i += 1;
+      recordToken('STRING');
       continue;
     }
 
@@ -187,42 +240,66 @@ function stripJsComments(source) {
     }
 
     if (ch === '/' && source[i + 1] !== '/' && source[i + 1] !== '*') {
-      const canStartRegex =
-        !prevToken ||
-        /^[(\[{,;=!&|?:+\-~*%^<>]$/.test(prevToken) ||
-        REGEX_PREV_KEYWORDS.has(prevToken);
-      if (canStartRegex) {
-        i += 1;
+      if (
+        canTokenStartRegex(prevToken, prevAfterDot, lastClosedControlParen, lastClosedExprBrace)
+      ) {
+        let j = i + 1;
         let inClass = false;
-        while (i < len && source[i] !== '\n') {
-          if (source[i] === '\\') {
-            i += 2;
+        let closed = false;
+        while (j < len && source[j] !== '\n') {
+          if (source[j] === '\\') {
+            j += 2;
             continue;
           }
-          if (source[i] === '[') {
+          if (source[j] === '[') {
             inClass = true;
-          } else if (source[i] === ']') {
+          } else if (source[j] === ']' && inClass) {
             inClass = false;
-          } else if (source[i] === '/' && !inClass) {
-            i += 1;
+          } else if (source[j] === '/' && !inClass) {
+            j += 1;
+            closed = true;
             break;
           }
-          i += 1;
+          j += 1;
         }
-        while (i < len && /[a-z]/i.test(source[i])) i += 1;
-        prevToken = 'REGEX';
-        continue;
+        if (closed) {
+          while (j < len && /[a-z]/i.test(source[j])) j += 1;
+          i = j;
+          recordToken('REGEX');
+          continue;
+        }
       }
     }
 
+    if (ch === '(') {
+      const isCtrl =
+        !prevAfterDot &&
+        (CONTROL_PAREN_KEYWORDS.has(prevToken) ||
+          (prevToken === 'await' && !prevPrevAfterDot && prevPrevToken === 'for'));
+      parenControlStack.push(isCtrl);
+      recordToken('(');
+      i += 1;
+      continue;
+    }
+
+    if (ch === ')') {
+      const closesControlParen = parenControlStack.pop() === true;
+      recordToken(')', { closesControlParen });
+      i += 1;
+      continue;
+    }
+
     if (ch === '{') {
+      const isExprBrace = !prevAfterDot && EXPR_BRACE_PREV_TOKENS.has(prevToken);
+      braceExprStack.push(isExprBrace);
       braceDepth += 1;
-      prevToken = '{';
+      recordToken('{');
       i += 1;
       continue;
     }
 
     if (ch === '}') {
+      const closesExprBrace = braceExprStack.pop() === true;
       braceDepth = Math.max(0, braceDepth - 1);
       i += 1;
       if (
@@ -232,8 +309,31 @@ function stripJsComments(source) {
         templateBraceStack.pop();
         scanTemplateChunk();
       } else {
-        prevToken = '}';
+        recordToken('}', { closesExprBrace });
       }
+      continue;
+    }
+
+    if (ch === '?' && source[i + 1] === '.' && !(source[i + 2] >= '0' && source[i + 2] <= '9')) {
+      recordToken('?.');
+      i += 2;
+      continue;
+    }
+    if ((ch === '+' && source[i + 1] === '+') || (ch === '-' && source[i + 1] === '-')) {
+      recordToken(ch + ch);
+      i += 2;
+      continue;
+    }
+    if (ch === '=' && source[i + 1] === '>') {
+      recordToken('=>');
+      i += 2;
+      continue;
+    }
+
+    if (ch >= '0' && ch <= '9') {
+      i += 1;
+      while (i < len && (isIdentPart(source[i]) || source[i] === '.')) i += 1;
+      recordToken('NUMBER');
       continue;
     }
 
@@ -241,11 +341,11 @@ function stripJsComments(source) {
       const start = i;
       i += 1;
       while (i < len && isIdentPart(source[i])) i += 1;
-      prevToken = source.slice(start, i);
+      recordToken(source.slice(start, i));
       continue;
     }
 
-    prevToken = ch;
+    recordToken(ch);
     i += 1;
   }
 
@@ -297,9 +397,26 @@ function findTopLevelFunctions(source) {
   let prevToken = '';
   let prevTokenLine = 0;
   let prevPrevToken = '';
+  let prevAfterDot = false;
+  let prevPrevAfterDot = false;
+  let lastClosedControlParen = false;
+  let lastClosedExprBrace = false;
   let expectingFnDeclName = false;
   let pendingFn = null;
   const templateBraceStack = [];
+  const parenControlStack = [];
+  const braceExprStack = [];
+
+  function recordToken(tok, tokLine, extra = {}) {
+    const afterDot = prevToken === '.' || prevToken === '?.';
+    prevPrevToken = prevToken;
+    prevPrevAfterDot = prevAfterDot;
+    prevToken = tok;
+    prevTokenLine = tokLine;
+    prevAfterDot = afterDot;
+    lastClosedControlParen = Boolean(extra.closesControlParen);
+    lastClosedExprBrace = Boolean(extra.closesExprBrace);
+  }
 
   function scanTemplateChunk() {
     while (i < len) {
@@ -316,25 +433,20 @@ function findTopLevelFunctions(source) {
       }
       if (c === '`') {
         i += 1;
-        prevPrevToken = prevToken;
-        prevToken = 'TEMPLATE';
-        prevTokenLine = line;
+        recordToken('TEMPLATE', line);
         return;
       }
       if (c === '$' && source[i + 1] === '{') {
         templateBraceStack.push(braceDepth);
+        braceExprStack.push(true);
         braceDepth += 1;
-        prevPrevToken = prevToken;
-        prevToken = '{';
-        prevTokenLine = line;
+        recordToken('{', line);
         i += 2;
         return;
       }
       i += 1;
     }
-    prevPrevToken = prevToken;
-    prevToken = 'TEMPLATE';
-    prevTokenLine = line;
+    recordToken('TEMPLATE', line);
   }
 
   while (i < len) {
@@ -366,20 +478,17 @@ function findTopLevelFunctions(source) {
     if (ch === '"' || ch === "'") {
       const quote = ch;
       i += 1;
-      while (i < len && source[i] !== quote) {
+      while (i < len && source[i] !== quote && source[i] !== '\n') {
         if (source[i] === '\\') {
           if (source[i + 1] === '\n') line += 1;
           i += 2;
           continue;
         }
-        if (source[i] === '\n') line += 1;
         i += 1;
       }
-      if (i < len) i += 1;
+      if (i < len && source[i] === quote) i += 1;
       expectingFnDeclName = false;
-      prevPrevToken = prevToken;
-      prevToken = 'STRING';
-      prevTokenLine = line;
+      recordToken('STRING', line);
       continue;
     }
 
@@ -391,34 +500,35 @@ function findTopLevelFunctions(source) {
     }
 
     if (ch === '/' && source[i + 1] !== '/' && source[i + 1] !== '*') {
-      const canStartRegex =
-        !prevToken ||
-        /^[(\[{,;=!&|?:+\-~*%^<>]$/.test(prevToken) ||
-        REGEX_PREV_KEYWORDS.has(prevToken);
-      if (canStartRegex) {
-        i += 1;
+      if (
+        canTokenStartRegex(prevToken, prevAfterDot, lastClosedControlParen, lastClosedExprBrace)
+      ) {
+        let j = i + 1;
         let inClass = false;
-        while (i < len && source[i] !== '\n') {
-          if (source[i] === '\\') {
-            i += 2;
+        let closed = false;
+        while (j < len && source[j] !== '\n') {
+          if (source[j] === '\\') {
+            j += 2;
             continue;
           }
-          if (source[i] === '[') {
+          if (source[j] === '[') {
             inClass = true;
-          } else if (source[i] === ']') {
+          } else if (source[j] === ']' && inClass) {
             inClass = false;
-          } else if (source[i] === '/' && !inClass) {
-            i += 1;
+          } else if (source[j] === '/' && !inClass) {
+            j += 1;
+            closed = true;
             break;
           }
-          i += 1;
+          j += 1;
         }
-        while (i < len && /[a-z]/i.test(source[i])) i += 1;
-        expectingFnDeclName = false;
-        prevPrevToken = prevToken;
-        prevToken = 'REGEX';
-        prevTokenLine = line;
-        continue;
+        if (closed) {
+          while (j < len && /[a-z]/i.test(source[j])) j += 1;
+          i = j;
+          expectingFnDeclName = false;
+          recordToken('REGEX', line);
+          continue;
+        }
       }
     }
 
@@ -432,16 +542,17 @@ function findTopLevelFunctions(source) {
       ) {
         pendingFn.bodyStart = i;
       }
+      const isExprBrace = !prevAfterDot && EXPR_BRACE_PREV_TOKENS.has(prevToken);
+      braceExprStack.push(isExprBrace);
       braceDepth += 1;
       expectingFnDeclName = false;
-      prevPrevToken = prevToken;
-      prevToken = '{';
-      prevTokenLine = line;
+      recordToken('{', line);
       i += 1;
       continue;
     }
 
     if (ch === '}') {
+      const closesExprBrace = braceExprStack.pop() === true;
       braceDepth = Math.max(0, braceDepth - 1);
       i += 1;
       expectingFnDeclName = false;
@@ -457,29 +568,29 @@ function findTopLevelFunctions(source) {
           decls.push(pendingFn);
           pendingFn = null;
         }
-        prevPrevToken = prevToken;
-        prevToken = '}';
-        prevTokenLine = line;
+        recordToken('}', line, { closesExprBrace });
       }
       continue;
     }
 
     if (ch === '(') {
+      const isCtrl =
+        !prevAfterDot &&
+        (CONTROL_PAREN_KEYWORDS.has(prevToken) ||
+          (prevToken === 'await' && !prevPrevAfterDot && prevPrevToken === 'for'));
+      parenControlStack.push(isCtrl);
       parenDepth += 1;
       expectingFnDeclName = false;
-      prevPrevToken = prevToken;
-      prevToken = '(';
-      prevTokenLine = line;
+      recordToken('(', line);
       i += 1;
       continue;
     }
 
     if (ch === ')') {
+      const closesControlParen = parenControlStack.pop() === true;
       parenDepth = Math.max(0, parenDepth - 1);
       expectingFnDeclName = false;
-      prevPrevToken = prevToken;
-      prevToken = ')';
-      prevTokenLine = line;
+      recordToken(')', line, { closesControlParen });
       i += 1;
       continue;
     }
@@ -487,9 +598,7 @@ function findTopLevelFunctions(source) {
     if (ch === '[') {
       bracketDepth += 1;
       expectingFnDeclName = false;
-      prevPrevToken = prevToken;
-      prevToken = '[';
-      prevTokenLine = line;
+      recordToken('[', line);
       i += 1;
       continue;
     }
@@ -497,10 +606,35 @@ function findTopLevelFunctions(source) {
     if (ch === ']') {
       bracketDepth = Math.max(0, bracketDepth - 1);
       expectingFnDeclName = false;
-      prevPrevToken = prevToken;
-      prevToken = ']';
-      prevTokenLine = line;
+      recordToken(']', line);
       i += 1;
+      continue;
+    }
+
+    if (ch === '?' && source[i + 1] === '.' && !(source[i + 2] >= '0' && source[i + 2] <= '9')) {
+      expectingFnDeclName = false;
+      recordToken('?.', line);
+      i += 2;
+      continue;
+    }
+    if ((ch === '+' && source[i + 1] === '+') || (ch === '-' && source[i + 1] === '-')) {
+      expectingFnDeclName = false;
+      recordToken(ch + ch, line);
+      i += 2;
+      continue;
+    }
+    if (ch === '=' && source[i + 1] === '>') {
+      expectingFnDeclName = false;
+      recordToken('=>', line);
+      i += 2;
+      continue;
+    }
+
+    if (ch >= '0' && ch <= '9') {
+      i += 1;
+      while (i < len && (isIdentPart(source[i]) || source[i] === '.')) i += 1;
+      expectingFnDeclName = false;
+      recordToken('NUMBER', line);
       continue;
     }
 
@@ -510,7 +644,14 @@ function findTopLevelFunctions(source) {
       while (i < len && isIdentPart(source[i])) i += 1;
       const word = source.slice(start, i);
       if (expectingFnDeclName) {
-        pendingFn = { name: word, line: startLine, bodyStart: -1, bodyEnd: -1 };
+        pendingFn = {
+          name: word,
+          line: startLine,
+          nameStart: start,
+          nameEnd: i,
+          bodyStart: -1,
+          bodyEnd: -1
+        };
         expectingFnDeclName = false;
       } else if (
         word === 'function' &&
@@ -524,9 +665,7 @@ function findTopLevelFunctions(source) {
           expectingFnDeclName = true;
         }
       }
-      prevPrevToken = prevToken;
-      prevToken = word;
-      prevTokenLine = startLine;
+      recordToken(word, startLine);
       continue;
     }
 
@@ -540,13 +679,16 @@ function findTopLevelFunctions(source) {
       expectingFnDeclName = false;
     }
 
-    prevPrevToken = prevToken;
-    prevToken = ch;
-    prevTokenLine = line;
+    recordToken(ch, line);
     i += 1;
   }
 
   return decls;
+}
+
+function isModuleScopedDeclFile(relPath) {
+  const normalized = relPath.replace(/\\/g, '/');
+  return !normalized.startsWith('src/renderer/');
 }
 
 function findDeadPrivateFunctions(rootDir = DEFAULT_ROOT, options = {}) {
@@ -578,26 +720,61 @@ function findDeadPrivateFunctions(rootDir = DEFAULT_ROOT, options = {}) {
   }
 
   const allDecls = [];
+  const trackedNames = new Set();
   for (const rel of declFiles) {
     const src = fileSources.get(rel);
     for (const decl of findTopLevelFunctions(src)) {
-      allDecls.push({ file: rel, ...decl });
+      allDecls.push({
+        file: rel,
+        moduleScoped: isModuleScopedDeclFile(rel),
+        ...decl
+      });
+      trackedNames.add(decl.name);
     }
   }
 
-  const totalCounts = new Map();
-  const declCountByName = new Map();
-  for (const decl of allDecls) {
-    if (!totalCounts.has(decl.name)) totalCounts.set(decl.name, 0);
-    declCountByName.set(decl.name, (declCountByName.get(decl.name) || 0) + 1);
+  const perFileCounts = new Map();
+  const sharedPoolCounts = new Map();
+  for (const name of trackedNames) {
+    sharedPoolCounts.set(name, 0);
   }
 
-  for (const stripped of strippedSources.values()) {
+  for (const [rel, stripped] of strippedSources.entries()) {
+    const fileMap = new Map();
+    const contributeToSharedPool = !rel.startsWith('lib/');
     forEachIdentifier(stripped, (token) => {
-      if (totalCounts.has(token)) {
-        totalCounts.set(token, totalCounts.get(token) + 1);
+      if (!trackedNames.has(token)) return;
+      fileMap.set(token, (fileMap.get(token) || 0) + 1);
+      if (contributeToSharedPool) {
+        sharedPoolCounts.set(token, sharedPoolCounts.get(token) + 1);
       }
     });
+    perFileCounts.set(rel, fileMap);
+  }
+
+  const selfBodyCounts = new Map();
+  const sharedDeclCountByName = new Map();
+  for (const decl of allDecls) {
+    const key = `${decl.file}:${decl.line}:${decl.name}`;
+    let ownSelfRefs = 1;
+    if (decl.bodyStart >= 0 && decl.bodyEnd > decl.bodyStart) {
+      const body = strippedSources.get(decl.file).slice(decl.bodyStart, decl.bodyEnd);
+      forEachIdentifier(body, (token) => {
+        if (token === decl.name) ownSelfRefs += 1;
+      });
+    }
+    selfBodyCounts.set(key, ownSelfRefs);
+    if (!decl.moduleScoped) {
+      sharedDeclCountByName.set(decl.name, (sharedDeclCountByName.get(decl.name) || 0) + 1);
+    }
+  }
+
+  const liveFileDeclsByName = new Map();
+  for (const decl of allDecls) {
+    if (decl.moduleScoped) {
+      const fk = `${decl.file}::${decl.name}`;
+      liveFileDeclsByName.set(fk, (liveFileDeclsByName.get(fk) || 0) + 1);
+    }
   }
 
   const dead = [];
@@ -608,15 +785,51 @@ function findDeadPrivateFunctions(rootDir = DEFAULT_ROOT, options = {}) {
     for (const decl of allDecls) {
       const key = `${decl.file}:${decl.line}:${decl.name}`;
       if (deadKeys.has(key)) continue;
-      if (totalCounts.get(decl.name) <= declCountByName.get(decl.name)) {
+      const ownSelfRefs = selfBodyCounts.get(key) || 1;
+
+      let isDead = false;
+      if (decl.moduleScoped) {
+        const fileCount = perFileCounts.get(decl.file)?.get(decl.name) || 0;
+        const extraSameFileDecls = Math.max(
+          0,
+          (liveFileDeclsByName.get(`${decl.file}::${decl.name}`) || 1) - 1
+        );
+        isDead = fileCount - ownSelfRefs - extraSameFileDecls <= 0;
+      } else {
+        const poolCount = sharedPoolCounts.get(decl.name) || 0;
+        const extraSharedDecls = Math.max(0, (sharedDeclCountByName.get(decl.name) || 1) - 1);
+        isDead = poolCount - ownSelfRefs - extraSharedDecls <= 0;
+      }
+
+      if (isDead) {
         deadKeys.add(key);
         dead.push({ file: decl.file, line: decl.line, name: decl.name });
         changed = true;
+        if (decl.moduleScoped) {
+          const fk = `${decl.file}::${decl.name}`;
+          liveFileDeclsByName.set(fk, Math.max(0, (liveFileDeclsByName.get(fk) || 1) - 1));
+        } else {
+          sharedDeclCountByName.set(
+            decl.name,
+            Math.max(0, (sharedDeclCountByName.get(decl.name) || 1) - 1)
+          );
+        }
+        const fileMap = perFileCounts.get(decl.file);
+        if (fileMap && fileMap.has(decl.name)) {
+          fileMap.set(decl.name, fileMap.get(decl.name) - 1);
+        }
+        if (!decl.file.startsWith('lib/') && sharedPoolCounts.has(decl.name)) {
+          sharedPoolCounts.set(decl.name, sharedPoolCounts.get(decl.name) - 1);
+        }
         if (decl.bodyStart >= 0 && decl.bodyEnd > decl.bodyStart) {
           const body = strippedSources.get(decl.file).slice(decl.bodyStart, decl.bodyEnd);
+          const contributeToSharedPool = !decl.file.startsWith('lib/');
           forEachIdentifier(body, (token) => {
-            if (totalCounts.has(token)) {
-              totalCounts.set(token, totalCounts.get(token) - 1);
+            if (fileMap && fileMap.has(token)) {
+              fileMap.set(token, fileMap.get(token) - 1);
+            }
+            if (contributeToSharedPool && sharedPoolCounts.has(token)) {
+              sharedPoolCounts.set(token, sharedPoolCounts.get(token) - 1);
             }
           });
         }
@@ -654,6 +867,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  stripJsComments,
   findTopLevelFunctions,
   findDeadPrivateFunctions
 };

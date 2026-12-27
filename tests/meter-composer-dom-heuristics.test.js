@@ -46,10 +46,12 @@ function createMockNode({
     children: [],
     parentElement,
     ownerDocument,
+    queryCounts: {},
     getAttribute(name) {
       return Object.hasOwn(attrs, name) ? attrs[name] : null;
     },
     querySelectorAll(selector) {
+      this.queryCounts[selector] = (this.queryCounts[selector] || 0) + 1;
       const results = [];
       const parts = selector
         .split(',')
@@ -249,29 +251,25 @@ test('4. isInlineConversationToolCardInput preserves side-question-tab-conversat
   });
   createMockDoc([sideQuestionWrap]);
 
-  // composer-glow.js & main.js pass excludeSideQuestionTab: false
   assert.equal(
     heuristics.isInlineConversationToolCardInput(inputInSideQuestion, {
       excludeSideQuestionTab: false
     }),
     true
   );
-  // next-prompt.js, typing-prediction-fx.js, typing-predictor.js, composer-drafts.js pass excludeSideQuestionTab: true
   assert.equal(
     heuristics.isInlineConversationToolCardInput(inputInSideQuestion, {
       excludeSideQuestionTab: true
     }),
     false
   );
-  // Default is excludeSideQuestionTab: true
   assert.equal(heuristics.isInlineConversationToolCardInput(inputInSideQuestion), false);
 });
 
-test('5. isInlineConversationToolCardInput Pass 1 & Pass 2 heuristics (choices, action buttons, badges, toolbar suppression)', () => {
+test('5. isInlineConversationToolCardInput Pass 1 & Pass 2 heuristics reuse single-hop button queries', () => {
   assert.equal(heuristics.isInlineConversationToolCardInput(null), false);
   assert.equal(heuristics.isInlineConversationToolCardInput({ nodeType: 3 }), false);
 
-  // Pass 1: message/turn ancestor attributes & testids
   const inAssistantMsg = createMockNode({ tagName: 'DIV' });
   createMockDoc([
     createMockNode({ attrs: { 'data-testid': 'assistant-message' }, children: [inAssistantMsg] })
@@ -282,7 +280,6 @@ test('5. isInlineConversationToolCardInput Pass 1 & Pass 2 heuristics (choices, 
   createMockDoc([createMockNode({ attrs: { 'data-turn-index': '0' }, children: [inTurn] })]);
   assert.equal(heuristics.isInlineConversationToolCardInput(inTurn), true);
 
-  // Pass 2: action button + numbered leaf badges (>= 2)
   const badgeInput = createMockNode({ tagName: 'TEXTAREA' });
   const badgeCard = createMockNode({
     children: [
@@ -297,13 +294,13 @@ test('5. isInlineConversationToolCardInput Pass 1 & Pass 2 heuristics (choices, 
     heuristics.isInlineConversationToolCardInput(badgeInput, { excludeSideQuestionTab: true }),
     true
   );
-  // composer-drafts.js disables checkActionButtons -> false for badge + action button card without >= 2 choices
+  assert.equal(badgeCard.queryCounts.button, 1);
+
   assert.equal(
     heuristics.isInlineConversationToolCardInput(badgeInput, COMPOSER_DRAFTS_TOOL_CARD_OPTIONS),
     false
   );
 
-  // Pass 2 suppressed by main composer toolbar chrome
   const composerInput = createMockNode({ tagName: 'TEXTAREA' });
   const composerBox = createMockNode({
     children: [
@@ -321,7 +318,6 @@ test('5. isInlineConversationToolCardInput Pass 1 & Pass 2 heuristics (choices, 
 });
 
 test('6. isInlineConversationToolCardInput composer-drafts mode honors stop rules, requireParentElement, and custom testid regex', () => {
-  // extraStopTestIds: agent-input-box
   const editorInAgentInput = createMockNode({ tagName: 'DIV' });
   const agentInputBox = createMockNode({
     attrs: { 'data-testid': 'agent-input-box' },
@@ -346,7 +342,6 @@ test('6. isInlineConversationToolCardInput composer-drafts mode honors stop rule
     true
   );
 
-  // extraStopClasses: surface-composer
   const editorInSurface = createMockNode({ tagName: 'DIV' });
   const surfaceBox = createMockNode({
     className: 'foo surface-composer bar',
@@ -369,7 +364,6 @@ test('6. isInlineConversationToolCardInput composer-drafts mode honors stop rule
     true
   );
 
-  // requireParentElement: detached node with 2 choices
   const detachedCard = createMockNode({
     tagName: 'DIV',
     parentElement: null,
@@ -387,7 +381,6 @@ test('6. isInlineConversationToolCardInput composer-drafts mode honors stop rule
     true
   );
 
-  // Custom toolCardTestIdRe: multi-choice matches composer-drafts, not default; bare ask-box matches default, not composer-drafts
   const multiChoiceInput = createMockNode({ tagName: 'TEXTAREA' });
   createMockDoc([
     createMockNode({ attrs: { 'data-testid': 'multi-choice-panel' }, children: [multiChoiceInput] })
@@ -442,6 +435,10 @@ test('7. All six renderer modules delegate to __AGComposerDomHeuristics and desk
     assert.ok(
       src.includes('__AGComposerDomHeuristics'),
       `${rel} must delegate to __AGComposerDomHeuristics`
+    );
+    assert.ok(
+      src.includes('window.__AGComposerDomHeuristics'),
+      `${rel} must resolve window.__AGComposerDomHeuristics in isolated test pages`
     );
     for (const sym of legacySymbols) {
       assert.equal(

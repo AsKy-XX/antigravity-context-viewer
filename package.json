@@ -31,8 +31,8 @@
     "test": "node scripts/run-tests.js && node scripts/check-clean.js --no-release",
     "format": "npx --yes prettier@3.5.3 --write \"*.js\" \"*.json\" \"*.md\"",
     "format:check": "npx --yes prettier@3.5.3 --check \"*.js\" \"*.json\" \"*.md\"",
-    "format:changed": "node scripts/check-changed-format.js --write",
-    "format:check:changed": "node scripts/check-changed-format.js --check",
+    "format:changed": "node scripts/check-changed-format.js --write --added-only",
+    "format:check:changed": "node scripts/check-changed-format.js --check --added-only",
     "pack": "node scripts/package-release.js",
     "package": "node scripts/package-release.js",
     "check:release-manifest": "node scripts/check-release-manifest.js"

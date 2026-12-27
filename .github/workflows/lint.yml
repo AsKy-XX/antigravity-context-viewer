@@ -20,13 +20,13 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Checkout Code (actions/checkout v5.1.0)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      - name: Set up Node.js 22 (actions/setup-node v5.0.0)
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: "22"
 
@@ -40,31 +40,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
-          set -euo pipefail
-          base_sha=""
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            if [[ -n "$PR_HEAD_SHA" ]] && [[ "$(git rev-parse --verify HEAD^2 2>/dev/null || true)" == "$PR_HEAD_SHA" ]]; then
-              base_sha="$(git rev-parse HEAD^1)"
-            elif [[ -n "$PR_BASE_REF" ]] && git rev-parse --verify "origin/${PR_BASE_REF}^{commit}" >/dev/null 2>&1; then
-              base_sha="$(git rev-parse "origin/${PR_BASE_REF}^{commit}")"
-            elif [[ -n "$PR_BASE_SHA" ]]; then
-              base_sha="$PR_BASE_SHA"
-            fi
-          elif [[ -n "$PUSH_BEFORE_SHA" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
-            base_sha="$PUSH_BEFORE_SHA"
-          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
-            base_sha="$(git rev-parse HEAD~1)"
-          fi
-          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
-
-          locales_changed="false"
-          if [[ -n "$base_sha" ]]; then
-            if ! git diff --quiet --diff-filter=ACMRD "${base_sha}...HEAD" -- \
-              'src/renderer/locales/' 'src/renderer/i18n*' 'src/renderer/template.html' 'i18n/' 'scripts/check-locales.js'; then
-              locales_changed="true"
-            fi
-          fi
-          echo "locales_changed=$locales_changed" >> "$GITHUB_OUTPUT"
+          bash "${ACV_REPO_ROOT:-.}/scripts/resolve-ci-lint-scope.sh" js
 
       - name: Run lint helper and workflow scope tests
         run: node --test tests/check-changed-format.test.js tests/lint-workflow.test.js tests/check-dead-functions.test.js
@@ -88,6 +64,9 @@ jobs:
       - name: Run strict i18n audit
         run: npm run check:i18n-strict
 
+      - name: Check shared release manifests
+        run: npm run check:release-manifest
+
       - name: Check for unreferenced private functions
         run: npm run check:dead-functions
 
@@ -103,13 +82,13 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Checkout Code (actions/checkout v5.1.0)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      - name: Set up Node.js 22 (actions/setup-node v5.0.0)
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: "22"
 
@@ -123,29 +102,14 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
-          set -euo pipefail
-          base_sha=""
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            if [[ -n "$PR_HEAD_SHA" ]] && [[ "$(git rev-parse --verify HEAD^2 2>/dev/null || true)" == "$PR_HEAD_SHA" ]]; then
-              base_sha="$(git rev-parse HEAD^1)"
-            elif [[ -n "$PR_BASE_REF" ]] && git rev-parse --verify "origin/${PR_BASE_REF}^{commit}" >/dev/null 2>&1; then
-              base_sha="$(git rev-parse "origin/${PR_BASE_REF}^{commit}")"
-            elif [[ -n "$PR_BASE_SHA" ]]; then
-              base_sha="$PR_BASE_SHA"
-            fi
-          elif [[ -n "$PUSH_BEFORE_SHA" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
-            base_sha="$PUSH_BEFORE_SHA"
-          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
-            base_sha="$(git rev-parse HEAD~1)"
-          fi
-          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
+          bash "${ACV_REPO_ROOT:-.}/scripts/resolve-ci-lint-scope.sh" base
 
       - name: Run changed-format helper tests on Windows
         run: node --test tests/check-changed-format.test.js
 
-      - name: Check formatting on new files via npm on Windows
+      - name: Smoke-check npm format script argument forwarding on Windows
         if: steps.diff-base.outputs.base_sha != ''
-        run: npm run format:check:changed -- --added-only --base "${{ steps.diff-base.outputs.base_sha }}"
+        run: npm run format:check:changed -- --list --base "${{ steps.diff-base.outputs.base_sha }}"
 
       - name: Check formatting on new files via node on Windows
         if: steps.diff-base.outputs.base_sha != ''
@@ -157,8 +121,8 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Checkout Code (actions/checkout v5.1.0)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
 
@@ -172,39 +136,11 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
-          set -euo pipefail
-          base_sha=""
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            if [[ -n "$PR_HEAD_SHA" ]] && [[ "$(git rev-parse --verify HEAD^2 2>/dev/null || true)" == "$PR_HEAD_SHA" ]]; then
-              base_sha="$(git rev-parse HEAD^1)"
-            elif [[ -n "$PR_BASE_REF" ]] && git rev-parse --verify "origin/${PR_BASE_REF}^{commit}" >/dev/null 2>&1; then
-              base_sha="$(git rev-parse "origin/${PR_BASE_REF}^{commit}")"
-            elif [[ -n "$PR_BASE_SHA" ]]; then
-              base_sha="$PR_BASE_SHA"
-            fi
-          elif [[ -n "$PUSH_BEFORE_SHA" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
-            base_sha="$PUSH_BEFORE_SHA"
-          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
-            base_sha="$(git rev-parse HEAD~1)"
-          fi
+          bash "${ACV_REPO_ROOT:-.}/scripts/resolve-ci-lint-scope.sh" python
 
-          py_list="${RUNNER_TEMP:-/tmp}/changed-py.zlist"
-          if [[ -n "$base_sha" ]]; then
-            git diff --name-only --diff-filter=ACMR -z "${base_sha}...HEAD" -- '*.py' > "$py_list" || true
-          else
-            : > "$py_list"
-          fi
-
-          if [[ -s "$py_list" ]]; then
-            echo "has_files=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_files=false" >> "$GITHUB_OUTPUT"
-            echo "No changed Python files to lint."
-          fi
-
-      - name: Set up Python 3.12
+      - name: Set up Python 3.12 (actions/setup-python v6.3.0)
         if: steps.py-files.outputs.has_files == 'true'
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"
 
@@ -232,8 +168,8 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Checkout Code (actions/checkout v5.1.0)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
 
@@ -247,46 +183,11 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
-          set -euo pipefail
-          base_sha=""
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            if [[ -n "$PR_HEAD_SHA" ]] && [[ "$(git rev-parse --verify HEAD^2 2>/dev/null || true)" == "$PR_HEAD_SHA" ]]; then
-              base_sha="$(git rev-parse HEAD^1)"
-            elif [[ -n "$PR_BASE_REF" ]] && git rev-parse --verify "origin/${PR_BASE_REF}^{commit}" >/dev/null 2>&1; then
-              base_sha="$(git rev-parse "origin/${PR_BASE_REF}^{commit}")"
-            elif [[ -n "$PR_BASE_SHA" ]]; then
-              base_sha="$PR_BASE_SHA"
-            fi
-          elif [[ -n "$PUSH_BEFORE_SHA" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
-            base_sha="$PUSH_BEFORE_SHA"
-          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
-            base_sha="$(git rev-parse HEAD~1)"
-          fi
+          bash "${ACV_REPO_ROOT:-.}/scripts/resolve-ci-lint-scope.sh" rust
 
-          rs_list="${RUNNER_TEMP:-/tmp}/changed-rs.zlist"
-          if [[ -n "$base_sha" ]]; then
-            git diff --name-only --diff-filter=ACMR -z "${base_sha}...HEAD" -- 'native/acv-native/*.rs' 'native/acv-native/**/*.rs' > "$rs_list" || true
-            if ! git diff --quiet --diff-filter=ACMRD "${base_sha}...HEAD" -- \
-              'native/acv-native/src/' 'native/acv-native/build.rs' 'native/acv-native/Cargo.toml' 'native/acv-native/Cargo.lock'; then
-              echo "has_crate_changes=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "has_crate_changes=false" >> "$GITHUB_OUTPUT"
-            fi
-          else
-            : > "$rs_list"
-            echo "has_crate_changes=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          if [[ -s "$rs_list" ]]; then
-            echo "has_rs_files=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_rs_files=false" >> "$GITHUB_OUTPUT"
-            echo "No changed Rust source files to format-check."
-          fi
-
-      - name: Set up Rust toolchain
+      - name: Set up Rust toolchain (dtolnay/rust-toolchain v1)
         if: steps.rs-files.outputs.has_rs_files == 'true' || steps.rs-files.outputs.has_crate_changes == 'true'
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: stable
           components: rustfmt, clippy

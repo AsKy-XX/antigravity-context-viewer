@@ -5,6 +5,7 @@ const __AG_COMPOSER_DOM_HEURISTICS__ = (function (rootScope) {
   const DEFAULT_TOOL_CARD_ACTION_BTN_RE = /^(?:\u8df3\u8fc7|\u7ee7\u7eed|\u63d0\u4ea4|\u53d6\u6d88|Skip|Continue|Submit|Dismiss|Cancel|Next|Back|Previous)(?:\s*[↵↩⏎→←])?$/i;
   const DEFAULT_MAIN_COMPOSER_CHROME_RE = /\b(?:Orchestrator|Gemini|Claude|GPT|Planning|Fast|Auto)\b/i;
   const DEFAULT_SEND_ARIA_RE = /send|\u53d1\u9001|\u767c\u9001/i;
+  const MAX_BADGE_SCAN_NODES = 400;
 
   function hasCollectionValue(collection, value) {
     if (!collection || !value) return false;
@@ -22,7 +23,31 @@ const __AG_COMPOSER_DOM_HEURISTICS__ = (function (rootScope) {
     return false;
   }
 
-  function hasMainComposerToolbarChrome(container, options) {
+  function inspectToolbarButtons(btns, checkTestIdAndAria, mainComposerChromeRe) {
+    let modelHits = 0;
+    for (const b of btns) {
+      if (checkTestIdAndAria) {
+        const tid = String(b?.getAttribute?.('data-testid') || '').trim().toLowerCase();
+        const aria = String(b?.getAttribute?.('aria-label') || '').trim();
+        if (
+          tid === 'send-button'
+          || tid.includes('model')
+          || tid.includes('mode-selector')
+          || DEFAULT_SEND_ARIA_RE.test(aria)
+        ) {
+          return true;
+        }
+      }
+      const txt = String(b?.textContent || '').trim();
+      if (txt && mainComposerChromeRe.test(txt)) {
+        modelHits += 1;
+        if (modelHits >= 2) return true;
+      }
+    }
+    return false;
+  }
+
+  function hasMainComposerToolbarChrome(container, options, prequeriedDefaultButtons) {
     if (!container || typeof container.querySelectorAll !== 'function') return false;
     try {
       const opts = options && typeof options === 'object' ? options : {};
@@ -34,27 +59,10 @@ const __AG_COMPOSER_DOM_HEURISTICS__ = (function (rootScope) {
         ? opts.mainComposerChromeRe
         : DEFAULT_MAIN_COMPOSER_CHROME_RE;
 
-      const btns = Array.from(container.querySelectorAll(buttonSelector) || []);
-      let modelHits = 0;
-      for (const b of btns) {
-        if (checkTestIdAndAria) {
-          const tid = String(b?.getAttribute?.('data-testid') || '').trim().toLowerCase();
-          const aria = String(b?.getAttribute?.('aria-label') || '').trim();
-          if (
-            tid === 'send-button'
-            || tid.includes('model')
-            || tid.includes('mode-selector')
-            || DEFAULT_SEND_ARIA_RE.test(aria)
-          ) {
-            return true;
-          }
-        }
-        const txt = String(b?.textContent || '').trim();
-        if (txt && mainComposerChromeRe.test(txt)) {
-          modelHits += 1;
-          if (modelHits >= 2) return true;
-        }
-      }
+      const btns = (buttonSelector === 'button' && Array.isArray(prequeriedDefaultButtons))
+        ? prequeriedDefaultButtons
+        : Array.from(container.querySelectorAll(buttonSelector) || []);
+      return inspectToolbarButtons(btns, checkTestIdAndAria, mainComposerChromeRe);
     } catch { }
     return false;
   }
@@ -77,6 +85,7 @@ const __AG_COMPOSER_DOM_HEURISTICS__ = (function (rootScope) {
       const toolbarChromeOptions = opts.toolbarChromeOptions && typeof opts.toolbarChromeOptions === 'object'
         ? opts.toolbarChromeOptions
         : opts;
+      const usesDefaultButtonSelector = !toolbarChromeOptions.buttonSelector || toolbarChromeOptions.buttonSelector === 'button';
 
       const ownerDoc = node.ownerDocument || (typeof document !== 'undefined' ? document : null);
       let scan = node;
@@ -119,23 +128,34 @@ const __AG_COMPOSER_DOM_HEURISTICS__ = (function (rootScope) {
         ) {
           break;
         }
-        if (!hasMainComposerToolbarChrome(cur, toolbarChromeOptions) && typeof cur.querySelectorAll === 'function') {
-          const choiceInputs = cur.querySelectorAll('[role="radio"], [role="checkbox"], input[type="radio"], input[type="checkbox"]');
-          if (choiceInputs && choiceInputs.length >= 2) return true;
-          if (checkActionButtons) {
-            const btns = Array.from(cur.querySelectorAll('button') || []);
-            const hasQaActionBtn = btns.some(b => toolCardActionBtnRe.test(String(b.textContent || '').replace(/\s+/g, ' ').trim()));
-            if (hasQaActionBtn) {
-              if (choiceInputs && choiceInputs.length >= 1) return true;
-              if (cur.querySelector?.('[role="radiogroup"], [role="option"], [data-option-index]')) return true;
-              const badgeEls = Array.from(cur.querySelectorAll('span, div, button') || []);
-              const numberedBadges = new Set();
-              for (const el of badgeEls) {
-                if (el.children && el.children.length > 0) continue;
-                const txt = String(el.textContent || '').trim();
-                if (/^[1-9]$/.test(txt)) numberedBadges.add(txt);
+        if (typeof cur.querySelectorAll === 'function') {
+          let cachedDefaultBtns = null;
+          if (usesDefaultButtonSelector) {
+            cachedDefaultBtns = Array.from(cur.querySelectorAll('button') || []);
+          }
+          if (!hasMainComposerToolbarChrome(cur, toolbarChromeOptions, cachedDefaultBtns)) {
+            const choiceInputs = cur.querySelectorAll('[role="radio"], [role="checkbox"], input[type="radio"], input[type="checkbox"]');
+            if (choiceInputs && choiceInputs.length >= 2) return true;
+            if (checkActionButtons) {
+              const btns = cachedDefaultBtns || Array.from(cur.querySelectorAll('button') || []);
+              const hasQaActionBtn = btns.some(b => toolCardActionBtnRe.test(String(b.textContent || '').replace(/\s+/g, ' ').trim()));
+              if (hasQaActionBtn) {
+                if (choiceInputs && choiceInputs.length >= 1) return true;
+                if (cur.querySelector?.('[role="radiogroup"], [role="option"], [data-option-index]')) return true;
+                const rawBadgeNodes = cur.querySelectorAll('span, div, button') || [];
+                if (rawBadgeNodes.length <= MAX_BADGE_SCAN_NODES) {
+                  const numberedBadges = new Set();
+                  for (let i = 0; i < rawBadgeNodes.length; i += 1) {
+                    const el = rawBadgeNodes[i];
+                    if (el.children && el.children.length > 0) continue;
+                    const txt = String(el.textContent || '').trim();
+                    if (/^[1-9]$/.test(txt)) {
+                      numberedBadges.add(txt);
+                      if (numberedBadges.size >= 2) return true;
+                    }
+                  }
+                }
               }
-              if (numberedBadges.size >= 2) return true;
             }
           }
         }

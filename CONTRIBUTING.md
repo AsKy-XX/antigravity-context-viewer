@@ -54,7 +54,7 @@
 
 ## 四. 本地快速自检命令速查
 
-可选用 `pre-commit install` 启用暂存文件检查。CI 只对新增的 JS、JSON 和 Markdown 文件强制执行 Prettier，避免因存量文件排版差异造成大范围改动。执行 `npm run format:check:changed` 可检查本次改动中的所有适用文件，`npm run check:dead-functions` 可查找无引用的内部函数。
+可选用 `pre-commit install` 启用暂存文件检查。CI 与本地 `npm run format:check:changed` 默认均只对新增的 JS、JSON 和 Markdown 文件执行 Prettier（如需一并检查所有已修改文件可传 `npm run format:check:changed -- --all-changed`），避免因存量文件排版差异造成大范围改动。执行 `npm run check:dead-functions` 可查找无引用的内部函数。
 
 提交或将 PR 切换为 `Ready for review` 前, 建议在仓库根目录依次执行以下门禁自检:
 
@@ -108,4 +108,4 @@ If this is your first contribution and you run into a check failure, feel free t
 
 ### 4. Optional lint checks
 
-Run `pre-commit install` to enable checks on staged files. CI enforces Prettier on new JS, JSON, and Markdown files to avoid reformatting entire legacy modules. Use `npm run format:check:changed` to check all eligible changed files and `npm run check:dead-functions` to find unreferenced private functions.
+Run `pre-commit install` to enable checks on staged files. Both CI and `npm run format:check:changed` enforce Prettier on newly added JS, JSON, and Markdown files by default to avoid reformatting entire legacy modules (pass `npm run format:check:changed -- --all-changed` to inspect modified files as well). Use `npm run check:dead-functions` to find unreferenced private functions.

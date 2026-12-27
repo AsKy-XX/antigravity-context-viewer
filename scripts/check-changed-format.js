@@ -7,6 +7,8 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const ROOT = path.resolve(__dirname, '..');
 const PRETTIER_PKG = 'prettier@3.5.3';
 const ALLOWED_EXTS = new Set(['.js', '.json', '.md']);
+const MAX_BATCH_FILES = 80;
+const MAX_BATCH_CHARS = 16000;
 
 function parseArgs(argv) {
   let mode = 'check';
@@ -21,6 +23,8 @@ function parseArgs(argv) {
       mode = 'check';
     } else if (arg === '--added-only') {
       addedOnly = true;
+    } else if (arg === '--all-changed') {
+      addedOnly = false;
     } else if (arg === '--list') {
       listOnly = true;
     } else if (arg === '--base' && i + 1 < argv.length) {
@@ -30,7 +34,7 @@ function parseArgs(argv) {
       base = arg.slice('--base='.length);
     } else if (arg === '--help' || arg === '-h') {
       console.log(
-        'Usage: node scripts/check-changed-format.js [--check|--write] [--base <git-ref>] [--added-only] [--list]'
+        'Usage: node scripts/check-changed-format.js [--check|--write] [--base <git-ref>] [--added-only|--all-changed] [--list]'
       );
       process.exit(0);
     }
@@ -54,10 +58,8 @@ function splitNullLines(output) {
 }
 
 function collectChangedFiles(base, rootDir = ROOT, addedOnly = false) {
-  if (addedOnly && !base) throw new Error('--added-only requires --base');
+  const diffFilter = addedOnly ? '--diff-filter=A' : '--diff-filter=ACMR';
   if (base) {
-    // CI can enforce new files without reformatting entire legacy modules.
-    const diffFilter = addedOnly ? '--diff-filter=A' : '--diff-filter=ACMR';
     try {
       return splitNullLines(
         runGit(['diff', '--name-only', diffFilter, '-z', `${base}...HEAD`], rootDir)
@@ -70,11 +72,18 @@ function collectChangedFiles(base, rootDir = ROOT, addedOnly = false) {
   }
 
   const files = new Set();
-  for (const args of [
-    ['diff', '--name-only', '--diff-filter=ACMR', '-z', '--cached'],
-    ['diff', '--name-only', '--diff-filter=ACMR', '-z'],
-    ['ls-files', '--others', '--exclude-standard', '-z']
-  ]) {
+  const gitQueries = addedOnly
+    ? [
+        ['diff', '--name-only', '--diff-filter=A', '-z', '--cached'],
+        ['ls-files', '--others', '--exclude-standard', '-z']
+      ]
+    : [
+        ['diff', '--name-only', '--diff-filter=ACMR', '-z', '--cached'],
+        ['diff', '--name-only', '--diff-filter=ACMR', '-z'],
+        ['ls-files', '--others', '--exclude-standard', '-z']
+      ];
+
+  for (const args of gitQueries) {
     for (const file of splitNullLines(runGit(args, rootDir))) {
       files.add(file);
     }
@@ -84,13 +93,11 @@ function collectChangedFiles(base, rootDir = ROOT, addedOnly = false) {
     try {
       runGit(['rev-parse', '--verify', 'origin/main'], rootDir);
       for (const file of splitNullLines(
-        runGit(['diff', '--name-only', '--diff-filter=ACMR', '-z', 'origin/main...HEAD'], rootDir)
+        runGit(['diff', '--name-only', diffFilter, '-z', 'origin/main...HEAD'], rootDir)
       )) {
         files.add(file);
       }
-    } catch {
-      // No local changes and no origin/main ref available.
-    }
+    } catch {}
   }
 
   return Array.from(files);
@@ -122,6 +129,13 @@ function filterFormattableFiles(files, rootDir = ROOT) {
     .sort();
 }
 
+function buildLocalPrettierLaunch(execPath, prettierBinPath, prettierArgs) {
+  return {
+    command: execPath,
+    args: [prettierBinPath, ...prettierArgs]
+  };
+}
+
 function buildNpxCliLaunch(execPath, npxCliPath, prettierArgs) {
   return {
     command: execPath,
@@ -150,6 +164,18 @@ function resolveNpxLauncher(prettierArgs, options = {}) {
   const env = options.env || process.env;
   const existsSync = options.existsSync || fs.existsSync;
   const pathMod = platform === 'win32' ? path.win32 : path.posix;
+
+  if (options.rootDir) {
+    for (const rel of [
+      ['node_modules', 'prettier', 'bin', 'prettier.cjs'],
+      ['node_modules', 'prettier', 'bin-prettier.js']
+    ]) {
+      const localPrettier = pathMod.join(options.rootDir, ...rel);
+      if (existsSync(localPrettier)) {
+        return buildLocalPrettierLaunch(execPath, localPrettier, prettierArgs);
+      }
+    }
+  }
 
   const npmExecPath = env.npm_execpath;
   if (npmExecPath && /\.[cm]?js$/i.test(npmExecPath) && existsSync(npmExecPath)) {
@@ -181,6 +207,7 @@ function resolveNpxLauncher(prettierArgs, options = {}) {
 
   const npxRelCandidates = [
     ['node_modules', 'npm', 'bin', 'npx-cli.js'],
+    ['..', 'npm', 'bin', 'npx-cli.js'],
     ['..', 'lib', 'node_modules', 'npm', 'bin', 'npx-cli.js'],
     ['..', 'node_modules', 'npm', 'bin', 'npx-cli.js'],
     ['npx-cli.js']
@@ -196,6 +223,7 @@ function resolveNpxLauncher(prettierArgs, options = {}) {
 
   const npmRelCandidates = [
     ['node_modules', 'npm', 'bin', 'npm-cli.js'],
+    ['..', 'npm', 'bin', 'npm-cli.js'],
     ['..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'],
     ['..', 'node_modules', 'npm', 'bin', 'npm-cli.js'],
     ['npm-cli.js']
@@ -205,6 +233,18 @@ function resolveNpxLauncher(prettierArgs, options = {}) {
       const candidate = pathMod.join(dir, ...rel);
       if (existsSync(candidate)) {
         return buildNpmExecLaunch(execPath, candidate, prettierArgs);
+      }
+    }
+  }
+
+  if (platform === 'win32') {
+    for (const dir of searchDirs) {
+      const npxExe = pathMod.join(dir, 'npx.exe');
+      if (existsSync(npxExe)) {
+        return {
+          command: npxExe,
+          args: ['--yes', PRETTIER_PKG, ...prettierArgs]
+        };
       }
     }
   }
@@ -221,7 +261,25 @@ function resolveNpxLauncher(prettierArgs, options = {}) {
   );
 }
 
-function main(argv = process.argv.slice(2), rootDir = ROOT) {
+function chunkFileBatches(candidates, maxFiles = MAX_BATCH_FILES, maxChars = MAX_BATCH_CHARS) {
+  const batches = [];
+  let current = [];
+  let chars = 0;
+  for (const file of candidates) {
+    const nextChars = chars + file.length + 3;
+    if (current.length > 0 && (current.length >= maxFiles || nextChars > maxChars)) {
+      batches.push(current);
+      current = [];
+      chars = 0;
+    }
+    current.push(file);
+    chars += file.length + 3;
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
+}
+
+function main(argv = process.argv.slice(2), rootDir = ROOT, runtimeOptions = {}) {
   const { mode, base, listOnly, addedOnly } = parseArgs(argv);
   const candidates = filterFormattableFiles(collectChangedFiles(base, rootDir, addedOnly), rootDir);
 
@@ -238,34 +296,45 @@ function main(argv = process.argv.slice(2), rootDir = ROOT) {
   }
 
   const prettierFlag = mode === 'write' ? '--write' : '--check';
-  const prettierArgs = [
-    prettierFlag,
-    '--no-error-on-unmatched-pattern',
-    '--ignore-path',
-    '.prettierignore',
-    ...candidates
-  ];
+  const spawnRunner = runtimeOptions.spawnSync || spawnSync;
+  const batches = chunkFileBatches(candidates);
 
-  let launcher;
-  try {
-    launcher = resolveNpxLauncher(prettierArgs);
-  } catch (err) {
-    console.error(err.message);
-    return 1;
+  for (const batch of batches) {
+    const prettierArgs = [
+      prettierFlag,
+      '--no-error-on-unmatched-pattern',
+      '--ignore-path',
+      '.prettierignore',
+      ...batch
+    ];
+
+    let launcher;
+    try {
+      launcher = resolveNpxLauncher(prettierArgs, {
+        rootDir,
+        ...(runtimeOptions.launcherOptions || {})
+      });
+    } catch (err) {
+      console.error(err.message);
+      return 1;
+    }
+
+    const result = spawnRunner(launcher.command, launcher.args, {
+      cwd: rootDir,
+      stdio: 'inherit',
+      timeout: 180000,
+      windowsHide: true
+    });
+
+    if (result.error) {
+      console.error(result.error.message);
+      return 1;
+    }
+    if ((result.status ?? 1) !== 0) {
+      return result.status ?? 1;
+    }
   }
-
-  const result = spawnSync(launcher.command, launcher.args, {
-    cwd: rootDir,
-    stdio: 'inherit',
-    timeout: 180000,
-    windowsHide: true
-  });
-
-  if (result.error) {
-    console.error(result.error.message);
-    return 1;
-  }
-  return result.status ?? 1;
+  return 0;
 }
 
 if (require.main === module) {
@@ -281,5 +350,6 @@ module.exports = {
   isIgnoredByProjectRules,
   filterFormattableFiles,
   resolveNpxLauncher,
+  chunkFileBatches,
   main
 };

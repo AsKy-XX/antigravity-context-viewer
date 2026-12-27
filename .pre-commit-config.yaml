@@ -1,11 +1,4 @@
 repos:
-  - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.5.3
-    hooks:
-      - id: prettier
-        types_or: [javascript, json, markdown]
-        exclude: ^(lib/meter-renderer\.js|src/renderer/[^/]+\.js|dist/|node_modules/|native/acv-native/target/|native/bin/|package-lock\.json|.*\.bak\.json)$
-
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
@@ -14,6 +7,13 @@ repos:
 
   - repo: local
     hooks:
+      - id: prettier-new-files
+        name: Prettier formatting check on new JS/JSON/Markdown files
+        entry: node scripts/check-changed-format.js --check --added-only
+        language: system
+        types_or: [javascript, json, markdown]
+        pass_filenames: false
+
       - id: node-syntax-check
         name: Node.js syntax check (node --check)
         entry: 'node -e "const { execFileSync } = require(''node:child_process''); for (const file of process.argv.slice(1)) { execFileSync(process.execPath, [''--check'', file], { stdio: ''inherit'', windowsHide: true, timeout: 30000 }); }"'
@@ -44,6 +44,18 @@ repos:
       - id: check-i18n-strict
         name: Strict i18n audit
         entry: node scripts/check-i18n-strict.js
+        language: system
+        pass_filenames: false
+
+      - id: check-dead-functions
+        name: Check for unreferenced private functions
+        entry: node scripts/check-dead-functions.js
+        language: system
+        pass_filenames: false
+
+      - id: check-release-manifest
+        name: Check shared deployment manifests
+        entry: node scripts/check-release-manifest.js
         language: system
         pass_filenames: false
 

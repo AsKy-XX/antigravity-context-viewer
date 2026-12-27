@@ -3,7 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const { spawnSync } = require('node:child_process');
 
 const {
   sha256Buffer,
@@ -47,46 +46,16 @@ test('loadMeterProxySafe lazily loads lib/meter-proxy without circular init brea
   assert.equal(loaded, meterProxy);
 });
 
-test('isTestRuntimeEnv detects AG_METER_TEST_MODE, NODE_ENV, NODE_TEST_CONTEXT, and --test execArgv', () => {
-  // Spawn a clean node process without --test so we can test false and each env trigger in isolation.
-  const probeScript = `
-    const { isTestRuntimeEnv } = require('./lib/runtime-utils');
-    const out = {
-      clean: isTestRuntimeEnv({}),
-      meterMode: isTestRuntimeEnv({ AG_METER_TEST_MODE: '1' }),
-      meterModeZero: isTestRuntimeEnv({ AG_METER_TEST_MODE: '0' }),
-      nodeEnvTest: isTestRuntimeEnv({ NODE_ENV: 'test' }),
-      nodeEnvProd: isTestRuntimeEnv({ NODE_ENV: 'production' }),
-      nodeTestContext: isTestRuntimeEnv({ NODE_TEST_CONTEXT: 'child-v8' })
-    };
-    process.stdout.write(JSON.stringify(out));
-  `;
-  const cleanRes = spawnSync(process.execPath, ['-e', probeScript], {
-    cwd: process.cwd(),
-    windowsHide: true,
-    timeout: 30000,
-    env: { PATH: process.env.PATH || '' },
-    encoding: 'utf8'
-  });
-  assert.equal(cleanRes.status, 0, cleanRes.stderr);
-  const parsed = JSON.parse(cleanRes.stdout);
-  assert.deepEqual(parsed, {
-    clean: false,
-    meterMode: true,
-    meterModeZero: false,
-    nodeEnvTest: true,
-    nodeEnvProd: false,
-    nodeTestContext: true
-  });
-
-  // Verify --test in process.execArgv triggers true even when env is empty.
-  const origExecArgv = process.execArgv;
-  try {
-    process.execArgv = ['--test'];
-    assert.equal(isTestRuntimeEnv({}), true);
-  } finally {
-    process.execArgv = origExecArgv;
-  }
+test('isTestRuntimeEnv isolates custom env objects from global process.execArgv and supports explicit execArgv', () => {
+  assert.equal(isTestRuntimeEnv({}), false);
+  assert.equal(isTestRuntimeEnv({ AG_METER_TEST_MODE: '1' }), true);
+  assert.equal(isTestRuntimeEnv({ AG_METER_TEST_MODE: '0' }), false);
+  assert.equal(isTestRuntimeEnv({ NODE_ENV: 'test' }), true);
+  assert.equal(isTestRuntimeEnv({ NODE_ENV: 'production' }), false);
+  assert.equal(isTestRuntimeEnv({ NODE_TEST_CONTEXT: 'child-v8' }), true);
+  assert.equal(isTestRuntimeEnv({}, ['--test']), true);
+  assert.equal(isTestRuntimeEnv({}, ['--watch']), false);
+  assert.equal(isTestRuntimeEnv(), true);
 });
 
 test('sleepSyncMs validates positive finite ms and supports optional busyWaitFallback', () => {
@@ -105,7 +74,6 @@ test('sleepSyncMs validates positive finite ms and supports optional busyWaitFal
   sleepSyncMs(12);
   assert.ok(Date.now() - startSleep >= 5, 'positive delay should block via Atomics.wait');
 
-  // Verify busyWaitFallback executes when Atomics.wait throws
   const origWait = Atomics.wait;
   let waitCalls = 0;
   Atomics.wait = () => {
@@ -113,7 +81,7 @@ test('sleepSyncMs validates positive finite ms and supports optional busyWaitFal
     throw new Error('simulated Atomics.wait failure');
   };
   try {
-    sleepSyncMs(10); // default: no busy-wait fallback, should not throw
+    sleepSyncMs(10);
     assert.equal(waitCalls, 1);
 
     const t0 = Date.now();
@@ -144,7 +112,7 @@ test('sleepSyncBrief clamps delay to 1-500ms and defaults invalid values to 15ms
   }
 });
 
-test('isLoopbackHost default strict policy accepts base literals and rejects extended forms', () => {
+test('isLoopbackHost default strict policy accepts base literals and rejects non-IPv6 brackets', () => {
   for (const host of ['localhost', 'LOCALHOST', ' 127.0.0.1 ', '::1', '[::1]']) {
     assert.equal(isLoopbackHost(host), true, `expected default loopback: ${host}`);
   }
@@ -154,6 +122,10 @@ test('isLoopbackHost default strict policy accepts base literals and rejects ext
     null,
     undefined,
     123,
+    '[]',
+    '[127.0.0.1]',
+    '[localhost]',
+    '[0.0.0.0]',
     '0.0.0.0',
     'api.localhost',
     '127.0.0.2',
@@ -173,18 +145,22 @@ test('isLoopbackHost default strict policy accepts base literals and rejects ext
   }
 });
 
-test('isLoopbackHost honors each individual policy option flag', () => {
+test('isLoopbackHost honors each individual policy option flag while rejecting bracketed IPv4/domain', () => {
   assert.equal(isLoopbackHost('0.0.0.0', { allowZeroAddress: true }), true);
+  assert.equal(isLoopbackHost('[0.0.0.0]', { allowZeroAddress: true }), false);
   assert.equal(isLoopbackHost('0.0.0.0', { allowZeroAddress: false }), false);
 
   assert.equal(isLoopbackHost('sub.localhost', { allowSubdomainLocalhost: true }), true);
+  assert.equal(isLoopbackHost('[sub.localhost]', { allowSubdomainLocalhost: true }), false);
   assert.equal(isLoopbackHost('sub.localhost', { allowSubdomainLocalhost: false }), false);
 
   assert.equal(isLoopbackHost('127.42.99.7', { allowIpv4Range: true }), true);
+  assert.equal(isLoopbackHost('[127.42.99.7]', { allowIpv4Range: true }), false);
   assert.equal(isLoopbackHost('127.999.0.1', { allowIpv4Range: true }), false);
   assert.equal(isLoopbackHost('127.42.99.7', { allowIpv4Range: false }), false);
 
   assert.equal(isLoopbackHost('0:0:0:0:0:0:0:1', { allowFullIpv6Loopback: true }), true);
+  assert.equal(isLoopbackHost('[0:0:0:0:0:0:0:1]', { allowFullIpv6Loopback: true }), true);
   assert.equal(
     isLoopbackHost('0000:0000:0000:0000:0000:0000:0000:0001', { allowFullIpv6Loopback: true }),
     true
@@ -207,18 +183,17 @@ test('isLoopbackHost honors each individual policy option flag', () => {
 });
 
 test('delegated public exports preserve exact module policies', () => {
-  // custom-models: strips zone IDs and allows ::ffff:0.0.0.0
   assert.equal(customModels.isLoopbackHost('::1%lo0'), true);
   assert.equal(customModels.isLoopbackHost('::ffff:0.0.0.0'), true);
+  assert.equal(customModels.isLoopbackHost('[127.0.0.1]'), false);
 
-  // meter-proxy: allows mapped 127/8, rejects zone IDs and ::ffff:0.0.0.0
   assert.equal(meterProxy.isLoopbackHost('::ffff:127.0.0.1'), true);
   assert.equal(meterProxy.isLoopbackHost('::1%lo0'), false);
   assert.equal(meterProxy.isLoopbackHost('::ffff:0.0.0.0'), false);
 
-  // live-host: allows 127.0.0.0/8 and ::1, rejects 0.0.0.0, *.localhost, and mapped IPv4
   assert.equal(liveHost.isLoopbackHostname('127.2.3.4'), true);
   assert.equal(liveHost.isLoopbackHostname('[::1]'), true);
+  assert.equal(liveHost.isLoopbackHostname('[127.2.3.4]'), false);
   assert.equal(liveHost.isLoopbackHostname('0.0.0.0'), false);
   assert.equal(liveHost.isLoopbackHostname('api.localhost'), false);
   assert.equal(liveHost.isLoopbackHostname('::ffff:127.0.0.1'), false);

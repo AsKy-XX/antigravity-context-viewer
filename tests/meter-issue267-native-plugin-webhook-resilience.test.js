@@ -234,7 +234,6 @@ test('Issue #267 断言 3: check-release-manifest.js 在 NATIVE_PLUGIN_FILES 或
         path.join(repoRoot, 'scripts', 'check-release-manifest.js'),
         path.join(workDir, 'scripts', 'check-release-manifest.js')
       );
-      // The release gate also verifies the actual hook lists in both installers.
       for (const source of ['install.js', 'native-plugin-installer.js']) {
         fs.copyFileSync(path.join(repoRoot, 'lib', source), path.join(workDir, source));
       }

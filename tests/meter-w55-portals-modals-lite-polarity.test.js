@@ -24,10 +24,16 @@ const TARGET_FILES = [
   'tests/meter-w55-portals-modals-lite-polarity.test.js'
 ];
 
-const COLORS_SRC_PREFIX = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'colors.js'), 'utf8')
-  .split('\n')
-  .slice(0, 2410)
-  .join('\n');
+function extractColorsThemeEnginePrefix() {
+  const raw = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'colors.js'), 'utf8');
+  const anchorIdx = raw.indexOf('\nconst HOST_PRIMARY_ACCENT_VARS =');
+  assert.ok(anchorIdx > 0, 'Expected HOST_PRIMARY_ACCENT_VARS top-level anchor in colors.js');
+  const prefix = raw.slice(0, anchorIdx);
+  new Function('host', 'resolveTheme', prefix);
+  return prefix;
+}
+
+const COLORS_SRC_PREFIX = extractColorsThemeEnginePrefix();
 const STYLES_CSS = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'styles.css'), 'utf8');
 const SIDEBAR_RECENT_SRC = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'sidebar-recent.js'), 'utf8');
 const CONTEXT_MENU_SRC = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'context-menu-hub.js'), 'utf8');

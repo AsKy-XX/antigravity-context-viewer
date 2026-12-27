@@ -18411,8 +18411,14 @@
   const COMPOSER_NON_HOST_CONTENT_SELECTOR = '[data-turn-index], [data-bubble-side], [data-testid="autoscroll-viewport"], #conv-messages, [data-testid="cascade-system-message-toolbar"], [data-testid="agent-response"], [data-testid="user-input-step"], [data-testid="assistant-message"], [data-testid="user-message"]';
   function getComposerDomHeuristics() {
     try {
-      if (typeof globalThis !== 'undefined' && globalThis.__AGComposerDomHeuristics) return globalThis.__AGComposerDomHeuristics;
-      if (typeof require === 'function') return require('./composer-dom-heuristics.js');
+      if (typeof window !== 'undefined' && window && window.__AGComposerDomHeuristics) return window.__AGComposerDomHeuristics;
+      if (typeof globalThis !== 'undefined' && globalThis && globalThis.__AGComposerDomHeuristics) return globalThis.__AGComposerDomHeuristics;
+      if (typeof require === 'function') {
+        try { return require('./composer-dom-heuristics.js'); } catch { }
+        if (typeof process !== 'undefined' && typeof process.cwd === 'function') {
+          return require(require('path').join(process.cwd(), 'src', 'renderer', 'composer-dom-heuristics.js'));
+        }
+      }
     } catch { }
     return null;
   }
@@ -18471,7 +18477,7 @@
             if (!comp) comp = node.parentElement || node;
           }
         }
-        if (!comp || isInlineConversationToolCardInput(comp)) continue;
+        if (!comp || (comp !== node && comp !== surfaceHost && isInlineConversationToolCardInput(comp))) continue;
         if (!isValidComposerMountHost(comp)) {
           let probe = comp.parentElement;
           let climb = 0;

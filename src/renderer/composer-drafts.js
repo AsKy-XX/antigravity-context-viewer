@@ -738,8 +738,14 @@
   function getComposerDomHeuristics() {
     try {
       if (rootScope && rootScope.__AGComposerDomHeuristics) return rootScope.__AGComposerDomHeuristics;
-      if (typeof globalThis !== 'undefined' && globalThis.__AGComposerDomHeuristics) return globalThis.__AGComposerDomHeuristics;
-      if (typeof require === 'function') return require('./composer-dom-heuristics.js');
+      if (typeof window !== 'undefined' && window && window.__AGComposerDomHeuristics) return window.__AGComposerDomHeuristics;
+      if (typeof globalThis !== 'undefined' && globalThis && globalThis.__AGComposerDomHeuristics) return globalThis.__AGComposerDomHeuristics;
+      if (typeof require === 'function') {
+        try { return require('./composer-dom-heuristics.js'); } catch { }
+        if (typeof process !== 'undefined' && typeof process.cwd === 'function') {
+          return require(require('path').join(process.cwd(), 'src', 'renderer', 'composer-dom-heuristics.js'));
+        }
+      }
     } catch { }
     return null;
   }
