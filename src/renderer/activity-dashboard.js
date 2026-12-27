@@ -3809,10 +3809,15 @@
         const monthsRow = doc.createElement('div');
         monthsRow.className = 'ag-act-hm-months';
         let lastMonth = '';
-        for (const wk of snapshot.heatmapWeeks) {
+        let lastMonthCol = -99;
+        for (let wi = 0; wi < snapshot.heatmapWeeks.length; wi += 1) {
+          const wk = snapshot.heatmapWeeks[wi];
           const ym = wk.startDate.slice(0, 7);
-          if (ym !== lastMonth && wk.days.some((d) => d.inRange)) {
+          const nextWk = snapshot.heatmapWeeks[wi + 1];
+          const isShortLeadingMonth = wi === 0 && nextWk && nextWk.startDate.slice(0, 7) !== ym;
+          if (ym !== lastMonth && wk.days.some((d) => d.inRange) && !isShortLeadingMonth && wi - lastMonthCol >= 2) {
             lastMonth = ym;
+            lastMonthCol = wi;
             const mBtn = doc.createElement('button');
             mBtn.type = 'button';
             mBtn.className = 'ag-act-hm-month-btn';

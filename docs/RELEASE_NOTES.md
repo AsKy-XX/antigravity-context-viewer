@@ -1,50 +1,60 @@
-# v1.1.98
+# v1.1.99
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.1.98_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.1.98_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.1.98_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.1.98.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.1.99_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.1.99_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.1.99_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.1.99.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **请求账本多维筛选、SQLite 首屏分页加速与批注草稿容量保护 (#596)**. 支持在请求账本按模型、会话、日期区间、状态与批注条件统一筛选查询及导出, 加速 SQLite 历史首屏分页读取并在查询或导出失败时支持原地重试, 同时支持为请求与执行轨迹步骤写入本地评分、标签和备注, 提供未保存批注草稿保护与本地批注容量上限回收管理.
-- **默认脱敏与绝对时间截止请求重放及原始指标对比 (#596)**. 新增桌面请求重放抽屉, 仅在用户显式点击运行时复用已配置的外部模型发起请求, 默认开启凭据与敏感字段脱敏, 统一收敛单次重放绝对时间截止上限与主动中止回收, 支持同屏对比原始请求耗时与 Token 指标并在关闭抽屉或切换请求时丢弃过期回包.
-- **可选 Opt-In OTLP 遥测导出、关闭即刻中止保护与双极性 WCAG AA 主题对齐 (#596)**. 新增默认关闭的可选 OTLP/HTTP JSON 遥测导出与按请求投递状态追踪, 支持通过模块配置或标准 OTEL 端点环境变量按需启用并在关闭开关时即刻中止在途队列与重试计时, 同时将新增筛选栏、批注控件、重放抽屉与导出横幅接入 `colors.js` 双极性 WCAG AA (`>= 4.5:1`) 主题令牌及 32 种界面语言, 并继续优化.
+- **个人统计升级为 Activity 2.0 控制台**. 支持 `1Y` / `90D` / `30D` / `7D` 窗口切换与按住拖拽刷选热力图及柱状趋势图, 提供全账号合并总账与单号切换作用域, 支持在 Surfaces (客户端来源)、Models (模型分布) 与 Workflows (工作流特征) 三类榜单点击任意行反向过滤图表与指标, 并新增 24h Build Rhythm (开发作息律动) 峰值时段与最高产项目统计.
+- **等价 API 省钱账单、5 分钟缓存保温诊断与四材质分享战报 PNG**. 顶栏 KPI 与指标切换新增等价 API 价值与缓存节省核算, 并统计 5 分钟窗口缓存保温率与静置冷启动重传占比. 内置 Share Activity 战报生成器, 支持 Onyx / Paper / Phosphor / Amber 四种材质、横屏 16:9 (`1600x900`) 与竖屏 4:5 (`1080x1350`) 双画幅、主打指标切换及隐藏账号与项目名的隐私脱敏导出, 全部控件接入 `colors.js` 双极性 WCAG AA (`>= 4.5:1`) 主题令牌、轻量模式动效停用与 32 种界面语言.
+- **`gemini-4-neon-s` 全链路原生支持**. 新增 `gemini-4-neon-s` 及各思考档位变体的全链路原生识别与 1M 上下文窗口定义, 同步补齐主模型共享配额池归属、API 参考定价核算与模型速度横向对比中的分列展示, 并继续优化.
 
 ### 致谢
 
-- 感谢社区贡献者 @creep-crow (#596) 提交请求账本多维筛选分页、本地问题批注、桌面脱敏请求重放与可选 OTLP 遥测导出体系.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1198-en">
+<details id="v1199-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.1.98_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.1.98_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.1.98_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.1.98.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.1.99_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.1.99_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.1.99_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.1.99.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Request Ledger Multi-Dimensional Filtering, SQLite First-Page Acceleration & Annotation Draft Protection (#596)**. Unified model, session, date-range, status, and annotation filters across Request Ledger queries and exports with accelerated SQLite first-page pagination and retryable export error states, plus local per-request and execution-step ratings, tags, and notes backed by unsaved draft preservation and bounded storage eviction.
-- **Default-Redacted Request Replay with Non-Resetting Deadlines & Metric Diffing (#596)**. Added an explicit user-triggered desktop Request Replay drawer against configured external models with credential redaction enabled by default, a non-resetting absolute deadline with instant abort cleanup, side-by-side latency and token comparisons against original turns, and stale-response disposal on drawer close or request switches.
-- **Opt-In OTLP Telemetry Export with Instant Disable Abort & Dual-Polarity WCAG AA Theme Tokens (#596)**. Added opt-in (off by default) OTLP/HTTP JSON telemetry export with per-request delivery tracking via settings or standard OTEL endpoint environment variables and immediate in-flight abort teardown when disabled, while wiring all new filter bars, annotation controls, replay drawers, and export banners to `colors.js` dual-polarity WCAG AA (`>= 4.5:1`) theme tokens across 32 locales, with continued optimizations.
+- **Personal Stats Activity 2.0 Console**. Upgraded Personal Stats with `1Y` / `90D` / `30D` / `7D` windows and pointer-drag brushable heatmap and daily bar trends, all-account combined ledger with single-account switching, click-to-cross-filter breakdowns across Surfaces, Models, and Workflows, plus a 24h Build Rhythm card highlighting 3-hour peak coding windows, weekday ratio, top workspace, longest run, and average throughput.
+- **Est. API Savings, 5-Min Warm Cache Diagnostics & 4-Finish Privacy Share Card PNG**. Added Estimated API Value and cache savings metrics alongside 5-minute warm cache hit rate vs. cold-start resend diagnostics, and built a Share Activity PNG generator featuring Onyx, Paper, Phosphor, and Amber finishes, 16:9 (`1600x900`) and 4:5 (`1080x1350`) layouts, headline metric toggles, and privacy redaction for account handles and workspace names—wired to `colors.js` dual-polarity WCAG AA (`>= 4.5:1`) tokens, Lite Mode animation teardown, and 32 locales.
+- **Native `gemini-4-neon-s` End-to-End Support**. Added native model recognition, 1M context window metadata, shared primary quota pool mapping, reference API pricing, and dedicated side-by-side speed comparison grouping for `gemini-4-neon-s` variants, with continued optimizations.
 
 ### Credits
 
-- Community contribution by @creep-crow (#596).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.1.99 - 2026-12-27
+
+### 简体中文
+- 个人统计升级为 Activity 2.0 控制台, 支持 `1Y` / `90D` / `30D` / `7D` 拖拽刷选热力与柱状趋势、全账号合并总账与单号切换、Surfaces / Models / Workflows 反向点击过滤, 以及 24h Build Rhythm 作息峰值与最高产项目统计.
+- 新增等价 API 省钱账单与 5 分钟缓存保温 / 静置冷启动重传诊断, 并内置 Onyx / Paper / Phosphor / Amber 四材质、16:9 与 4:5 双画幅的隐私脱敏分享战报 PNG 生成器, 接入双极性 WCAG AA 主题令牌、轻量模式与 32 种语言.
+- 新增 `gemini-4-neon-s` 全链路原生识别、配额池归属、参考定价与测速分列对比支持, 并继续优化.
+
+### English
+- Upgraded Personal Stats to Activity 2.0 with brushable `1Y` / `90D` / `30D` / `7D` heatmap and bar trends, all-account and single-account ledger scopes, Surfaces / Models / Workflows reverse cross-filtering, and 24h Build Rhythm peak-hour analytics.
+- Added Estimated API savings and 5-minute warm cache vs. cold-start resend diagnostics, plus a 4-finish (Onyx / Paper / Phosphor / Amber) 16:9 & 4:5 privacy-redacted PNG Share Activity generator aligned with dual-polarity WCAG AA theme tokens, Lite Mode, and 32 locales.
+- Added native `gemini-4-neon-s` recognition, shared quota pool mapping, reference pricing, and side-by-side speed comparison support, with continued optimizations.
 
 ## v1.1.98 - 2026-12-27
 
