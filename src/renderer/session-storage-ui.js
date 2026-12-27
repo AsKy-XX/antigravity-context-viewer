@@ -1908,32 +1908,51 @@
         display: block;
         flex-shrink: 0;
       }
-      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar,
+      #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar,
+      .ag-sdm-backdrop ::-webkit-scrollbar,
+      .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar {
+        display: block !important;
+        width: 6px !important;
+        height: 6px !important;
       }
-      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-button {
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-button,
+      #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-button,
+      .ag-sdm-backdrop ::-webkit-scrollbar-button,
+      .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-button {
         display: none !important;
         width: 0 !important;
         height: 0 !important;
       }
       #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-track,
-      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-corner {
-        background: transparent;
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-corner,
+      #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-track,
+      #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-corner,
+      .ag-sdm-backdrop ::-webkit-scrollbar-track,
+      .ag-sdm-backdrop ::-webkit-scrollbar-corner,
+      .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-track,
+      .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-corner {
+        background: transparent !important;
       }
-      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-thumb {
-        background: color-mix(in srgb, var(--ag-scc-fg) 20%, transparent);
-        border-radius: 999px;
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-thumb,
+      #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-thumb,
+      .ag-sdm-backdrop ::-webkit-scrollbar-thumb,
+      .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--ag-scc-fg, var(--ag-host-fg, #cbd5e1)) 28%, transparent) !important;
+        border-radius: 999px !important;
       }
-      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-thumb:hover {
-        background: color-mix(in srgb, var(--ag-scc-fg) 34%, transparent);
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-thumb:hover,
+      #${CLEANUP_MODAL_ID} [data-native-scrollbar="true"]::-webkit-scrollbar-thumb:hover,
+      .ag-sdm-backdrop ::-webkit-scrollbar-thumb:hover,
+      .ag-sdm-backdrop [data-native-scrollbar="true"]::-webkit-scrollbar-thumb:hover {
+        background: color-mix(in srgb, var(--ag-scc-fg, var(--ag-host-fg, #cbd5e1)) 44%, transparent) !important;
       }
       .ag-scc-drawer {
         position: relative;
         width: min(708px, 100%);
         height: min(84vh, 760px);
-        min-height: 440px;
-        max-height: 94vh;
+        min-height: min(440px, calc(100vh - 32px));
+        max-height: min(94vh, calc(100vh - 32px));
         display: flex;
         flex-direction: column;
         border-radius: 16px;
@@ -1956,7 +1975,7 @@
       #ag-scc-close-btn { order: 3; }
       .ag-scc-drawer[data-maximized="true"] {
         width: min(1240px, 97vw);
-        height: 93vh !important;
+        height: min(93vh, calc(100vh - 32px)) !important;
       }
       .ag-scc-tabs-bar {
         display: flex;
@@ -1971,6 +1990,8 @@
       .ag-scc-tabs-list {
         display: inline-flex;
         align-items: center;
+        width: fit-content;
+        max-width: 100%;
         gap: 3px;
         padding: 3px;
         border-radius: 999px;
@@ -1981,6 +2002,7 @@
         appearance: none;
         position: relative;
         display: inline-flex;
+        flex: 0 0 auto;
         align-items: center;
         justify-content: center;
         gap: 6px;
@@ -2031,6 +2053,10 @@
         flex-direction: column;
         overflow: hidden;
       }
+      #ag-scc-panel-all.ag-scc-tab-panel {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
       .ag-scc-tab-panel[hidden] {
         display: none !important;
       }
@@ -2038,6 +2064,7 @@
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
+        scrollbar-gutter: stable;
         overscroll-behavior: contain;
         padding: 16px 20px 18px;
         display: flex;
@@ -2045,6 +2072,7 @@
         gap: 14px;
       }
       .ag-scc-card {
+        flex-shrink: 0;
         padding: 14px 16px;
         border-radius: 12px;
         border: 1px solid var(--ag-scc-border);
@@ -2361,8 +2389,8 @@
         outline-offset: 2px;
       }
       .ag-scc-split-body {
-        flex: 1 1 auto;
-        min-height: 0;
+        flex: 1 1 220px;
+        min-height: 180px;
         display: flex;
         overflow: hidden;
         background: var(--ag-scc-bg);
@@ -2390,7 +2418,9 @@
         flex: 0 0 var(--ag-scc-inspector-width, 320px);
         min-width: 240px;
         max-width: 55%;
+        min-height: 0;
         overflow-y: auto;
+        scrollbar-gutter: stable;
         overscroll-behavior: contain;
         padding: 12px 14px;
         background: var(--ag-scc-bg);
@@ -2509,6 +2539,7 @@
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
+        scrollbar-gutter: stable;
         overscroll-behavior: contain;
         padding: 16px 20px 18px;
         display: flex;
@@ -2628,6 +2659,7 @@
         padding: 15px 20px 14px;
         border-bottom: 1px solid var(--ag-scc-border);
         min-width: 0;
+        flex-shrink: 0;
       }
       .ag-scc-title-wrap {
         min-width: 0;
@@ -2778,6 +2810,7 @@
         padding: 14px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-bg);
+        flex-shrink: 0;
       }
       .ag-scc-kpi-grid {
         display: grid;
@@ -2861,6 +2894,7 @@
         padding: 11px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
         min-width: 0;
+        flex-shrink: 0;
       }
       .ag-scc-toolbar-right {
         display: flex;
@@ -2967,6 +3001,7 @@
         padding: 9px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-bg);
+        flex-shrink: 0;
       }
       .ag-scc-health-left {
         display: flex;
@@ -3109,6 +3144,7 @@
         border-radius: 12px;
         border: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-surface);
+        flex-shrink: 0;
       }
       .ag-scc-plugin-left {
         display: flex;
@@ -3246,16 +3282,20 @@
       }
       .ag-scc-list {
         flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
         overflow-y: auto;
+        scrollbar-gutter: stable;
+        overscroll-behavior: contain;
         padding: 10px 18px;
         display: flex;
         flex-direction: column;
         gap: 7px;
-        min-height: 160px;
         background: var(--ag-scc-bg);
       }
       .ag-scc-row {
         display: flex;
+        flex-shrink: 0;
         align-items: center;
         gap: 10px;
         padding: 9px 11px;
@@ -3415,6 +3455,7 @@
         border-top: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-ok-bg);
         color: var(--ag-scc-ok-fg);
+        flex-shrink: 0;
       }
       .ag-scc-feedback[hidden] {
         display: none !important;
@@ -3448,12 +3489,16 @@
         transform: scale(0.97);
       }
       .ag-scc-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
         display: flex;
         flex-direction: column;
         gap: 8px;
         padding: 12px 18px 15px;
         border-top: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-bg);
+        flex-shrink: 0;
       }
       .ag-scc-selected-info {
         font-size: 11.5px;
@@ -3618,14 +3663,14 @@
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36) !important;
       }
       .ag-scc-retention-section {
-        margin-top: 8px;
-        padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid var(--ag-scc-border, rgba(128,128,128,0.2));
-        background: rgba(128, 128, 128, 0.05);
+        flex-shrink: 0;
+        padding: 13px 15px;
+        border-radius: 12px;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-surface);
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 9px;
       }
       .ag-scc-retention-head {
         display: flex;
@@ -3642,22 +3687,34 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 10px;
+        padding: 8px 11px;
+        border-radius: 9px;
+        background: var(--ag-scc-inset);
+        border: 1px solid var(--ag-scc-border);
         font-size: 12px;
+        color: var(--ag-scc-fg-secondary);
       }
       .ag-scc-retention-row label {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         cursor: pointer;
+        min-width: 0;
+      }
+      .ag-scc-retention-row > span {
+        font-variant-numeric: tabular-nums;
+        color: var(--ag-scc-muted);
+        flex-shrink: 0;
       }
       .ag-scc-protected-bar {
-        padding: 7px 10px;
+        padding: 8px 10px;
         border-radius: 8px;
-        background: rgba(16, 185, 129, 0.07);
-        border: 1px dashed rgba(16, 185, 129, 0.3);
+        background: var(--ag-scc-ok-bg);
+        border: 1px dashed var(--ag-scc-ok-border);
+        color: var(--ag-scc-fg-secondary);
         font-size: 11px;
-        opacity: 0.92;
+        line-height: 1.45;
       }
       ${buildSafeDeleteModalCss()}
     `;
@@ -3900,6 +3957,7 @@
 
       const dialog = doc.createElement('div');
       dialog.className = 'ag-sdm-dialog';
+      dialog.setAttribute('data-native-scrollbar', 'true');
       dialog.setAttribute('role', 'dialog');
       dialog.setAttribute('aria-modal', 'true');
       dialog.setAttribute('aria-labelledby', 'ag-safe-delete-title');
@@ -3946,6 +4004,7 @@
       if (subBreakdown.length > 0) {
         const ul = doc.createElement('ul');
         ul.className = 'ag-sdm-list';
+        ul.setAttribute('data-native-scrollbar', 'true');
         for (const sb of subBreakdown) {
           const li = doc.createElement('li');
           const lbl = copy.subcatLabels[sb.id] || sb.id;
@@ -3956,6 +4015,7 @@
       } else if (sessionsList.length > 0) {
         const ul = doc.createElement('ul');
         ul.className = 'ag-sdm-list';
+        ul.setAttribute('data-native-scrollbar', 'true');
         const cap = Math.min(10, sessionsList.length);
         for (let i = 0; i < cap; i += 1) {
           const s = sessionsList[i];
@@ -3991,6 +4051,7 @@
         safeBox.appendChild(heading);
         const uList = doc.createElement('ul');
         uList.className = 'ag-sdm-list';
+        uList.setAttribute('data-native-scrollbar', 'true');
         for (const u of untouched) {
           const li = doc.createElement('li');
           li.textContent = String(u);
@@ -6634,12 +6695,14 @@
       const focusScroll = doc.createElement('div');
       focusScroll.id = 'ag-scc-focus-content';
       focusScroll.className = 'ag-scc-focus-scroll';
+      focusScroll.setAttribute('data-native-scrollbar', 'true');
       focusPanel.appendChild(focusScroll);
       drawer.appendChild(focusPanel);
 
       const allPanel = doc.createElement('div');
       allPanel.id = 'ag-scc-panel-all';
       allPanel.className = 'ag-scc-tab-panel';
+      allPanel.setAttribute('data-native-scrollbar', 'true');
       allPanel.setAttribute('role', 'tabpanel');
 
       const overview = doc.createElement('div');
@@ -6883,6 +6946,7 @@
       cachePanel.setAttribute('role', 'tabpanel');
       const cacheScroll = doc.createElement('div');
       cacheScroll.className = 'ag-scc-cache-scroll';
+      cacheScroll.setAttribute('data-native-scrollbar', 'true');
 
       const draftsBar = doc.createElement('div');
       draftsBar.id = 'ag-scc-plugin-drafts-bar';
@@ -7127,53 +7191,6 @@
       decorBar.appendChild(decorActions);
       cacheScroll.appendChild(decorBar);
 
-      const vaultCard = doc.createElement('div');
-      vaultCard.id = 'ag-scc-vault-card';
-      vaultCard.className = 'ag-scc-card';
-      const vaultHead = doc.createElement('div');
-      vaultHead.className = 'ag-scc-card-head';
-      const vaultTitle = doc.createElement('span');
-      vaultTitle.className = 'ag-scc-card-title';
-      vaultTitle.innerHTML = `${SVG_ICONS.shield}<span></span>`;
-      const vaultTitleSpan = vaultTitle.querySelector('span');
-      const vaultEmptyBtn = doc.createElement('button');
-      vaultEmptyBtn.type = 'button';
-      vaultEmptyBtn.id = 'ag-scc-vault-empty-btn';
-      vaultEmptyBtn.className = 'ag-scc-chip-btn';
-      vaultEmptyBtn.setAttribute('data-tone', 'danger');
-      vaultEmptyBtn.addEventListener('click', () => {
-        if (modalState.busy) return;
-        if (!modalState.emptyVaultArmed) {
-          modalState.emptyVaultArmed = true;
-          if (emptyVaultArmTimer) clearTimeout(emptyVaultArmTimer);
-          emptyVaultArmTimer = setTimeout(() => {
-            emptyVaultArmTimer = null;
-            modalState.emptyVaultArmed = false;
-            if (!disposed && modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
-          }, 5000);
-          emptyVaultArmTimer?.unref?.();
-          renderCleanupModalContents();
-          return;
-        }
-        resetEmptyVaultArm();
-        void handleEmptyVault();
-      });
-      vaultHead.appendChild(vaultTitle);
-      vaultHead.appendChild(vaultEmptyBtn);
-      const vaultMeta = doc.createElement('div');
-      vaultMeta.id = 'ag-scc-vault-summary';
-      vaultMeta.className = 'ag-scc-preview-text';
-      const vaultList = doc.createElement('div');
-      vaultList.id = 'ag-scc-vault-tx-list';
-      vaultList.style.display = 'flex';
-      vaultList.style.flexDirection = 'column';
-      vaultList.style.gap = '6px';
-      vaultCard.appendChild(vaultHead);
-      vaultCard.appendChild(vaultMeta);
-      vaultCard.appendChild(vaultList);
-      cacheScroll.appendChild(vaultCard);
-      cachePanel.appendChild(cacheScroll);
-
       const statusBar = doc.createElement('div');
       statusBar.id = 'ag-scc-status-storage-bar';
       statusBar.className = 'ag-scc-plugin-bar';
@@ -7220,7 +7237,7 @@
       statusActions.appendChild(pruneOrphanStatusBtn);
       statusActions.appendChild(clearAllStatusBtn);
       statusBar.appendChild(statusActions);
-      drawer.appendChild(statusBar);
+      cacheScroll.appendChild(statusBar);
 
       const retentionSection = doc.createElement('div');
       retentionSection.id = 'ag-scc-plugin-stats-retention-section';
@@ -7251,7 +7268,54 @@
       protectedCoreBar.className = 'ag-scc-protected-bar';
       protectedCoreBar.setAttribute('data-readonly-locked', 'true');
       retentionSection.appendChild(protectedCoreBar);
-      drawer.appendChild(retentionSection);
+      cacheScroll.appendChild(retentionSection);
+
+      const vaultCard = doc.createElement('div');
+      vaultCard.id = 'ag-scc-vault-card';
+      vaultCard.className = 'ag-scc-card';
+      const vaultHead = doc.createElement('div');
+      vaultHead.className = 'ag-scc-card-head';
+      const vaultTitle = doc.createElement('span');
+      vaultTitle.className = 'ag-scc-card-title';
+      vaultTitle.innerHTML = `${SVG_ICONS.shield}<span></span>`;
+      const vaultTitleSpan = vaultTitle.querySelector('span');
+      const vaultEmptyBtn = doc.createElement('button');
+      vaultEmptyBtn.type = 'button';
+      vaultEmptyBtn.id = 'ag-scc-vault-empty-btn';
+      vaultEmptyBtn.className = 'ag-scc-chip-btn';
+      vaultEmptyBtn.setAttribute('data-tone', 'danger');
+      vaultEmptyBtn.addEventListener('click', () => {
+        if (modalState.busy) return;
+        if (!modalState.emptyVaultArmed) {
+          modalState.emptyVaultArmed = true;
+          if (emptyVaultArmTimer) clearTimeout(emptyVaultArmTimer);
+          emptyVaultArmTimer = setTimeout(() => {
+            emptyVaultArmTimer = null;
+            modalState.emptyVaultArmed = false;
+            if (!disposed && modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+          }, 5000);
+          emptyVaultArmTimer?.unref?.();
+          renderCleanupModalContents();
+          return;
+        }
+        resetEmptyVaultArm();
+        void handleEmptyVault();
+      });
+      vaultHead.appendChild(vaultTitle);
+      vaultHead.appendChild(vaultEmptyBtn);
+      const vaultMeta = doc.createElement('div');
+      vaultMeta.id = 'ag-scc-vault-summary';
+      vaultMeta.className = 'ag-scc-preview-text';
+      const vaultList = doc.createElement('div');
+      vaultList.id = 'ag-scc-vault-tx-list';
+      vaultList.style.display = 'flex';
+      vaultList.style.flexDirection = 'column';
+      vaultList.style.gap = '6px';
+      vaultCard.appendChild(vaultHead);
+      vaultCard.appendChild(vaultMeta);
+      vaultCard.appendChild(vaultList);
+      cacheScroll.appendChild(vaultCard);
+      cachePanel.appendChild(cacheScroll);
 
       const toolbar = doc.createElement('div');
       toolbar.className = 'ag-scc-toolbar';
@@ -7463,6 +7527,7 @@
       const listContainer = doc.createElement('div');
       listContainer.id = 'ag-scc-session-list';
       listContainer.className = 'ag-scc-list';
+      listContainer.setAttribute('data-native-scrollbar', 'true');
       splitBody.appendChild(listContainer);
 
       const vSplitter = doc.createElement('div');
@@ -7537,6 +7602,7 @@
       const inspectorPane = doc.createElement('div');
       inspectorPane.id = 'ag-scc-inspector-pane';
       inspectorPane.className = 'ag-scc-inspector';
+      inspectorPane.setAttribute('data-native-scrollbar', 'true');
       if (inspectorPane.style && modalState.inspectorWidthPx) {
         if (typeof inspectorPane.style.setProperty === 'function') {
           inspectorPane.style.setProperty('--ag-scc-inspector-width', `${modalState.inspectorWidthPx}px`);
@@ -8379,6 +8445,7 @@
             const lbl = doc.createElement('label');
             const chk = doc.createElement('input');
             chk.type = 'checkbox';
+            chk.className = 'ag-scc-row-checkbox';
             chk.setAttribute('data-retention-check', subId);
             const hasFiles = (Number(bucket.fileCount) || 0) > 0 && !bucket.blockedReason;
             chk.disabled = modalState.busy || !hasFiles;
@@ -9012,6 +9079,7 @@
 
       const card = doc.createElement('div');
       card.className = 'ag-scc-confirm-card';
+      card.setAttribute('data-native-scrollbar', 'true');
       card.setAttribute('role', 'alertdialog');
       card.setAttribute('aria-modal', 'true');
       card.setAttribute('tabindex', '-1');
@@ -9033,6 +9101,7 @@
 
         const list = doc.createElement('div');
         list.className = 'ag-scc-confirm-list';
+        list.setAttribute('data-native-scrollbar', 'true');
         for (const id of ids.slice(0, 12)) {
           const s = findSessionStatsById(id) || { conversationId: id };
           const m = resolveSessionDisplayMeta(s);
@@ -9131,6 +9200,7 @@
 
         const list = doc.createElement('div');
         list.className = 'ag-scc-confirm-list';
+        list.setAttribute('data-native-scrollbar', 'true');
         for (const t of (Array.isArray(preview.frozenTargets) ? preview.frozenTargets : []).slice(0, 12)) {
           const m = resolveSessionDisplayMeta(findSessionStatsById(t.conversationId) || t);
           const item = doc.createElement('div');
