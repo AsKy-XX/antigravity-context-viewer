@@ -8786,5 +8786,18 @@
   "sessionStorageUi.ageJustNow": "Aktywna przed chwilą",
   "sessionStorageUi.ageHoursAgo": "{n} godz. temu",
   "sessionStorageUi.ageDaysAgo": "{n} dni temu",
-  "sessionStorageUi.ageUnknown": "Nieznany czas"
+  "sessionStorageUi.ageUnknown": "Nieznany czas",
+  "lsWatchdog.regionLabel": "Alert stanu serwera języka",
+  "lsWatchdog.title": "Kanał uruchamiania serwera języka nie odpowiada",
+  "lsWatchdog.titleRpcUnresponsive": "Serwer języka nie odpowiada",
+  "lsWatchdog.titleSilentStalled": "Bieżący czat wygląda na zawieszony",
+  "lsWatchdog.descStartTimeout": "Przekroczono limit czasu uruchamiania nowego czatu lub podagenta. Pominięto automatyczny restart, aby chronić aktywne czaty; kliknij, aby zrestartować serwer języka bez zamykania aplikacji.",
+  "lsWatchdog.descExecutorStalled": "Wykonawca nie przetworzył poprzednich danych wejściowych; ten czat może być zawieszony. Kliknij, aby zrestartować serwer języka bez zamykania aplikacji.",
+  "lsWatchdog.descRpcUnresponsive": "Serwer języka nie odpowiedział na dwie kolejne lokalne kontrole stanu. Kliknij, aby zrestartować go na gorąco bez zamykania aplikacji; szkice i oczekujące wiadomości są chronione.",
+  "lsWatchdog.descSilentStalled": "Bieżący czat nie wykazuje postępu i nie działa żadne polecenie potomne — mógł zawiesić się po cichu. Kliknij, aby zrestartować serwer języka na gorąco bez zamykania aplikacji.",
+  "lsWatchdog.btnRestart": "Zrestartuj serwer",
+  "lsWatchdog.restarting": "Restartowanie...",
+  "lsWatchdog.restartOk": "Serwer języka został zrestartowany. Spróbuj wysłać ponownie lub rozpocznij nowy czat.",
+  "lsWatchdog.restartFail": "Nie udało się zrestartować serwera języka. Spróbuj ponownie lub uruchom aplikację ponownie ręcznie.",
+  "lsWatchdog.btnDismiss": "Zamknij"
 }

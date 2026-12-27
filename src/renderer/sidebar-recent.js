@@ -712,6 +712,7 @@
   const activeRecentControllersByDoc = new WeakMap();
   const docOptimisticStateMap = new WeakMap();
   const activeRenameBridgesByDoc = new WeakMap();
+  const OPTIMISTIC_STATE_TTL_MS = 30 * 1000;
 
   function createTrackedOptimisticSet(onMutate) {
     const inner = new Set();
@@ -738,28 +739,84 @@
     return inner;
   }
 
-  function getDocOptimisticState(doc) {
+  function createEmptyOptimisticState() {
+    const st = {
+      titles: new Map(),
+      pinned: new Map(),
+      unread: new Map(),
+      projectPinned: new Map(),
+      archiveMutationSeq: 0,
+      archived: null,
+      deleted: null,
+      timestamps: new Map(),
+      contextScopeKey: ''
+    };
+    const bump = () => { st.archiveMutationSeq = (Number(st.archiveMutationSeq) || 0) + 1; };
+    st.archived = createTrackedOptimisticSet(bump);
+    st.deleted = createTrackedOptimisticSet(bump);
+    return st;
+  }
+
+  function pruneExpiredOptimisticState(st, nowMs = Date.now()) {
+    if (!st || !st.timestamps) return;
+    for (const [compoundKey, ts] of st.timestamps.entries()) {
+      if ((nowMs - ts) >= OPTIMISTIC_STATE_TTL_MS) {
+        st.timestamps.delete(compoundKey);
+        const sepIdx = compoundKey.indexOf(':');
+        if (sepIdx <= 0) continue;
+        const bucket = compoundKey.slice(0, sepIdx);
+        const key = compoundKey.slice(sepIdx + 1);
+        if (bucket === 'titles') st.titles.delete(key);
+        else if (bucket === 'pinned') st.pinned.delete(key);
+        else if (bucket === 'unread') st.unread.delete(key);
+        else if (bucket === 'projectPinned') st.projectPinned.delete(key);
+        else if (bucket === 'archived') st.archived.delete(key);
+        else if (bucket === 'deleted') st.deleted.delete(key);
+      }
+    }
+  }
+
+  function touchOptimisticKey(st, bucket, key, nowMs = Date.now()) {
+    if (!st || !st.timestamps || !key) return;
+    st.timestamps.set(`${bucket}:${key}`, nowMs);
+  }
+
+  function clearOptimisticKey(st, bucket, key) {
+    if (!st || !st.timestamps || !key) return;
+    st.timestamps.delete(`${bucket}:${key}`);
+  }
+
+  function clearDocOptimisticState(doc) {
+    if (!doc || typeof doc !== 'object') return;
+    const st = docOptimisticStateMap.get(doc);
+    if (!st) return;
+    st.titles.clear();
+    st.pinned.clear();
+    st.unread.clear();
+    st.projectPinned.clear();
+    st.archived.clear();
+    st.deleted.clear();
+    st.timestamps?.clear?.();
+  }
+
+  function getDocOptimisticState(doc, contextScopeKey = '') {
     if (!doc || typeof doc !== 'object') {
-      return { titles: new Map(), pinned: new Map(), unread: new Map(), projectPinned: new Map(), archived: new Set(), deleted: new Set(), archiveMutationSeq: 0 };
+      return createEmptyOptimisticState();
     }
     let st = docOptimisticStateMap.get(doc);
     if (!st) {
-      st = {
-        titles: new Map(),
-        pinned: new Map(),
-        unread: new Map(),
-        projectPinned: new Map(),
-        archiveMutationSeq: 0,
-        archived: null,
-        deleted: null
-      };
-      const bump = () => { st.archiveMutationSeq += 1; };
-      st.archived = createTrackedOptimisticSet(bump);
-      st.deleted = createTrackedOptimisticSet(bump);
+      st = createEmptyOptimisticState();
       docOptimisticStateMap.set(doc, st);
-    } else if (!st.deleted) {
+    } else {
       const bump = () => { st.archiveMutationSeq = (Number(st.archiveMutationSeq) || 0) + 1; };
-      st.deleted = createTrackedOptimisticSet(bump);
+      if (!st.archived) st.archived = createTrackedOptimisticSet(bump);
+      if (!st.deleted) st.deleted = createTrackedOptimisticSet(bump);
+      if (!st.timestamps) st.timestamps = new Map();
+      if (contextScopeKey && st.contextScopeKey && st.contextScopeKey !== contextScopeKey) {
+        clearDocOptimisticState(doc);
+      }
+      if (contextScopeKey) st.contextScopeKey = contextScopeKey;
+      pruneExpiredOptimisticState(st);
     }
     return st;
   }
@@ -1207,8 +1264,10 @@
     } else if (row?.getAttribute?.('data-unread') === 'true' || row?.getAttribute?.('data-unread') === 'false') {
       unread = row.getAttribute('data-unread') === 'true';
     } else if (summaryRec) {
-      if (typeof summaryRec.annotations?.unread === 'boolean') unread = summaryRec.annotations.unread;
+      if (typeof summaryRec.annotations?.markedAsUnread === 'boolean') unread = summaryRec.annotations.markedAsUnread;
+      else if (typeof summaryRec.annotations?.unread === 'boolean') unread = summaryRec.annotations.unread;
       else if (typeof summaryRec.annotations?.isUnread === 'boolean') unread = summaryRec.annotations.isUnread;
+      else if (typeof summaryRec.markedAsUnread === 'boolean') unread = summaryRec.markedAsUnread;
       else if (typeof summaryRec.unread === 'boolean') unread = summaryRec.unread;
       else if (typeof summaryRec.isUnread === 'boolean') unread = summaryRec.isUnread;
     }
@@ -1247,43 +1306,208 @@
     };
   }
 
-  function applyOptimisticReduxAnnotation(reduxStore, cascadeId, patch) {
-    if (!reduxStore || !cascadeId || !patch || typeof patch !== 'object') return;
-    const normId = normalizeSessionIdKey(cascadeId);
-    try {
-      if (typeof reduxStore.getState === 'function') {
-        const st = reduxStore.getState();
-        const summaries = st?.trajectorySummaries?.summaries;
-        if (summaries && typeof summaries === 'object') {
-          let targetKey = Object.hasOwn(summaries, cascadeId) ? cascadeId : '';
-          if (!targetKey) {
-            for (const k of Object.keys(summaries)) {
-              if (normalizeSessionIdKey(k) === normId) {
-                targetKey = k;
-                break;
-              }
-            }
+  const agentServiceCallModeCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  function getAgentServiceCacheEntry(agentService) {
+    if (!agentServiceCallModeCache || !agentService || typeof agentService !== 'object') return null;
+    let entry = agentServiceCallModeCache.get(agentService);
+    if (!entry) {
+      entry = { byMethod: new Map(), verifiedHint: null };
+      agentServiceCallModeCache.set(agentService, entry);
+    }
+    return entry;
+  }
+
+  function getCachedAgentMethodMode(agentService, methodName) {
+    const entry = agentServiceCallModeCache && agentService && typeof agentService === 'object'
+      ? agentServiceCallModeCache.get(agentService)
+      : null;
+    return entry?.byMethod?.get(methodName) || null;
+  }
+
+  function setCachedAgentMethodMode(agentService, methodName, mode, { verified = false } = {}) {
+    const entry = getAgentServiceCacheEntry(agentService);
+    if (!entry) return;
+    entry.byMethod.set(methodName, mode);
+    if (verified) entry.verifiedHint = mode;
+  }
+
+  function isProtoObjectArgEncodeError(err) {
+    const msg = String(err?.message || err || '');
+    if (!msg) return false;
+    return /cannot\s+encode\s+field\b[\s\S]*\b(?:cascade_ids?|cascadeId)\b/i.test(msg)
+      || /expected\s+(?:ReflectList\s*\(\s*STRING\s*\)|string)\s*,\s*got\s+object/i.test(msg);
+  }
+
+  function isProtoPositionalArgMismatchError(err) {
+    const msg = String(err?.message || err || '');
+    if (!msg) return false;
+    return /cannot\s+(?:destructure|read\s+propert)/i.test(msg)
+      || /expected\s+(?:object|request|message)\b[\s\S]*\bgot\s+string/i.test(msg)
+      || /cannot\s+encode\b[\s\S]*\bgot\s+string/i.test(msg)
+      || /\b(?:req|request|params|payload|opts)\s+must\s+be\s+an?\s+object/i.test(msg)
+      || /invalid\s+request\s+object/i.test(msg)
+      || /\bcascadeId\s+(?:is\s+required|must\s+be|missing|cannot\s+be\s+empty)/i.test(msg)
+      || /\bmissing\s+(?:required\s+)?(?:field\s+)?cascadeId\b/i.test(msg);
+  }
+
+  function buildHostProtoAnnotations(annotations) {
+    const out = {};
+    if (!annotations || typeof annotations !== 'object') return out;
+    for (const [k, v] of Object.entries(annotations)) {
+      if (v === undefined) continue;
+      if (k === 'unread') {
+        if (annotations.markedAsUnread === undefined) {
+          out.markedAsUnread = Boolean(v);
+        }
+        continue;
+      }
+      out[k] = v;
+    }
+    return out;
+  }
+
+  function detectAgentMethodCallMode(agentService, methodName) {
+    if (!agentService || typeof agentService !== 'object') return 'object';
+    const cached = getCachedAgentMethodMode(agentService, methodName);
+    if (cached) return cached;
+
+    const fn = agentService[methodName];
+    if (typeof fn === 'function') {
+      let src = '';
+      try {
+        src = Function.prototype.toString.call(fn);
+      } catch {
+        src = '';
+      }
+      const isReadableSource = Boolean(src && !/\[native code\]/.test(src));
+      if (isReadableSource) {
+        const hasDestructuredFirstParam = /^\s*(?:async\s+)?(?:function(?:\s+[A-Za-z_$][\w$]*)?\s*|[A-Za-z_$][\w$]*\s*)?\(\s*\{/.test(src);
+        if (hasDestructuredFirstParam) {
+          setCachedAgentMethodMode(agentService, methodName, 'object');
+          return 'object';
+        }
+        if (methodName === 'updateConversationAnnotations') {
+          if (/\.\s*cascadeId\b/.test(src) && /\.\s*annotations\b/.test(src)) {
+            setCachedAgentMethodMode(agentService, methodName, 'object');
+            return 'object';
           }
-          const rec = targetKey ? summaries[targetKey] : null;
-          if (rec && typeof rec === 'object' && !Object.isFrozen(rec)) {
-            if (typeof patch.title === 'string' && !rec.annotations) {
-              rec.summary = patch.title;
-            }
-            const baseAnn = (rec.annotations && typeof rec.annotations === 'object') ? rec.annotations : {};
-            if (!Object.isFrozen(baseAnn) && rec.annotations) {
-              Object.assign(baseAnn, patch);
-            } else {
-              rec.annotations = { ...baseAnn, ...patch };
-            }
+          if (/cascadeIds\s*:/.test(src) && /mergeAnnotations\s*:/.test(src)) {
+            setCachedAgentMethodMode(agentService, methodName, 'positional');
+            return 'positional';
+          }
+        }
+        if (methodName === 'deleteCascadeTrajectory') {
+          const readsPropCascadeId = /\.\s*cascadeId\b/.test(src)
+            || /(?:const|let|var)\s*\{[^}]*\bcascadeId\b/.test(src);
+          if (readsPropCascadeId) {
+            setCachedAgentMethodMode(agentService, methodName, 'object');
+            return 'object';
+          }
+          const buildsProtoWithParam = /cascadeId\s*:\s*[A-Za-z_$][\w$]*\s*[},]/.test(src);
+          if (buildsProtoWithParam) {
+            setCachedAgentMethodMode(agentService, methodName, 'positional');
+            return 'positional';
           }
         }
       }
-    } catch { }
+      if (methodName === 'updateConversationAnnotations' && fn.length >= 2) {
+        setCachedAgentMethodMode(agentService, methodName, 'positional');
+        return 'positional';
+      }
+    }
+
+    const entry = agentServiceCallModeCache ? agentServiceCallModeCache.get(agentService) : null;
+    if (entry && entry.verifiedHint) {
+      return entry.verifiedHint;
+    }
+    return 'object';
+  }
+
+  async function invokeAgentUpdateConversationAnnotations(agentService, cascadeId, annotations, opts = {}) {
+    if (typeof agentService?.updateConversationAnnotations !== 'function' || !cascadeId) {
+      return false;
+    }
+    const mergeAnnotations = opts.mergeAnnotations !== false;
+    const protoAnnotations = buildHostProtoAnnotations(annotations);
+    const mode = detectAgentMethodCallMode(agentService, 'updateConversationAnnotations');
+    if (mode === 'positional') {
+      try {
+        await agentService.updateConversationAnnotations(cascadeId, protoAnnotations, mergeAnnotations);
+        setCachedAgentMethodMode(agentService, 'updateConversationAnnotations', 'positional', { verified: true });
+        return true;
+      } catch (err) {
+        if (isProtoPositionalArgMismatchError(err)) {
+          await agentService.updateConversationAnnotations({ cascadeId, annotations });
+          setCachedAgentMethodMode(agentService, 'updateConversationAnnotations', 'object', { verified: true });
+          return true;
+        }
+        throw err;
+      }
+    }
+    try {
+      await agentService.updateConversationAnnotations({
+        cascadeId,
+        annotations
+      });
+      setCachedAgentMethodMode(agentService, 'updateConversationAnnotations', 'object', { verified: true });
+      return true;
+    } catch (err) {
+      if (isProtoObjectArgEncodeError(err)) {
+        await agentService.updateConversationAnnotations(cascadeId, protoAnnotations, mergeAnnotations);
+        setCachedAgentMethodMode(agentService, 'updateConversationAnnotations', 'positional', { verified: true });
+        return true;
+      }
+      throw err;
+    }
+  }
+
+  async function invokeAgentDeleteCascadeTrajectory(agentService, cascadeId) {
+    if (typeof agentService?.deleteCascadeTrajectory !== 'function' || !cascadeId) {
+      return false;
+    }
+    const mode = detectAgentMethodCallMode(agentService, 'deleteCascadeTrajectory');
+    if (mode === 'positional') {
+      try {
+        await agentService.deleteCascadeTrajectory(cascadeId);
+        setCachedAgentMethodMode(agentService, 'deleteCascadeTrajectory', 'positional', { verified: true });
+        return true;
+      } catch (err) {
+        if (isProtoPositionalArgMismatchError(err)) {
+          await agentService.deleteCascadeTrajectory({ cascadeId });
+          setCachedAgentMethodMode(agentService, 'deleteCascadeTrajectory', 'object', { verified: true });
+          return true;
+        }
+        throw err;
+      }
+    }
+    try {
+      await agentService.deleteCascadeTrajectory({ cascadeId });
+      setCachedAgentMethodMode(agentService, 'deleteCascadeTrajectory', 'object', { verified: true });
+      return true;
+    } catch (err) {
+      if (isProtoObjectArgEncodeError(err)) {
+        await agentService.deleteCascadeTrajectory(cascadeId);
+        setCachedAgentMethodMode(agentService, 'deleteCascadeTrajectory', 'positional', { verified: true });
+        return true;
+      }
+      throw err;
+    }
+  }
+
+  function applyOptimisticReduxAnnotation(reduxStore, cascadeId, patch) {
+    if (!reduxStore || !cascadeId || !patch || typeof patch !== 'object') return;
+    const normId = normalizeSessionIdKey(cascadeId);
+    if (!normId) return;
+    const normalizedPatch = { ...patch };
+    if (typeof normalizedPatch.unread === 'boolean' && normalizedPatch.markedAsUnread === undefined) {
+      normalizedPatch.markedAsUnread = normalizedPatch.unread;
+    }
     if (typeof reduxStore.dispatch === 'function') {
       try {
         reduxStore.dispatch({
           type: 'trajectorySummaries/updateAnnotations',
-          payload: { cascadeId, annotations: { ...patch } }
+          payload: { cascadeId, annotations: { ...normalizedPatch } }
         });
       } catch { }
     }
@@ -1412,32 +1636,58 @@
       }
 
       const optState = getDocOptimisticState(doc);
+      const prevOptTitle = optState.titles.has(meta.normId) ? optState.titles.get(meta.normId) : undefined;
+      const prevRowTitleAttr = recentRow.title;
+      const nativeTitleEl = liveNativeRow?.querySelector?.('[data-testid="conversation-title"], span.truncate, .truncate') || null;
+      const prevNativeTitleText = nativeTitleEl ? nativeTitleEl.textContent : null;
       optState.titles.set(meta.normId, nextTitle);
+      touchOptimisticKey(optState, 'titles', meta.normId);
       if (titleNode) titleNode.textContent = nextTitle;
       recentRow.title = meta.projectName ? `${nextTitle} \u00b7 ${meta.projectName}` : nextTitle;
+
+      const rollbackRenameUi = () => {
+        if (prevOptTitle === undefined) {
+          optState.titles.delete(meta.normId);
+          clearOptimisticKey(optState, 'titles', meta.normId);
+        } else {
+          optState.titles.set(meta.normId, prevOptTitle);
+          touchOptimisticKey(optState, 'titles', meta.normId);
+        }
+        if (titleNode) titleNode.textContent = originalTitle;
+        recentRow.title = prevRowTitleAttr;
+        if (nativeTitleEl && nativeTitleEl !== liveNativeInput && prevNativeTitleText !== null) {
+          nativeTitleEl.textContent = prevNativeTitleText;
+        }
+        applyOptimisticReduxAnnotation(services.reduxStore, meta.cascadeId, { title: originalTitle });
+      };
 
       if (liveNativeInput) {
         syncValueToNativeRenameInput(liveNativeInput, nextTitle, true);
       }
-      if (liveNativeRow) {
-        const nativeTitleEl = liveNativeRow.querySelector?.('[data-testid="conversation-title"], span.truncate, .truncate');
-        if (nativeTitleEl && nativeTitleEl !== liveNativeInput) {
-          nativeTitleEl.textContent = nextTitle;
-        }
+      if (nativeTitleEl && nativeTitleEl !== liveNativeInput) {
+        nativeTitleEl.textContent = nextTitle;
       }
 
       if (typeof services.hostActions?.rename === 'function') {
         try {
-          void services.hostActions.rename({ cascadeId: meta.cascadeId, title: nextTitle, previousTitle: originalTitle });
-        } catch { }
-      }
-      if (typeof services.agentService?.updateConversationAnnotations === 'function') {
-        try {
-          void services.agentService.updateConversationAnnotations({
-            cascadeId: meta.cascadeId,
-            annotations: { title: nextTitle }
+          void Promise.resolve(
+            services.hostActions.rename({ cascadeId: meta.cascadeId, title: nextTitle, previousTitle: originalTitle })
+          ).catch(() => {
+            rollbackRenameUi();
           });
-        } catch { }
+        } catch {
+          rollbackRenameUi();
+        }
+      } else if (typeof services.agentService?.updateConversationAnnotations === 'function') {
+        try {
+          void Promise.resolve(
+            invokeAgentUpdateConversationAnnotations(services.agentService, meta.cascadeId, { title: nextTitle })
+          ).catch(() => {
+            rollbackRenameUi();
+          });
+        } catch {
+          rollbackRenameUi();
+        }
       }
       applyOptimisticReduxAnnotation(services.reduxStore, meta.cascadeId, { title: nextTitle });
       if (typeof AGSidebarStatus !== 'undefined' && typeof AGSidebarStatus.invalidateHostSidebarContextCache === 'function') {
@@ -1679,26 +1929,42 @@
 
     if (actionKey === 'pin-conv' || actionKey === 'ag_recent_pin_conv') {
       const nextPinned = !meta.pinned;
+      const hadPrevPinned = optState.pinned.has(meta.normId);
+      const prevPinnedVal = optState.pinned.get(meta.normId);
+      const prevRowPinAttr = row?.getAttribute?.('data-pinned') ?? null;
+      const prevNativePinAttr = nativeRow?.getAttribute?.('data-pinned') ?? null;
       optState.pinned.set(meta.normId, nextPinned);
+      touchOptimisticKey(optState, 'pinned', meta.normId);
       if (row) row.setAttribute?.('data-pinned', nextPinned ? 'true' : 'false');
       if (nativeRow) nativeRow.setAttribute?.('data-pinned', nextPinned ? 'true' : 'false');
       let invoked = false;
-      if (typeof services.hostActions?.pinConversation === 'function') {
-        await services.hostActions.pinConversation({ cascadeId, pinned: nextPinned });
-        invoked = true;
-      } else if (typeof services.hostActions?.togglePin === 'function') {
-        await services.hostActions.togglePin({ cascadeId, pinned: nextPinned });
-        invoked = true;
-      }
-      if (typeof services.agentService?.updateConversationAnnotations === 'function') {
-        await services.agentService.updateConversationAnnotations({
-          cascadeId,
-          annotations: { pinned: nextPinned }
-        });
-        invoked = true;
-      } else if (!invoked && nativeRow && typeof AGSidebarQuickPin !== 'undefined' && typeof AGSidebarQuickPin.invokeNativePinAction === 'function') {
-        AGSidebarQuickPin.invokeNativePinAction(nativeRow, doc);
-        invoked = true;
+      try {
+        if (typeof services.hostActions?.pinConversation === 'function') {
+          await services.hostActions.pinConversation({ cascadeId, pinned: nextPinned });
+          invoked = true;
+        } else if (typeof services.hostActions?.togglePin === 'function') {
+          await services.hostActions.togglePin({ cascadeId, pinned: nextPinned });
+          invoked = true;
+        } else if (typeof services.agentService?.updateConversationAnnotations === 'function') {
+          await invokeAgentUpdateConversationAnnotations(services.agentService, cascadeId, { pinned: nextPinned });
+          invoked = true;
+        } else if (nativeRow && typeof AGSidebarQuickPin !== 'undefined' && typeof AGSidebarQuickPin.invokeNativePinAction === 'function') {
+          AGSidebarQuickPin.invokeNativePinAction(nativeRow, doc);
+          invoked = true;
+        }
+      } catch (err) {
+        if (hadPrevPinned) optState.pinned.set(meta.normId, prevPinnedVal);
+        else { optState.pinned.delete(meta.normId); clearOptimisticKey(optState, 'pinned', meta.normId); }
+        if (row) {
+          if (prevRowPinAttr === null) row.removeAttribute?.('data-pinned');
+          else row.setAttribute?.('data-pinned', prevRowPinAttr);
+        }
+        if (nativeRow) {
+          if (prevNativePinAttr === null) nativeRow.removeAttribute?.('data-pinned');
+          else nativeRow.setAttribute?.('data-pinned', prevNativePinAttr);
+        }
+        recentCtrl?.refresh?.();
+        throw err;
       }
       applyOptimisticReduxAnnotation(services.reduxStore, cascadeId, { pinned: nextPinned });
       if (typeof AGSidebarStatus !== 'undefined' && typeof AGSidebarStatus.invalidateHostSidebarContextCache === 'function') {
@@ -1710,8 +1976,11 @@
 
     if (actionKey === 'pin-project' || actionKey === 'ag_recent_pin_project') {
       const nextProjectPinned = !meta.projectPinned;
+      const hadPrevProjPinned = Boolean(meta.projectKey && optState.projectPinned.has(meta.projectKey));
+      const prevProjPinnedVal = meta.projectKey ? optState.projectPinned.get(meta.projectKey) : undefined;
       if (meta.projectKey) {
         optState.projectPinned.set(meta.projectKey, nextProjectPinned);
+        touchOptimisticKey(optState, 'projectPinned', meta.projectKey);
       }
       const payload = {
         cascadeId,
@@ -1720,24 +1989,31 @@
         projectName: meta.projectName,
         pinned: nextProjectPinned
       };
-      if (typeof services.hostActions?.pinProject === 'function') {
-        await services.hostActions.pinProject(payload);
-      }
-      const pms = services.projectManagementService;
-      if (pms) {
-        if (nextProjectPinned && typeof pms.pinProject === 'function') {
-          await pms.pinProject(meta.projectId || meta.workspaceUri || payload);
-        } else if (!nextProjectPinned && typeof pms.unpinProject === 'function') {
-          await pms.unpinProject(meta.projectId || meta.workspaceUri || payload);
-        } else if (typeof pms.setProjectPinned === 'function') {
-          await pms.setProjectPinned(payload);
-        } else if (typeof pms.toggleProjectPinned === 'function') {
-          await pms.toggleProjectPinned(meta.projectId || meta.workspaceUri || payload);
-        } else if (nextProjectPinned && typeof pms.pinWorkspace === 'function') {
-          await pms.pinWorkspace(meta.workspaceUri || meta.projectId);
-        } else if (!nextProjectPinned && typeof pms.unpinWorkspace === 'function') {
-          await pms.unpinWorkspace(meta.workspaceUri || meta.projectId);
+      try {
+        if (typeof services.hostActions?.pinProject === 'function') {
+          await services.hostActions.pinProject(payload);
+        } else if (services.projectManagementService) {
+          const pms = services.projectManagementService;
+          if (nextProjectPinned && typeof pms.pinProject === 'function') {
+            await pms.pinProject(meta.projectId || meta.workspaceUri || payload);
+          } else if (!nextProjectPinned && typeof pms.unpinProject === 'function') {
+            await pms.unpinProject(meta.projectId || meta.workspaceUri || payload);
+          } else if (typeof pms.setProjectPinned === 'function') {
+            await pms.setProjectPinned(payload);
+          } else if (typeof pms.toggleProjectPinned === 'function') {
+            await pms.toggleProjectPinned(meta.projectId || meta.workspaceUri || payload);
+          } else if (nextProjectPinned && typeof pms.pinWorkspace === 'function') {
+            await pms.pinWorkspace(meta.workspaceUri || meta.projectId);
+          } else if (!nextProjectPinned && typeof pms.unpinWorkspace === 'function') {
+            await pms.unpinWorkspace(meta.workspaceUri || meta.projectId);
+          }
         }
+      } catch (err) {
+        if (meta.projectKey) {
+          if (hadPrevProjPinned) optState.projectPinned.set(meta.projectKey, prevProjPinnedVal);
+          else { optState.projectPinned.delete(meta.projectKey); clearOptimisticKey(optState, 'projectPinned', meta.projectKey); }
+        }
+        throw err;
       }
       if (services.storageService) {
         if (typeof services.storageService.setProjectPinned === 'function') {
@@ -1759,23 +2035,39 @@
 
     if (actionKey === 'toggle-unread' || actionKey === 'ag_recent_toggle_unread') {
       const nextUnread = !meta.unread;
+      const hadPrevUnread = optState.unread.has(meta.normId);
+      const prevUnreadVal = optState.unread.get(meta.normId);
+      const prevRowUnreadAttr = row?.getAttribute?.('data-unread') ?? null;
+      const prevNativeUnreadAttr = nativeRow?.getAttribute?.('data-unread') ?? null;
       optState.unread.set(meta.normId, nextUnread);
+      touchOptimisticKey(optState, 'unread', meta.normId);
       if (row) row.setAttribute?.('data-unread', nextUnread ? 'true' : 'false');
       if (nativeRow) nativeRow.setAttribute?.('data-unread', nextUnread ? 'true' : 'false');
-      if (typeof services.hostActions?.markUnread === 'function') {
-        await services.hostActions.markUnread({ cascadeId, unread: nextUnread });
-      } else if (typeof services.hostActions?.toggleUnread === 'function') {
-        await services.hostActions.toggleUnread({ cascadeId, unread: nextUnread });
-      }
-      if (nextUnread && typeof services.agentService?.markConversationUnread === 'function') {
-        await services.agentService.markConversationUnread({ cascadeId });
-      } else if (!nextUnread && typeof services.agentService?.markConversationRead === 'function') {
-        await services.agentService.markConversationRead({ cascadeId });
-      } else if (typeof services.agentService?.updateConversationAnnotations === 'function') {
-        await services.agentService.updateConversationAnnotations({
-          cascadeId,
-          annotations: { unread: nextUnread }
-        });
+      try {
+        if (typeof services.hostActions?.markUnread === 'function') {
+          await services.hostActions.markUnread({ cascadeId, unread: nextUnread });
+        } else if (typeof services.hostActions?.toggleUnread === 'function') {
+          await services.hostActions.toggleUnread({ cascadeId, unread: nextUnread });
+        } else if (nextUnread && typeof services.agentService?.markConversationUnread === 'function') {
+          await services.agentService.markConversationUnread({ cascadeId });
+        } else if (!nextUnread && typeof services.agentService?.markConversationRead === 'function') {
+          await services.agentService.markConversationRead({ cascadeId });
+        } else if (typeof services.agentService?.updateConversationAnnotations === 'function') {
+          await invokeAgentUpdateConversationAnnotations(services.agentService, cascadeId, { unread: nextUnread });
+        }
+      } catch (err) {
+        if (hadPrevUnread) optState.unread.set(meta.normId, prevUnreadVal);
+        else { optState.unread.delete(meta.normId); clearOptimisticKey(optState, 'unread', meta.normId); }
+        if (row) {
+          if (prevRowUnreadAttr === null) row.removeAttribute?.('data-unread');
+          else row.setAttribute?.('data-unread', prevRowUnreadAttr);
+        }
+        if (nativeRow) {
+          if (prevNativeUnreadAttr === null) nativeRow.removeAttribute?.('data-unread');
+          else nativeRow.setAttribute?.('data-unread', prevNativeUnreadAttr);
+        }
+        recentCtrl?.refresh?.();
+        throw err;
       }
       if (services.storageService && typeof services.storageService.setConversationUnread === 'function') {
         try { await services.storageService.setConversationUnread(cascadeId, nextUnread); } catch { }
@@ -2002,28 +2294,36 @@
     }
 
     if (actionKey === 'archive' || actionKey === 'ag_recent_archive') {
+      const wasDeleted = optState.deleted.has(meta.normId);
+      const wasArchived = optState.archived.has(meta.normId);
       optState.deleted.delete(meta.normId);
+      clearOptimisticKey(optState, 'deleted', meta.normId);
       optState.archived.add(meta.normId);
+      touchOptimisticKey(optState, 'archived', meta.normId);
       let invoked = false;
-      if (typeof services.hostActions?.archive === 'function') {
-        await services.hostActions.archive({ cascadeId });
-        invoked = true;
-      } else if (typeof services.agentService?.archiveConversation === 'function') {
-        await services.agentService.archiveConversation({ cascadeId });
-        invoked = true;
-      } else if (typeof services.agentService?.updateConversationAnnotations === 'function') {
-        await services.agentService.updateConversationAnnotations({
-          cascadeId,
-          annotations: { archived: true }
-        });
-        invoked = true;
-      }
-      if (!invoked && nativeRow) {
-        const nativeArchBtn = nativeRow.querySelector?.('button[data-testid="conversation-archive-button"]');
-        if (nativeArchBtn && typeof nativeArchBtn.click === 'function') {
-          nativeArchBtn.click();
+      try {
+        if (typeof services.hostActions?.archive === 'function') {
+          await services.hostActions.archive({ cascadeId });
+          invoked = true;
+        } else if (typeof services.agentService?.archiveConversation === 'function') {
+          await services.agentService.archiveConversation({ cascadeId });
+          invoked = true;
+        } else if (typeof services.agentService?.updateConversationAnnotations === 'function') {
+          await invokeAgentUpdateConversationAnnotations(services.agentService, cascadeId, { archived: true });
           invoked = true;
         }
+        if (!invoked && nativeRow) {
+          const nativeArchBtn = nativeRow.querySelector?.('button[data-testid="conversation-archive-button"]');
+          if (nativeArchBtn && typeof nativeArchBtn.click === 'function') {
+            nativeArchBtn.click();
+            invoked = true;
+          }
+        }
+      } catch (err) {
+        if (!wasArchived) { optState.archived.delete(meta.normId); clearOptimisticKey(optState, 'archived', meta.normId); }
+        if (wasDeleted) { optState.deleted.add(meta.normId); touchOptimisticKey(optState, 'deleted', meta.normId); }
+        recentCtrl?.refresh?.();
+        throw err;
       }
       applyOptimisticReduxAnnotation(services.reduxStore, cascadeId, { archived: true });
       if (typeof AGSidebarStatus !== 'undefined' && typeof AGSidebarStatus.invalidateHostSidebarContextCache === 'function') {
@@ -2034,51 +2334,59 @@
     }
 
     if (actionKey === 'unarchive' || actionKey === 'ag_recent_unarchive') {
+      const wasArchived = optState.archived.has(meta.normId);
+      const wasDeleted = optState.deleted.has(meta.normId);
       optState.archived.delete(meta.normId);
+      clearOptimisticKey(optState, 'archived', meta.normId);
       optState.deleted.delete(meta.normId);
+      clearOptimisticKey(optState, 'deleted', meta.normId);
       let invoked = false;
-      if (typeof services.hostActions?.unarchive === 'function') {
-        await services.hostActions.unarchive({ cascadeId });
-        invoked = true;
-      } else if (typeof services.agentService?.unarchiveConversation === 'function') {
-        await services.agentService.unarchiveConversation({ cascadeId });
-        invoked = true;
-      } else if (typeof services.agentService?.updateConversationAnnotations === 'function') {
-        await services.agentService.updateConversationAnnotations({
-          cascadeId,
-          annotations: { archived: false }
-        });
-        invoked = true;
-      }
-      if (!invoked && nativeRow) {
-        const nativeUnarchBtn = nativeRow.querySelector?.('button[data-testid="conversation-unarchive-button"]');
-        if (nativeUnarchBtn && typeof nativeUnarchBtn.click === 'function') {
-          nativeUnarchBtn.click();
+      try {
+        if (typeof services.hostActions?.unarchive === 'function') {
+          await services.hostActions.unarchive({ cascadeId });
+          invoked = true;
+        } else if (typeof services.agentService?.unarchiveConversation === 'function') {
+          await services.agentService.unarchiveConversation({ cascadeId });
+          invoked = true;
+        } else if (typeof services.agentService?.updateConversationAnnotations === 'function') {
+          await invokeAgentUpdateConversationAnnotations(services.agentService, cascadeId, { archived: false });
           invoked = true;
         }
-      }
-      if (!invoked) {
-        try {
-          if (typeof winObj?.contextMeterAPI?.sessionBatchAction === 'function') {
-            const fallbackRes = await winObj.contextMeterAPI.sessionBatchAction({
-              action: 'native_unarchive',
-              sessionIds: [cascadeId]
-            });
-            if (fallbackRes && fallbackRes.ok) invoked = true;
-          } else if (typeof opts.invokeBatchAction === 'function') {
-            const fallbackRes = await opts.invokeBatchAction({
-              action: 'native_unarchive',
-              sessionIds: [cascadeId]
-            });
-            if (fallbackRes && fallbackRes.ok) invoked = true;
-          } else if (typeof winObj?.__agInvokePluginBackendRoute === 'function') {
-            const fallbackRes = await winObj.__agInvokePluginBackendRoute('/session-batch-action', {
-              action: 'native_unarchive',
-              sessionIds: [cascadeId]
-            });
-            if (fallbackRes && fallbackRes.ok) invoked = true;
+        if (!invoked && nativeRow) {
+          const nativeUnarchBtn = nativeRow.querySelector?.('button[data-testid="conversation-unarchive-button"]');
+          if (nativeUnarchBtn && typeof nativeUnarchBtn.click === 'function') {
+            nativeUnarchBtn.click();
+            invoked = true;
           }
-        } catch { }
+        }
+        if (!invoked) {
+          try {
+            if (typeof winObj?.contextMeterAPI?.sessionBatchAction === 'function') {
+              const fallbackRes = await winObj.contextMeterAPI.sessionBatchAction({
+                action: 'native_unarchive',
+                sessionIds: [cascadeId]
+              });
+              if (fallbackRes && fallbackRes.ok) invoked = true;
+            } else if (typeof opts.invokeBatchAction === 'function') {
+              const fallbackRes = await opts.invokeBatchAction({
+                action: 'native_unarchive',
+                sessionIds: [cascadeId]
+              });
+              if (fallbackRes && fallbackRes.ok) invoked = true;
+            } else if (typeof winObj?.__agInvokePluginBackendRoute === 'function') {
+              const fallbackRes = await winObj.__agInvokePluginBackendRoute('/session-batch-action', {
+                action: 'native_unarchive',
+                sessionIds: [cascadeId]
+              });
+              if (fallbackRes && fallbackRes.ok) invoked = true;
+            }
+          } catch { }
+        }
+      } catch (err) {
+        if (wasArchived) { optState.archived.add(meta.normId); touchOptimisticKey(optState, 'archived', meta.normId); }
+        if (wasDeleted) { optState.deleted.add(meta.normId); touchOptimisticKey(optState, 'deleted', meta.normId); }
+        recentCtrl?.refresh?.();
+        throw err;
       }
       applyOptimisticReduxAnnotation(services.reduxStore, cascadeId, { archived: false });
       if (typeof AGSidebarStatus !== 'undefined' && typeof AGSidebarStatus.invalidateHostSidebarContextCache === 'function') {
@@ -2099,24 +2407,35 @@
     }
 
     if (actionKey === 'delete' || actionKey === 'ag_recent_delete') {
+      const wasArchived = optState.archived.has(meta.normId);
+      const wasDeleted = optState.deleted.has(meta.normId);
       optState.archived.delete(meta.normId);
+      clearOptimisticKey(optState, 'archived', meta.normId);
       optState.deleted.add(meta.normId);
+      touchOptimisticKey(optState, 'deleted', meta.normId);
       let invoked = false;
-      if (typeof services.hostActions?.delete === 'function') {
-        await services.hostActions.delete({ cascadeId });
-        invoked = true;
-      } else if (typeof services.hostActions?.deleteConversation === 'function') {
-        await services.hostActions.deleteConversation({ cascadeId });
-        invoked = true;
-      } else if (typeof services.agentService?.deleteCascadeTrajectory === 'function') {
-        await services.agentService.deleteCascadeTrajectory({ cascadeId });
-        invoked = true;
-      } else if (typeof services.agentService?.deleteConversation === 'function') {
-        await services.agentService.deleteConversation({ cascadeId });
-        invoked = true;
-      } else if (typeof services.agentService?.removeConversation === 'function') {
-        await services.agentService.removeConversation({ cascadeId });
-        invoked = true;
+      try {
+        if (typeof services.hostActions?.delete === 'function') {
+          await services.hostActions.delete({ cascadeId });
+          invoked = true;
+        } else if (typeof services.hostActions?.deleteConversation === 'function') {
+          await services.hostActions.deleteConversation({ cascadeId });
+          invoked = true;
+        } else if (typeof services.agentService?.deleteCascadeTrajectory === 'function') {
+          await invokeAgentDeleteCascadeTrajectory(services.agentService, cascadeId);
+          invoked = true;
+        } else if (typeof services.agentService?.deleteConversation === 'function') {
+          await services.agentService.deleteConversation({ cascadeId });
+          invoked = true;
+        } else if (typeof services.agentService?.removeConversation === 'function') {
+          await services.agentService.removeConversation({ cascadeId });
+          invoked = true;
+        }
+      } catch (err) {
+        if (!wasDeleted) { optState.deleted.delete(meta.normId); clearOptimisticKey(optState, 'deleted', meta.normId); }
+        if (wasArchived) { optState.archived.add(meta.normId); touchOptimisticKey(optState, 'archived', meta.normId); }
+        recentCtrl?.refresh?.();
+        throw err;
       }
       if (services.reduxStore && typeof services.reduxStore.dispatch === 'function') {
         try {
@@ -9485,6 +9804,10 @@
         const norm = normalizeSessionIdKey(id);
         if (norm) archivedNorms.add(norm);
       }
+      for (const id of docOptState.deleted) {
+        const norm = normalizeSessionIdKey(id);
+        if (norm) archivedNorms.add(norm);
+      }
       for (const id of locallyRemovedIds) {
         const norm = normalizeSessionIdKey(id);
         if (norm) archivedNorms.add(norm);
@@ -9644,6 +9967,10 @@
       const docOptState = getDocOptimisticState(doc);
       const archivedNorms = new Set();
       for (const id of docOptState.archived) {
+        const n = normalizeSessionIdKey(id);
+        if (n) archivedNorms.add(n);
+      }
+      for (const id of docOptState.deleted) {
         const n = normalizeSessionIdKey(id);
         if (n) archivedNorms.add(n);
       }
@@ -14014,8 +14341,8 @@
         if (norm) {
           if (locallyRemovedIds.delete(norm)) touched = true;
           if (locallyQuarantinedIds.delete(norm)) touched = true;
-          if (docOpt.archived.delete(norm)) touched = true;
-          if (docOpt.deleted.delete(norm)) touched = true;
+          if (docOpt.archived.delete(norm)) { clearOptimisticKey(docOpt, 'archived', norm); touched = true; }
+          if (docOpt.deleted.delete(norm)) { clearOptimisticKey(docOpt, 'deleted', norm); touched = true; }
           restoredNormSet.add(norm);
         }
       }
@@ -14365,6 +14692,12 @@
     isNativeArchivedOnlyModeActive,
     setNativeArchivedOnlyTrackedState,
     toggleNativeArchivedOnlyMode,
+    clearDocOptimisticState,
+    detectAgentMethodCallMode,
+    buildHostProtoAnnotations,
+    invokeAgentUpdateConversationAnnotations,
+    invokeAgentDeleteCascadeTrajectory,
+    applyOptimisticReduxAnnotation,
     buildRecentNativeMenuSpec,
     executeRecentHostNativeAction,
     startInlineRenameForRecentRow,

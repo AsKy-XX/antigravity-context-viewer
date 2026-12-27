@@ -8786,5 +8786,18 @@
   "sessionStorageUi.ageJustNow": "Aktiivinen juuri nyt",
   "sessionStorageUi.ageHoursAgo": "{n} t sitten",
   "sessionStorageUi.ageDaysAgo": "{n} pv sitten",
-  "sessionStorageUi.ageUnknown": "Tuntematon aika"
+  "sessionStorageUi.ageUnknown": "Tuntematon aika",
+  "lsWatchdog.regionLabel": "Kielipalvelimen tilahälytys",
+  "lsWatchdog.title": "Kielipalvelimen käynnistyskanava ei vastaa",
+  "lsWatchdog.titleRpcUnresponsive": "Kielipalvelin ei vastaa",
+  "lsWatchdog.titleSilentStalled": "Nykyinen keskustelu vaikuttaa jumiutuneelta",
+  "lsWatchdog.descStartTimeout": "Uuden keskustelun tai aliagentin käynnistys aikakatkaistiin. Automaattinen uudelleenkäynnistys ohitettiin aktiivisten keskustelujen suojaamiseksi; käynnistä kielipalvelin uudelleen sulkematta sovellusta.",
+  "lsWatchdog.descExecutorStalled": "Suoritin ei käsitellyt edellistä syötettä; tämä keskustelu saattaa olla jumissa. Käynnistä kielipalvelin uudelleen sulkematta sovellusta.",
+  "lsWatchdog.descRpcUnresponsive": "Kielipalvelin ei vastannut kahteen peräkkäiseen paikalliseen kuntotarkistukseen. Käynnistä kielipalvelin uudelleen lennossa sulkematta sovellusta; luonnokset ja odottavat lähetykset on suojattu.",
+  "lsWatchdog.descSilentStalled": "Nykyinen keskustelu ei etene eikä alikomentoja ole käynnissä, joten se voi olla hiljaisesti jumissa. Käynnistä kielipalvelin uudelleen lennossa sulkematta sovellusta.",
+  "lsWatchdog.btnRestart": "Käynnistä palvelin uudelleen",
+  "lsWatchdog.restarting": "Käynnistetään uudelleen...",
+  "lsWatchdog.restartOk": "Kielipalvelin käynnistettiin uudelleen. Yritä lähettää uudelleen tai aloita uusi keskustelu.",
+  "lsWatchdog.restartFail": "Kielipalvelimen uudelleenkäynnistys epäonnistui. Yritä uudelleen tai käynnistä sovellus käsin.",
+  "lsWatchdog.btnDismiss": "Hylkää"
 }

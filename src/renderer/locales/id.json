@@ -8786,5 +8786,18 @@
   "sessionStorageUi.ageJustNow": "Aktif baru saja",
   "sessionStorageUi.ageHoursAgo": "{n} jam lalu",
   "sessionStorageUi.ageDaysAgo": "{n} hari lalu",
-  "sessionStorageUi.ageUnknown": "Waktu tidak diketahui"
+  "sessionStorageUi.ageUnknown": "Waktu tidak diketahui",
+  "lsWatchdog.regionLabel": "Peringatan status server bahasa",
+  "lsWatchdog.title": "Saluran mulai server bahasa tidak merespons",
+  "lsWatchdog.titleRpcUnresponsive": "Server bahasa tidak merespons",
+  "lsWatchdog.titleSilentStalled": "Obrolan saat ini tampak macet",
+  "lsWatchdog.descStartTimeout": "Waktu tunggu habis saat memulai obrolan baru atau subagen. Mulai ulang otomatis dilewati untuk melindungi obrolan aktif; klik untuk memulai ulang server bahasa tanpa menutup aplikasi.",
+  "lsWatchdog.descExecutorStalled": "Eksekutor belum memproses input sebelumnya; obrolan ini mungkin macet. Klik untuk memulai ulang server bahasa tanpa menutup aplikasi.",
+  "lsWatchdog.descRpcUnresponsive": "Server bahasa gagal merespons dua pemeriksaan kesehatan lokal berturut-turut. Klik untuk memulai ulang server bahasa tanpa menutup aplikasi; draf dan pengiriman tertunda tetap terlindungi.",
+  "lsWatchdog.descSilentStalled": "Obrolan saat ini tidak menunjukkan kemajuan dan tidak ada perintah anak yang aktif, sehingga mungkin macet diam-diam. Klik untuk memulai ulang server bahasa tanpa menutup aplikasi.",
+  "lsWatchdog.btnRestart": "Mulai Ulang Server",
+  "lsWatchdog.restarting": "Memulai ulang...",
+  "lsWatchdog.restartOk": "Server bahasa telah dimulai ulang. Coba kirim lagi atau mulai obrolan baru.",
+  "lsWatchdog.restartFail": "Gagal memulai ulang server bahasa. Coba lagi atau mulai ulang aplikasi secara manual.",
+  "lsWatchdog.btnDismiss": "Tutup"
 }

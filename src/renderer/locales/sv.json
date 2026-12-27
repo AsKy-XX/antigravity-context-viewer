@@ -8786,5 +8786,18 @@
   "sessionStorageUi.ageJustNow": "Aktiv nyss",
   "sessionStorageUi.ageHoursAgo": "{n} tim sedan",
   "sessionStorageUi.ageDaysAgo": "{n} d sedan",
-  "sessionStorageUi.ageUnknown": "Okänd tid"
+  "sessionStorageUi.ageUnknown": "Okänd tid",
+  "lsWatchdog.regionLabel": "Statusvarning för språkserver",
+  "lsWatchdog.title": "Språkserverns startkanal svarar inte",
+  "lsWatchdog.titleRpcUnresponsive": "Språkservern svarar inte",
+  "lsWatchdog.titleSilentStalled": "Aktuell chatt verkar ha fastnat",
+  "lsWatchdog.descStartTimeout": "Tidsgränsen överskreds när en ny chatt eller underagent startades. Automatisk omstart hoppades över för att skydda aktiva chattar; klicka för att snabbstarta om språkservern utan att stänga appen.",
+  "lsWatchdog.descExecutorStalled": "Exekveraren har inte behandlat föregående inmatning; den här chatten kan ha fastnat. Klicka för att snabbstarta om språkservern utan att stänga appen.",
+  "lsWatchdog.descRpcUnresponsive": "Språkservern svarade inte på två på varandra följande lokala hälsokontroller. Klicka för att varmstarta språkservern utan att stänga appen; utkast och väntande sändningar är skyddade.",
+  "lsWatchdog.descSilentStalled": "Aktuell chatt gör inga framsteg och inget underkommando körs, så den kan ha fastnat i tysthet. Klicka för att varmstarta språkservern utan att stänga appen.",
+  "lsWatchdog.btnRestart": "Starta om server",
+  "lsWatchdog.restarting": "Startar om...",
+  "lsWatchdog.restartOk": "Språkservern har startats om. Försök skicka igen eller starta en ny chatt.",
+  "lsWatchdog.restartFail": "Det gick inte att starta om språkservern. Försök igen eller starta om appen manuellt.",
+  "lsWatchdog.btnDismiss": "Avfärda"
 }

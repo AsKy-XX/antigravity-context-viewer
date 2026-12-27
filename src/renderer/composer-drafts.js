@@ -86,8 +86,13 @@
   };
 
   const LOCAL_CACHE_KEY = 'ag_composer_drafts_cache_v1';
+  const PENDING_SEND_VAULT_KEY = 'ag_pending_send_vault_v1';
+  const PENDING_SEND_VAULT_TTL_MS = 20 * 60 * 1000;
   const DRAFTS_CHANGED_EVENT = 'ag:composer-drafts-changed';
   const DRAFTS_WILL_RECLAIM_EVENT = 'ag:composer-drafts-will-reclaim';
+  const DRAFTS_FLUSH_EVENT = 'ag:composer-drafts-flush';
+  const LS_RESTART_BEFORE_EVENT = 'ag:ls-hot-restart-before';
+  const LS_RESTART_COMPLETE_EVENT = 'ag:ls-hot-restart-complete';
   const DEFAULT_DEBOUNCE_MS = 600;
   const DEFAULT_DRAFT_POLICY = Object.freeze({ autoSaveSeconds: 15, maxAgeDays: 7, maxEntries: 40, maxMiB: 256, includeAttachments: false });
   function normalizeDraftPolicy(raw = {}) {
@@ -3288,10 +3293,15 @@
         cancelDebounceTimer();
       }
       const cache = readLocalCache();
+      const prevEntry = getOwnCacheEntry(cache, key);
+      const orphanVaultScopeKey = prevEntry?.vaultScopeKey || '';
       const hadLocal = Object.hasOwn(cache, key);
       if (hadLocal) {
         delete cache[key];
         writeLocalCache(cache);
+      }
+      if (orphanVaultScopeKey && typeof options.deleteDraftRemote === 'function') {
+        try { Promise.resolve(options.deleteDraftRemote(orphanVaultScopeKey)).catch(() => { }); } catch { }
       }
       const hadRemote = remoteKnownScopes.delete(key);
       if (bannerScopeKey === key) hideRecoveryBanner();
@@ -3549,7 +3559,8 @@
     }
 
     function renderRecoveryBanner(scopeKey, draft, editorEl) {
-      if (!enabled || disposed || !started || !doc || !draft || (!draft.text?.trim() && !(policy.includeAttachments && draft.files?.length))) {
+      const hasRestorableFiles = Boolean(draft?.files?.length && (policy.includeAttachments || Boolean(draft?.vaultScopeKey)));
+      if (!enabled || disposed || !started || !doc || !draft || (!draft.text?.trim() && !hasRestorableFiles)) {
         hideRecoveryBanner();
         return;
       }
@@ -3669,7 +3680,21 @@
         }
         return true;
       };
-      const restoreText = () => {
+      const cleanupRestoredVaultScope = () => {
+        const vScope = draft?.vaultScopeKey || '';
+        if (vScope && typeof options.deleteDraftRemote === 'function') {
+          try { Promise.resolve(options.deleteDraftRemote(vScope)).catch(() => { }); } catch { }
+        }
+        try {
+          const curCache = readLocalCache();
+          const curRec = getOwnCacheEntry(curCache, scopeKey);
+          if (curRec && curRec.vaultScopeKey) {
+            delete curRec.vaultScopeKey;
+            writeLocalCache(curCache);
+          }
+        } catch { }
+      };
+      const restoreText = (restoreOpts = {}) => {
         if (!isCurrentBanner() || readEditorText(editorEl).trim()) return false;
         isRestoring = true;
         let res;
@@ -3688,6 +3713,9 @@
             pendingDraftPayload = null;
             cancelDebounceTimer();
           }
+          if (!restoreOpts.keepVaultForReattach) {
+            cleanupRestoredVaultScope();
+          }
           hideRecoveryBanner();
           attachActiveDraftObserver(scopeKey, editorEl);
           if (draft.text.trim()) emitToast(copy.restoredToast, 'ok');
@@ -3700,7 +3728,8 @@
       restoreBtn.addEventListener('click', (ev) => {
         ev.stopPropagation?.();
         if (!isCurrentBanner()) return;
-        if (!draft.files?.length || !policy.includeAttachments) {
+        const allowRestoreFiles = Boolean(draft.files?.length && (policy.includeAttachments || Boolean(draft.vaultScopeKey)));
+        if (!allowRestoreFiles) {
           if (draft.text.trim()) restoreText();
           return;
         }
@@ -3796,7 +3825,7 @@
             const bytes = files.reduce((n, item) => n + item.size, 0);
             let done = 0;
             const restoreForReattach = () => {
-              const restored = restoreText();
+              const restored = restoreText({ keepVaultForReattach: true });
               if (restored) dispatchPhaseEntered = true;
               return restored;
             };
@@ -3805,6 +3834,9 @@
                 done += n;
                 total.textContent = fileSize(done) + ' / ' + fileSize(bytes);
               });
+            if (ok && draft.vaultScopeKey) {
+              cleanupRestoredVaultScope();
+            }
           } catch { } finally {
             isReattaching = false;
             dialog.removeAttribute?.('aria-busy');
@@ -4143,6 +4175,351 @@
       return false;
     }
 
+    const pendingSendVaultMemory = createSafeCacheMap();
+    const ephemeralVaultFilesByScope = new Map();
+    const pendingVaultWritePromises = new Map();
+
+    function makePendingVaultScopeKey(scopeKey) {
+      const clean = normalizeStrictScopeKey(scopeKey);
+      return clean ? `vault:${clean}` : '';
+    }
+
+    function readPendingSendVault() {
+      const now = nowFn();
+      let rawMap = pendingSendVaultMemory;
+      if (storage && typeof storage.getItem === 'function') {
+        try {
+          const parsed = JSON.parse(storage.getItem(PENDING_SEND_VAULT_KEY) || 'null');
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            rawMap = parsed;
+          }
+        } catch { }
+      }
+      const out = createSafeCacheMap();
+      let pruned = false;
+      for (const [k, v] of Object.entries(rawMap || {})) {
+        if (!v || typeof v !== 'object') { pruned = true; continue; }
+        const sentAtMs = Number(v.sentAtMs || 0);
+        if (!Number.isFinite(sentAtMs) || sentAtMs <= 0 || (now - sentAtMs) > PENDING_SEND_VAULT_TTL_MS) {
+          pruned = true;
+          continue;
+        }
+        const safeScope = normalizeStrictScopeKey(v.scopeKey || k);
+        if (!safeScope) { pruned = true; continue; }
+        out[safeScope] = { ...v, scopeKey: safeScope };
+      }
+      if (pruned) writePendingSendVault(out);
+      return out;
+    }
+
+    function writePendingSendVault(mapObj) {
+      for (const k of Object.keys(pendingSendVaultMemory)) delete pendingSendVaultMemory[k];
+      for (const [k, v] of Object.entries(mapObj || {})) {
+        if (!isForbiddenScopeKey(k) && v && typeof v === 'object') pendingSendVaultMemory[k] = { ...v };
+      }
+      if (storage && typeof storage.setItem === 'function') {
+        try {
+          const keys = Object.keys(pendingSendVaultMemory);
+          if (keys.length === 0) {
+            storage.removeItem?.(PENDING_SEND_VAULT_KEY);
+          } else {
+            storage.setItem(PENDING_SEND_VAULT_KEY, JSON.stringify(pendingSendVaultMemory));
+          }
+        } catch { }
+      }
+    }
+
+    function getPendingSendVaultEntries() {
+      return Object.values(readPendingSendVault());
+    }
+
+    function stagePendingSendToVault(scopeKey, rawText, extra = {}) {
+      const safeScope = normalizeStrictScopeKey(scopeKey);
+      if (!safeScope) return null;
+      const text = typeof rawText === 'string' ? rawText : '';
+      const ephemeralFiles = ephemeralVaultFilesByScope.get(safeScope) || [];
+      const attachmentNames = Array.from(new Set([
+        ...(Array.isArray(extra.attachmentNames) ? extra.attachmentNames : []),
+        ...ephemeralFiles.map((f) => String(f?.name || '').trim()).filter(Boolean)
+      ]));
+      const hasFiles = Boolean(extra.hasFiles || attachmentNames.length > 0);
+      if (!text.trim() && !hasFiles) return null;
+      const now = nowFn();
+      const vaultScopeKey = makePendingVaultScopeKey(safeScope);
+      const entry = {
+        scopeKey: safeScope,
+        vaultScopeKey,
+        text,
+        promptFingerprint: hashPromptFingerprint(text),
+        promptExcerpt: text.replace(/\s+/g, ' ').trim().slice(0, 120),
+        attachmentNames,
+        hasFiles,
+        sentAtMs: now,
+        domClearedAt: Number(extra.domClearedAt || 0),
+        needsReconcile: Boolean(extra.needsReconcile)
+      };
+      const vault = readPendingSendVault();
+      vault[safeScope] = entry;
+      writePendingSendVault(vault);
+
+      const tasks = [];
+      const clampedText = clampDraftTextUtf8(text, MAX_DRAFT_BYTES);
+      if (typeof options.saveDraftRemote === 'function' && vaultScopeKey) {
+        tasks.push(
+          Promise.resolve(
+            options.saveDraftRemote(vaultScopeKey, clampedText.text, now, clampedText.truncated, hasFiles)
+          ).catch(() => { })
+        );
+      }
+      if (typeof options.fileAction === 'function' && vaultScopeKey && ephemeralFiles.length > 0) {
+        for (const f of ephemeralFiles.slice(0, 8)) {
+          if (!f || typeof f.arrayBuffer !== 'function' || !f.name) continue;
+          const fileSize = Number(f.size || 0);
+          if (fileSize <= 0 || fileSize > 25 * 1024 * 1024) continue;
+          tasks.push((async () => {
+            try {
+              if (fileSize <= 1024 * 1024) {
+                const bytes = new Uint8Array(await f.arrayBuffer());
+                await options.fileAction({
+                  action: 'attach',
+                  scopeKey: vaultScopeKey,
+                  name: f.name,
+                  data: bytes,
+                  text: clampedText.text,
+                  updatedAt: now
+                });
+              } else {
+                const beg = await options.fileAction({
+                  action: 'beginAttachment',
+                  scopeKey: vaultScopeKey,
+                  name: f.name,
+                  size: fileSize,
+                  text: clampedText.text,
+                  updatedAt: now
+                });
+                if (!beg?.ok || !beg.token) return;
+                const chunkSz = Number(beg.chunkBytes) || (512 * 1024);
+                let okAll = true;
+                for (let off = 0; off < fileSize; off += chunkSz) {
+                  const end = Math.min(off + chunkSz, fileSize);
+                  const chunk = new Uint8Array(await f.slice(off, end).arrayBuffer());
+                  const wr = await options.fileAction({
+                    action: 'appendAttachment',
+                    scopeKey: vaultScopeKey,
+                    token: beg.token,
+                    offset: off,
+                    data: chunk
+                  });
+                  if (!wr?.ok) { okAll = false; break; }
+                }
+                if (okAll) {
+                  await options.fileAction({
+                    action: 'finishAttachment',
+                    scopeKey: vaultScopeKey,
+                    token: beg.token,
+                    text: clampedText.text,
+                    updatedAt: now
+                  });
+                } else {
+                  await options.fileAction({
+                    action: 'cancelAttachment',
+                    scopeKey: vaultScopeKey,
+                    token: beg.token
+                  });
+                }
+              }
+            } catch { }
+          })());
+        }
+      } else if (typeof options.fileAction === 'function' && vaultScopeKey && policy.includeAttachments) {
+        const knownRemoteFiles = knownScopeFiles.get(safeScope) || getOwnCacheEntry(readLocalCache(), safeScope)?.files || [];
+        if (Array.isArray(knownRemoteFiles) && knownRemoteFiles.length > 0) {
+          for (const item of knownRemoteFiles.slice(0, 8)) {
+            if (!item || !item.id || !item.name || !Number.isFinite(Number(item.size)) || Number(item.size) <= 0) continue;
+            const itemSize = Number(item.size);
+            if (itemSize > 25 * 1024 * 1024) continue;
+            tasks.push((async () => {
+              try {
+                if (itemSize <= chunkBytes) {
+                  const r = await options.fileAction({ action: 'readAttachment', scopeKey: safeScope, id: item.id, offset: 0 });
+                  if (r?.ok && r.data instanceof Uint8Array && r.data.byteLength > 0) {
+                    await options.fileAction({
+                      action: 'attach',
+                      scopeKey: vaultScopeKey,
+                      name: item.name,
+                      data: r.data,
+                      text: clampedText.text,
+                      updatedAt: now
+                    });
+                  }
+                } else {
+                  const beg = await options.fileAction({
+                    action: 'beginAttachment',
+                    scopeKey: vaultScopeKey,
+                    name: item.name,
+                    size: itemSize,
+                    text: clampedText.text,
+                    updatedAt: now
+                  });
+                  if (!beg?.ok || !beg.token) return;
+                  let okAll = true;
+                  for (let off = 0; off < itemSize; off += chunkBytes) {
+                    const r = await options.fileAction({ action: 'readAttachment', scopeKey: safeScope, id: item.id, offset: off });
+                    if (!r?.ok || !(r.data instanceof Uint8Array) || !r.data.byteLength) { okAll = false; break; }
+                    const wr = await options.fileAction({
+                      action: 'appendAttachment',
+                      scopeKey: vaultScopeKey,
+                      token: beg.token,
+                      offset: off,
+                      data: r.data
+                    });
+                    if (!wr?.ok) { okAll = false; break; }
+                  }
+                  if (okAll) {
+                    await options.fileAction({ action: 'finishAttachment', scopeKey: vaultScopeKey, token: beg.token, text: clampedText.text, updatedAt: now });
+                  } else {
+                    await options.fileAction({ action: 'cancelAttachment', scopeKey: vaultScopeKey, token: beg.token });
+                  }
+                }
+              } catch { }
+            })());
+          }
+        }
+      }
+      if (tasks.length > 0) {
+        const combined = Promise.all(tasks).finally(() => {
+          if (pendingVaultWritePromises.get(safeScope) === combined) {
+            pendingVaultWritePromises.delete(safeScope);
+          }
+        });
+        pendingVaultWritePromises.set(safeScope, combined);
+      }
+      return entry;
+    }
+
+    function markPendingSendVaultDomCleared(scopeKey) {
+      const safeScope = normalizeStrictScopeKey(scopeKey);
+      if (!safeScope) return;
+      const vault = readPendingSendVault();
+      if (!vault[safeScope]) return;
+      vault[safeScope].domClearedAt = nowFn();
+      writePendingSendVault(vault);
+      ephemeralVaultFilesByScope.delete(safeScope);
+    }
+
+    function purgePendingSendVaultEntry(scopeKey) {
+      const safeScope = normalizeStrictScopeKey(scopeKey);
+      if (!safeScope) return;
+      const vault = readPendingSendVault();
+      const rec = vault[safeScope];
+      const vaultScopeKey = rec?.vaultScopeKey || makePendingVaultScopeKey(safeScope);
+      delete vault[safeScope];
+      writePendingSendVault(vault);
+      ephemeralVaultFilesByScope.delete(safeScope);
+      if (typeof options.deleteDraftRemote === 'function' && vaultScopeKey) {
+        try { Promise.resolve(options.deleteDraftRemote(vaultScopeKey)).catch(() => { }); } catch { }
+      }
+    }
+
+    async function invokeVerifyPendingSend(entry, customVerifier = null) {
+      const req = {
+        scopeKey: entry.scopeKey,
+        cascadeId: UUID_RE.test(entry.scopeKey) ? entry.scopeKey : '',
+        promptText: entry.text,
+        promptFingerprint: entry.promptFingerprint,
+        promptExcerpt: entry.promptExcerpt,
+        attachmentNames: entry.attachmentNames || [],
+        sentAtMs: entry.sentAtMs
+      };
+      if (typeof customVerifier === 'function') {
+        return await customVerifier(req);
+      }
+      if (typeof options.verifyPendingSend === 'function') {
+        return await options.verifyPendingSend(req);
+      }
+      if (typeof win?.contextMeterAPI?.verifyPendingSend === 'function') {
+        return await win.contextMeterAPI.verifyPendingSend(req);
+      }
+      if (typeof win?.__agInvokePluginBackendRoute === 'function') {
+        return await win.__agInvokePluginBackendRoute('/verify-pending-send', req);
+      }
+      return { ok: false, status: 'unknown', error: 'verify_bridge_unavailable' };
+    }
+
+    async function reconcilePendingSendVault(reconcileOpts = {}) {
+      const entries = getPendingSendVaultEntries();
+      const summary = { checked: 0, persisted: [], restored: [], unknown: [] };
+      if (!entries.length) return summary;
+      const onlyMarked = reconcileOpts.onlyNeedsReconcile === true;
+      for (const entry of entries) {
+        if (onlyMarked && !entry.needsReconcile) continue;
+        summary.checked += 1;
+        let res = null;
+        try {
+          res = await invokeVerifyPendingSend(entry, reconcileOpts.verifyPendingSend);
+        } catch {
+          res = { ok: false, status: 'unknown' };
+        }
+        const status = String(res?.status || 'unknown');
+        if (status === 'persisted') {
+          purgePendingSendVaultEntry(entry.scopeKey);
+          summary.persisted.push(entry.scopeKey);
+          continue;
+        }
+        if (status === 'not_found') {
+          if (entry.text) unmarkSubmittedFingerprint(entry.text);
+          let restoredFiles = [];
+          if (entry.hasFiles && typeof options.getDraftRemote === 'function' && entry.vaultScopeKey) {
+            try {
+              const vr = await options.getDraftRemote(entry.vaultScopeKey);
+              if (vr?.ok && Array.isArray(vr.draft?.files) && vr.draft.files.length > 0) {
+                restoredFiles = vr.draft.files;
+              }
+            } catch { }
+          }
+          const restoredDraft = {
+            text: entry.text || '',
+            updatedAt: nowFn(),
+            charCount: (entry.text || '').length,
+            ...(restoredFiles.length ? { files: restoredFiles, vaultScopeKey: entry.vaultScopeKey } : {}),
+            ...(entry.attachmentNames?.length ? { attachmentNames: entry.attachmentNames } : {}),
+            recoveredFromPendingSend: true,
+            truncated: false
+          };
+          const cache = readLocalCache();
+          cache[entry.scopeKey] = restoredDraft;
+          writeLocalCache(cache);
+          if (typeof options.saveDraftRemote === 'function' && entry.text?.trim()) {
+            try {
+              const clampedRestored = clampDraftTextUtf8(entry.text, MAX_DRAFT_BYTES);
+              await Promise.resolve(
+                options.saveDraftRemote(entry.scopeKey, clampedRestored.text, restoredDraft.updatedAt, clampedRestored.truncated, false)
+              ).catch(() => { });
+            } catch { }
+          }
+          const vault = readPendingSendVault();
+          delete vault[entry.scopeKey];
+          writePendingSendVault(vault);
+          if (!restoredFiles.length && typeof options.deleteDraftRemote === 'function' && entry.vaultScopeKey) {
+            try { Promise.resolve(options.deleteDraftRemote(entry.vaultScopeKey)).catch(() => { }); } catch { }
+          }
+          summary.restored.push(entry.scopeKey);
+          try {
+            const liveEd = activeEditor && activeEditor.isConnected !== false
+              ? activeEditor
+              : findMainComposerEditor(doc, { window: win, targetScope: entry.scopeKey });
+            const liveScope = liveEd ? resolveCurrentScopeKey(liveEd) : activeScopeKey;
+            if (liveEd && liveScope === entry.scopeKey && !readEditorText(liveEd).trim() && !hasNativeFiles(liveEd)) {
+              renderRecoveryBanner(entry.scopeKey, restoredDraft, liveEd);
+            }
+          } catch { }
+          continue;
+        }
+        summary.unknown.push(entry.scopeKey);
+      }
+      return summary;
+    }
+
     function checkPendingSendCleared() {
       if (isProgrammaticSubmitNow()) return false;
       if (!pendingSend) return false;
@@ -4164,25 +4541,108 @@
           && !hasNativeFiles(ed)) {
         const sentScope = pendingSend.scopeKey;
         const sentText = pendingSend.initialText;
+        const hadFiles = Boolean(pendingSend.hadFiles);
+        const alreadyVaultStaged = Boolean(pendingSend.vaultStaged);
         cancelPendingSend();
+        if (sentText || hadFiles) {
+          if (!alreadyVaultStaged || !readPendingSendVault()[sentScope]) {
+            stagePendingSendToVault(sentScope, sentText, { hasFiles: hadFiles, domClearedAt: nowFn() });
+          }
+          markPendingSendVaultDomCleared(sentScope);
+        }
         if (sentText) recordSubmittedFingerprint(sentText, sentScope);
+        hideRecoveryBanner();
         deleteDraftForScope(sentScope, { forceRemote: true });
         return true;
       }
       return false;
     }
 
+    function collectLiveComposerFilesForVault(composerEl) {
+      const files = [];
+      const names = [];
+      const chipNames = [];
+      if (!composerEl || typeof composerEl.querySelectorAll !== 'function') {
+        return { files, names, chipNames };
+      }
+      try {
+        for (const inp of Array.from(composerEl.querySelectorAll(fileSelector) || [])) {
+          if (inp && inp.files && inp.files.length) {
+            for (const f of Array.from(inp.files)) {
+              if (!f) continue;
+              files.push(f);
+              if (f.name) names.push(String(f.name).trim());
+            }
+          }
+        }
+      } catch { }
+      try {
+        for (const chip of queryAttachmentChips(composerEl)) {
+          const label = String(chip?.getAttribute?.('data-attachment-name') || chip?.getAttribute?.('title') || chip?.textContent || '').trim();
+          if (label) {
+            names.push(label);
+            chipNames.push(label);
+          }
+        }
+      } catch { }
+      return {
+        files: files.slice(0, 8),
+        names: Array.from(new Set(names.filter(Boolean))),
+        chipNames: Array.from(new Set(chipNames.filter(Boolean)))
+      };
+    }
+
     function markPotentialSend(scopeKey, editorEl, event) {
       if (!enabled || scopePending || !scopeKey || event?.defaultPrevented || isProgrammaticSubmitNow() || isProgrammaticResidue(readEditorText(editorEl))) return;
       lastProgrammaticSubmitAt = 0;
+      const initialText = readEditorText(editorEl);
+      const hadFiles = hasNativeFiles(editorEl);
+      const area = composerFor(editorEl) || null;
+      const liveCaptured = collectLiveComposerFilesForVault(area);
+      const prevEphemeral = ephemeralVaultFilesByScope.get(scopeKey) || [];
+      const mergedFiles = [];
+      const seenFileKeys = new Set();
+      const pushUniqueFile = (f) => {
+        if (!f || !f.name) return;
+        const fk = `${f.name}:${Number(f.size || 0)}`;
+        if (seenFileKeys.has(fk)) return;
+        seenFileKeys.add(fk);
+        mergedFiles.push(f);
+      };
+      for (const f of liveCaptured.files) pushUniqueFile(f);
+      const chipNamesSet = new Set(liveCaptured.chipNames || []);
+      if (liveCaptured.files.length === 0) {
+        for (const f of prevEphemeral) {
+          if (chipNamesSet.size === 0 || chipNamesSet.has(String(f?.name || '').trim())) {
+            pushUniqueFile(f);
+          }
+        }
+      } else if (chipNamesSet.size > 0) {
+        for (const f of prevEphemeral) {
+          if (chipNamesSet.has(String(f?.name || '').trim())) pushUniqueFile(f);
+        }
+      }
+      if (mergedFiles.length > 0) {
+        ephemeralVaultFilesByScope.set(scopeKey, mergedFiles.slice(-8));
+      } else if (!hadFiles && liveCaptured.names.length === 0) {
+        ephemeralVaultFilesByScope.delete(scopeKey);
+      }
       pendingSend = {
         scopeKey,
         editorEl,
-        composerEl: composerFor(editorEl) || null,
-        initialText: readEditorText(editorEl),
-        hadFiles: hasNativeFiles(editorEl),
+        composerEl: area,
+        initialText,
+        hadFiles: hadFiles || liveCaptured.files.length > 0 || liveCaptured.names.length > 0,
+        attachmentNames: liveCaptured.names,
         at: nowFn()
       };
+      if (initialText.trim() || pendingSend.hadFiles) {
+        stagePendingSendToVault(scopeKey, initialText, {
+          hasFiles: pendingSend.hadFiles,
+          attachmentNames: liveCaptured.names
+        });
+        pendingSend.vaultStaged = true;
+      }
       cancelPendingSendTimer();
       const runCheck = () => {
         if (!pendingSend) return;
@@ -4577,7 +5037,7 @@
     }
 
     function onComposerFiles(event) {
-      if (!enabled || !started || disposed || !policy.includeAttachments || !options.fileAction
+      if (!enabled || !started || disposed
           || !event.isTrusted || clearAllInFlight || isProgrammaticSubmitNow()) return;
       const target = event.target;
       const area = composerFor(target);
@@ -4593,6 +5053,9 @@
       if (scopePending || !activeScopeKey) return;
       const key = resolveCurrentScopeKey(editor);
       if (!key || key !== activeScopeKey) return;
+      const prevEphemeral = ephemeralVaultFilesByScope.get(key) || [];
+      ephemeralVaultFilesByScope.set(key, [...prevEphemeral, ...rawFiles].slice(-8));
+      if (!policy.includeAttachments || !options.fileAction) return;
       const beforeChips = new Set(queryAttachmentChips(area));
       const startEpoch = fileEpoch;
       const startConsentEpoch = consentEpoch;
@@ -4788,24 +5251,29 @@
       const area = composerFor(editor);
       const control = area?.querySelector?.(fileSelector);
       const startEpoch = fileEpoch;
-      const valid = () => stillCurrent() && startEpoch === fileEpoch && policy.includeAttachments
+      const isVaultRestore = Boolean(draft?.vaultScopeKey);
+      const readScopeKey = isVaultRestore ? draft.vaultScopeKey : scopeKey;
+      const valid = () => stillCurrent() && startEpoch === fileEpoch && (policy.includeAttachments || isVaultRestore)
         && !hasNativeFiles(editor) && !readEditorText(editor).trim() && !control?.files?.length;
       if (!valid() || !win?.DataTransfer || !win?.File || !control || !Array.isArray(draft?.files) || !draft.files.length
           || (draft.files.length > 1 && !control.multiple) || !options.fileAction) return false;
       const transfer = new win.DataTransfer();
+      const restoredFileObjects = [];
       for (const item of draft.files) {
         if (!valid()) return false;
         const parts = [];
         for (let offset = 0; offset < item.size; offset += chunkBytes) {
           if (!valid()) return false;
-          const result = await options.fileAction({ action: 'readAttachment', scopeKey, id: item.id, offset });
+          const result = await options.fileAction({ action: 'readAttachment', scopeKey: readScopeKey, id: item.id, offset });
           if (!valid() || !result?.ok || result.id !== item.id || result.name !== item.name
               || result.size !== item.size || (result.offset ?? 0) !== offset || !(result.data instanceof Uint8Array)
               || result.data.byteLength !== Math.min(chunkBytes, item.size - offset)) return false;
           parts.push(new win.Blob([result.data]));
           progress?.(result.data.byteLength);
         }
-        transfer.items.add(new win.File(parts, item.name, { type: item.type }));
+        const restoredFile = new win.File(parts, item.name, { type: item.type });
+        restoredFileObjects.push(restoredFile);
+        transfer.items.add(restoredFile);
 
       }
       if (!valid() || !control.isConnected || !nodeContains(area, control) || !restoreText()) return false;
@@ -4818,6 +5286,9 @@
       } finally {
         isRestoring = false;
       }
+      if (isVaultRestore && restoredFileObjects.length > 0) {
+        ephemeralVaultFilesByScope.set(scopeKey, restoredFileObjects.slice(0, 8));
+      }
       const addedChips = await waitForComposerChips(area, beforeChips, {
         expectedCount: draft.files.length,
         isStillValid: () => !disposed && started && enabled && startEpoch === fileEpoch
@@ -4825,7 +5296,9 @@
           && resolveCurrentScopeKey(editor) === scopeKey
       });
       if (!addedChips.length) return false;
-      scheduleChipBinding(scopeKey, editor, draft.files);
+      if (policy.includeAttachments) {
+        scheduleChipBinding(scopeKey, editor, draft.files);
+      }
       attachActiveDraftObserver(scopeKey, editor);
       return true;
     }
@@ -5229,6 +5702,15 @@
       }
       const scope = scopeState.scopeKey;
       if (!scope) return;
+      if (ev?.type === 'paste' && ev?.clipboardData?.files?.length) {
+        try {
+          const pastedFiles = Array.from(ev.clipboardData.files).filter(Boolean);
+          if (pastedFiles.length > 0) {
+            const prevEph = ephemeralVaultFilesByScope.get(scope) || [];
+            ephemeralVaultFilesByScope.set(scope, [...prevEph, ...pastedFiles].slice(-8));
+          }
+        } catch { }
+      }
       const before = readEditorText(editorEl);
       const sampleVisitSeq = scopeVisitSeq;
       const timer = setTimeout(() => {
@@ -5672,6 +6154,7 @@
           || getOwnCacheEntry(readLocalCache(), prevScope)?.text
           || '';
         const hadPendingFiles = Boolean(pendingSend?.hadFiles);
+        const wasVaultStaged = Boolean(pendingSend?.vaultStaged);
         const deferredPayload = (pendingDraftPayload && pendingDraftPayload.scopeKey === prevScope)
           ? { ...pendingDraftPayload }
           : null;
@@ -5683,7 +6166,14 @@
         cancelPendingSend();
 
         if (sendConfirmedByRoute) {
+          if (submittedTextSnapshot || hadPendingFiles) {
+            if (!wasVaultStaged || !readPendingSendVault()[prevScope]) {
+              stagePendingSendToVault(prevScope, submittedTextSnapshot, { hasFiles: hadPendingFiles, domClearedAt: nowFn() });
+            }
+            markPendingSendVaultDomCleared(prevScope);
+          }
           if (submittedTextSnapshot) recordSubmittedFingerprint(submittedTextSnapshot, prevScope);
+          hideRecoveryBanner();
           deleteDraftForScope(prevScope, { forceRemote: true });
         } else if (sendDeferredByRoute) {
 
@@ -5899,6 +6389,23 @@
         const restoredKeys = Array.isArray(detail.scopeKeys)
           ? detail.scopeKeys.map((k) => normalizeStrictScopeKey(String(k || ''))).filter(Boolean)
           : [];
+        const movedFromKey = detail.movedFrom ? normalizeStrictScopeKey(String(detail.movedFrom)) : '';
+        if (movedFromKey && restoredKeys.length > 0 && restoredKeys[0].toLowerCase() !== movedFromKey.toLowerCase()) {
+          const dstKey = restoredKeys[0];
+          const cache = readLocalCache();
+          const srcEntry = getOwnCacheEntry(cache, movedFromKey);
+          const moveText = typeof detail.text === 'string' && detail.text.trim()
+            ? detail.text
+            : String(srcEntry?.text || '');
+          const srcFiles = Array.isArray(srcEntry?.files) && srcEntry.files.length > 0 ? srcEntry.files : null;
+          if (srcFiles) {
+            knownScopeFiles.set(dstKey, srcFiles.map((f) => ({ ...f })));
+          }
+          if (moveText.trim() || srcFiles) {
+            commitDraftNow(dstKey, moveText, { keepAttachments: Boolean(srcFiles && policy.includeAttachments) });
+          }
+          deleteDraftForScope(movedFromKey, { forceRemote: true });
+        }
         const restoredLower = new Set(restoredKeys.map((k) => k.toLowerCase()));
         for (const sig of Array.from(dismissedSignatures)) {
           const sep = sig.indexOf('|');
@@ -6028,12 +6535,113 @@
       }
     }
 
+    function onExternalDraftsFlush(ev) {
+      if (disposed || !started) return;
+      const detail = ev && typeof ev === 'object' ? (ev.detail || ev) : {};
+      const waiters = Array.isArray(detail.waiters) ? detail.waiters : null;
+      const rawKeys = Array.isArray(detail.scopeKeys) ? detail.scopeKeys : [];
+      const targetLower = new Set(
+        rawKeys.map((k) => normalizeStrictScopeKey(String(k || ''))).filter(Boolean).map((k) => k.toLowerCase())
+      );
+
+      const pushedKeys = new Set();
+      const recordSnapshot = (sk, txt) => {
+        if (!Array.isArray(detail.flushedSnapshots) || !sk || !String(txt || '').trim()) return;
+        const low = String(sk).toLowerCase();
+        if (pushedKeys.has(low)) return;
+        pushedKeys.add(low);
+        detail.flushedSnapshots.push({ scopeKey: sk, text: String(txt) });
+      };
+
+      try {
+        if (pendingDraftPayload && (targetLower.size === 0 || targetLower.has(String(pendingDraftPayload.scopeKey || '').toLowerCase()))) {
+          const pendScope = pendingDraftPayload.scopeKey;
+          const pendText = pendingDraftPayload.text;
+          flushPendingDraft({ skipLiveCheck: true });
+          recordSnapshot(pendScope, pendText);
+        }
+      } catch { }
+
+      try {
+        const liveEd = activeEditor && activeEditor.isConnected !== false
+          ? activeEditor
+          : findMainComposerEditor(doc, { window: win });
+        const liveScope = liveEd ? resolveCurrentScopeKey(liveEd) : getLiveScopeKey();
+        if (liveScope && (targetLower.size === 0 || targetLower.has(liveScope.toLowerCase()))) {
+          const liveText = liveEd ? readEditorText(liveEd) : '';
+          if (liveText && liveText.trim()) {
+            commitDraftNow(liveScope, liveText, { keepAttachments: Boolean(policy.includeAttachments) });
+            recordSnapshot(liveScope, liveText);
+          }
+        }
+      } catch { }
+
+      try {
+        if (Array.isArray(detail.flushedSnapshots) && targetLower.size > 0) {
+          const cache = readLocalCache();
+          for (const k of Object.keys(cache)) {
+            if (!targetLower.has(k.toLowerCase())) continue;
+            const entry = getOwnCacheEntry(cache, k);
+            if (entry && entry.text) recordSnapshot(k, entry.text);
+          }
+        }
+      } catch { }
+
+      if (waiters) {
+        for (const [wKey, p] of writes.entries()) {
+          if ((targetLower.size === 0 || targetLower.has(String(wKey || '').toLowerCase())) && p && typeof p.then === 'function') {
+            waiters.push(p.catch(() => { }));
+          }
+        }
+        for (const [vKey, p] of pendingVaultWritePromises.entries()) {
+          if ((targetLower.size === 0 || targetLower.has(String(vKey || '').toLowerCase())) && p && typeof p.then === 'function') {
+            waiters.push(p.catch(() => { }));
+          }
+        }
+      }
+    }
+
+    function onLsRestartBefore() {
+      if (disposed || !started) return;
+      try {
+        const liveEd = activeEditor && activeEditor.isConnected !== false
+          ? activeEditor
+          : findMainComposerEditor(doc, { window: win });
+        const liveScope = liveEd ? resolveCurrentScopeKey(liveEd) : getLiveScopeKey();
+        const liveText = liveEd ? readEditorText(liveEd) : '';
+        if (liveScope && (liveText.trim() || (liveEd && hasNativeFiles(liveEd)))) {
+          stagePendingSendToVault(liveScope, liveText, {
+            hasFiles: Boolean(liveEd && hasNativeFiles(liveEd)),
+            needsReconcile: true
+          });
+        }
+      } catch { }
+      const vault = readPendingSendVault();
+      let changed = false;
+      for (const rec of Object.values(vault)) {
+        if (rec && !rec.needsReconcile) {
+          rec.needsReconcile = true;
+          changed = true;
+        }
+      }
+      if (changed) writePendingSendVault(vault);
+    }
+
+    function onLsRestartComplete() {
+      if (disposed || !started || !enabled) return;
+      void reconcilePendingSendVault({ onlyNeedsReconcile: false }).catch(() => { });
+    }
+
+
     function syncExternalDraftsEventListener(shouldListen) {
       if (shouldListen === listeningExternalDraftsEvent) return;
       listeningExternalDraftsEvent = shouldListen;
       const method = shouldListen ? 'addEventListener' : 'removeEventListener';
       try { win?.[method]?.(DRAFTS_WILL_RECLAIM_EVENT, onExternalDraftsWillReclaim); } catch { }
+      try { win?.[method]?.(DRAFTS_FLUSH_EVENT, onExternalDraftsFlush); } catch { }
       try { win?.[method]?.(DRAFTS_CHANGED_EVENT, onExternalDraftsChanged); } catch { }
+      try { win?.[method]?.(LS_RESTART_BEFORE_EVENT, onLsRestartBefore); } catch { }
+      try { win?.[method]?.(LS_RESTART_COMPLETE_EVENT, onLsRestartComplete); } catch { }
       try { win?.[method]?.('storage', onCrossWindowStorage); } catch { }
     }
     function syncListeners() {
@@ -6336,6 +6944,8 @@
       deleteDraftForScope,
       clearAllLocal,
       clearAllDrafts,
+      getPendingSendVaultEntries,
+      reconcilePendingSendVault,
       getBannerHost: () => bannerHost
     };
   }
@@ -6343,6 +6953,10 @@
   const exported = {
     COMPOSER_DRAFTS_I18N,
     LOCAL_CACHE_KEY,
+    PENDING_SEND_VAULT_KEY,
+    PENDING_SEND_VAULT_TTL_MS,
+    LS_RESTART_BEFORE_EVENT,
+    LS_RESTART_COMPLETE_EVENT,
     DEFAULT_DEBOUNCE_MS,
     DEFAULT_DRAFT_POLICY,
     HOST_NATIVE_MAX_FILE_BYTES,

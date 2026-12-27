@@ -8786,5 +8786,18 @@
   "sessionStorageUi.ageJustNow": "Zojuist actief",
   "sessionStorageUi.ageHoursAgo": "{n} u geleden",
   "sessionStorageUi.ageDaysAgo": "{n} d geleden",
-  "sessionStorageUi.ageUnknown": "Tijd onbekend"
+  "sessionStorageUi.ageUnknown": "Tijd onbekend",
+  "lsWatchdog.regionLabel": "Statusmelding van taalserver",
+  "lsWatchdog.title": "Opstartkanaal van de taalserver reageert niet",
+  "lsWatchdog.titleRpcUnresponsive": "Taalserver reageert niet",
+  "lsWatchdog.titleSilentStalled": "Huidige chat lijkt vastgelopen",
+  "lsWatchdog.descStartTimeout": "Time-out bij het starten van een nieuwe chat of subagent. Automatisch herstarten is overgeslagen om actieve chats te beschermen; klik om de taalserver opnieuw te starten zonder de app te sluiten.",
+  "lsWatchdog.descExecutorStalled": "De uitvoerder heeft de vorige invoer niet verwerkt; deze chat zit mogelijk vast. Klik om de taalserver opnieuw te starten zonder de app te sluiten.",
+  "lsWatchdog.descRpcUnresponsive": "De taalserver reageerde niet op twee opeenvolgende lokale gezondheidscontroles. Klik om de taalserver direct te herstarten zonder de app te sluiten; concepten en wachtende verzendingen blijven beschermd.",
+  "lsWatchdog.descSilentStalled": "De huidige chat boekt geen voortgang en er draait geen onderliggend commando; mogelijk is deze stil vastgelopen. Klik om de taalserver direct te herstarten zonder de app te sluiten.",
+  "lsWatchdog.btnRestart": "Server herstarten",
+  "lsWatchdog.restarting": "Bezig met herstarten...",
+  "lsWatchdog.restartOk": "Taalserver opnieuw gestart. Probeer opnieuw te verzenden of start een nieuwe chat.",
+  "lsWatchdog.restartFail": "Herstarten van de taalserver is mislukt. Probeer opnieuw of herstart de app handmatig.",
+  "lsWatchdog.btnDismiss": "Negeren"
 }

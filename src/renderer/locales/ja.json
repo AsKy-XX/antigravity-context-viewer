@@ -8786,5 +8786,18 @@
   "sessionStorageUi.ageJustNow": "たった今",
   "sessionStorageUi.ageHoursAgo": "{n}時間前",
   "sessionStorageUi.ageDaysAgo": "{n}日前",
-  "sessionStorageUi.ageUnknown": "時刻不明"
+  "sessionStorageUi.ageUnknown": "時刻不明",
+  "lsWatchdog.regionLabel": "言語サーバー状態アラート",
+  "lsWatchdog.title": "言語サーバーの起動チャネルが応答していません",
+  "lsWatchdog.titleRpcUnresponsive": "言語サーバーが応答していません",
+  "lsWatchdog.titleSilentStalled": "現在のチャットが停止している可能性があります",
+  "lsWatchdog.descStartTimeout": "新しいチャットまたはサブエージェントの起動確認がタイムアウトしました。実行中のチャットを保護するため自動再起動は行っていません。アプリを閉じずに言語サーバーをホット再起動できます。",
+  "lsWatchdog.descExecutorStalled": "エグゼキューターが前回の入力を処理できておらず、このチャットが停止している可能性があります。アプリを閉じずに言語サーバーをホット再起動できます。",
+  "lsWatchdog.descRpcUnresponsive": "言語サーバーが連続2回のローカルヘルスチェックに応答しませんでした。アプリを閉じずにホット再起動できます（下書きと送信待ち内容は保護されます）。",
+  "lsWatchdog.descSilentStalled": "実行中の子コマンドがない状態で現在のチャットが進展しておらず、無応答になっている可能性があります。アプリを閉じずに言語サーバーをホット再起動できます。",
+  "lsWatchdog.btnRestart": "言語サーバーを再起動",
+  "lsWatchdog.restarting": "再起動中…",
+  "lsWatchdog.restartOk": "言語サーバーを再起動しました。再送信するか新しいチャットを開始してください。",
+  "lsWatchdog.restartFail": "言語サーバーの再起動に失敗しました。再試行するかアプリを手動で再起動してください。",
+  "lsWatchdog.btnDismiss": "閉じる"
 }
