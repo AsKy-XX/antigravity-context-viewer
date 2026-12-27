@@ -7074,44 +7074,64 @@ async function main() {
           timeoutMs: 120
         });
         if (parsed && typeof parsed === 'object') {
-          stdinSessionId = parsed.session_id || parsed.sessionId || parsed.conversation_id || null;
+          const rawStdinSession = parsed.session_id || parsed.sessionId || parsed.conversation_id || null;
+          stdinSessionId = typeof rawStdinSession === 'string' && rawStdinSession.trim() ? rawStdinSession.trim() : null;
           stdinCwd = parsed.cwd || parsed.workspace?.current_dir || parsed.workspace?.project_dir || null;
           if (typeof parsed.model === 'string') {
             stdinModel = parsed.model.trim();
           } else if (parsed.model && typeof parsed.model === 'object') {
             stdinModel = String(parsed.model.id || parsed.model.model || parsed.model.display_name || parsed.model.name || '').trim() || null;
           }
-          const bindTarget = stdinSessionId || sessionArg;
-          if (bindTarget) {
-            if (pidArg) {
-              recordProcessSessionBinding({ pid: pidArg, sessionId: bindTarget, cwd: stdinCwd, stateDir: stateDirArg });
-            }
-            if (Number.isInteger(companionPidEnv) && companionPidEnv > 0 && companionPidEnv !== pidArg) {
-              recordProcessSessionBinding({ pid: companionPidEnv, sessionId: bindTarget, cwd: stdinCwd, stateDir: stateDirArg });
-            }
-          }
         }
       } catch {}
     }
 
-    const scan = scanCliSessions({ stateDir: stateDirArg, agDir: agDirArg, agCliDir: cliDirArg });
-    let currentSession = null;
+    const cleanSessionArg = typeof sessionArg === 'string' && sessionArg.trim() ? sessionArg.trim() : null;
+    const explicitSessionId = cleanSessionArg || stdinSessionId || null;
+    if (explicitSessionId) {
+      if (Number.isInteger(pidArg) && pidArg > 0) {
+        recordProcessSessionBinding({ pid: pidArg, sessionId: explicitSessionId, cwd: stdinCwd, stateDir: stateDirArg });
+      }
+      if (Number.isInteger(companionPidEnv) && companionPidEnv > 0 && companionPidEnv !== pidArg) {
+        recordProcessSessionBinding({ pid: companionPidEnv, sessionId: explicitSessionId, cwd: stdinCwd, stateDir: stateDirArg });
+      }
+    }
 
-    if (sessionArg) {
-      currentSession = scan.sessions?.find(s => s.sessionId === sessionArg || s.shortId === sessionArg) || null;
-    }
-    if (!currentSession && stdinSessionId) {
-      currentSession = scan.sessions?.find(s => s.sessionId === stdinSessionId) || null;
-    }
-    if (!currentSession) {
+    const candidateSessionIds = [];
+    if (explicitSessionId) {
+      candidateSessionIds.push(explicitSessionId);
+    } else {
       const pidList = [pidArg, companionPidEnv].filter(p => Number.isInteger(p) && p > 0);
+      const seenPidSessions = new Set();
       for (const p of pidList) {
         const binding = getProcessSessionBinding(p, { stateDir: stateDirArg });
-        if (binding && binding.sessionId) {
-          currentSession = scan.sessions?.find(s => s.sessionId === binding.sessionId) || null;
-          if (currentSession) break;
+        if (binding && typeof binding.sessionId === 'string' && binding.sessionId.trim()) {
+          const boundSid = binding.sessionId.trim();
+          const boundLower = boundSid.toLowerCase();
+          if (!seenPidSessions.has(boundLower)) {
+            seenPidSessions.add(boundLower);
+            candidateSessionIds.push(boundSid);
+          }
         }
       }
+    }
+
+    let currentSession = null;
+    for (const targetSessionId of candidateSessionIds) {
+      const scan = scanCliSessions({
+        stateDir: stateDirArg,
+        agDir: agDirArg,
+        agCliDir: cliDirArg,
+        sessionFilter: targetSessionId
+      });
+      const targetLower = targetSessionId.toLowerCase();
+      currentSession = scan.sessions?.find(s =>
+        s.sessionId === targetSessionId
+        || s.shortId === targetSessionId
+        || s.sessionId.toLowerCase() === targetLower
+        || s.shortId.toLowerCase() === targetLower
+      ) || null;
+      if (currentSession) break;
     }
 
     if (currentSession && stdinModel) {

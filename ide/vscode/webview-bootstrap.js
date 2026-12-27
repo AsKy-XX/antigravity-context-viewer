@@ -701,14 +701,14 @@
         const rawErr = readVar('--vscode-errorForeground');
         const fgCandidates = [rawFg, isLight ? '#1f2328' : '#eceef2', '#000000', '#ffffff'].filter(Boolean);
         const descCandidates = [rawDesc, rawFg, isLight ? '#3b3f46' : '#d6dbe5', isLight ? '#1f2328' : '#f4f5f7'].filter(Boolean);
-        const errCandidates = [rawErr, isLight ? '#991b1b' : '#fca5a5', isLight ? '#7f1d1d' : '#fecaca', isLight ? '#1f2328' : '#ffffff'].filter(Boolean);
+        const errCandidates = [rawErr, isLight ? '#991b1b' : '#fca5a5', isLight ? '#7f1d1d' : '#fecaca', isLight ? '#1f2328' : '#ffffff', '#000000', '#ffffff'].filter(Boolean);
 
         const safeHostFg = pickContrastColorHex(fgCandidates, baseBg, 4.5);
-        const safeHostMuted = pickContrastColorHex(descCandidates, baseBg, 4.5);
+        const safeHostMuted = pickContrastColorHex([...descCandidates, safeHostFg], baseBg, 4.5);
         const safeBannerFg = pickContrastColorHex(fgCandidates, warnSurface, 4.5);
-        const safeBannerDescFg = pickContrastColorHex(descCandidates, warnSurface, 4.5);
+        const safeBannerDescFg = pickContrastColorHex([...descCandidates, safeBannerFg], warnSurface, 4.5);
         const safeErrFg = pickContrastColorHex(errCandidates, errSurface, 4.5);
-        const safeDrawerErrFg = pickContrastColorHex(descCandidates, baseBg, 4.5);
+        const safeDrawerErrFg = pickContrastColorHex([...descCandidates, safeHostFg], baseBg, 4.5);
 
         if (root.style && typeof root.style.setProperty === 'function') {
           root.style.setProperty('--ag-host-fg', safeHostFg);
@@ -846,51 +846,50 @@
     },
     invoke(route, body, opts) {
       return new Promise((resolve, reject) => {
-        if (opts?.signal?.aborted) {
+        const signal = opts?.signal;
+        if (signal?.aborted) {
           const err = new Error('Aborted');
           err.name = 'AbortError';
           return reject(err);
         }
         const reqId = `req_${++pendingReqSeq}_${Date.now()}`;
         let settled = false;
+        let onAbort = null;
         const defaultRouteTimeoutMs = route === '/apply-update' ? 300000 : (route === '/accounts-action' ? 130000 : 30000);
         const timeoutMs = Number.isFinite(Number(opts?.timeoutMs)) ? Math.max(1000, Number(opts.timeoutMs)) : defaultRouteTimeoutMs;
-        const timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          pendingRequests.delete(reqId);
-          reject(new Error(`Bridge timeout for ${route}`));
-        }, timeoutMs);
 
         const cleanup = () => {
           clearTimeout(timer);
           pendingRequests.delete(reqId);
+          if (onAbort && signal && typeof signal.removeEventListener === 'function') {
+            try { signal.removeEventListener('abort', onAbort); } catch { }
+          }
+          onAbort = null;
         };
 
-        if (opts?.signal && typeof opts.signal.addEventListener === 'function') {
-          opts.signal.addEventListener('abort', () => {
-            if (settled) return;
-            settled = true;
-            cleanup();
+        const settle = (fn, arg) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          fn(arg);
+        };
+
+        const timer = setTimeout(() => {
+          settle(reject, new Error(`Bridge timeout for ${route}`));
+        }, timeoutMs);
+
+        if (signal && typeof signal.addEventListener === 'function') {
+          onAbort = () => {
             const err = new Error('Aborted');
             err.name = 'AbortError';
-            reject(err);
-          }, { once: true });
+            settle(reject, err);
+          };
+          signal.addEventListener('abort', onAbort, { once: true });
         }
 
         pendingRequests.set(reqId, {
-          resolve: val => {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            resolve(val);
-          },
-          reject: err => {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            reject(err);
-          }
+          resolve: val => settle(resolve, val),
+          reject: err => settle(reject, err)
         });
 
         postToHost({

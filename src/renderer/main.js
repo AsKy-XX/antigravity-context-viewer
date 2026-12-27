@@ -5987,14 +5987,20 @@
   const SESSION_SNAPSHOT_TTL_MS = 6 * 60 * 60 * 1000;
   const SESSION_SNAPSHOT_MAX_ENTRIES = 64;
   const MAX_SESSION_SNAPSHOT_CACHE_ENTRIES = 24;
+  const SESSION_SNAPSHOT_MAX_BYTES_NORMAL = 24 * 1024 * 1024;
+  const SESSION_SNAPSHOT_MAX_BYTES_LITE = 6 * 1024 * 1024;
+  const SYNCED_FINAL_MAX_ENTRIES_NORMAL = 4096;
+  const SYNCED_FINAL_MAX_ENTRIES_LITE = 1024;
   const MAX_BG_PANE_SYNC_ENTRIES = 64;
   const BG_PANE_SYNC_TTL_MS = SESSION_SNAPSHOT_TTL_MS;
   const sessionSnapshotCache = new Map();
   const sessionViewSnapshotCache = sessionSnapshotCache;
   const sessionRenderSnapshotCache = sessionSnapshotCache;
   const bgPaneSyncLastAt = new Map();
-  const bgPaneSyncInFlight = new Set();
+  const bgPaneSyncInFlight = new Map();
   const bgPaneSyncSeq = new Map();
+  const syncedFinalMetaByCallId = new Map();
+  const syncedFinalCallIdsByScopeRoute = new Map();
 
   function getEffectiveSessionSnapshotMaxEntries() {
     if (typeof litePerformanceMode !== 'undefined' && litePerformanceMode === true) {
@@ -6003,26 +6009,300 @@
     return Math.max(SESSION_SNAPSHOT_MAX_ENTRIES, MAX_SESSION_SNAPSHOT_CACHE_ENTRIES);
   }
 
-  function pruneSessionSnapshotCacheToEffectiveLimit(protectedRoute = state.route) {
-    const cap = getEffectiveSessionSnapshotMaxEntries();
-    const keepKey = String(protectedRoute || '').trim().toLowerCase();
-    if (keepKey && sessionSnapshotCache.has(keepKey)) {
-      const keepVal = sessionSnapshotCache.get(keepKey);
-      sessionSnapshotCache.delete(keepKey);
-      sessionSnapshotCache.set(keepKey, keepVal);
+  function getEffectiveSessionSnapshotMaxBytes() {
+    if (typeof litePerformanceMode !== 'undefined' && litePerformanceMode === true) {
+      return SESSION_SNAPSHOT_MAX_BYTES_LITE;
     }
-    let evicted = 0;
-    while (sessionSnapshotCache.size > cap) {
-      const evictedKey = sessionSnapshotCache.keys().next().value;
-      if (evictedKey === undefined) break;
-      sessionSnapshotCache.delete(evictedKey);
-      evicted += 1;
-      if (evictedKey && !bgPaneSyncInFlight.has(evictedKey)) {
-        bgPaneSyncLastAt.delete(evictedKey);
-        bgPaneSyncSeq.delete(evictedKey);
+    return SESSION_SNAPSHOT_MAX_BYTES_NORMAL;
+  }
+
+  function getEffectiveSyncedFinalMaxEntries() {
+    if (typeof litePerformanceMode !== 'undefined' && litePerformanceMode === true) {
+      return SYNCED_FINAL_MAX_ENTRIES_LITE;
+    }
+    return SYNCED_FINAL_MAX_ENTRIES_NORMAL;
+  }
+
+  function buildSyncedScopeRouteKey(accountScope, routeKey) {
+    return `${String(accountScope || '').trim()}\0${String(routeKey || '').trim().toLowerCase()}`;
+  }
+
+  function collectVisiblePriorityRoutes(protectedRoute = state.route) {
+    const activeKey = String(protectedRoute || state.route || '').trim().toLowerCase();
+    const visibleKeys = new Set();
+    if (activeKey && activeKey !== '_new') visibleKeys.add(activeKey);
+    const layout = state.layout;
+    if (layout && Array.isArray(layout.targets)) {
+      for (const target of layout.targets) {
+        const k = String(target?.id || '').trim().toLowerCase();
+        if (k && k !== '_new') visibleKeys.add(k);
       }
     }
-    return { size: sessionSnapshotCache.size, cap, evicted };
+    if (layout && Array.isArray(layout.panes)) {
+      for (const id of layout.panes) {
+        const k = String(id || '').trim().toLowerCase();
+        if (k && k !== '_new') visibleKeys.add(k);
+      }
+    }
+    return { activeKey: activeKey !== '_new' ? activeKey : '', visibleKeys };
+  }
+
+  function deleteSyncedFinalEntry(callId) {
+    const key = String(callId || '');
+    if (!key) return false;
+    const existed = Boolean(state.syncedFinalMap?.delete?.(key));
+    const meta = syncedFinalMetaByCallId.get(key);
+    if (meta) {
+      syncedFinalMetaByCallId.delete(key);
+      const groupSet = syncedFinalCallIdsByScopeRoute.get(meta.scopeRouteKey);
+      if (groupSet) {
+        groupSet.delete(key);
+        if (groupSet.size === 0) syncedFinalCallIdsByScopeRoute.delete(meta.scopeRouteKey);
+      }
+    }
+    return existed;
+  }
+
+  function setSyncedFinalEntry(callId, wm, metaInput = {}) {
+    const key = String(callId || '');
+    if (!key || !state.syncedFinalMap) return;
+    const accountScope = metaInput.accountScope !== undefined
+      ? String(metaInput.accountScope || '').trim()
+      : String(quotaState.accountScopeKey || '').trim();
+    const routeKey = String(metaInput.routeKey || state.route || '').trim().toLowerCase();
+    const scopeRouteKey = buildSyncedScopeRouteKey(accountScope, routeKey);
+    const prevMeta = syncedFinalMetaByCallId.get(key);
+    if (prevMeta && prevMeta.scopeRouteKey !== scopeRouteKey) {
+      const oldSet = syncedFinalCallIdsByScopeRoute.get(prevMeta.scopeRouteKey);
+      if (oldSet) {
+        oldSet.delete(key);
+        if (oldSet.size === 0) syncedFinalCallIdsByScopeRoute.delete(prevMeta.scopeRouteKey);
+      }
+    }
+    state.syncedFinalMap.delete(key);
+    state.syncedFinalMap.set(key, wm);
+    syncedFinalMetaByCallId.set(key, { accountScope, routeKey, scopeRouteKey });
+    let nextSet = syncedFinalCallIdsByScopeRoute.get(scopeRouteKey);
+    if (!nextSet) {
+      nextSet = new Set();
+      syncedFinalCallIdsByScopeRoute.set(scopeRouteKey, nextSet);
+    }
+    nextSet.add(key);
+  }
+
+  function getSyncedFinalEntry(callId, expectedAccountScope = quotaState.accountScopeKey) {
+    const key = String(callId || '');
+    if (!key || !state.syncedFinalMap || !state.syncedFinalMap.has(key)) return undefined;
+    const meta = syncedFinalMetaByCallId.get(key);
+    const curScope = String(expectedAccountScope || '').trim();
+    if (meta && ((meta.accountScope && curScope && meta.accountScope !== curScope) || (!meta.accountScope && Boolean(curScope)))) {
+      return undefined;
+    }
+    const val = state.syncedFinalMap.get(key);
+    if (!state.pendingFinalCalls?.has?.(key)) {
+      state.syncedFinalMap.delete(key);
+      state.syncedFinalMap.set(key, val);
+    }
+    return val;
+  }
+
+  function pruneSyncedFinalMapToEffectiveLimit(protectedRoute = state.route) {
+    const map = state.syncedFinalMap;
+    const cap = getEffectiveSyncedFinalMaxEntries();
+    if (!map) return { size: 0, cap, evicted: 0 };
+    for (const key of Array.from(syncedFinalMetaByCallId.keys())) {
+      if (!map.has(key)) {
+        const meta = syncedFinalMetaByCallId.get(key);
+        syncedFinalMetaByCallId.delete(key);
+        if (meta) {
+          const g = syncedFinalCallIdsByScopeRoute.get(meta.scopeRouteKey);
+          if (g) {
+            g.delete(key);
+            if (g.size === 0) syncedFinalCallIdsByScopeRoute.delete(meta.scopeRouteKey);
+          }
+        }
+      }
+    }
+    if (map.size <= cap) return { size: map.size, cap, evicted: 0 };
+    const { activeKey, visibleKeys } = collectVisiblePriorityRoutes(protectedRoute);
+    const curScope = String(quotaState.accountScopeKey || '').trim();
+    const pending = state.pendingFinalCalls;
+    const quarantined = state.quarantinedOversizeMap;
+    let evicted = 0;
+
+    const tryEvictPass = (allowVisible, allowActive) => {
+      for (const callId of Array.from(map.keys())) {
+        if (map.size <= cap) break;
+        if (pending?.has?.(callId) || quarantined?.has?.(callId)) continue;
+        const meta = syncedFinalMetaByCallId.get(callId);
+        const sameAccount = !meta || meta.accountScope === curScope;
+        const rk = meta?.routeKey || '';
+        const isActive = sameAccount && Boolean(activeKey && rk === activeKey);
+        const isVisible = sameAccount && Boolean(rk && visibleKeys.has(rk));
+        if (isActive && !allowActive) continue;
+        if (isVisible && !allowVisible) continue;
+        if (deleteSyncedFinalEntry(callId)) evicted += 1;
+      }
+    };
+
+    tryEvictPass(false, false);
+    if (map.size > cap) tryEvictPass(true, false);
+    if (map.size > cap) tryEvictPass(true, true);
+    return { size: map.size, cap, evicted };
+  }
+
+  function estimateSessionSnapshotBytes(snap) {
+    if (!snap || typeof snap !== 'object') return 0;
+    const patch = snap.patch && typeof snap.patch === 'object' ? snap.patch : {};
+    let bytes = 2048;
+    const calls = Array.isArray(patch.sessionCalls) ? patch.sessionCalls : null;
+    const callsCount = calls ? calls.length : (Array.isArray(snap.callsEntries) ? snap.callsEntries.length : 0);
+    bytes += callsCount * 640;
+    const tl = patch.sessionTimeline;
+    if (tl && typeof tl === 'object') {
+      if (Array.isArray(tl.turns)) {
+        for (let i = 0; i < tl.turns.length; i += 1) {
+          const turn = tl.turns[i];
+          bytes += 384;
+          if (Array.isArray(turn?.calls)) bytes += turn.calls.length * 384;
+          if (Array.isArray(turn?.steps)) {
+            for (let j = 0; j < turn.steps.length; j += 1) {
+              const st = turn.steps[j];
+              bytes += 256;
+              if (typeof st?.title === 'string') bytes += st.title.length * 2;
+              if (typeof st?.summary === 'string') bytes += st.summary.length * 2;
+            }
+          }
+        }
+      }
+      if (Array.isArray(tl.steps)) {
+        for (let i = 0; i < tl.steps.length; i += 1) {
+          const st = tl.steps[i];
+          bytes += 256;
+          if (typeof st?.title === 'string') bytes += st.title.length * 2;
+          if (typeof st?.summary === 'string') bytes += st.summary.length * 2;
+        }
+      }
+      if (Array.isArray(tl.contextChangeEvents)) bytes += tl.contextChangeEvents.length * 256;
+      if (Array.isArray(tl.unlinkedSubagentCalls)) bytes += tl.unlinkedSubagentCalls.length * 384;
+      if (Array.isArray(tl.items)) bytes += tl.items.length * 256;
+    }
+    if (Array.isArray(patch.allTurns)) bytes += patch.allTurns.length * 384;
+    if (Array.isArray(patch.scan?.session?.attachments)) bytes += patch.scan.session.attachments.length * 256;
+    if (typeof patch.latest?.model === 'string') bytes += patch.latest.model.length * 2;
+    if (typeof patch.requestError === 'string') bytes += patch.requestError.length * 2;
+    if (typeof patch.scanError === 'string') bytes += patch.scanError.length * 2;
+    return bytes;
+  }
+
+  function getSessionSnapshotCacheTotalBytes() {
+    let total = 0;
+    for (const snap of sessionSnapshotCache.values()) {
+      const est = Number(snap?.estimatedBytes);
+      total += Number.isFinite(est) && est > 0 ? est : estimateSessionSnapshotBytes(snap);
+    }
+    return total;
+  }
+
+  function pruneSessionSnapshotCacheToEffectiveLimit(protectedRoute = state.route, nowMs = Date.now()) {
+    const cap = getEffectiveSessionSnapshotMaxEntries();
+    const ttlMs = typeof SESSION_SNAPSHOT_TTL_MS === 'number' ? SESSION_SNAPSHOT_TTL_MS : (6 * 60 * 60 * 1000);
+    const maxBytes = typeof getEffectiveSessionSnapshotMaxBytes === 'function' ? getEffectiveSessionSnapshotMaxBytes() : Infinity;
+    const priority = typeof collectVisiblePriorityRoutes === 'function'
+      ? collectVisiblePriorityRoutes(protectedRoute)
+      : (() => {
+          const fallbackKey = String(protectedRoute || state.route || '').trim().toLowerCase();
+          const set = new Set();
+          if (fallbackKey && fallbackKey !== '_new') set.add(fallbackKey);
+          return { activeKey: fallbackKey !== '_new' ? fallbackKey : '', visibleKeys: set };
+        })();
+    const { activeKey, visibleKeys } = priority;
+    const curScope = quotaState.accountScopeKey || null;
+    const estimateBytesFn = typeof estimateSessionSnapshotBytes === 'function' ? estimateSessionSnapshotBytes : (() => 0);
+    let evicted = 0;
+    const evictedKeys = [];
+
+    const removeEntry = (key) => {
+      if (!sessionSnapshotCache.delete(key)) return false;
+      evicted += 1;
+      evictedKeys.push(key);
+      if (key && !bgPaneSyncInFlight.has(key)) {
+        bgPaneSyncLastAt.delete(key);
+        bgPaneSyncSeq.delete(key);
+      }
+      return true;
+    };
+
+    for (const [k, snap] of Array.from(sessionSnapshotCache.entries())) {
+      const expired = !snap || (nowMs - Number(snap.savedAt || 0) > ttlMs);
+      const wrongScope = Boolean(
+        (snap?.accountScope && curScope && snap.accountScope !== curScope)
+        || (!snap?.accountScope && Boolean(curScope))
+      );
+      if (expired || wrongScope) {
+        removeEntry(k);
+      }
+    }
+
+    if (activeKey && sessionSnapshotCache.has(activeKey)) {
+      const keepVal = sessionSnapshotCache.get(activeKey);
+      sessionSnapshotCache.delete(activeKey);
+      sessionSnapshotCache.set(activeKey, keepVal);
+    }
+
+    let totalBytes = typeof getSessionSnapshotCacheTotalBytes === 'function' ? getSessionSnapshotCacheTotalBytes() : 0;
+    const isOverLimit = () => sessionSnapshotCache.size > cap || (totalBytes > maxBytes && sessionSnapshotCache.size > 1);
+
+    const runEvictPass = (allowVisible, allowActive) => {
+      if (!isOverLimit()) return;
+      for (const [k, snap] of Array.from(sessionSnapshotCache.entries())) {
+        if (!isOverLimit()) break;
+        const isActive = Boolean(activeKey && k === activeKey);
+        const isVisible = Boolean(visibleKeys.has(k));
+        if (isActive && !allowActive) continue;
+        if (isVisible && !allowVisible) continue;
+        const est = Number(snap?.estimatedBytes) || estimateBytesFn(snap);
+        if (removeEntry(k)) {
+          totalBytes = Math.max(0, totalBytes - est);
+        }
+      }
+    };
+
+    runEvictPass(false, false);
+    runEvictPass(true, false);
+    runEvictPass(true, true);
+
+    if (
+      evictedKeys.length > 0
+      && typeof pruneSyncedFinalMapToEffectiveLimit === 'function'
+      && typeof getEffectiveSyncedFinalMaxEntries === 'function'
+      && state.syncedFinalMap?.size > getEffectiveSyncedFinalMaxEntries()
+    ) {
+      pruneSyncedFinalMapToEffectiveLimit(protectedRoute);
+    }
+    return { size: sessionSnapshotCache.size, cap, evicted, totalBytes, maxBytes };
+  }
+
+  function putSessionSnapshotToCache(routeId, entry, opts = {}) {
+    const normKey = String(routeId || '').trim().toLowerCase();
+    if (!normKey || normKey === '_new' || !entry || typeof entry !== 'object') {
+      return { stored: false, size: sessionSnapshotCache.size };
+    }
+    const curScope = quotaState.accountScopeKey || null;
+    const entryScope = entry.accountScope ?? curScope;
+    if ((entryScope && curScope && entryScope !== curScope) || (!entryScope && Boolean(curScope))) {
+      return { stored: false, size: sessionSnapshotCache.size };
+    }
+    const normalizedEntry = {
+      ...entry,
+      accountScope: entryScope,
+      savedAt: Number.isFinite(Number(entry.savedAt)) ? Number(entry.savedAt) : Date.now(),
+      estimatedBytes: estimateSessionSnapshotBytes(entry)
+    };
+    sessionSnapshotCache.delete(normKey);
+    sessionSnapshotCache.set(normKey, normalizedEntry);
+    const pruneRes = pruneSessionSnapshotCacheToEffectiveLimit(opts.protectedRoute ?? state.route);
+    return { stored: sessionSnapshotCache.has(normKey), ...pruneRes };
   }
 
   const VIEW_SWITCH_PROTECT_WINDOW_MS = 120;
@@ -6148,7 +6428,7 @@
     addProtected(state.route);
     const activeTargets = Array.isArray(state.layout?.targets) ? state.layout.targets : [];
     for (const target of activeTargets) addProtected(target?.id);
-    for (const k of bgPaneSyncInFlight) addProtected(k);
+    for (const k of bgPaneSyncInFlight.keys()) addProtected(k);
 
     let evicted = 0;
     for (const [k, ts] of Array.from(bgPaneSyncLastAt.entries())) {
@@ -6357,8 +6637,7 @@
     const totalKnownCount = Math.max(0, Number(state.count) || callsCopy.length || 0);
     const anchorOffset = Math.max(0, totalKnownCount - 3);
     const anchorRec = callsCopy.find((c) => c && Number(c.generatorIndex) === anchorOffset) || null;
-    sessionSnapshotCache.delete(normKey);
-    sessionSnapshotCache.set(normKey, {
+    const entryPayload = {
       savedAt: Date.now(),
       accountScope: quotaState.accountScopeKey || null,
       generatorMetaOffset: totalKnownCount,
@@ -6366,18 +6645,13 @@
       anchorCallId: anchorRec?.callId ? String(anchorRec.callId) : null,
       patch,
       callsEntries: state.sessionCallsMap ? Array.from(state.sessionCallsMap.entries()) : []
-    });
-    const effectiveSnapshotCap = typeof getEffectiveSessionSnapshotMaxEntries === 'function'
-      ? getEffectiveSessionSnapshotMaxEntries()
-      : Math.max(SESSION_SNAPSHOT_MAX_ENTRIES, MAX_SESSION_SNAPSHOT_CACHE_ENTRIES);
-    while (sessionSnapshotCache.size > effectiveSnapshotCap) {
-      const evictedKey = sessionSnapshotCache.keys().next().value;
-      if (evictedKey === undefined) break;
-      sessionSnapshotCache.delete(evictedKey);
-      if (evictedKey && !bgPaneSyncInFlight.has(evictedKey)) {
-        bgPaneSyncLastAt.delete(evictedKey);
-        bgPaneSyncSeq.delete(evictedKey);
-      }
+    };
+    if (typeof putSessionSnapshotToCache === 'function') {
+      putSessionSnapshotToCache(normKey, entryPayload, { protectedRoute: state.route });
+    } else {
+      sessionSnapshotCache.delete(normKey);
+      sessionSnapshotCache.set(normKey, entryPayload);
+      pruneSessionSnapshotCacheToEffectiveLimit(state.route);
     }
   }
 
@@ -6397,6 +6671,8 @@
       }
       return null;
     }
+    sessionSnapshotCache.delete(normKey);
+    sessionSnapshotCache.set(normKey, snap);
     return snap;
   }
 
@@ -9990,6 +10266,46 @@
   }
 
   let topRightCtrlWrapDebounceTimer = null;
+  let topRightCtrlWrapFrameResetRafId = 0;
+  let topRightCtrlWrapLayoutVersion = 0;
+  let topRightCtrlWrapLastAppliedVersion = -1;
+  let topRightCtrlWrapLastVpSig = '';
+  let topRightCtrlWrapLastTitlebarRef = null;
+  let topRightCtrlWrapTrackedNodes = [];
+  let topRightCtrlWrapFrameValid = false;
+  let topRightCtrlWrapScanCount = 0;
+  let topRightCtrlWrapCacheHitCount = 0;
+
+  function invalidateTopRightControlWrappersCache({ cancelPending = false, dropRefs = false } = {}) {
+    topRightCtrlWrapLayoutVersion += 1;
+    topRightCtrlWrapLastAppliedVersion = -1;
+    topRightCtrlWrapFrameValid = false;
+    if (topRightCtrlWrapFrameResetRafId) {
+      try {
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(topRightCtrlWrapFrameResetRafId);
+      } catch { }
+      topRightCtrlWrapFrameResetRafId = 0;
+    }
+    if (cancelPending && topRightCtrlWrapDebounceTimer != null) {
+      clearTimeout(topRightCtrlWrapDebounceTimer);
+      topRightCtrlWrapDebounceTimer = null;
+    }
+    if (dropRefs) {
+      topRightCtrlWrapLastTitlebarRef = null;
+      topRightCtrlWrapTrackedNodes = [];
+      topRightCtrlWrapLastVpSig = '';
+    }
+  }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    const onThemePaletteChangeInvalidateTopRight = () => {
+      invalidateTopRightControlWrappersCache();
+    };
+    window.addEventListener('ag-host-theme-palette-change', onThemePaletteChangeInvalidateTopRight);
+    activeDisposers.add(() => {
+      try { window.removeEventListener('ag-host-theme-palette-change', onThemePaletteChangeInvalidateTopRight); } catch { }
+    });
+  }
 
   function ensureHostWorkspaceStyles() {
     if (state.disposed || state.pluginSuspended) return;
@@ -10272,10 +10588,7 @@
 
   function clearHostTopRightControlWrappers() {
     try {
-      if (topRightCtrlWrapDebounceTimer != null) {
-        clearTimeout(topRightCtrlWrapDebounceTimer);
-        topRightCtrlWrapDebounceTimer = null;
-      }
+      invalidateTopRightControlWrappersCache({ cancelPending: true, dropRefs: true });
       if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
       for (const old of Array.from(document.querySelectorAll('[data-ag-top-ctrl-wrap="true"]') || [])) {
         try { old?.removeAttribute?.('data-ag-top-ctrl-wrap'); } catch { }
@@ -10283,7 +10596,7 @@
     } catch { }
   }
 
-  function markHostTopRightControlWrappers({ skipEnsureStyles = false } = {}) {
+  function markHostTopRightControlWrappers({ skipEnsureStyles = false, force = false } = {}) {
     if (state.disposed || state.pluginSuspended) return 0;
     if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return 0;
     try {
@@ -10291,14 +10604,14 @@
       const doc = document;
       const win = typeof window !== 'undefined' ? window : null;
       const vpW = Number(win?.innerWidth || doc.documentElement?.clientWidth || 0);
+      const vpH = Number(win?.innerHeight || doc.documentElement?.clientHeight || 0);
+      const dpr = Number(win?.devicePixelRatio || 1);
+      const themeSig = `${host?.getAttribute?.('data-theme') || ''}|${doc.documentElement?.getAttribute?.('data-theme') || ''}`;
+      const vpSig = `${Math.round(vpW)}x${Math.round(vpH)}@${Number.isFinite(dpr) ? dpr.toFixed(2) : '1'}|${dockPosition}|${displayMode}|${themeSig}`;
+      const curTitlebarRef = (typeof doc.querySelector === 'function'
+        ? (doc.querySelector('[data-testid="titlebar"], [data-testid="title-menu-bar"], header') || null)
+        : null);
       const isRealDom = isRealBrowserDomRuntime();
-
-      const isButtonLikeEl = (node) => {
-        if (!node || node.nodeType !== 1) return false;
-        const tag = String(node.tagName || '').toUpperCase();
-        if (tag === 'BUTTON' || tag === 'A') return true;
-        return node.getAttribute?.('role') === 'button';
-      };
 
       const isHiddenNode = (node) => {
         if (!node || node.hidden || node.getAttribute?.('aria-hidden') === 'true') return true;
@@ -10309,6 +10622,43 @@
           } catch { }
         }
         return false;
+      };
+
+      if (
+        !force
+        && topRightCtrlWrapLastAppliedVersion === topRightCtrlWrapLayoutVersion
+        && topRightCtrlWrapLastVpSig === vpSig
+        && topRightCtrlWrapLastTitlebarRef === curTitlebarRef
+        && (topRightCtrlWrapFrameValid || topRightCtrlWrapTrackedNodes.length > 0)
+      ) {
+        let allConnected = true;
+        for (let i = 0; i < topRightCtrlWrapTrackedNodes.length; i += 1) {
+          const tracked = topRightCtrlWrapTrackedNodes[i];
+          if (!tracked || tracked.isConnected === false || isHiddenNode(tracked)) {
+            allConnected = false;
+            break;
+          }
+        }
+        if (allConnected) {
+          for (let i = 0; i < topRightCtrlWrapTrackedNodes.length; i += 1) {
+            const tracked = topRightCtrlWrapTrackedNodes[i];
+            if (tracked.getAttribute?.('data-ag-top-ctrl-wrap') !== 'true') {
+              try { tracked.setAttribute?.('data-ag-top-ctrl-wrap', 'true'); } catch { }
+            }
+          }
+          topRightCtrlWrapCacheHitCount += 1;
+          return topRightCtrlWrapTrackedNodes.length;
+        }
+      }
+
+      topRightCtrlWrapScanCount += 1;
+      seedConvViewCacheIfEmpty();
+
+      const isButtonLikeEl = (node) => {
+        if (!node || node.nodeType !== 1) return false;
+        const tag = String(node.tagName || '').toUpperCase();
+        if (tag === 'BUTTON' || tag === 'A') return true;
+        return node.getAttribute?.('role') === 'button';
       };
 
       const safeRect = (node) => {
@@ -10346,11 +10696,28 @@
         }
       };
 
-      const TARGET_EXCLUDE_CLOSEST = '#ag-context-meter, [role="dialog"], .settings-modal-container, [data-testid="conversation-row-sidebar"], [role="navigation"], aside, .bg-sidebar';
-      const WRAP_EXCLUDE_SELF = '#ag-context-meter, [role="dialog"], .settings-modal-container, [data-testid="conversation-row-sidebar"], [role="navigation"], aside, .bg-sidebar, [data-testid="pane-titlebar-toolbar"], [data-testid="titlebar"], [data-testid="title-menu-bar"], [class*="@container/titlebar"], [data-side-panel-strip], [data-testid="aux-pane-split"], .agy-sheet, .agy-shell';
-      const WRAP_FORBIDDEN_DESCENDANT = '#ag-context-meter, #ag-topbar-ws-controls, #ag-om-main-capsule-host, #ag-classic-topbar-strip-host, #ag-session-status-pill-host, #ag-theme-tri-switch-host, [data-testid="pane-titlebar-toolbar"], [data-testid="title-menu-bar"], [class*="@container/titlebar"]';
+      const TARGET_EXCLUDE_CLOSEST = '#ag-context-meter, #ag-context-meter-radial-host, #ag-context-meter-csb-float-host, [data-ag-ws-owned="true"], [role="dialog"], .settings-modal-container, [data-testid="conversation-row-sidebar"], [role="navigation"], aside, .bg-sidebar';
+      const CONTENT_EXCLUDE_CLOSEST = `${TARGET_EXCLUDE_CLOSEST}, [data-testid="conversation-view"], #conversation-view, main, [role="main"], article, form, [contenteditable="true"], [data-lexical-editor="true"], .monaco-editor, .cm-editor, [data-side-panel-body], [data-side-panel-focus-scope], [data-aux-pane-focus-scope]`;
+      const WRAP_EXCLUDE_SELF = '#ag-context-meter, #ag-context-meter-radial-host, #ag-context-meter-csb-float-host, [data-ag-ws-owned="true"], [role="dialog"], .settings-modal-container, [data-testid="conversation-row-sidebar"], [role="navigation"], aside, .bg-sidebar, [data-testid="pane-titlebar-toolbar"], [data-testid="titlebar"], [data-testid="title-menu-bar"], [class*="@container/titlebar"], [data-side-panel-strip], [data-testid="aux-pane-split"], [data-testid="conversation-view"], #conversation-view, .agy-sheet, .agy-shell';
+      const WRAP_FORBIDDEN_DESCENDANT = '#ag-context-meter, #ag-topbar-ws-controls, #ag-om-main-capsule-host, #ag-classic-topbar-strip-host, #ag-session-status-pill-host, #ag-theme-tri-switch-host, [data-testid="pane-titlebar-toolbar"], [data-testid="title-menu-bar"], [class*="@container/titlebar"], [data-testid="conversation-view"], #conversation-view';
       const WCO_ARIA_RE = /minimize|maximize|restore|close|最小化|最大化|还原|關閉|关闭/i;
       const TARGET_TESTID_RE = /^(toggle-aux-sidebar|toggle-maximize-pane|window-controls-reserve|custom-window-controls)$|window-control|toggle-side-panel|toggle-aux-pane/i;
+
+      const isExcludedSubtreeNode = (node) => {
+        if (!node || node.nodeType !== 1) return true;
+        if (cachedConvViewEl && cachedConvViewEl.isConnected && typeof cachedConvViewEl.contains === 'function' && cachedConvViewEl.contains(node)) {
+          return true;
+        }
+        if (containsInCachedConvViewEls(node)) return true;
+        const tag = String(node.tagName || '').toUpperCase();
+        if (tag === 'MAIN' || tag === 'ARTICLE' || tag === 'FORM' || tag === 'ASIDE' || tag === 'NAV' || tag === 'FOOTER' || tag === 'TEXTAREA' || tag === 'INPUT') {
+          return true;
+        }
+        try {
+          if (node.closest?.(CONTENT_EXCLUDE_CLOSEST)) return true;
+        } catch { }
+        return false;
+      };
 
       const isKnownTopRightControlBtn = (btn) => {
         if (!btn) return false;
@@ -10382,9 +10749,8 @@
         if (!node || node.nodeType !== 1 || node === doc.body || node === doc.documentElement) return false;
         const tag = String(node.tagName || '').toUpperCase();
         if (tag === 'HEADER' || tag === 'NAV' || tag === 'ASIDE' || tag === 'MAIN' || tag === 'SECTION' || tag === 'FOOTER') return false;
-        if (isButtonLikeEl(node) || isHiddenNode(node)) return false;
+        if (isButtonLikeEl(node) || isHiddenNode(node) || isExcludedSubtreeNode(node)) return false;
         try {
-          if (node.closest?.(TARGET_EXCLUDE_CLOSEST)) return false;
           if (node.matches?.(WRAP_EXCLUDE_SELF)) return false;
           if (node.querySelector?.(WRAP_FORBIDDEN_DESCENDANT)) return false;
         } catch { }
@@ -10417,6 +10783,20 @@
         }
       };
 
+      const inspectGeometricCandidateDiv = (d) => {
+        if (!d || d.nodeType !== 1 || nextWraps.has(d)) return false;
+        if (String(d.tagName || '').toUpperCase() !== 'DIV') return false;
+        if (isHiddenNode(d) || isExcludedSubtreeNode(d)) return false;
+        const dr = safeRect(d);
+        if (!dr || dr.top > 8 || dr.right < vpW - 4 || dr.width < 72 || dr.width > 220 || dr.height < 24 || dr.height > 56) return false;
+        const btnCnt = d.querySelectorAll?.('button, [role="button"], a')?.length || 0;
+        if (btnCnt < 2 || btnCnt > 4) return false;
+        if (!isEligibleWrapNode(d, { allowZeroRectFallback: false })) return false;
+        nextWraps.add(d);
+        collectAncestorWraps(d.parentElement, 2, false);
+        return true;
+      };
+
       const explicitSelector = [
         '[data-testid="toggle-aux-sidebar"]',
         '[data-testid="toggle-maximize-pane"]',
@@ -10431,8 +10811,7 @@
       let explicitNodes = [];
       try { explicitNodes = Array.from(doc.querySelectorAll(explicitSelector) || []); } catch { }
       for (const node of explicitNodes) {
-        if (!node || isHiddenNode(node)) continue;
-        try { if (node.closest?.(TARGET_EXCLUDE_CLOSEST)) continue; } catch { }
+        if (!node || isHiddenNode(node) || isExcludedSubtreeNode(node)) continue;
         if (!isButtonLikeEl(node) && isEligibleWrapNode(node, { allowZeroRectFallback: true })) {
           nextWraps.add(node);
         }
@@ -10448,9 +10827,9 @@
       let wcoAriaNodes = [];
       try { wcoAriaNodes = Array.from(doc.querySelectorAll(wcoAriaSelector) || []); } catch { }
       for (const node of wcoAriaNodes) {
-        if (!node || isHiddenNode(node)) continue;
+        if (!node || isHiddenNode(node) || isExcludedSubtreeNode(node)) continue;
         try {
-          if (node.closest?.(`${TARGET_EXCLUDE_CLOSEST}, [data-side-panel-strip], [data-testid="pane-titlebar-toolbar"]`)) continue;
+          if (node.closest?.('[data-side-panel-strip], [data-testid="pane-titlebar-toolbar"]')) continue;
         } catch { }
         const nr = safeRect(node);
         if (!nr || nr.width <= 0 || nr.height <= 0) continue;
@@ -10468,22 +10847,78 @@
       }
 
       if (vpW > 0) {
-        let topDivs = [];
+        let titlebarDivs = [];
         try {
-          topDivs = Array.from(doc.querySelectorAll('header div, [data-testid="titlebar"] div, [data-testid="title-menu-bar"] div, .agy-shell > div:first-child div, .agy-sheet > div div, body > div div') || []);
+          titlebarDivs = Array.from(doc.querySelectorAll('header div, [data-testid="titlebar"] div, [data-testid="title-menu-bar"] div, [class*="@container/titlebar"] div, .agy-shell > div:first-child div') || []);
         } catch { }
-        for (const d of topDivs) {
-          if (!d || nextWraps.has(d)) continue;
-          const dr = safeRect(d);
-          if (!dr || dr.top > 8 || dr.right < vpW - 4 || dr.width < 72 || dr.width > 220 || dr.height < 24 || dr.height > 56) continue;
-          const btnCnt = d.querySelectorAll?.('button, [role="button"], a')?.length || 0;
-          if (btnCnt < 2 || btnCnt > 4) continue;
-          if (!isEligibleWrapNode(d, { allowZeroRectFallback: false })) continue;
-          nextWraps.add(d);
-          collectAncestorWraps(d.parentElement, 2, false);
+        for (const d of titlebarDivs) {
+          inspectGeometricCandidateDiv(d);
+        }
+
+        if (nextWraps.size === 0) {
+          const probed = new Set();
+          const hasPointHitApi = typeof doc.elementsFromPoint === 'function' || typeof doc.elementFromPoint === 'function';
+          if (hasPointHitApi) {
+            const sampleYs = [14, 24, 36];
+            const sampleXs = [vpW - 12, vpW - 44, vpW - 76, vpW - 112].filter((x) => x >= 0);
+            for (const y of sampleYs) {
+              for (const x of sampleXs) {
+                let hits = [];
+                try {
+                  if (typeof doc.elementsFromPoint === 'function') {
+                    hits = doc.elementsFromPoint(x, y) || [];
+                  } else {
+                    const hit = doc.elementFromPoint(x, y);
+                    if (hit) hits = [hit];
+                  }
+                } catch { }
+                for (const hit of hits) {
+                  let cur = hit;
+                  let climb = 0;
+                  while (cur && climb < 5 && cur !== doc.body && cur !== doc.documentElement) {
+                    if (probed.has(cur)) break;
+                    probed.add(cur);
+                    if (isExcludedSubtreeNode(cur)) break;
+                    inspectGeometricCandidateDiv(cur);
+                    cur = cur.parentElement;
+                    climb += 1;
+                  }
+                }
+              }
+            }
+          }
+
+          if (nextWraps.size === 0 && doc.body) {
+            const queue = [];
+            const pushChildren = (parent, depth) => {
+              const kids = parent?.children;
+              if (!kids) return;
+              for (let i = 0; i < kids.length; i += 1) {
+                const child = kids[i];
+                if (!child || child.nodeType !== 1 || probed.has(child)) continue;
+                if (isExcludedSubtreeNode(child)) continue;
+                queue.push({ node: child, depth });
+              }
+            };
+            pushChildren(doc.body, 0);
+            while (queue.length > 0) {
+              const { node, depth } = queue.shift();
+              if (probed.has(node)) continue;
+              probed.add(node);
+              inspectGeometricCandidateDiv(node);
+              if (depth < 2) pushChildren(node, depth + 1);
+            }
+          }
         }
       }
 
+      const prevTracked = topRightCtrlWrapTrackedNodes;
+      for (let i = 0; i < prevTracked.length; i += 1) {
+        const old = prevTracked[i];
+        if (old && !nextWraps.has(old)) {
+          try { old.removeAttribute?.('data-ag-top-ctrl-wrap'); } catch { }
+        }
+      }
       for (const old of Array.from(doc.querySelectorAll('[data-ag-top-ctrl-wrap="true"]') || [])) {
         if (!nextWraps.has(old)) {
           try { old.removeAttribute?.('data-ag-top-ctrl-wrap'); } catch { }
@@ -10493,6 +10928,24 @@
         if (w.getAttribute?.('data-ag-top-ctrl-wrap') !== 'true') {
           try { w.setAttribute?.('data-ag-top-ctrl-wrap', 'true'); } catch { }
         }
+      }
+
+      topRightCtrlWrapTrackedNodes = Array.from(nextWraps);
+      topRightCtrlWrapLastTitlebarRef = curTitlebarRef;
+      topRightCtrlWrapLastVpSig = vpSig;
+      topRightCtrlWrapLastAppliedVersion = topRightCtrlWrapLayoutVersion;
+      topRightCtrlWrapFrameValid = true;
+      if (topRightCtrlWrapFrameResetRafId) {
+        try {
+          if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(topRightCtrlWrapFrameResetRafId);
+        } catch { }
+        topRightCtrlWrapFrameResetRafId = 0;
+      }
+      if (typeof requestAnimationFrame === 'function') {
+        topRightCtrlWrapFrameResetRafId = requestAnimationFrame(() => {
+          topRightCtrlWrapFrameResetRafId = 0;
+          topRightCtrlWrapFrameValid = false;
+        });
       }
       return nextWraps.size;
     } catch {
@@ -18743,8 +19196,24 @@
       if (!csrf && !hasIpcTl && !hasIpcScan && !hasLiveHttpBridge()) continue;
 
       const reqSeq = (bgPaneSyncSeq.get(lower) || 0) + 1;
+      const reqToken = Symbol('bgPaneSync');
+      const startAccountScope = quotaState.accountScopeKey || null;
+      const startAccountEpoch = quotaAccountEpoch;
+      const startWin = typeof window !== 'undefined' ? window : null;
+      const isBgSyncStillValid = () => {
+        if (state.disposed || state.pluginSuspended) return false;
+        if (bgPaneSyncInFlight.get(lower) !== reqToken) return false;
+        if (bgPaneSyncSeq.get(lower) !== reqSeq) return false;
+        if (quotaAccountEpoch !== startAccountEpoch) return false;
+        if ((quotaState.accountScopeKey || null) !== startAccountScope) return false;
+        if (startWin && (typeof window === 'undefined' || window !== startWin)) return false;
+        const liveLayoutNow = state.layout || parseConversationLayout();
+        if (!isTargetStillPresentInWorkspace(paneId, liveLayoutNow)) return false;
+        if (sameRouteId(paneId, state.route)) return false;
+        return true;
+      };
       bgPaneSyncSeq.set(lower, reqSeq);
-      bgPaneSyncInFlight.add(lower);
+      bgPaneSyncInFlight.set(lower, reqToken);
       bgPaneSyncLastAt.delete(lower);
       bgPaneSyncLastAt.set(lower, now);
       if (bgPaneSyncLastAt.size > MAX_BG_PANE_SYNC_ENTRIES) {
@@ -18752,7 +19221,7 @@
       }
       void (async () => {
         try {
-          const prevSnap = readSessionSnapshotFromCache(paneId) || sessionViewSnapshotCache.get(lower) || null;
+          const prevSnap = readSessionSnapshotFromCache(paneId) || null;
           const prev = prevSnap?.patch || {};
           let calls = Array.isArray(prev.sessionCalls) ? prev.sessionCalls.slice() : [];
           let latest = prev.latest || null;
@@ -18777,8 +19246,10 @@
               });
               let reqOffset = canUseIncrementalMetaOffset ? rawSavedMetaOffset : 0;
               let resp = await fetchBgMeta(reqOffset);
+              if (!isBgSyncStillValid()) return;
               if (resp && resp.ok) {
                 let payload = await resp.json();
+                if (!isBgSyncStillValid()) return;
                 const reportedTotal = Number(
                   payload?.totalCount
                   ?? payload?.numTotalGeneratorMetadata
@@ -18794,7 +19265,9 @@
                   reqOffset = 0;
                   nextGeneratorMetaOffset = 0;
                   resp = await fetchBgMeta(0);
+                  if (!isBgSyncStillValid()) return;
                   payload = (resp && resp.ok) ? await resp.json() : null;
+                  if (!isBgSyncStillValid()) return;
                 }
                 const rows = Array.isArray(payload?.generatorMetadata) ? payload.generatorMetadata : [];
                 if (rows.length > 0 && typeof parseGeneratorCall === 'function') {
@@ -18844,6 +19317,7 @@
             } catch { }
           }
 
+          if (!isBgSyncStillValid()) return;
           if (hasIpcScan || hasLiveHttpBridge()) {
             try {
               const outScan = await callBackendWithPriority({
@@ -18851,6 +19325,7 @@
                 liveRoute: '/scan',
                 liveBody: { id: paneId, force: false, ...(csrf ? { csrfToken: csrf } : {}) }
               });
+              if (!isBgSyncStillValid()) return;
               if (outScan?.result?.ok && outScan.result.data) {
                 scanData = outScan.result.data;
                 if (scanData.latest) latest = { ...(latest || {}), ...scanData.latest };
@@ -18862,6 +19337,7 @@
             } catch { }
           }
 
+          if (!isBgSyncStillValid()) return;
           if (hasIpcTl || hasLiveHttpBridge()) {
             try {
               const outTl = await callBackendWithPriority({
@@ -18869,25 +19345,21 @@
                 liveRoute: '/session-timeline',
                 liveBody: { id: paneId, force: false, liveCalls: calls }
               });
+              if (!isBgSyncStillValid()) return;
               if (outTl?.result?.ok && outTl.result.data) {
                 timelineData = outTl.result.data;
               }
             } catch { }
           }
 
-          if (state.disposed) return;
-          if (bgPaneSyncSeq.get(lower) !== reqSeq) return;
-          const liveLayoutNow = state.layout || parseConversationLayout();
-          if (!isTargetStillPresentInWorkspace(paneId, liveLayoutNow)) return;
-          if (!sameRouteId(paneId, state.route) && (calls.length > 0 || latest || scanData || timelineData)) {
+          if (!isBgSyncStillValid()) return;
+          if (calls.length > 0 || latest || scanData || timelineData) {
             const finalCount = Math.max(calls.length, nextGeneratorMetaOffset);
             const anchorOffset = Math.max(0, finalCount - 3);
             const anchorRec = calls.find((c) => c && Number(c.generatorIndex) === anchorOffset) || null;
-            sessionSnapshotCache.delete(paneId);
-            sessionSnapshotCache.delete(lower);
-            sessionSnapshotCache.set(lower, {
+            putSessionSnapshotToCache(lower, {
               savedAt: Date.now(),
-              accountScope: quotaState.accountScopeKey || null,
+              accountScope: startAccountScope,
               generatorMetaOffset: nextGeneratorMetaOffset,
               anchorOffset,
               anchorCallId: anchorRec?.callId ? String(anchorRec.callId) : null,
@@ -18900,12 +19372,14 @@
                 count: finalCount
               },
               callsEntries: calls.map(c => [c.callId, c])
-            });
+            }, { protectedRoute: state.route });
             renderComposerStatusBar();
             renderTurnFooterStats();
           }
         } catch { } finally {
-          bgPaneSyncInFlight.delete(lower);
+          if (bgPaneSyncInFlight.get(lower) === reqToken) {
+            bgPaneSyncInFlight.delete(lower);
+          }
         }
       })();
     }
@@ -21354,6 +21828,7 @@
     hostLayoutDomDirty = true;
     cachedMaximizedCheckValid = false;
     cachedNativeAuxSidebarAt = 0;
+    invalidateTopRightControlWrappersCache();
   }
 
   const PLUGIN_OWNED_EXTERNAL_IDS = new Set([
@@ -60648,6 +61123,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       }
     } catch { }
     try { pruneSessionSnapshotCacheToEffectiveLimit(state.route); } catch { }
+    try { pruneSyncedFinalMapToEffectiveLimit(state.route); } catch { }
     try { syncHostSettingsUi(); } catch { }
     const shouldToast = opts.showToast === true || (opts.fromSettingsLoad !== true && opts.silent !== true && prev !== next);
     if (shouldToast) {
@@ -76542,7 +77018,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     return merged;
   }
 
-  function takeNextPendingBatch(pendingMap) {
+  function takeNextPendingBatch(pendingMap, accountScope = quotaState.accountScopeKey || null) {
     const chunk = [];
     const snap = [];
     let totalBytes = 12;
@@ -76553,23 +77029,46 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const addedBytes = (chunk.length > 0 ? 1 : 0) + itemBytes;
       if (chunk.length > 0 && totalBytes + addedBytes > MAX_FLUSH_BATCH_BYTES) break;
       chunk.push(call);
-      snap.push({ callId: call.callId, wm: getFinalCallWatermark(call) });
+      snap.push({
+        callId: call.callId,
+        wm: getFinalCallWatermark(call),
+        routeKey: String(call.cascadeId || state.route || '').trim().toLowerCase(),
+        accountScope: String(accountScope || '').trim()
+      });
       totalBytes += addedBytes;
     }
     return { chunk, snap };
   }
 
-  function commitConfirmedEntries(entries) {
+  function commitConfirmedEntries(entries, flushCtx = null) {
+    if (flushCtx && typeof flushCtx === 'object') {
+      if (flushCtx.accountEpoch !== undefined && flushCtx.accountEpoch !== quotaAccountEpoch) {
+        return false;
+      }
+      const curScope = String(quotaState.accountScopeKey || '').trim();
+      const ctxScope = String(flushCtx.accountScope || '').trim();
+      if (ctxScope !== curScope) {
+        return false;
+      }
+    }
     for (const entry of entries) {
       state.quarantinedOversizeMap?.delete(entry.callId);
-      const curSynced = state.syncedFinalMap.get(entry.callId);
+      const entryScope = entry.accountScope !== undefined
+        ? String(entry.accountScope || '').trim()
+        : String(quotaState.accountScopeKey || '').trim();
+      const curSynced = getSyncedFinalEntry(entry.callId, entryScope);
       const nextSynced = mergeWatermarks(curSynced, entry.wm);
-      state.syncedFinalMap.set(entry.callId, nextSynced);
+      setSyncedFinalEntry(entry.callId, nextSynced, {
+        accountScope: entryScope,
+        routeKey: entry.routeKey || String(state.route || '').trim().toLowerCase()
+      });
       const curPending = state.pendingFinalCalls.get(entry.callId);
       if (curPending && !hasWatermarkProgressed(getFinalCallWatermark(curPending), nextSynced)) {
         state.pendingFinalCalls.delete(entry.callId);
       }
     }
+    pruneSyncedFinalMapToEffectiveLimit(state.route);
+    return true;
   }
 
   const EXPLICIT_OVERSIZE_RE = /\b413\b|payload\s+too\s+large|entity\s+too\s+large|body\s+too\s+large|(?:payload|body|size|record|message|batch|bytes?)\b.*(?:exceeds?|exceeded|over)\b|(?:exceeds?|exceeded|over)\b.*(?:\d+\s*(?:kib|mib|kb|mb|bytes?)|(?:size|payload|body)\s*(?:limit|max))|传输体积超限|体积超限|超出上限|超过.*上限/i;
@@ -76611,7 +77110,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     try {
       while (!state.disposed && state.pendingFinalCalls.size > 0) {
         if (Date.now() < (state.nextFlushRetryAt || 0)) break;
-        const { chunk, snap } = takeNextPendingBatch(state.pendingFinalCalls);
+        const batchAccountEpoch = quotaAccountEpoch;
+        const batchAccountScope = quotaState.accountScopeKey || null;
+        const { chunk, snap } = takeNextPendingBatch(state.pendingFinalCalls, batchAccountScope);
         if (!chunk.length) break;
         const recRes = await recordModelCallsRemote(chunk);
         if (state.disposed) break;
@@ -76619,7 +77120,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           anySucceeded = true;
           state.flushFailureStreak = 0;
           if (recRes.changed) anyChanged = true;
-          commitConfirmedEntries(snap);
+          commitConfirmedEntries(snap, { accountEpoch: batchAccountEpoch, accountScope: batchAccountScope });
         } else {
           failedDuringLoop = true;
           state.flushFailureStreak = (state.flushFailureStreak || 0) + 1;
@@ -76638,6 +77139,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         for (const item of oversizedItems) {
           if (state.disposed) break;
           if (!state.pendingFinalCalls.has(item.call.callId)) continue;
+          const itemAccountEpoch = quotaAccountEpoch;
+          const itemAccountScope = quotaState.accountScopeKey || null;
           const isLiveHttpMode = (typeof window !== 'undefined' && typeof window.contextMeterAPI?.recordCalls !== 'function' && hasLiveHttpBridge())
             || shouldPreferLiveHost(typeof window?.contextMeterAPI?.recordCalls === 'function', '/record-calls');
           if (isLiveHttpMode && item.singleBytes > MAX_LIVE_RECORD_BODY_BYTES) {
@@ -76652,7 +77155,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             state.flushFailureStreak = 0;
             if (recRes.changed) anyChanged = true;
             state.nextOversizeRetryAt = 0;
-            commitConfirmedEntries([{ callId: item.call.callId, wm: item.wm }]);
+            commitConfirmedEntries([{
+              callId: item.call.callId,
+              wm: item.wm,
+              routeKey: String(item.call.cascadeId || state.route || '').trim().toLowerCase(),
+              accountScope: String(itemAccountScope || '').trim()
+            }], { accountEpoch: itemAccountEpoch, accountScope: itemAccountScope });
           } else if ((isLiveHttpMode && (item.singleBytes > MAX_LIVE_RECORD_BODY_BYTES || recRes?.status === 413)) || isExplicitOversizeError(recRes)) {
             quarantineOversizedEntry(item.call.callId, item.wm);
             console.warn(`Context Meter: 超大调用记录入账被拒绝，已隔离跳过: ${item.call.callId}`);
@@ -76881,7 +77389,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (call && call.callId) {
           call.generatorIndex = offset + i;
           const prevSessionCall = state.sessionCallsMap.get(call.callId);
-          const prevSynced = state.syncedFinalMap.get(call.callId);
+          const prevSynced = getSyncedFinalEntry(call.callId);
           const prevPending = state.pendingFinalCalls.get(call.callId);
           const prevQuarantined = state.quarantinedOversizeMap.get(call.callId);
           let effectiveCall = (prevSessionCall && call.status === 'final' && prevSessionCall.status === 'final')
@@ -82841,6 +83349,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (id !== prevRoute) {
       const routeSwitchT0 = nowPerfMs();
       beginViewSwitchFrameProtection('route-switch');
+      invalidateTopRightControlWrappersCache({ cancelPending: true, dropRefs: true });
+      pruneDisconnectedConvViewCache();
+      for (const k of Array.from(bgPaneSyncInFlight.keys())) {
+        if (!isTargetStillPresentInWorkspace(k, nextLayout)) {
+          bgPaneSyncSeq.set(k, (bgPaneSyncSeq.get(k) || 0) + 1);
+        }
+      }
       if (turnFooterSliceRafId && typeof cancelAnimationFrame === 'function') {
         try { cancelAnimationFrame(turnFooterSliceRafId); } catch { }
         turnFooterSliceRafId = 0;
@@ -84851,13 +85366,12 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       const normSeedKey = String(routeId || '').trim().toLowerCase();
       if (!normSeedKey || !patch || typeof patch !== 'object') return false;
       const calls = Array.isArray(patch.sessionCalls) ? patch.sessionCalls.slice() : [];
-      sessionSnapshotCache.delete(normSeedKey);
-      sessionSnapshotCache.set(normSeedKey, {
+      putSessionSnapshotToCache(normSeedKey, {
         savedAt: Date.now(),
         accountScope: quotaState.accountScopeKey || null,
         patch: { ...patch, sessionCalls: calls },
         callsEntries: calls.map(c => [c?.callId, c]).filter(([k]) => Boolean(k))
-      });
+      }, { protectedRoute: opts.applyToActiveState ? routeId : state.route });
       if (opts.applyToActiveState || sameRouteId(routeId, state.route)) {
         state.route = routeId;
         if (patch.latest !== undefined) state.latest = patch.latest;
@@ -85040,8 +85554,30 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     getSessionSnapshotCacheStatsForTest: () => ({
       size: sessionRenderSnapshotCache.size,
       effectiveCap: getEffectiveSessionSnapshotMaxEntries(),
+      totalEstimatedBytes: getSessionSnapshotCacheTotalBytes(),
+      maxBytes: getEffectiveSessionSnapshotMaxBytes(),
+      inFlightCount: bgPaneSyncInFlight.size,
       keys: Array.from(sessionRenderSnapshotCache.keys())
     }),
+    getSyncedFinalCacheStatsForTest: () => ({
+      size: state.syncedFinalMap?.size || 0,
+      cap: getEffectiveSyncedFinalMaxEntries(),
+      pendingSize: state.pendingFinalCalls?.size || 0,
+      quarantinedSize: state.quarantinedOversizeMap?.size || 0,
+      indexGroupCount: syncedFinalCallIdsByScopeRoute.size,
+      metaCount: syncedFinalMetaByCallId.size
+    }),
+    getTopRightCtrlWrapStatsForTest: () => ({
+      layoutVersion: topRightCtrlWrapLayoutVersion,
+      lastAppliedVersion: topRightCtrlWrapLastAppliedVersion,
+      trackedCount: topRightCtrlWrapTrackedNodes.length,
+      scanCount: topRightCtrlWrapScanCount,
+      cacheHitCount: topRightCtrlWrapCacheHitCount
+    }),
+    markHostTopRightControlWrappersForTest: (opts) => markHostTopRightControlWrappers(opts),
+    syncBackgroundSplitPaneSessionsForTest: (layout) => syncBackgroundSplitPaneSessions(layout),
+    flushPendingFinalCallsForTest: (force) => flushPendingFinalCalls(force),
+    setAccountScopeForTest: (scope, opts) => handleQuotaAccountSwitch(scope, opts),
     getViewSwitchSchedulerStatsForTest: () => getViewSwitchSchedulerStats(),
     beginViewSwitchProtectionForTest: (reason = 'test', windowMs = VIEW_SWITCH_PROTECT_WINDOW_MS) => beginViewSwitchFrameProtection(reason, windowMs),
     scheduleDeferredViewSwitchTaskForTest: (key, fn) => scheduleDeferredViewSwitchTask(key, fn),
@@ -85231,6 +85767,8 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       bgPaneSyncLastAt.clear();
       bgPaneSyncInFlight.clear();
       bgPaneSyncSeq.clear();
+      syncedFinalMetaByCallId.clear();
+      syncedFinalCallIdsByScopeRoute.clear();
       if (typeof activeDirectApiGuardModalCleanup === 'function') {
         activeDirectApiGuardModalCleanup({ restoreFocus: false });
       }
@@ -85959,6 +86497,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         try { document.getElementById('ag-wco-spacer')?.remove?.(); } catch { }
         try { document.getElementById('ag-topbar-host-fix')?.remove?.(); } catch { }
         try { removeAllPaneCloneStatusBars(); } catch { }
+        try { clearHostTopRightControlWrappers(); } catch { }
         try { cleanupHostWorkspaceArtifacts({ removeStyles: true }); } catch { }
         try { restoreAuxHostSiblings(); } catch { }
       },
