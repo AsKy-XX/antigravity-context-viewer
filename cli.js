@@ -5005,12 +5005,14 @@ const CLI_VALUE_FLAGS = new Set([
   '--path', '--backup', '--port', '--proxy-url', '--bypass', '--out', '--name',
   '--mode', '--limit', '--tier', '--title', '--context', '--brand', '--lang',
   '--account', '-a', '--model', '--since', '--until', '--session', '--cwd', '--interval', '--cli-path',
-  '--ag-dir', '--cli-dir', '--state-dir', '--plugin-dir', '--target-pid', '--proxy-script'
+  '--ag-dir', '--cli-dir', '--state-dir', '--plugin-dir', '--target-pid', '--proxy-script', '--categories',
+  '--scope-keys', '--test-emails', '--reference-backup'
 ]);
 
 const CLI_BOOLEAN_FLAGS = new Set([
   '--force', '--all', '--cli', '--no-cli-sync', '--no-sync', '--previous', '--in-place', '--no-shortcut',
   '--export', '--today', '--week', '--month', '--json', '--csv', '--compact', '--once', '--dry-run',
+  '--confirm', '--allow-mass-downgrade', '--allow-plaintext-fallback', '--respect-grace-period',
   '--clear', '--sync-cli-settings', '--no-open', '--relaunch', '--force-relaunch', '--no-launch', '--force-mac-asar', '--disk-only',
   '--check', '--check-only', '--beta', '--live', '--watch', '--install', '--quiet-no-window', '--silent', '--persistent', '--live-only', '--no-daemon', '--no-autostart', '--chinese', '--no-chinese', '--keep-alive',
   '--add-to-dock', '--keep-dock', '--no-relaunch', '--no-tun',
@@ -5554,12 +5556,45 @@ const CLI_COMMAND_CATALOG = [
   }
 ];
 
+const CLI_EXTENDED_COMMAND_CATALOG = [
+  {
+    id: 'ledger-and-storage-maintenance',
+    title: {
+      en: 'Ledger & Safe Storage Maintenance',
+      'zh-CN': '账本运维与安全存储清理'
+    },
+    commands: [
+      {
+        name: 'ledger',
+        args: '<audit|repair|rollback|claim-single-account|prune-test-pollution> [--dry-run] [--confirm] [--reference-backup <path>] [--scope-keys <list>] [--json]',
+        desc: {
+          en: 'Audit, repair, rollback, claim single-account attribution, or prune synthetic test quota pollution in pricing_ledger_v1.sqlite',
+          'zh-CN': '审计、修复、回滚、按单账号策略认领历史或安全清理测试污染配额行（pricing_ledger_v1.sqlite）'
+        }
+      },
+      {
+        name: 'storage',
+        args: 'gc [--dry-run] [--confirm] [--categories <list>] [--json]',
+        desc: {
+          en: 'Scan and safely reclaim redundant plugin mirrors, caches, and expired host backups',
+          'zh-CN': '扫描并安全回收冗余插件镜像、派生缓存与过期宿主备份（严格保护核心账本与凭据）'
+        }
+      }
+    ]
+  }
+];
+
 const CLI_KNOWN_COMMANDS = new Set(
   CLI_COMMAND_CATALOG.flatMap(group => group.commands.map(entry => entry.name))
 );
+const CLI_EXTENDED_COMMANDS = new Set(
+  CLI_EXTENDED_COMMAND_CATALOG.flatMap(group => group.commands.map(entry => entry.name))
+);
 
-const CLI_POS_ARG_COMMANDS = new Set(['proxy:set', 'proxy:test', 'proxy:launch', 'proxy:launcher']);
+const CLI_POS_ARG_COMMANDS = new Set(['proxy:set', 'proxy:test', 'proxy:launch', 'proxy:launcher', 'storage']);
 const CLI_USAGE_SUBMODES = new Set(['daily', 'monthly']);
+const CLI_LEDGER_SUBMODES = new Set(['audit', 'repair', 'rollback', 'claim-single-account', 'prune-test-pollution']);
+const CLI_STORAGE_SUBMODES = new Set(['gc']);
 
 function normalizeCliLocale(raw) {
   if (typeof raw !== 'string') return null;
@@ -5631,7 +5666,7 @@ function formatUsage({ locale, args = [], env = process.env, systemLocale } = {}
         '  --lang <en|zh-CN>   Override CLI help language'
       ];
 
-  for (const group of CLI_COMMAND_CATALOG) {
+  for (const group of [...CLI_COMMAND_CATALOG, ...CLI_EXTENDED_COMMAND_CATALOG]) {
     lines.push('');
     lines.push(`${isZh ? group.title['zh-CN'] : group.title.en}:`);
     for (const entry of group.commands) {
@@ -5752,7 +5787,7 @@ function parseCliArgs(args = []) {
     }
     if (!cmd) {
       const lower = a.toLowerCase();
-      if (!CLI_KNOWN_COMMANDS.has(lower)) {
+      if (!CLI_KNOWN_COMMANDS.has(lower) && !CLI_EXTENDED_COMMANDS.has(lower)) {
         return { cmd: 'unknown', showHelp: true, exitCode: 1, reason: 'unknown_command', unknownArg: a };
       }
       cmd = lower;
@@ -5760,6 +5795,26 @@ function parseCliArgs(args = []) {
       continue;
     }
     if (cmd === 'usage' && positionalExtraCount === 0 && CLI_USAGE_SUBMODES.has(a.toLowerCase())) {
+      positionalExtraCount++;
+      positionals.push(a.toLowerCase());
+      normalizedArgs.push(a.toLowerCase());
+      continue;
+    }
+    if (cmd === 'ledger') {
+      if (positionalExtraCount === 0 && CLI_LEDGER_SUBMODES.has(a.toLowerCase())) {
+        positionalExtraCount++;
+        positionals.push(a.toLowerCase());
+        normalizedArgs.push(a.toLowerCase());
+        continue;
+      }
+      if (positionalExtraCount === 1 && positionals[0] === 'rollback') {
+        positionalExtraCount++;
+        positionals.push(a);
+        normalizedArgs.push(a);
+        continue;
+      }
+    }
+    if (cmd === 'storage' && positionalExtraCount === 0 && CLI_STORAGE_SUBMODES.has(a.toLowerCase())) {
       positionalExtraCount++;
       positionals.push(a.toLowerCase());
       normalizedArgs.push(a.toLowerCase());
@@ -5862,6 +5917,96 @@ async function main() {
   const resolvedStateDir = customStateDir ? path.resolve(customStateDir) : null;
   if (resolvedStateDir && !process.env.AG_METER_STATE_DIR) {
     process.env.AG_METER_STATE_DIR = resolvedStateDir;
+  }
+  if (cmd === 'ledger') {
+    const sub = (parsedArgs.positionals && parsedArgs.positionals[0]) || 'audit';
+    const collectorMod = require(resolveLibModule('meter-collector'));
+    const agDirFlag = getFlag('--ag-dir');
+    const resolvedAgDir = agDirFlag ? path.resolve(agDirFlag) : undefined;
+    const isJson = hasFlag('--json');
+    let result;
+    if (sub === 'audit') {
+      result = collectorMod.auditLedgerIntegritySync({
+        ...(resolvedAgDir ? { agDir: resolvedAgDir } : {}),
+        ...(resolvedStateDir ? { stateDir: resolvedStateDir } : {})
+      });
+    } else if (sub === 'repair') {
+      const accountsMod = require(resolveLibModule('meter-accounts'));
+      const mgr = accountsMod.createAccountsManager({ ...(resolvedStateDir ? { stateDir: resolvedStateDir } : {}) });
+      const store = mgr.loadStore();
+      result = collectorMod.repairAndMigrateAccountLedger({
+        ...(resolvedAgDir ? { agDir: resolvedAgDir } : {}),
+        ...(resolvedStateDir ? { stateDir: resolvedStateDir } : {}),
+        accountSessions: store.accountSessions || [],
+        dryRun: hasFlag('--dry-run') || (!hasFlag('--confirm') && !hasFlag('--force')),
+        force: hasFlag('--force'),
+        allowMassDowngrade: hasFlag('--allow-mass-downgrade')
+      });
+    } else if (sub === 'rollback') {
+      const deltaFile = parsedArgs.positionals && parsedArgs.positionals[1];
+      if (!deltaFile) {
+        result = { ok: false, error: 'Missing delta rollback file path. Usage: node cli.js ledger rollback <delta-file>' };
+      } else {
+        result = collectorMod.rollbackLedgerRepairDelta(path.resolve(deltaFile), {
+          ...(resolvedAgDir ? { agDir: resolvedAgDir } : {})
+        });
+      }
+    } else if (sub === 'claim-single-account') {
+      const refBackupFlag = getFlag('--reference-backup');
+      result = collectorMod.claimSingleAccountUnattributedHistory({
+        ...(resolvedAgDir ? { agDir: resolvedAgDir } : {}),
+        ...(resolvedStateDir ? { stateDir: resolvedStateDir } : {}),
+        ...(refBackupFlag ? { referenceBackupPath: path.resolve(refBackupFlag) } : {}),
+        dryRun: hasFlag('--dry-run') || !hasFlag('--confirm')
+      });
+    } else if (sub === 'prune-test-pollution') {
+      const rawScopeKeys = getFlag('--scope-keys');
+      const scopeKeys = rawScopeKeys ? rawScopeKeys.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
+      const rawTestEmails = getFlag('--test-emails');
+      const testEmails = rawTestEmails ? rawTestEmails.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
+      result = collectorMod.pruneQuotaLedgerTestPollution({
+        ...(resolvedAgDir ? { agDir: resolvedAgDir } : {}),
+        ...(resolvedStateDir ? { stateDir: resolvedStateDir } : {}),
+        ...(scopeKeys ? { scopeKeys } : {}),
+        ...(testEmails ? { testEmails } : {}),
+        dryRun: hasFlag('--dry-run') || !hasFlag('--confirm')
+      });
+    } else {
+      result = { ok: false, error: `Unknown ledger subcommand: ${sub}` };
+    }
+    console.log(JSON.stringify(result, null, isJson ? 0 : 2));
+    if (!result || result.ok === false) process.exitCode = 1;
+    return;
+  }
+  if (cmd === 'storage') {
+    const sub = (parsedArgs.positionals && parsedArgs.positionals[0]) || 'gc';
+    const retentionMod = require(resolveLibModule('storage-retention'));
+    const agDirFlag = getFlag('--ag-dir');
+    const resolvedAgDir = agDirFlag ? path.resolve(agDirFlag) : undefined;
+    const rawCats = getFlag('--categories');
+    const categories = rawCats ? rawCats.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
+    const isJson = hasFlag('--json');
+    const isConfirm = hasFlag('--confirm') && !hasFlag('--dry-run');
+    const respectGracePeriod = hasFlag('--respect-grace-period');
+    let result;
+    if (sub === 'gc') {
+      const commonOpts = {
+        ...(resolvedAgDir ? { agDir: resolvedAgDir } : {}),
+        ...(resolvedStateDir ? { stateDir: resolvedStateDir } : {}),
+        ...(categories ? { categories } : {}),
+        ...(respectGracePeriod ? { respectGracePeriod: true } : {})
+      };
+      if (!isConfirm) {
+        result = retentionMod.previewRetentionCleanup(commonOpts, commonOpts);
+      } else {
+        result = retentionMod.executeRetentionCleanup({ ...commonOpts, confirmed: true, cliConfirmed: true }, commonOpts);
+      }
+    } else {
+      result = { ok: false, error: `Unknown storage subcommand: ${sub}` };
+    }
+    console.log(JSON.stringify(result, null, isJson ? 0 : 2));
+    if (!result || result.ok === false) process.exitCode = 1;
+    return;
   }
   if (cmd === 'quota-snapshot') {
     const accountOccurrences = (parsedArgs.flagOccurrences?.['--account'] || 0) + (parsedArgs.flagOccurrences?.['-a'] || 0);
@@ -7273,6 +7418,8 @@ module.exports = {
   getParsedFlagValue,
   CLI_KNOWN_COMMANDS,
   CLI_COMMAND_CATALOG,
+  CLI_EXTENDED_COMMANDS,
+  CLI_EXTENDED_COMMAND_CATALOG,
   resolveCliLocale,
   formatUsage,
   printUsage,

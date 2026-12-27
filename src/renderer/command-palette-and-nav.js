@@ -246,6 +246,9 @@
       noBookmarks: '当前会话暂无书签',
       addBookmark: '添加书签',
       removeBookmark: '移除书签',
+      clearSessionBookmarks: '清空本会话书签',
+      bookmarkRemovedUndo: '已移除书签',
+      undoAction: '撤销',
       bookmarkThis: '收藏此楼层',
       starGuideTip: '点击星标记住此提问位置',
       starGuideDismiss: '知道了',
@@ -340,6 +343,9 @@
       noBookmarks: '目前工作階段暫無書籤',
       addBookmark: '新增書籤',
       removeBookmark: '移除書籤',
+      clearSessionBookmarks: '清空本工作階段書籤',
+      bookmarkRemovedUndo: '已移除書籤',
+      undoAction: '復原',
       bookmarkThis: '收藏此樓層',
       starGuideTip: '點擊星標記住此提問位置',
       starGuideDismiss: '知道了',
@@ -434,6 +440,9 @@
       noBookmarks: 'No bookmarks in this session yet',
       addBookmark: 'Add bookmark',
       removeBookmark: 'Remove bookmark',
+      clearSessionBookmarks: 'Clear session bookmarks',
+      bookmarkRemovedUndo: 'Bookmark removed',
+      undoAction: 'Undo',
       bookmarkThis: 'Bookmark this floor',
       starGuideTip: 'Click the star to pin this question',
       starGuideDismiss: 'Got it',
@@ -3167,6 +3176,22 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   opacity: 1;
   transform: translate3d(0, 0, 0);
 }
+#ag-cmdk-nav-root .ag-nav-toast.has-action {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#ag-cmdk-nav-root .ag-nav-toast-undo {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--ag-cp-border);
+  background: var(--ag-cp-hover);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
 #ag-cmdk-nav-root .ag-cp-drawer {
   position: fixed;
   right: 16px;
@@ -3205,7 +3230,7 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-  max-width: 65%;
+  max-width: 72%;
   min-width: 0;
 }
 #ag-cmdk-nav-root .ag-cp-bookmark-add {
@@ -3249,6 +3274,7 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   cursor: not-allowed;
 }
 #ag-cmdk-nav-root .ag-cp-bookmark-add:focus-visible,
+#ag-cmdk-nav-root .ag-cp-bookmark-clear:focus-visible,
 #ag-cmdk-nav-root .ag-cp-bookmark-remove:focus-visible,
 #ag-cmdk-nav-root .ag-cp-bookmark-jump:focus-visible {
   outline: 2px solid var(--ag-cp-accent);
@@ -3283,6 +3309,7 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
 #ag-cmdk-nav-root .ag-cp-bookmark-jump:active:not(:disabled) {
   transform: scale(0.99);
 }
+#ag-cmdk-nav-root .ag-cp-bookmark-clear,
 #ag-cmdk-nav-root .ag-cp-bookmark-remove,
 #ag-cmdk-nav-root .ag-sc-btn,
 #ag-cmdk-nav-root .ag-sc-key,
@@ -3298,6 +3325,7 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   background: transparent;
   color: var(--ag-cp-muted);
   font-size: 11px;
+  font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
   font-family: inherit;
@@ -3305,11 +3333,23 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
 }
+#ag-cmdk-nav-root .ag-cp-bookmark-clear {
+  min-width: 0;
+  max-width: 58%;
+  overflow: hidden;
+}
+#ag-cmdk-nav-root .ag-cp-bookmark-clear > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #ag-cmdk-nav-root .ag-cp-bookmark-remove {
   max-width: 55%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#ag-cmdk-nav-root .ag-cp-bookmark-clear:hover:not(:disabled),
 #ag-cmdk-nav-root .ag-cp-bookmark-remove:hover:not(:disabled),
 #ag-cmdk-nav-root .ag-sc-btn:hover:not(:disabled),
 #ag-cmdk-nav-root .ag-sc-key:hover:not(:disabled),
@@ -3318,6 +3358,7 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   background: var(--ag-cp-hover);
   border-color: var(--ag-cp-border-strong);
 }
+#ag-cmdk-nav-root .ag-cp-bookmark-clear:active:not(:disabled),
 #ag-cmdk-nav-root .ag-cp-bookmark-remove:active:not(:disabled),
 #ag-cmdk-nav-root .ag-sc-btn:active:not(:disabled),
 #ag-cmdk-nav-root .ag-sc-key:active:not(:disabled),
@@ -3629,6 +3670,15 @@ html:not([data-ag-cp-theme="dark"]) [data-panel-tone="light"]:not(.dark):not(.da
   :root:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-ag-cp-theme="dark"]):not([data-agy-theme*="dark" i]):not([style*="color-scheme: dark" i]):not([style*="color-scheme:dark" i]):not([data-om-session-tabs-tone="dark"]) body:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-agy-theme*="dark" i]):not([data-om-session-tabs-tone="dark"]) .ag-msg-star.is-active {
     color: #d97706;
   }
+  :root:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-ag-cp-theme="dark"]):not([data-agy-theme*="dark" i]):not([style*="color-scheme: dark" i]):not([style*="color-scheme:dark" i]):not([data-om-session-tabs-tone="dark"]) body:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-agy-theme*="dark" i]):not([data-om-session-tabs-tone="dark"]) :is(.dark, .dark-theme, [data-theme="dark"], [data-panel-tone="dark"]) .ag-msg-star {
+    color: var(--ag-cp-muted, rgba(161, 161, 170, 0.78));
+  }
+  :root:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-ag-cp-theme="dark"]):not([data-agy-theme*="dark" i]):not([style*="color-scheme: dark" i]):not([style*="color-scheme:dark" i]):not([data-om-session-tabs-tone="dark"]) body:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-agy-theme*="dark" i]):not([data-om-session-tabs-tone="dark"]) :is(.dark, .dark-theme, [data-theme="dark"], [data-panel-tone="dark"]) .ag-msg-star:hover {
+    color: var(--ag-cp-accent, #4f8cff);
+  }
+  :root:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-ag-cp-theme="dark"]):not([data-agy-theme*="dark" i]):not([style*="color-scheme: dark" i]):not([style*="color-scheme:dark" i]):not([data-om-session-tabs-tone="dark"]) body:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-agy-theme*="dark" i]):not([data-om-session-tabs-tone="dark"]) :is(.dark, .dark-theme, [data-theme="dark"], [data-panel-tone="dark"]) .ag-msg-star.is-active {
+    color: var(--ag-cp-star-active, #f59e0b);
+  }
 }
 #ag-cmdk-nav-root.light-theme:not(.dark-theme):not([data-ag-cp-theme="dark"]),
 #ag-cmdk-nav-root[data-ag-cp-theme="light"]:not(.dark-theme),
@@ -3887,6 +3937,9 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     const searchBackend = typeof options.searchBackend === 'function' ? options.searchBackend : null;
     const tagsBackend = typeof options.tagsBackend === 'function' ? options.tagsBackend : null;
     const bookmarksBackend = typeof options.bookmarksBackend === 'function' ? options.bookmarksBackend : null;
+    const onPreviewCleanupImpact = typeof options.onPreviewCleanupImpact === 'function' ? options.onPreviewCleanupImpact : null;
+    const onReclaimStorage = typeof options.onReclaimStorage === 'function' ? options.onReclaimStorage : null;
+    const getThemeOpt = typeof options.getTheme === 'function' ? options.getTheme : null;
     let bookmarkSyncRevision = 0;
     let bookmarkMutationChain = Promise.resolve();
     let bookmarkBackendInitialSyncSettled = !bookmarksBackend;
@@ -6383,15 +6436,45 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       if (result && result.ok) {
         if (result.bookmarked && result.bookmark) {
           pushBookmarkMutationAsync({ action: 'add', bookmark: result.bookmark, guideSeen: true });
+          showNavToast(copy.addBookmark || '');
         } else if (!result.bookmarked && result.bookmark) {
-          pushBookmarkMutationAsync({ action: 'remove', id: result.bookmark.id, guideSeen: true });
+          const removedBm = { ...result.bookmark };
+          pushBookmarkMutationAsync({
+            action: 'remove',
+            id: removedBm.id,
+            cascadeId: removedBm.cascadeId,
+            expectedCascadeId: removedBm.cascadeId,
+            guideSeen: true
+          });
+          showBookmarkRemoveUndoToast(removedBm);
         }
-        showNavToast(result.bookmarked ? (copy.addBookmark || '') : (copy.removeBookmark || ''));
         if (onBookmarkToggle) {
           try { onBookmarkToggle(result); } catch { }
         }
       }
       return result;
+    }
+
+    function restoreRemovedBookmark(bm) {
+      if (!bm || !bm.cascadeId) return { ok: false };
+      const added = bookmarkStore.add(bm);
+      renderAll();
+      refreshStarStates();
+      if (added && added.ok && added.bookmark) {
+        pushBookmarkMutationAsync({ action: 'add', bookmark: added.bookmark, guideSeen: true });
+        if (onBookmarkToggle) {
+          try { onBookmarkToggle({ ok: true, bookmarked: true, restored: true, bookmark: added.bookmark }); } catch { }
+        }
+      }
+      return added;
+    }
+
+    function showBookmarkRemoveUndoToast(removedBm) {
+      if (!removedBm) return;
+      showNavToast(copy.bookmarkRemovedUndo || copy.removeBookmark || 'Bookmark removed', 8000, {
+        actionLabel: copy.undoAction || 'Undo',
+        onAction: () => { restoreRemovedBookmark(removedBm); }
+      });
     }
 
     function removeBookmark(id) {
@@ -6400,12 +6483,104 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       renderAll();
       refreshStarStates();
       if (result && result.ok && result.removed) {
-        pushBookmarkMutationAsync({ action: 'remove', id: targetId });
+        pushBookmarkMutationAsync({
+          action: 'remove',
+          id: targetId,
+          ...(result.bookmark?.cascadeId ? {
+            cascadeId: result.bookmark.cascadeId,
+            expectedCascadeId: result.bookmark.cascadeId
+          } : {})
+        });
+        showBookmarkRemoveUndoToast(result.bookmark);
         if (onBookmarkToggle) {
           try { onBookmarkToggle({ ok: true, bookmarked: false, removed: true, bookmark: result.bookmark }); } catch { }
         }
       }
       return result;
+    }
+
+    async function clearCurrentSessionBookmarks() {
+      const session = resolveActiveSession();
+      const cascadeId = session && !session.isBlank ? normalizeBookmarkCascadeId(session.cascadeId || '') : '';
+      if (!cascadeId) return { ok: false, error: 'NO_ACTIVE_SESSION' };
+      const items = bookmarkStore.list(cascadeId);
+      if (!items.length) return { ok: true, removedCount: 0 };
+
+      const sdmFn = typeof globalThis !== 'undefined' ? globalThis.__AGSessionStorageUi?.createSafeDeleteConfirmModal : null;
+      let previewObj = null;
+      if (onPreviewCleanupImpact) {
+        try {
+          const p = await Promise.resolve(onPreviewCleanupImpact({
+            category: 'sessionBookmarks',
+            mode: 'sessions',
+            sessionIds: [cascadeId],
+            activeSessionId: cascadeId
+          }));
+          if (p && p.ok) previewObj = p;
+        } catch { }
+      }
+      if (!previewObj) {
+        previewObj = {
+          category: 'sessionBookmarks',
+          mode: 'sessions',
+          itemCount: items.length,
+          reclaimableBytes: 0,
+          activeSessionId: cascadeId,
+          affectedSessions: [{ id: cascadeId, title: session.title || cascadeId, count: items.length }],
+          cascadeEffects: [],
+          untouchedGuarantees: [
+            'Only removes persisted bookmark entries for this session',
+            'Conversations, composer drafts, session statuses, and pricing_ledger_v1.sqlite remain untouched'
+          ],
+          reversible: true
+        };
+      }
+      if (typeof sdmFn === 'function') {
+        const modalRes = await sdmFn({
+          document: doc,
+          window: navWindow,
+          theme: getThemeOpt ? getThemeOpt() : 'dark',
+          lang,
+          preview: previewObj,
+          getActiveSessionId: () => {
+            const cur = resolveActiveSession();
+            return cur && !cur.isBlank ? normalizeBookmarkCascadeId(cur.cascadeId || '') : '';
+          }
+        });
+        if (!modalRes || !modalRes.confirmed) {
+          return { ok: false, canceled: true, drifted: Boolean(modalRes?.drifted) };
+        }
+        if (onReclaimStorage && modalRes.confirmToken) {
+          const reclaimRes = await Promise.resolve(onReclaimStorage({
+            action: 'reclaimBookmarks',
+            mode: 'sessions',
+            sessionIds: [cascadeId],
+            confirmed: true,
+            confirmToken: modalRes.confirmToken,
+            expectedFingerprint: modalRes.expectedFingerprint,
+            expectedActiveSessionId: modalRes.expectedActiveSessionId,
+            currentActiveSessionId: modalRes.currentActiveSessionId
+          }));
+          if (!reclaimRes || !reclaimRes.ok) {
+            return reclaimRes || { ok: false, error: 'RECLAIM_FAILED' };
+          }
+          if (Array.isArray(reclaimRes.bookmarks)) {
+            applyAuthoritativeBookmarks(reclaimRes.bookmarks);
+          } else {
+            bookmarkStore.clear(cascadeId);
+            renderAll();
+            refreshStarStates();
+          }
+          return { ok: true, removedCount: Number(reclaimRes.removedCount || items.length), txId: reclaimRes.txId || null };
+        }
+      }
+      const cleared = bookmarkStore.clear(cascadeId);
+      renderAll();
+      refreshStarStates();
+      if (cleared && cleared.changed) {
+        pushBookmarkMutationAsync({ action: 'clearSession', sessionIds: [cascadeId], cascadeId });
+      }
+      return cleared;
     }
 
     function getBookmarks(cascadeId) {
@@ -6464,10 +6639,37 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         .sort((a, b) => a.stepIndex - b.stepIndex);
     }
 
-    function showNavToast(message, durationMs = 1350) {
+    function showNavToast(message, durationMs = 1350, toastOpts = null) {
       if (!dom.navToast || !message) return;
-      dom.navToast.textContent = String(message);
-      dom.navToast.className = 'ag-nav-toast is-visible';
+      const hasAction = Boolean(toastOpts && typeof toastOpts.onAction === 'function' && toastOpts.actionLabel);
+      dom.navToast.textContent = '';
+      if (hasAction && doc && typeof doc.createElement === 'function') {
+        const msgSpan = doc.createElement('span');
+        msgSpan.textContent = String(message);
+        const actBtn = doc.createElement('button');
+        actBtn.type = 'button';
+        actBtn.className = 'ag-nav-toast-undo';
+        actBtn.setAttribute('data-testid', 'ag-nav-toast-undo');
+        actBtn.textContent = String(toastOpts.actionLabel);
+        actBtn.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          if (dom.navToastTimer && clearTimer) {
+            try { clearTimer(dom.navToastTimer); } catch { }
+            dom.navToastTimer = null;
+          }
+          if (dom.navToast) {
+            dom.navToast.className = 'ag-nav-toast';
+            dom.navToast.textContent = '';
+          }
+          try { toastOpts.onAction(); } catch { }
+        });
+        dom.navToast.appendChild(msgSpan);
+        dom.navToast.appendChild(actBtn);
+        dom.navToast.className = 'ag-nav-toast is-visible has-action';
+      } else {
+        dom.navToast.textContent = String(message);
+        dom.navToast.className = 'ag-nav-toast is-visible';
+      }
       if (dom.navToastTimer && clearTimer) {
         try { clearTimer(dom.navToastTimer); } catch { }
         dom.navToastTimer = null;
@@ -6475,7 +6677,10 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       if (setTimer) {
         dom.navToastTimer = setTimer(() => {
           dom.navToastTimer = null;
-          if (dom.navToast) dom.navToast.className = 'ag-nav-toast';
+          if (dom.navToast) {
+            dom.navToast.className = 'ag-nav-toast';
+            dom.navToast.textContent = '';
+          }
         }, durationMs);
       }
     }
@@ -7369,7 +7574,10 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       const addDisabledAttr = cascadeId ? '' : ' disabled aria-disabled="true"';
       const addTitle = cascadeId ? copy.bookmarkThis : (copy.noBookmarks || copy.bookmarkThis);
       const addBtnHtml = `<button type="button" class="ag-cp-bookmark-add" data-ag-bookmark-add-current="1"${addDisabledAttr} title="${escapeHtml(addTitle)}">${ICONS.star}<span>${escapeHtml(copy.addBookmark)}</span></button>`;
-      return `<div class="ag-cp-drawer-head"><span>${escapeHtml(copy.bookmarksTitle)}${items.length ? ` (${items.length})` : ''}</span><span class="ag-cp-drawer-head-actions">${addBtnHtml}<button type="button" class="ag-cp-close" data-ag-panel-close="bookmarks" aria-label="${escapeHtml(copy.close)}">${ICONS.close}</button></span></div>${rows}`;
+      const clearBtnHtml = items.length > 0
+        ? `<button type="button" class="ag-cp-bookmark-clear" data-ag-bookmark-clear-current="1" title="${escapeHtml(copy.clearSessionBookmarks || copy.removeBookmark)}"><span>${escapeHtml(copy.clearSessionBookmarks || copy.removeBookmark)}</span></button>`
+        : '';
+      return `<div class="ag-cp-drawer-head"><span>${escapeHtml(copy.bookmarksTitle)}${items.length ? ` (${items.length})` : ''}</span><span class="ag-cp-drawer-head-actions">${addBtnHtml}${clearBtnHtml}<button type="button" class="ag-cp-close" data-ag-panel-close="bookmarks" aria-label="${escapeHtml(copy.close)}">${ICONS.close}</button></span></div>${rows}`;
     }
 
     function renderShortcutPanelMarkup() {
@@ -11011,6 +11219,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         'data-ag-item-index',
         'data-ag-nav-action',
         'data-ag-bookmark-add-current',
+        'data-ag-bookmark-clear-current',
         'data-ag-bookmark-jump',
         'data-ag-bookmark-remove',
         'data-ag-shortcut-record',
@@ -11065,6 +11274,10 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       }
       if (attr === 'data-ag-bookmark-add-current') {
         toggleBookmarkAt({});
+        return;
+      }
+      if (attr === 'data-ag-bookmark-clear-current') {
+        void clearCurrentSessionBookmarks();
         return;
       }
       if (attr === 'data-ag-bookmark-jump') {
@@ -12800,6 +13013,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       reindex,
       toggleBookmarkAt,
       removeBookmark,
+      clearCurrentSessionBookmarks,
       getBookmarks,
       syncBookmarksFromBackend,
       applyAuthoritativeBookmarks,

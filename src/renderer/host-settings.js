@@ -15,6 +15,7 @@ function createHostSettingsController(deps = {}) {
     onNativeColorChange = null,
     onNativeResetColors = null,
     onNativeAction = null,
+    onPreviewComposerDraftsClear = null,
     onAccountsPageAction = null,
     refreshSingleAccountForAll = null,
     refreshAllThrottleMs = 0,
@@ -6033,6 +6034,7 @@ function createHostSettingsController(deps = {}) {
             onNativeResetColors();
           }
         },
+        ...(typeof onPreviewComposerDraftsClear === 'function' ? { onPreviewComposerDraftsClear } : {}),
         onAction: (actionName, payload) => {
           if (actionName === 'refreshConfigSyncSettings') {
             remoteControlLocalCache.remoteControlMcpEnabled = undefined;

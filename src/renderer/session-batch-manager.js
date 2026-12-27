@@ -3635,6 +3635,72 @@
       const isClear = nextStatus === null || nextStatus === undefined || nextStatus === '' || String(nextStatus).trim().toLowerCase() === 'none';
       const cleanStatus = isClear ? null : String(nextStatus).trim().toLowerCase();
 
+      if (isClear && options.confirmStatusClearModal === true) {
+        const sdmFn = typeof globalThis !== 'undefined' ? globalThis.__AGSessionStorageUi?.createSafeDeleteConfirmModal : null;
+        if (typeof sdmFn === 'function') {
+          const activeCid = typeof options.getCurrentSessionId === 'function'
+            ? String(options.getCurrentSessionId() || '').trim()
+            : '';
+          let previewObj = null;
+          if (typeof options.onPreviewStatusClear === 'function') {
+            try {
+              const p = await Promise.resolve(options.onPreviewStatusClear({
+                category: 'sessionStatus',
+                mode: 'sessions',
+                sessionIds: ids,
+                ...(activeCid ? { activeSessionId: activeCid } : {})
+              }));
+              if (p && p.ok) previewObj = p;
+            } catch { }
+          }
+          if (!previewObj) {
+            let localCount = 0;
+            for (const sid of ids) {
+              try {
+                const cur = typeof options.getSessionStatus === 'function' ? options.getSessionStatus(sid) : null;
+                const st = cur && typeof cur === 'object' ? cur.status : cur;
+                if (st && st !== 'none') localCount += 1;
+              } catch { }
+            }
+            previewObj = {
+              category: 'sessionStatus',
+              mode: 'sessions',
+              itemCount: localCount > 0 ? localCount : ids.length,
+              reclaimableBytes: 0,
+              activeSessionId: activeCid || null,
+              affectedSessions: ids.map((sid) => ({ id: sid, title: sid })),
+              cascadeEffects: [],
+              untouchedGuarantees: [
+                'Only clears status badges on the selected sessions',
+                'Conversations, composer drafts, bookmarks, and pricing_ledger_v1.sqlite remain untouched'
+              ],
+              reversible: true
+            };
+          } else {
+            previewObj = {
+              ...previewObj,
+              itemCount: Math.max(Number(previewObj.itemCount) || 0, ids.length),
+              allowZeroConfirm: false
+            };
+          }
+          batchActionBusy = false;
+          syncDockBusyVisuals();
+          const modalRes = await sdmFn({
+            document: doc,
+            window: win,
+            theme: resolveTheme(),
+            lang,
+            preview: previewObj,
+            getActiveSessionId: typeof options.getCurrentSessionId === 'function' ? options.getCurrentSessionId : null
+          });
+          if (!modalRes || !modalRes.confirmed) {
+            return { ok: false, canceled: true, drifted: Boolean(modalRes?.drifted) };
+          }
+          batchActionBusy = true;
+          syncDockBusyVisuals();
+        }
+      }
+
       const prevStatuses = {};
       if (typeof options.getSessionStatus === 'function') {
         for (const sid of ids) {
@@ -3955,6 +4021,8 @@
         if (res && res.ok && token) {
           specRef.preview = res;
           specRef.confirmToken = token;
+          specRef.safeDeleteConfirmToken = res.safeDeleteConfirmToken || '';
+          specRef.safeDeleteFingerprint = res.safeDeleteFingerprint || '';
           specRef.previewState = 'ready';
           specRef.previewError = '';
           specRef.targetProject = cleanTarget;
@@ -3966,10 +4034,17 @@
             el.removeAttribute?.('data-loading');
           }
           if (modalImpactSessionsEl) {
-            modalImpactSessionsEl.textContent = formatCopy(copy.confirmImpactSessionsValue, {
+            const extraParts = [];
+            if (specRef.action === 'delete') {
+              if (Number(res.relatedBookmarksCount) > 0) extraParts.push(`bookmarks:${res.relatedBookmarksCount}`);
+              if (Number(res.relatedTagsCount) > 0) extraParts.push(`tags:${res.relatedTagsCount}`);
+              if (Number(res.relatedStatusesCount) > 0) extraParts.push(`statuses:${res.relatedStatusesCount}`);
+            }
+            const extraSuffix = extraParts.length > 0 ? ` · [${extraParts.join(', ')}]` : '';
+            modalImpactSessionsEl.textContent = `${formatCopy(copy.confirmImpactSessionsValue, {
               sessions: res.sessionCount,
               files: res.totalFiles || 0
-            });
+            })}${extraSuffix}`;
           }
           if (modalImpactSizeEl) modalImpactSizeEl.textContent = res.humanSize || '0 B';
           if (modalImpactBackupEl) modalImpactBackupEl.textContent = res.backupPathPromise || res.backupsRoot || '—';
@@ -3984,6 +4059,8 @@
           : copy.confirmPreviewError;
         specRef.preview = null;
         specRef.confirmToken = '';
+        specRef.safeDeleteConfirmToken = '';
+        specRef.safeDeleteFingerprint = '';
         specRef.previewState = 'error';
         specRef.previewError = errMsg;
         if (modalBackdropEl) modalBackdropEl.setAttribute('data-preview-state', 'error');
@@ -4000,6 +4077,8 @@
           : copy.confirmPreviewError;
         specRef.preview = null;
         specRef.confirmToken = '';
+        specRef.safeDeleteConfirmToken = '';
+        specRef.safeDeleteFingerprint = '';
         specRef.previewState = 'error';
         specRef.previewError = errMsg;
         if (modalBackdropEl) modalBackdropEl.setAttribute('data-preview-state', 'error');
@@ -4222,7 +4301,11 @@
               action: 'delete',
               sessionIds: ids,
               confirmed: true,
-              confirmToken: specRef.confirmToken
+              confirmToken: specRef.confirmToken,
+              ...(specRef.safeDeleteConfirmToken ? {
+                safeDeleteConfirmToken: specRef.safeDeleteConfirmToken,
+                safeDeleteFingerprint: specRef.safeDeleteFingerprint
+              } : {})
             };
 
         const res = await invokeAction(reqPayload);

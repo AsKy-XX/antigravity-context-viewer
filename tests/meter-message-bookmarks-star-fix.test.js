@@ -592,6 +592,8 @@ test('真实 Chromium 浏览器 E2E：阻断冒泡的气泡点击星标（含内
     const jump = d ? d.querySelector('.ag-cp-bookmark-jump') : null;
     const rm = d ? d.querySelector('.ag-cp-bookmark-remove') : null;
     const add = d ? d.querySelector('.ag-cp-bookmark-add') : null;
+    const clr = d ? d.querySelector('[data-ag-bookmark-clear-current="1"]') : null;
+    const cls = d ? d.querySelector('[data-ag-panel-close="bookmarks"]') : null;
     const measureBtn = (el) => {
       if (!el) return null;
       const r = el.getBoundingClientRect();
@@ -607,7 +609,10 @@ test('真实 Chromium 浏览器 E2E：阻断冒泡的气泡点击星标（含内
         scrollH: el.scrollHeight,
         clientH: el.clientHeight,
         whiteSpace: cs.whiteSpace,
-        flexShrink: cs.flexShrink
+        flexShrink: cs.flexShrink,
+        fontWeight: cs.fontWeight,
+        hasClearClass: el.classList.contains('ag-cp-bookmark-clear'),
+        hasRemoveClass: el.classList.contains('ag-cp-bookmark-remove')
       };
     };
     return {
@@ -616,12 +621,23 @@ test('真实 Chromium 浏览器 E2E：阻断冒泡的气泡点击星标（含内
       rowBottom: row ? Math.round(row.getBoundingClientRect().bottom) : 0,
       jumpRight: jump ? Math.round(jump.getBoundingClientRect().right) : 0,
       rm: measureBtn(rm),
-      add: measureBtn(add)
+      add: measureBtn(add),
+      clr: measureBtn(clr),
+      cls: measureBtn(cls)
     };
   })()`);
   assert.equal(drawerInfo.open, true);
   assert.equal(drawerInfo.rows, 1);
-  assert.ok(drawerInfo.rm && drawerInfo.add);
+  assert.ok(drawerInfo.rm && drawerInfo.add && drawerInfo.clr && drawerInfo.cls);
+  assert.equal(drawerInfo.clr.hasClearClass, true, '抽屉头部清空按钮必须使用独立类名 ag-cp-bookmark-clear');
+  assert.equal(drawerInfo.clr.hasRemoveClass, false, '抽屉头部清空按钮不得复用行级类名 ag-cp-bookmark-remove');
+  assert.equal(drawerInfo.clr.whiteSpace, 'nowrap', '清空书签按钮必须禁止折行');
+  assert.equal(drawerInfo.clr.flexShrink, '0', '清空书签按钮必须 flex-shrink: 0');
+  assert.ok(Number(drawerInfo.clr.fontWeight) < 600, `清空书签按钮字重不得 >= 600 (actual=${drawerInfo.clr.fontWeight})`);
+  assert.ok(drawerInfo.clr.scrollH <= drawerInfo.clr.clientH + 1, `清空书签按钮文字不得垂直溢出 (scrollH=${drawerInfo.clr.scrollH}, clientH=${drawerInfo.clr.clientH})`);
+  assert.ok(drawerInfo.clr.scrollW <= drawerInfo.clr.clientW + 1, `清空书签按钮文字不得水平溢出 (scrollW=${drawerInfo.clr.scrollW}, clientW=${drawerInfo.clr.clientW})`);
+  assert.ok(drawerInfo.add.right <= drawerInfo.clr.left + 1, '添加书签按钮不得与清空书签按钮重叠');
+  assert.ok(drawerInfo.clr.right <= drawerInfo.cls.left + 1, '清空书签按钮不得与关闭按钮重叠');
   assert.equal(drawerInfo.rm.whiteSpace, 'nowrap', '移除书签按钮必须禁止折行');
   assert.equal(drawerInfo.rm.flexShrink, '0', '移除书签按钮必须 flex-shrink: 0 防止被长标题挤窄');
   assert.ok(drawerInfo.rm.scrollH <= drawerInfo.rm.clientH + 1, `移除书签按钮文字不得垂直溢出 (scrollH=${drawerInfo.rm.scrollH}, clientH=${drawerInfo.rm.clientH})`);
