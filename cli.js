@@ -64,7 +64,8 @@ const {
   evaluateCdpValueWithTimeout,
   isCdpEvaluateTimeoutError,
   buildFrozenPageDiagnosticMessage,
-  createFrozenPageLiveError
+  createFrozenPageLiveError,
+  doesCdpPortMatchCustomAsarPath
 } = require(resolveLibModule('live-host'));
 
 const asar = loadAsarEngine();
@@ -1702,11 +1703,24 @@ async function queryLiveWindow(options = {}) {
       }
     }
     const discovered = await discoverCdpTargetsWithBrowserFallback(options);
+    const port = discovered.port;
+    if (options.customPath && options.skipInstallPathCheck !== true) {
+      const pathMatch = doesCdpPortMatchCustomAsarPath(port, options.customPath, options);
+      if (pathMatch && pathMatch.matched === false) {
+        return {
+          running: false,
+          cdpEnabled: false,
+          pageFound: false,
+          origins: [],
+          skipped: true,
+          reason: pathMatch.reason || 'target_install_path_mismatch'
+        };
+      }
+    }
     const matchedTargets = filterWorkbenchCdpPages(discovered.pages);
     const pluginIframes = (Array.isArray(discovered.allPages) ? discovered.allPages : [])
       .filter(p => p && p.type === 'iframe' && isAllowedPluginIframeUrl(p.url, options))
       .map(p => ({ id: p.id || null, url: p.url, hasWs: Boolean(p.webSocketDebuggerUrl) }));
-    const port = discovered.port;
     if (matchedTargets.length === 0) {
       return {
         running: true,
@@ -1762,8 +1776,16 @@ async function queryLiveWindow(options = {}) {
           liveBridgeAttached: window.__AGContextMeterLive ? {
             version: window.__AGContextMeterLive.version || null,
             port: window.__AGContextMeterLive.port || null,
-            backendSource: window.__AGContextMeterLive.backendSource || 'live-host'
+            backendSource: window.__AGContextMeterLive.backendSource || 'live-host',
+            nativePlugin: Boolean(window.__AGContextMeterLive.nativePlugin === true || window.__AGContextMeterLive.backendSource === 'native-sidecar')
           } : null,
+          nativePluginActive: Boolean(
+            window.__AGContextMeterHostTransport?.backendSource === 'native-sidecar'
+            || window.__AGContextMeterLive?.nativePlugin === true
+            || window.__AGContextMeterLive?.backendSource === 'native-sidecar'
+            || (typeof document !== 'undefined' && document?.documentElement?.getAttribute?.('data-ag-native-plugin') === 'true')
+            || (typeof document !== 'undefined' && document?.getElementById?.('ag-context-meter')?.getAttribute?.('data-ag-native-plugin') === 'true')
+          ),
           effectiveBackendSource: backendStatus?.backendSource || (ipcRuntimeInfo?.backendVersion ? 'electron-ipc' : null),
           effectiveBackendVersion: backendStatus?.backendVersion || quotaState?.state?.collectorVersion || ipcRuntimeInfo?.backendVersion || null,
           badgeText: root?.getElementById('amount')?.textContent || null,
@@ -3799,6 +3821,21 @@ async function runWatchDaemon(options = {}) {
         continue;
       }
 
+      const isNativePluginManagedWindow = Boolean(
+        live.nativePluginActive === true
+        || live.liveBridgeAttached?.nativePlugin === true
+        || live.liveBridgeAttached?.backendSource === 'native-sidecar'
+        || live.effectiveBackendSource === 'native-sidecar'
+      );
+      if (isNativePluginManagedWindow) {
+        if (cycles >= maxCycles) {
+          exitReason = 'max_cycles';
+          break;
+        }
+        await sleep(pollIntervalMs);
+        continue;
+      }
+
       let meterEnabled = true;
       let modCfgSnapshot = null;
       try {
@@ -4390,10 +4427,29 @@ async function cmdLive(customPath = null, cdpOptions = {}, options = {}) {
 
   const effectiveCdpOptions = {
     ...cdpOptions,
+    ...(customPath ? { customPath } : {}),
     ...(ensured.port && !cdpOptions.port ? { port: ensured.port } : {}),
     ...(options.stateDir ? { stateDir: options.stateDir } : {}),
     ...(options.bundleDir ? { bundleDir: bundleRoot } : {})
   };
+  const isNativeManagedLiveWindow = Boolean(
+    ensured.live?.nativePluginActive === true
+    || ensured.live?.liveBridgeAttached?.nativePlugin === true
+    || ensured.live?.liveBridgeAttached?.backendSource === 'native-sidecar'
+    || ensured.live?.effectiveBackendSource === 'native-sidecar'
+  );
+  if (isNativeManagedLiveWindow && options.nativeSidecarMode !== true) {
+    if (!options.silent) {
+      console.log('检测到目标窗口已由官方原生插件接管，已自动跳过外部 live 注入。');
+    }
+    return {
+      ok: true,
+      skipped: true,
+      reason: 'native_plugin_active',
+      injectedCount: 0,
+      windowCount: ensured.live?.windowCount || 1
+    };
+  }
   const ensureBridgeFn = typeof options._ensureBridge === 'function' ? options._ensureBridge : ensureLiveBridgeIfNeeded;
   const hotInjectFn = typeof options._hotInject === 'function' ? options._hotInject : invokeHotInjectWithBrowserFallback;
 
@@ -4411,6 +4467,21 @@ async function cmdLive(customPath = null, cdpOptions = {}, options = {}) {
   } catch (liveErr) {
     await rollbackPreparedLiveBridge(bridgePrep);
     throw liveErr;
+  }
+  if (report && report.skipped === true && (report.reason === 'native_plugin_active' || report.reason === 'target_install_path_mismatch')) {
+    await rollbackPreparedLiveBridge(bridgePrep);
+    if (!options.silent) {
+      console.log(report.reason === 'native_plugin_active'
+        ? '检测到目标窗口已由官方原生插件接管，已自动跳过外部 live 注入。'
+        : '目标 CDP 端口与指定的客户端安装路径不匹配，已自动跳过跨端注入。');
+    }
+    return {
+      ok: true,
+      skipped: true,
+      reason: report.reason,
+      injectedCount: 0,
+      windowCount: report.windowCount || 0
+    };
   }
   if (!report.ok) {
     await rollbackPreparedLiveBridge(bridgePrep);

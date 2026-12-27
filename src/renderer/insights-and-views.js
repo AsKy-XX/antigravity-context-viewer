@@ -12809,10 +12809,18 @@
         const planEditorMount = doc.createElement('div');
         planEditorMount.className = 'ag-ph-plan-editor-mount';
         planEditorMount.setAttribute('data-om-ph-plan-editor', 'true');
-        queueMicrotask(() => {
-          if (!planEditorMount.isConnected) return;
+        const mountEditorNow = () => {
+          if (!planEditorMount.isConnected) return false;
+          if (planEditorMount.querySelector?.('[data-om-plan-portal="true"]') && profilePlanEditorCtrl) {
+            return true;
+          }
           destroyProfilePlanEditor();
           profilePlanEditorCtrl = deps.mountPlanEditor(planEditorMount, { defaultExpanded: standalonePlanTab });
+          return Boolean(profilePlanEditorCtrl);
+        };
+        card.__agMountPlanEditorNow = mountEditorNow;
+        queueMicrotask(() => {
+          mountEditorNow();
         });
         card.__agPlanEditorMount = planEditorMount;
       }
@@ -14050,7 +14058,12 @@
         dailyKeysCount
       ].join('|');
 
-      if (profilePaneSigs[profileSubtab] === targetPaneSig && activePane.firstChild) {
+      const planEditorHealthy = profileSubtab !== 'plan'
+        || Boolean(
+          profilePlanEditorCtrl
+          && activePane.querySelector?.('[data-om-plan-portal="true"]')
+        );
+      if (profilePaneSigs[profileSubtab] === targetPaneSig && activePane.firstChild && planEditorHealthy) {
         activePane.hidden = false;
         shellState.activeSubtab = profileSubtab;
         if (profileSubtab === 'tokens') {
@@ -14313,8 +14326,12 @@
             shortcut.onclick = () => { profileSubtab = 'usage-billing'; renderProfileHome(); };
             planWrap.appendChild(shortcut);
           }
-          planWrap.appendChild(renderProfilePlanPriceCard(copy, { standalonePlanTab: true }));
+          const priceCardEl = renderProfilePlanPriceCard(copy, { standalonePlanTab: true });
+          planWrap.appendChild(priceCardEl);
           activePane.appendChild(planWrap);
+          if (typeof priceCardEl?.__agMountPlanEditorNow === 'function') {
+            priceCardEl.__agMountPlanEditorNow();
+          }
         }
       } else {
         const preservedHeatCard = (renderHeatmapFn && profileHeatmapCtrl)

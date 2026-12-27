@@ -8,6 +8,56 @@
   if (!__hasCustomHostTransport && ((location.protocol !== 'https:' && location.protocol !== 'http:') || (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost'))) return;
 
   const HOT_RELOAD_SCROLL_IDS = ['panel', 'panel-tokens', 'panel-quota', 'ctx-model-list', 'view-quota', 'quota-view-body'];
+  const compareTopSemver = (vA, vB) => {
+    const parse = (raw) => {
+      const m = String(raw || '').trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+    };
+    const a = parse(vA);
+    const b = parse(vB);
+    if (!a || !b) return 0;
+    for (let i = 0; i < 3; i += 1) {
+      if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
+    }
+    return 0;
+  };
+  try {
+    const existingActiveHost = globalThis.__AGContextMeterActiveHost
+      || (typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('ag-context-meter') : null);
+    const existingHostConnected = Boolean(existingActiveHost && existingActiveHost.isConnected !== false);
+    if (existingHostConnected) {
+      const existingIsNativePlugin = Boolean(
+        existingActiveHost.getAttribute?.('data-ag-native-plugin') === 'true'
+        || existingActiveHost.getAttribute?.('data-backend-source') === 'native-sidecar'
+        || (typeof document !== 'undefined' && document?.documentElement?.getAttribute?.('data-ag-native-plugin') === 'true')
+      );
+      if (existingIsNativePlugin) {
+        const incomingLiveObj = (typeof window !== 'undefined' ? window.__AGContextMeterLive : globalThis.__AGContextMeterLive) || null;
+        const incomingHotCtx = (typeof window !== 'undefined' ? window.__AGContextMeterHotReloadContext : globalThis.__AGContextMeterHotReloadContext) || null;
+        const incomingTransportSource = String(globalThis.__AGContextMeterHostTransport?.backendSource || '').trim();
+        const incomingIsNativePlugin = Boolean(
+          incomingTransportSource === 'native-sidecar'
+          || incomingLiveObj?.nativePlugin === true
+          || incomingLiveObj?.backendSource === 'native-sidecar'
+          || incomingHotCtx?.nativePlugin === true
+          || incomingHotCtx?.source === 'native-sidecar-hotreload'
+        );
+        if (!incomingIsNativePlugin) {
+          return;
+        }
+        const existingVersion = String(globalThis.__AGContextMeter?.version || existingActiveHost.getAttribute?.('data-meter-version') || '').trim();
+        const verCmp = compareTopSemver(METER_VERSION, existingVersion);
+        if (verCmp < 0) {
+          return;
+        }
+        const existingBuildId = String(existingActiveHost.getAttribute?.('data-renderer-build-id') || '').trim();
+        const incomingBuildId = String(incomingHotCtx?.rendererBuildId || '').trim();
+        if (verCmp === 0 && incomingHotCtx?.forceReinject !== true && (!incomingBuildId || (existingBuildId && incomingBuildId === existingBuildId))) {
+          return;
+        }
+      }
+    }
+  } catch { }
 
   let inheritedHotReloadState = null;
   try {
@@ -4712,6 +4762,25 @@
   host.setAttribute('data-meter-version', METER_VERSION);
   host.setAttribute('data-ag-meter-instance', AG_INSTANCE_EPOCH_ID);
   host.setAttribute('data-om-mount-root', 'true');
+  const __isNativeSidecarRuntime = Boolean(
+    globalThis.__AGContextMeterHostTransport?.backendSource === 'native-sidecar'
+    || (typeof window !== 'undefined' && (
+      window.__AGContextMeterLive?.nativePlugin === true
+      || window.__AGContextMeterLive?.backendSource === 'native-sidecar'
+      || window.__AGContextMeterHotReloadContext?.nativePlugin === true
+    ))
+  );
+  if (__isNativeSidecarRuntime) {
+    host.setAttribute('data-ag-native-plugin', 'true');
+    host.setAttribute('data-backend-source', 'native-sidecar');
+    try { document?.documentElement?.setAttribute?.('data-ag-native-plugin', 'true'); } catch { }
+  }
+  const __initRendererBuildId = typeof window !== 'undefined'
+    ? String(window.__AGContextMeterHotReloadContext?.rendererBuildId || '').trim()
+    : '';
+  if (__initRendererBuildId) {
+    host.setAttribute('data-renderer-build-id', __initRendererBuildId);
+  }
   if (litePerformanceMode) {
     try { document?.documentElement?.setAttribute?.('data-ag-lite-mode', 'true'); } catch { }
     try { document?.body?.setAttribute?.('data-ag-lite-mode', 'true'); } catch { }
@@ -5228,6 +5297,9 @@
   let modalTopHost = null;
   let modalTopShadow = null;
   const composerSummary = shadow.getElementById('composer-status-bar');
+  const elPortalRoots = new Set();
+  let activePlanEditorPortalCleanup = null;
+  let activePlanEditorPortalHost = null;
   const isRadialTopLayerId = id => RADIAL_TOP_NODE_IDS.has(id) || id.startsWith('radial-slot-') || id.startsWith('radial-item-');
   const getPluginSearchRoots = () => {
     const roots = [shadow];
@@ -5240,6 +5312,9 @@
     if (acRoot && !roots.includes(acRoot)) roots.push(acRoot);
     const cpRoot = hostSettingsCtrl?.getCompactPageRoot?.();
     if (cpRoot && !roots.includes(cpRoot)) roots.push(cpRoot);
+    for (const pr of elPortalRoots) {
+      if (pr && !roots.includes(pr)) roots.push(pr);
+    }
     return roots;
   };
   let _syncingSessionTabsTone = false;
@@ -5650,7 +5725,8 @@
         contextMenuHubCtrl?.getHtmlGuardHost?.(),
         auxFileTabsCtrl?.getBodyHost?.(),
         composerDraftsCtrl?.getBannerHost?.(),
-        quickSubmitModalCtrl?.getModalElement?.()
+        quickSubmitModalCtrl?.getModalElement?.(),
+        activePlanEditorPortalHost
       ].filter(Boolean);
     if (!targets.length) return;
     const rawThemeAttr = host.getAttribute?.('data-theme');
@@ -5743,7 +5819,6 @@
       }
     } catch { }
   };
-  const elPortalRoots = new Set();
   const el = id => {
     if (id === 'composer-status-bar') return composerSummary;
     if (id.startsWith('csb-') || id.startsWith('tfl-') || id === 'token-five-line-card') {
@@ -7595,6 +7670,24 @@
     if (globalThis.__AGContextMeterActiveHost === host) {
       globalThis.__AGContextMeterActiveHost = null;
     }
+    try {
+      if (typeof activePlanEditorPortalCleanup === 'function') {
+        activePlanEditorPortalCleanup();
+      }
+    } catch { }
+    try { composerSummary?.remove?.(); } catch { }
+    try {
+      if (typeof document?.querySelectorAll === 'function') {
+        for (const cloneNode of Array.from(document.querySelectorAll('.ag-csb-pane-clone') || [])) {
+          try { cloneNode.remove?.(); } catch { }
+        }
+      }
+    } catch { }
+    try {
+      if (document?.documentElement?.getAttribute?.('data-ag-meter-instance') === AG_INSTANCE_EPOCH_ID) {
+        document.documentElement.removeAttribute?.('data-ag-native-plugin');
+      }
+    } catch { }
     activeDisposers.delete(earlyForceDispose);
     disposeRadialTopLayer();
     disposeCsbFloatTopLayer();
@@ -19721,6 +19814,15 @@
     try {
       const csbBar = el('composer-status-bar');
       if (!csbBar) return [];
+      try {
+        if (typeof document?.querySelectorAll === 'function') {
+          for (const dupBar of Array.from(document.querySelectorAll('#composer-status-bar') || [])) {
+            if (dupBar && dupBar !== csbBar) {
+              try { dupBar.remove?.(); } catch { }
+            }
+          }
+        }
+      } catch { }
       const marketplaceActive = typeof opts.marketplaceActive === 'boolean'
         ? opts.marketplaceActive
         : isHostMarketplaceActive();
@@ -19753,6 +19855,20 @@
         const primaryPane = panes.find(p => p.isFocused) || panes[0];
         let primaryPaneMounted = false;
         if (primaryPane && primaryPane.composerEl && isValidComposerMountHost(primaryPane.composerEl)) {
+          try {
+            let sib = primaryPane.composerEl.nextElementSibling;
+            while (sib) {
+              const nextSib = sib.nextElementSibling;
+              const isDupCsb = (sib.id === 'composer-status-bar' && sib !== csbBar)
+                || Boolean(sib.classList?.contains?.('ag-csb-pane-clone'));
+              if (isDupCsb) {
+                try { sib.remove?.(); } catch { }
+              } else if (sib !== csbBar) {
+                break;
+              }
+              sib = nextSib;
+            }
+          } catch { }
           if (primaryPane.composerEl.nextElementSibling !== csbBar) {
             primaryPane.composerEl.after?.(csbBar);
           }
@@ -19768,7 +19884,15 @@
           const nodes = Array.from(document.querySelectorAll('.ag-csb-pane-clone') || []);
           for (const n of nodes) {
             const k = n?.getAttribute?.('data-ag-csb-pane-key') || '';
-            if (k && !existingClones.has(k)) existingClones.set(k, n);
+            const conflictsPrimary = Boolean(
+              primaryPane
+              && (
+                (k && k === primaryPane.paneKey)
+                || (primaryPane.composerEl && n.previousElementSibling === primaryPane.composerEl)
+                || n.previousElementSibling === csbBar
+              )
+            );
+            if (!conflictsPrimary && k && !existingClones.has(k)) existingClones.set(k, n);
             else n?.remove?.();
           }
         } catch { }
@@ -29402,8 +29526,31 @@
 
   function mountPlanEditorPortal(containerEl, opts = {}) {
     if (!containerEl || typeof containerEl.attachShadow !== 'function') return null;
-    const nodes = ['plan-summary-bar', 'plan-detail-card'].map(id => shadow.getElementById(id)).filter(Boolean);
+    if (typeof activePlanEditorPortalCleanup === 'function') {
+      try { activePlanEditorPortalCleanup(); } catch { }
+      activePlanEditorPortalCleanup = null;
+      activePlanEditorPortalHost = null;
+    }
+    const findPlanNode = (id) => {
+      let found = el(id);
+      if (found) return found;
+      for (const r of getPluginSearchRoots()) {
+        found = r?.getElementById?.(id) || r?.querySelector?.(`#${id}`) || null;
+        if (found) return found;
+      }
+      return null;
+    };
+    const nodes = ['plan-summary-bar', 'plan-detail-card'].map(findPlanNode).filter(Boolean);
     if (!nodes.length) return null;
+    const sourceRoots = new Set([shadow]);
+    for (const n of nodes) {
+      try {
+        const rn = typeof n.getRootNode === 'function' ? n.getRootNode() : null;
+        if (rn && rn !== document && typeof rn.querySelectorAll === 'function') {
+          sourceRoots.add(rn);
+        }
+      } catch { }
+    }
     const portalHost = document.createElement('div');
     portalHost.className = 'ag-ph-plan-portal-host';
     portalHost.setAttribute('data-om-plan-portal', 'true');
@@ -29414,7 +29561,30 @@
     }
     containerEl.appendChild(portalHost);
     const sh = portalHost.attachShadow({ mode: 'open' });
-    for (const st of Array.from(shadow.querySelectorAll('style'))) sh.appendChild(st.cloneNode(true));
+    const clonedStyleIds = new Set();
+    const clonedStyleTexts = new Set();
+    const appendStyleClone = (st) => {
+      if (!st) return;
+      const stId = String(st.id || '').trim();
+      const stTxt = String(st.textContent || '');
+      if (stId && clonedStyleIds.has(stId)) return;
+      if (!stId && stTxt && clonedStyleTexts.has(stTxt)) return;
+      if (stId) clonedStyleIds.add(stId);
+      if (stTxt) clonedStyleTexts.add(stTxt);
+      try { sh.appendChild(st.cloneNode(true)); } catch { }
+    };
+    for (const sr of sourceRoots) {
+      try {
+        for (const st of Array.from(sr.querySelectorAll('style') || [])) {
+          appendStyleClone(st);
+        }
+      } catch { }
+    }
+    try {
+      const docRedesignStyle = document?.head?.querySelector?.('#ag-plan-page-redesign-styles')
+        || document?.getElementById?.('ag-plan-page-redesign-styles');
+      if (docRedesignStyle) appendStyleClone(docRedesignStyle);
+    } catch { }
     const extra = document.createElement('style');
     extra.textContent = ':host{display:block !important;position:static !important;height:auto !important;width:auto !important;min-width:0;z-index:auto !important;contain:none !important;} .ag-ph-plan-portal-body{display:flex;flex-direction:column;gap:8px;min-width:0;}';
     sh.appendChild(extra);
@@ -29424,19 +29594,35 @@
     const origins = nodes.map(n => ({ node: n, parent: n.parentNode, next: n.nextSibling, display: n.style.display }));
     for (const n of nodes) body.appendChild(n);
     elPortalRoots.add(sh);
+    activePlanEditorPortalHost = portalHost;
     try { planPageRedesignCtrl?.ensureAllStylesInjected?.(); } catch { }
+    try { planPageRedesignCtrl?.bindDomEvents?.(); } catch { }
     const shouldExpand = opts && opts.defaultExpanded === true ? true : Boolean(planDetailExpanded);
-    try { setPlanDetailExpanded(shouldExpand, { skipReposition: true }); } catch { }
+    try { setPlanDetailExpanded(shouldExpand, { skipReposition: true, force: shouldExpand }); } catch { }
+    if (shouldExpand) {
+      const sumBar = el('plan-summary-bar');
+      if (sumBar && sumBar.style && sumBar.style.display === 'none') {
+        sumBar.style.display = '';
+      }
+      const detCard = el('plan-detail-card');
+      if (detCard) {
+        if (detCard.style) detCard.style.display = 'block';
+        detCard.classList?.add?.('is-expanded');
+        detCard.setAttribute?.('data-expanded', 'true');
+      }
+    }
     try { if (ANTIGRAVITY_TOKEN_DATA?.planStatus) renderPlanDetail(ANTIGRAVITY_TOKEN_DATA.planStatus, { skipPriceAnimation: true }); } catch { }
+    try { planPageRedesignCtrl?.syncPlanRedesignUi?.(ANTIGRAVITY_TOKEN_DATA?.planStatus || null); } catch { }
+    try { if (typeof syncAllNativeSelectDropdowns === 'function') syncAllNativeSelectDropdowns(); } catch { }
     let refreshTimer = null;
     let saveObserver = null;
-    const feedbackEl = sh.getElementById('plan-save-feedback') || shadow.getElementById('plan-save-feedback');
+    const feedbackEl = el('plan-save-feedback');
     if (feedbackEl && typeof MutationObserver === 'function') {
       saveObserver = new MutationObserver(() => {
         if (feedbackEl.style.display === 'none' || !String(feedbackEl.textContent || '').trim()) return;
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
-          const form = shadow.getElementById('plan-custom-form') || sh.getElementById('plan-custom-form');
+          const form = el('plan-custom-form');
           if (form && form.style.display !== 'none' && getComputedStyle(form).display !== 'none') return;
           try { insightsHostCtrl?.refreshProfileHome?.(); } catch { }
         }, 350);
@@ -29445,22 +29631,27 @@
     }
 
     let destroyed = false;
+    const destroyPortal = () => {
+      if (destroyed) return;
+      destroyed = true;
+      if (activePlanEditorPortalCleanup === destroyPortal) activePlanEditorPortalCleanup = null;
+      if (activePlanEditorPortalHost === portalHost) activePlanEditorPortalHost = null;
+      clearTimeout(refreshTimer);
+      try { saveObserver?.disconnect(); } catch { }
+      elPortalRoots.delete(sh);
+      for (const o of origins) {
+        try {
+          if (o.parent) o.parent.insertBefore(o.node, o.next && o.next.parentNode === o.parent ? o.next : null);
+          o.node.style.display = o.display;
+        } catch { }
+      }
+      try { portalHost.remove(); } catch { }
+    };
+    activePlanEditorPortalCleanup = destroyPortal;
     return {
       host: portalHost,
-      destroy: () => {
-        if (destroyed) return;
-        destroyed = true;
-        clearTimeout(refreshTimer);
-        try { saveObserver?.disconnect(); } catch { }
-        elPortalRoots.delete(sh);
-        for (const o of origins) {
-          try {
-            if (o.parent) o.parent.insertBefore(o.node, o.next && o.next.parentNode === o.parent ? o.next : null);
-            o.node.style.display = o.display;
-          } catch { }
-        }
-        try { portalHost.remove(); } catch { }
-      }
+      shadowRoot: sh,
+      destroy: destroyPortal
     };
   }
 
@@ -85306,6 +85497,8 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       renderTurnFooterStats();
     },
     syncPricingCatalog: opts => triggerSyncPricingCatalog(opts),
+    mountPlanEditorPortalForTest: (containerEl, opts) => mountPlanEditorPortal(containerEl, opts),
+    getHostSettingsCtrlForTest: () => hostSettingsCtrl,
     ensureComposerStatusBarMountedForTest: () => ensureComposerStatusBarMounted(),
     getComposerStatusBarStateForTest: () => {
       renderComposerStatusBar();

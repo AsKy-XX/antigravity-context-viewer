@@ -209,9 +209,16 @@ function createSidebarAccountController(deps = {}) {
     's0'
   ]);
   const SA_MAX_ACCOUNT_CACHE = 64;
+  const SA_ACTIVE_ACCOUNT_LKG_TTL_MS = 180000;
   const lastValidDualQuotaByAccount = new Map();
   const lastValidCompactHintByAccount = new Map();
   let lastPlanInfo = { text: '', fullText: '', isUltra: false, unknown: true };
+  let lastKnownActiveAcc = null;
+  let lastKnownActiveAtMs = 0;
+  let lastKnownPlanInfo = null;
+  let lastKnownDualQuota = null;
+  let lastKnownAccountUsage = null;
+  let usingLkgActiveAccount = false;
   let lastLang = 'zh-CN';
   let switchingEmail = null;
   let refreshingActive = false;
@@ -5040,12 +5047,50 @@ ${sharedTierBadgeCss}
     scheduleNextTurn();
   }
 
+  function saHasValidAccountIdentity(acc) {
+    if (!acc || typeof acc !== 'object') return false;
+    const email = typeof acc.email === 'string' ? acc.email.trim() : '';
+    const accountId = typeof acc.accountId === 'string' ? acc.accountId.trim() : '';
+    const name = typeof acc.name === 'string' ? acc.name.trim() : '';
+    return Boolean(email || accountId || name);
+  }
+
   function render(force = false, opts = {}) {
     if (disposed || !shadowRoot) return;
     updateCompactAttr();
     const st = getState() || {};
     const accounts = Array.isArray(st.accounts) ? st.accounts : [];
-    const activeAcc = accounts.find((a) => a && a.isActive) || st.activeAccount || null;
+    const explicitSignedOut = Boolean(
+      st.explicitSignedOut === true
+      || st.signedOut === true
+      || st.loggedOut === true
+      || st.authCleared === true
+      || st.removedActiveAccount === true
+    );
+    if (explicitSignedOut) {
+      lastKnownActiveAcc = null;
+      lastKnownActiveAtMs = 0;
+      lastKnownPlanInfo = null;
+      lastKnownDualQuota = null;
+      lastKnownAccountUsage = null;
+    }
+    const rawActiveAcc = accounts.find((a) => a && a.isActive) || st.activeAccount || null;
+    const nowRenderMs = Date.now();
+    let activeAcc = null;
+    usingLkgActiveAccount = false;
+    if (saHasValidAccountIdentity(rawActiveAcc)) {
+      activeAcc = rawActiveAcc;
+      lastKnownActiveAcc = { ...rawActiveAcc };
+      lastKnownActiveAtMs = nowRenderMs;
+    } else if (
+      !explicitSignedOut
+      && lastKnownActiveAcc
+      && saHasValidAccountIdentity(lastKnownActiveAcc)
+      && (accounts.length === 0 || (nowRenderMs - lastKnownActiveAtMs) <= SA_ACTIVE_ACCOUNT_LKG_TTL_MS)
+    ) {
+      activeAcc = lastKnownActiveAcc;
+      usingLkgActiveAccount = true;
+    }
     const hideEmail = Boolean(st.hideEmail);
     const busy = Boolean(st.busy);
     const activeIdNow = activeAcc ? String(activeAcc.accountId || activeAcc.email || '') : null;
@@ -5062,6 +5107,9 @@ ${sharedTierBadgeCss}
       if (!dualQuota.isStale || !lastValidDualQuotaByAccount.has(activeAccCacheKey)) {
         saSetBoundedCacheEntry(lastValidDualQuotaByAccount, activeAccCacheKey, { ...dualQuota });
       }
+      if (!usingLkgActiveAccount) {
+        lastKnownDualQuota = { ...dualQuota };
+      }
     } else if (
       activeAccCacheKey
       && !dualQuota.hasAny
@@ -5070,7 +5118,8 @@ ${sharedTierBadgeCss}
       && !activeAcc?.suspended
       && !activeAcc?.authInvalid
     ) {
-      const cachedDual = lastValidDualQuotaByAccount.get(activeAccCacheKey);
+      const cachedDual = lastValidDualQuotaByAccount.get(activeAccCacheKey)
+        || (usingLkgActiveAccount && lastKnownDualQuota?.hasAny ? lastKnownDualQuota : null);
       if (cachedDual && cachedDual.hasAny) {
         dualQuota = {
           ...cachedDual,
@@ -5081,12 +5130,22 @@ ${sharedTierBadgeCss}
       }
     }
     lastDualQuota = dualQuota;
-    const planInfo = activeAcc ? normalizePlanBadge(activeAcc, quotaView, planStatus) : { text: '', fullText: '', isUltra: false, unknown: true, visualTier: 'unknown', specKey: 'unknown', isPaid: false };
+    let planInfo = activeAcc ? normalizePlanBadge(activeAcc, quotaView, planStatus) : { text: '', fullText: '', isUltra: false, unknown: true, visualTier: 'unknown', specKey: 'unknown', isPaid: false };
+    if (!usingLkgActiveAccount && activeAcc && planInfo && !planInfo.unknown) {
+      lastKnownPlanInfo = { ...planInfo };
+    } else if (usingLkgActiveAccount && planInfo.unknown && lastKnownPlanInfo && !lastKnownPlanInfo.unknown) {
+      planInfo = { ...lastKnownPlanInfo };
+    }
 
     const usageMap = (st.accountUsageByScope && typeof st.accountUsageByScope === 'object') ? st.accountUsageByScope : null;
-    const activeUsage = activeAcc && usageMap
+    let activeUsage = activeAcc && usageMap
       ? (usageMap[String(activeAcc.accountScopeKey || '').toLowerCase()] || usageMap[String(activeAcc.email || '').toLowerCase()] || null)
       : null;
+    if (!usingLkgActiveAccount && activeUsage) {
+      lastKnownAccountUsage = activeUsage;
+    } else if (usingLkgActiveAccount && !activeUsage && lastKnownAccountUsage) {
+      activeUsage = lastKnownAccountUsage;
+    }
     const sig = JSON.stringify({
       menuOpen,
       quotaCardOpen,
@@ -5359,23 +5418,28 @@ ${sharedTierBadgeCss}
       if (activeAcc && (d7 > 0 || tot > 0)) {
         const fmtUsd = (v) => (v >= 100 ? `$${Math.round(v)}` : `$${v.toFixed(1).replace(/\.0$/, '')}`);
         const partialBadgeTxt = activePartialHistory ? ` · ${t('accountsPage.partialHistoryBadge')}` : '';
-        popApiValEl.textContent = `7D ≈${fmtUsd(d7)} · ${fmtUsd(tot)}${partialBadgeTxt}`;
-        popApiValEl.title = `Cycle ≈${fmtUsd(cyc)} · 7D ≈${fmtUsd(d7)} · Total ≈${fmtUsd(tot)}${saveUsd > 0.01 ? ` · Cache saved ≈${fmtUsd(saveUsd)}` : ''}${popPartialWarnTip ? ` · ${popPartialWarnTip}` : ''}`;
-        popApiValEl.classList?.toggle?.('is-partial-history', activePartialHistory);
-        popApiValEl.setAttribute?.('data-partial-history', activePartialHistory ? 'true' : 'false');
-        popApiValEl.hidden = false;
+        setTextIfChanged(popApiValEl, `7D ≈${fmtUsd(d7)} · ${fmtUsd(tot)}${partialBadgeTxt}`);
+        setTitleIfChanged(popApiValEl, `Cycle ≈${fmtUsd(cyc)} · 7D ≈${fmtUsd(d7)} · Total ≈${fmtUsd(tot)}${saveUsd > 0.01 ? ` · Cache saved ≈${fmtUsd(saveUsd)}` : ''}${popPartialWarnTip ? ` · ${popPartialWarnTip}` : ''}`);
+        if (popApiValEl.classList?.contains?.('is-partial-history') !== activePartialHistory) {
+          popApiValEl.classList?.toggle?.('is-partial-history', activePartialHistory);
+        }
+        setAttrIfChanged(popApiValEl, 'data-partial-history', activePartialHistory ? 'true' : 'false');
+        if (popApiValEl.hidden !== false) popApiValEl.hidden = false;
       } else {
-        popApiValEl.title = '';
-        popApiValEl.classList?.toggle?.('is-partial-history', false);
-        popApiValEl.setAttribute?.('data-partial-history', 'false');
-        popApiValEl.hidden = true;
+        setTitleIfChanged(popApiValEl, '');
+        if (popApiValEl.classList?.contains?.('is-partial-history')) {
+          popApiValEl.classList?.toggle?.('is-partial-history', false);
+        }
+        setAttrIfChanged(popApiValEl, 'data-partial-history', 'false');
+        if (popApiValEl.hidden !== true) popApiValEl.hidden = true;
       }
     }
     if (popPartialWarnEl) {
-      popPartialWarnEl.hidden = !activePartialHistory;
-      popPartialWarnEl.textContent = popPartialWarnText;
-      popPartialWarnEl.title = popPartialWarnTip;
-      popPartialWarnEl.setAttribute?.('data-partial-history', activePartialHistory ? 'true' : 'false');
+      const nextWarnHidden = !activePartialHistory;
+      if (popPartialWarnEl.hidden !== nextWarnHidden) popPartialWarnEl.hidden = nextWarnHidden;
+      setTextIfChanged(popPartialWarnEl, popPartialWarnText);
+      setTitleIfChanged(popPartialWarnEl, popPartialWarnTip);
+      setAttrIfChanged(popPartialWarnEl, 'data-partial-history', activePartialHistory ? 'true' : 'false');
     }
 
     const listEl = getPopEl('ag-sa-list');
@@ -7583,6 +7647,12 @@ ${sharedTierBadgeCss}
     mountedOk = false;
     lastValidDualQuotaByAccount.clear();
     lastValidCompactHintByAccount.clear();
+    lastKnownActiveAcc = null;
+    lastKnownActiveAtMs = 0;
+    lastKnownPlanInfo = null;
+    lastKnownDualQuota = null;
+    lastKnownAccountUsage = null;
+    usingLkgActiveAccount = false;
   }
 
   return {
@@ -7627,6 +7697,8 @@ ${sharedTierBadgeCss}
       popoverZIndex: POPOVER_Z_INDEX,
       origSettingsHidden: Boolean(origSettingsBtn && (origSettingsBtn.hidden || origSettingsBtn.getAttribute?.(ORIG_HIDDEN_ATTR) === 'true')),
       hasOrigSettingsBtn: Boolean(origSettingsBtn),
+      usingLkgActiveAccount,
+      lastKnownActiveEmail: lastKnownActiveAcc?.email || null,
       switchingEmail,
       refreshingActive,
       feedback: lastActionFeedback,
