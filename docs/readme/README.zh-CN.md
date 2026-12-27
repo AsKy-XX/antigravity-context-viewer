@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.11 (2026-12-27)</b> · 修复安装流程重复复制相同 preinstall 快照及宿主锁占用/失败重试路径未执行清理导致的磁盘空间持续暴涨问题, 现已改为宿主可写锁前置拦截、按版本与完整 SHA-256 哈希去重复用, 并在写入前及失败/重试退出路径 (finally) 执行兜底去重修剪 (同哈希最多保留 1 份, 默认上限收紧至 3 份), 同步加固 host-recovery 与 host-guard 前置文件锁探测 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.12 (2026-12-27)</b> · 修复请求异常中断 6 处检测盲区与状态误判, 新增主进程去重多通道提醒、失焦系统原生通知、统一 Top-Layer 四极性高对比双横幅告警栈与纯枚举 Webhook session_error 事件; 新增默认关闭的 Fail-Closed 只读安全自动重试, 配备跨步数固定预算防循环、429 与配额耗尽熔断及草稿/附件/取消状态保护 (#613 / #612) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

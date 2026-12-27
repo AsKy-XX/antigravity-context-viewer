@@ -1,46 +1,62 @@
-# v1.2.11
+# v1.2.12
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.11_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.11_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.11_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.11.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.12_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.12_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.12_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.12.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复安装快照重复写入与宿主锁占用导致磁盘空间暴涨缺陷**. 修复安装流程重复复制相同 `preinstall` 快照及宿主锁占用/失败重试路径未执行清理导致磁盘空间持续暴涨的问题. 现已改为宿主可写锁前置拦截 (先检测宿主运行状态与目标 `app.asar` 文件可写句柄, 命中 `EBUSY` / `EPERM` / `waiting_for_host_unlock` 时在复制快照前直接安全中止)、按版本与完整 SHA-256 哈希去重复用已有快照文件, 并在写入快照前及失败/重试退出路径 (`finally`) 执行 `pruneUnreferencedBackupSnapshots` 兜底去重修剪, 同哈希未引用快照最多保留最新 1 份且默认未引用上限收紧至 3 份, 同时完整保护 `installation.json` 受引用路径与 `backups/` 顶层基准备份.
-- **加固恢复与守护进程前置文件锁探测**. 在 `host-recovery` 恢复入口与 `host-guard` 非健康恢复分支同步增加目标 `app.asar` 可写锁前置探测, 遇锁直接进入等待解锁态避免无效写入重试, 继续优化.
+- **修复请求异常中断 6 处检测盲区与状态误判**. 补齐 `currentError.text` 缺失提取、`CORTEX_STEP_TYPE_ERROR_MESSAGE` 步骤采集、`buildLastStepSignature` 结构化签名判定、`RUNNING -> IDLE` 同总步数原地落错缓存刷新、`quotaZeroEvidence` 避免拦截显式 5xx/EOF、后台退出沿探针、Send RPC 立即失败回调、跨轮次陈旧错误隔离, 以及 `evaluateSessionRuntimeStatus` 中重试状态优先判定 (`#613` / `#612`, 感谢 @Leon40818).
+- **新增主进程去重多通道提醒、统一 Top-Layer 高对比双横幅告警栈与纯枚举 Webhook 事件**. 新增主进程单例 `SessionRecoveryCoordinator` 统一协调多窗口告警去重、Provider 级熔断与失焦 OS 原生通知 (点击聚焦并跳转目标会话) 及任务栏闪烁提醒; 升级 `ui-feedback.js` 统一 Top-Layer 双横幅告警栈并完整绑定四极性高对比 `colors.js` 配色令牌, 与 Language Server 看门狗横幅分序排布避免遮挡; 新增仅传纯枚举字段、不外泄正文与账号明文的 Webhook `session_error` 事件 (`#613`).
+- **新增默认 Opt-In 关闭的 Fail-Closed 只读安全自动重试与状态保护**. 默认关闭、按需开启, 仅对可恢复瞬时错误且本轮未触发任何写入/命令/未知工具 (严格只读白名单与未截断核验) 的活跃会话生效; 配备跨步数固定重试预算防循环、`429` 限流与配额耗尽即刻熔断、4.5 秒可取消倒计时、分屏窗格原子核验, 并完整保护草稿输入、输入框附件、语音录制与用户主动取消状态, 继续优化 (`#613`).
 
 ### 致谢
 
+- 感谢 @Leon40818 贡献 `#613` / `#612` 请求异常中断检测修复、多通道提醒与安全自动重试方案.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1211-en">
+<details id="v1212-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.11_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.11_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.11_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.11.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.12_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.12_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.12_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.12.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fixed Disk Space Bloat from Duplicate `preinstall` Snapshots and Locked Retry Paths**. Fixed an issue where repeated installs duplicated identical `preinstall` snapshots and locked-host or failed retry paths skipped snapshot cleanup, causing continuous disk space growth. Install flows now preflight host occupancy and writable file locks (`EBUSY` / `EPERM` / `waiting_for_host_unlock`) before copying any snapshot, deduplicate and reuse existing snapshots by host version and full SHA-256 hash prior to writing, and run `pruneUnreferencedBackupSnapshots` both before writing and inside the outer `finally` exit path across success, lock aborts, and failed retries, keeping at most 1 newest unreferenced snapshot per hash and tightening the default unreferenced cap to 3 while preserving all `installation.json` referenced paths and top-level `backups/` base archives.
-- **Hardened Recovery and Host Guard Lock Preflight**. Added target `app.asar` writable-handle lock preflight checks to `host-recovery` and the `host-guard` non-healthy recovery branch so locked targets transition cleanly into waiting for unlock without unnecessary retry I/O, with continued optimizations.
+- **Fixed 6 Request-Error Detection Gaps and Status Misclassifications**. Resolved missing `currentError.text` extraction, missed `CORTEX_STEP_TYPE_ERROR_MESSAGE` steps, constant-length structured `buildLastStepSignature` collisions, stale cache reuse on `RUNNING -> IDLE` same-step failures, `quotaZeroEvidence` overriding explicit 5xx/EOF errors, missing background exit-edge probes, immediate Send RPC failure callbacks, cross-turn stale error leaks, and `retrying` priority inversion in `evaluateSessionRuntimeStatus` (`#613` / `#612`, thanks to @Leon40818).
+- **Added Main-Process Deduplicated Multi-Channel Alerts, Unified Top-Layer Dual-Banner Stack, and Enum-Only Webhook Events**. Introduced main-process singleton `SessionRecoveryCoordinator` for multi-window alert deduplication, provider-level circuit breaking, unfocused OS native notifications (clicking focuses and jumps to the target session), and taskbar flash alerts; upgraded `ui-feedback.js` to a unified Top-Layer four-polarity high-contrast dual-banner alert stack wired to `colors.js` tokens and ordered cleanly alongside Language Server watchdog banners; added enum-only `session_error` Webhook events that emit no prompt text or account identifiers (`#613`).
+- **Added Opt-In (Default-Off) Fail-Closed Read-Only Safe Auto-Retry and State Protection**. Disabled by default and strictly Fail-Closed on opt-in: triggers only for recoverable transient errors on active sessions whose current turn executed zero write/command/unknown tools (read-only allowlist with non-truncated verification), backed by fixed cross-step retry budgets to prevent loops, immediate circuit breaking on `429` rate limits and quota exhaustion, a 4.5s cancellable countdown, split-pane atomic target checks, and full protection for composer drafts, attachments, voice input, and explicit user cancellations, with continued optimizations (`#613`).
 
 ### Credits
 
+- Thanks to @Leon40818 for contributing `#613` / `#612` covering request-error detection fixes, multi-channel alerting, and safe auto-retry.
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.12 - 2026-12-27
+
+### 简体中文
+- 修复请求异常中断 6 处检测盲区与状态误判, 补齐 `currentError.text` 提取、`CORTEX_STEP_TYPE_ERROR_MESSAGE` 采集、结构化步骤签名、同总步数落错刷新、显式 5xx/EOF 与配额归零区分、后台退出沿探针、Send RPC 失败回调、跨轮次旧错隔离及 `retrying` 优先判定 (`#613` / `#612`, 感谢 @Leon40818).
+- 新增主进程单例 `SessionRecoveryCoordinator` 多窗口去重提醒与失焦 OS 原生通知 (点击聚焦并跳转会话), 升级统一 Top-Layer 四极性高对比双横幅告警栈避免与看门狗横幅遮挡, 并新增纯枚举不外泄敏感内容的 Webhook `session_error` 事件 (`#613`).
+- 新增默认 Opt-In 关闭的 Fail-Closed 只读安全自动重试, 仅限未触发写入/命令/未知工具的瞬时可恢复错误生效, 具备跨步数固定重试预算防循环、`429` 与配额耗尽熔断、4.5 秒可取消倒计时及草稿/附件/语音/用户取消状态完整保护, 继续优化 (`#613`).
+
+### English
+- Fixed 6 request-error detection gaps and status misclassifications covering `currentError.text` extraction, `CORTEX_STEP_TYPE_ERROR_MESSAGE` capture, structured step signatures, same-step `RUNNING -> IDLE` cache refresh, explicit 5xx/EOF separation from `quotaZeroEvidence`, background exit-edge probes, Send RPC failure callbacks, stale cross-turn error isolation, and `retrying` status precedence (`#613` / `#612`, thanks to @Leon40818).
+- Added main-process singleton `SessionRecoveryCoordinator` for deduplicated multi-window alerting and unfocused OS native notifications (click to focus and open session), upgraded the unified Top-Layer four-polarity high-contrast dual-banner alert stack alongside Language Server watchdog banners, and added privacy-safe enum-only `session_error` Webhook events (`#613`).
+- Added opt-in (default-off) Fail-Closed read-only safe auto-retry gated to transient recoverable errors with read-only tool verification, featuring fixed cross-step retry budgets against loops, `429`/quota-exhausted circuit breaking, a 4.5s cancellable countdown, split-pane atomic guards, and draft/attachment/voice/user-cancel state protection, with continued optimizations (`#613`).
 
 ## v1.2.11 - 2026-12-27
 
