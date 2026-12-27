@@ -31867,6 +31867,16 @@
     return s;
   }
 
+  function formatTurnHoverDeltaPp(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '—';
+    const abs = Math.abs(n);
+    if (abs === 0) return '0';
+    if (abs >= 0.1) return (Math.round(abs * 10) / 10).toFixed(1).replace(/\.0$/, '');
+    if (abs >= 0.01) return (Math.round(abs * 100) / 100).toFixed(2).replace(/0$/, '');
+    return '<0.01';
+  }
+
   function extractTurnQuotaWindowView(winObj, fallbackTag) {
     if (!winObj) {
       return {
@@ -31880,7 +31890,9 @@
     }
     const statusMap = {
       observed: t('turnHover.stObserved'),
+      reconciled_real: t('turnHover.stObserved'),
       observed_zero: t('turnHover.stObserved'),
+      estimated: t('key.pill.est'),
       concurrent_ambiguous: t('turnHover.stConcurrent'),
       pending_sync: t('turnHover.stPendingSync'),
       reset_crossed: t('turnHover.stResetCrossed'),
@@ -31890,17 +31902,41 @@
       missing_end: t('turnHover.stMissingEnd'),
       stale_snapshot: t('turnHover.stStale')
     };
-    const stText = statusMap[winObj.status] || t('turnHover.stUnobserved');
+    const isEstWithoutDelta = winObj.status === 'estimated' && (winObj.deltaPp == null || !Number.isFinite(Number(winObj.deltaPp)));
+    const stText = isEstWithoutDelta
+      ? t('turnHover.stPendingSync')
+      : (statusMap[winObj.status] || t('turnHover.stUnobserved'));
     const bPct = winObj.before?.remainingPct != null ? `${formatTurnHoverPp(winObj.before.remainingPct)}%` : '—';
     const aPct = winObj.after?.remainingPct != null ? `${formatTurnHoverPp(winObj.after.remainingPct)}%` : '—';
     let mainText = stText;
     let mainTone = 'neutral';
     let deltaPp = null;
-    if (winObj.status === 'observed' || (winObj.status === 'concurrent_ambiguous' && winObj.deltaPp != null)) {
+    if (
+      winObj.status === 'observed'
+      || (winObj.status === 'reconciled_real' && winObj.deltaPp != null && Number.isFinite(Number(winObj.deltaPp)))
+      || (winObj.status === 'concurrent_ambiguous' && winObj.deltaPp != null && Number.isFinite(Number(winObj.deltaPp)))
+    ) {
       const d = Number(winObj.deltaPp || 0);
       deltaPp = d;
-      mainText = d > 0 ? `-${formatTurnHoverPp(d)}%` : '0%';
-      mainTone = d > 0 ? 'cost' : 'zero';
+      if (d > 0) {
+        const fmt = formatTurnHoverDeltaPp(d);
+        mainText = fmt === '<0.01' ? '<0.01%' : `-${fmt}%`;
+        mainTone = 'cost';
+      } else {
+        mainText = '0%';
+        mainTone = 'zero';
+      }
+    } else if (winObj.status === 'estimated' && winObj.deltaPp != null && Number.isFinite(Number(winObj.deltaPp))) {
+      const d = Number(winObj.deltaPp);
+      deltaPp = d;
+      if (d > 0) {
+        const fmt = formatTurnHoverDeltaPp(d);
+        mainText = fmt === '<0.01' ? '≈<0.01%' : `≈-${fmt}%`;
+        mainTone = 'cost';
+      } else {
+        mainText = '≈0%';
+        mainTone = 'zero';
+      }
     } else if (winObj.status === 'observed_zero') {
       deltaPp = 0;
       mainText = '0%';
@@ -65212,7 +65248,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         obs = scanSnaps.find(snapMatchesSession) || null;
       }
       const hasUsableRealObs = Boolean(
-        obs && obs.windows && Object.values(obs.windows).some(w => w && (w.status === 'observed' || w.status === 'observed_zero' || w.status === 'reconciled_real'))
+        obs && obs.windows && Object.values(obs.windows).some(w => w && (
+          w.status === 'observed'
+          || w.status === 'observed_zero'
+          || w.status === 'reconciled_real'
+          || (w.status === 'concurrent_ambiguous' && w.deltaPp != null && Number.isFinite(Number(w.deltaPp)))
+        ))
       );
       if (!hasUsableRealObs) {
         if (cachedEstOrReconciled) {
