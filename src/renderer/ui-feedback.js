@@ -776,6 +776,26 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
   flex: 1 1 auto;
   overflow-wrap: anywhere;
 }
+.ag-fb-toast-action {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.ag-fb-toast-action:hover {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.ag-fb-toast-action[hidden] {
+  display: none !important;
+}
 .ag-fb-toast-close {
   flex: 0 0 auto;
   display: inline-flex;
@@ -1162,11 +1182,30 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
 
   function ensureToastParts(docObj, toastEl) {
     let textEl = toastEl.querySelector?.('.ag-fb-toast-text') || null;
+    let actionBtn = toastEl.querySelector?.('.ag-fb-toast-action') || null;
     let closeBtn = toastEl.querySelector?.('.ag-fb-toast-close') || null;
     if (!textEl) {
       textEl = docObj.createElement('span');
       textEl.className = 'ag-fb-toast-text';
       toastEl.appendChild(textEl);
+    }
+    if (!actionBtn) {
+      actionBtn = docObj.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = 'ag-fb-toast-action';
+      actionBtn.setAttribute('data-testid', 'ag-fb-toast-action');
+      actionBtn.hidden = true;
+      actionBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation?.();
+        const handler = toastEl._agFbActionHandler;
+        toastEl._agFbActionHandler = null;
+        actionBtn.hidden = true;
+        beginToastLeave(toastEl);
+        if (typeof handler === 'function') {
+          try { handler(); } catch { }
+        }
+      });
+      toastEl.appendChild(actionBtn);
     }
     if (!closeBtn) {
       closeBtn = docObj.createElement('button');
@@ -1210,7 +1249,7 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
         }
       }, true);
     }
-    return { textEl, closeBtn };
+    return { textEl, actionBtn, closeBtn };
   }
 
   function dismissFeedbackToast(docOrOpts = null, opts = {}) {
@@ -1260,8 +1299,19 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
         toastEl.setAttribute('data-ag-no-drag-surface', 'true');
         (docObj.body || docObj.documentElement)?.appendChild?.(toastEl);
       }
-      const { textEl } = ensureToastParts(docObj, toastEl);
+      const { textEl, actionBtn } = ensureToastParts(docObj, toastEl);
       textEl.textContent = msg;
+      if (actionBtn) {
+        if (typeof opts.onAction === 'function' && opts.actionLabel) {
+          toastEl._agFbActionHandler = opts.onAction;
+          actionBtn.textContent = String(opts.actionLabel);
+          actionBtn.hidden = false;
+        } else {
+          toastEl._agFbActionHandler = null;
+          actionBtn.textContent = '';
+          actionBtn.hidden = true;
+        }
+      }
       const docEl = docObj.documentElement;
       const resolvedTheme = docEl?.getAttribute?.('data-ag-popover-tone')
         || docEl?.getAttribute?.('data-panel-tone')

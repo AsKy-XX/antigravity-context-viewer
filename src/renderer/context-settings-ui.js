@@ -13036,8 +13036,70 @@ svg[hidden] {
           refreshDraftFields();
         });
       }
+      let draftClearPreviewSeq = 0;
       byId(root, 'ag-ns-btn-clear-composer-drafts').addEventListener('click', function () {
-        if (!erase.open) erase.showModal();
+        if (!erase.open) {
+          draftClearPreviewSeq += 1;
+          const mySeq = draftClearPreviewSeq;
+          erase.dataset.confirmToken = '';
+          erase.dataset.expectedFingerprint = '';
+          erase.dataset.previewReady = 'false';
+          const eraseTextEl = byId(root, 'ag-ns-draft-erase-text');
+          const eraseYesBtn = byId(root, 'ag-ns-draft-erase-yes');
+          const lang = String(container._agNsLastSettings?.panelLanguage || 'zh-CN');
+          const tFn = (typeof globalThis !== 'undefined' && typeof globalThis.__AG_T_FOR_LANG__ === 'function')
+            ? globalThis.__AG_T_FOR_LANG__
+            : null;
+          const tr = (key, vars, fallback) => {
+            const val = tFn ? tFn(lang, key, vars) : '';
+            return (val && val !== key) ? val : fallback;
+          };
+          const previewFn = typeof cbs.onPreviewComposerDraftsClear === 'function'
+            ? cbs.onPreviewComposerDraftsClear
+            : (typeof window !== 'undefined' && typeof window.contextMeterAPI?.previewStorageCleanupImpact === 'function'
+              ? () => window.contextMeterAPI.previewStorageCleanupImpact({ category: 'composerDrafts', mode: 'all' })
+              : null);
+          if (previewFn) {
+            if (eraseYesBtn) eraseYesBtn.disabled = true;
+            if (eraseTextEl) {
+              eraseTextEl.textContent = tr('safeDeleteModal.draftClearLoading', null, 'Calculating composer draft cleanup impact...');
+            }
+            Promise.resolve(previewFn()).then(function (prev) {
+              if (mySeq !== draftClearPreviewSeq || !erase.open) return;
+              if (!prev || !prev.ok) {
+                erase.dataset.previewReady = 'false';
+                if (eraseYesBtn) eraseYesBtn.disabled = true;
+                if (eraseTextEl) {
+                  eraseTextEl.textContent = prev?.error || tr('safeDeleteModal.draftClearDriftAborted', null, 'Preview failed. Please try again.');
+                }
+                return;
+              }
+              const cnt = Math.max(0, Number(prev.itemCount) || 0);
+              const bytes = Math.max(0, Number(prev.reclaimableBytes) || 0);
+              const sizeText = bytes >= 1048576 ? `${(bytes / 1048576).toFixed(2)} MB` : `${Math.max(0, Math.round(bytes / 1024))} KB`;
+              erase.dataset.confirmToken = String(prev.confirmToken || '');
+              erase.dataset.expectedFingerprint = String(prev.fingerprint || '');
+              erase.dataset.previewReady = (cnt > 0 && erase.dataset.confirmToken) ? 'true' : 'empty';
+              if (eraseYesBtn) eraseYesBtn.disabled = cnt === 0 || !erase.dataset.confirmToken;
+              if (eraseTextEl) {
+                eraseTextEl.textContent = cnt === 0
+                  ? tr('safeDeleteModal.draftClearEmpty', null, 'No composer draft backups to clear.')
+                  : tr('safeDeleteModal.draftClearPreview', { count: cnt, size: sizeText }, `About to clear ${cnt} composer draft backups (~${sizeText}). Backed up to vault for one-click undo; original local files, conversations, bookmarks, statuses, and ledger remain untouched.`);
+              }
+            }).catch(function () {
+              if (mySeq !== draftClearPreviewSeq || !erase.open) return;
+              erase.dataset.previewReady = 'false';
+              if (eraseYesBtn) eraseYesBtn.disabled = true;
+              if (eraseTextEl) {
+                eraseTextEl.textContent = tr('safeDeleteModal.draftClearDriftAborted', null, 'Preview failed. Please try again.');
+              }
+            });
+          } else {
+            erase.dataset.previewReady = 'legacy';
+            if (eraseYesBtn) eraseYesBtn.disabled = false;
+          }
+          erase.showModal();
+        }
       });
       draftField('keep').addEventListener('click', function () { erase.close(); });
       draftField('save').addEventListener('click', function () {
@@ -14248,6 +14310,12 @@ svg[hidden] {
           if (actionName === 'clearComposerDrafts') {
             const confirm = byId(root, 'ag-ns-draft-erase');
             if (!event.isTrusted || !confirm?.open) return;
+            if (confirm.dataset?.previewReady === 'false' || confirm.dataset?.previewReady === 'empty') return;
+            payload = {
+              previewUsed: confirm.dataset?.previewReady === 'true',
+              ...(confirm.dataset?.confirmToken ? { confirmToken: confirm.dataset.confirmToken } : {}),
+              ...(confirm.dataset?.expectedFingerprint ? { expectedFingerprint: confirm.dataset.expectedFingerprint } : {})
+            };
             confirm.close();
           }
           if (actionName === 'applyProxy' || actionName === 'testProxy') {

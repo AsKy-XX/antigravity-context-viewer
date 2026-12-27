@@ -53508,6 +53508,49 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     draftFolderState = {};
     void refreshComposerDraftMetaFromHost();
   }
+  async function executeVaultClearComposerDrafts(payload) {
+    const copy = COMPOSER_DRAFTS_MOD?.getDraftsCopy?.(currentPanelLanguage);
+    try {
+      const vaultRes = await invokePluginBackendRoute('/session-storage-reclaim', {
+        action: 'reclaimComposerDrafts',
+        mode: 'all',
+        confirmed: true,
+        requireConfirmToken: true,
+        confirmToken: payload?.confirmToken || '',
+        expectedFingerprint: payload?.expectedFingerprint || ''
+      });
+      if (vaultRes && vaultRes.ok) {
+        try {
+          composerDraftsCtrl?.clearAllLocal?.();
+          window.localStorage?.removeItem?.(COMPOSER_DRAFTS_MOD?.LOCAL_CACHE_KEY || 'ag_composer_drafts_cache_v1');
+        } catch { }
+        afterDraftsCleared(true);
+        const message = copy?.clearedAllToast || t('reqLog.status.success');
+        const txId = String(vaultRes.txId || '').trim();
+        if (txId) {
+          showFeedbackToast(message, {
+            tone: 'ok',
+            durationMs: 8000,
+            actionLabel: t('safeDeleteModal.undoAction'),
+            onAction: () => {
+              void invokePluginBackendRoute('/session-storage-reclaim', { action: 'restore', txId });
+            }
+          });
+        } else {
+          showFeedbackToast(message, { tone: 'ok' });
+        }
+        return;
+      }
+      const errMsg = (vaultRes?.errorCode === 'ERR_IMPACT_DRIFT_ABORTED' || vaultRes?.errorCode === 'ERR_CONFIRM_TOKEN_EXPIRED' || vaultRes?.errorCode === 'ERR_CONFIRM_TOKEN_INVALID')
+        ? t('safeDeleteModal.draftClearDriftAborted')
+        : (vaultRes?.error || copy?.clearFailedToast || t('reqLog.status.failed'));
+      afterDraftsCleared(false);
+      showFeedbackToast(errMsg, { tone: 'err' });
+    } catch {
+      afterDraftsCleared(false);
+      showFeedbackToast(copy?.clearFailedToast || t('reqLog.status.failed'), { tone: 'err' });
+    }
+  }
   async function openComposerDraftFolder() {
     try {
       const result = await invokeComposerDraftsBridge({ action: 'openFolder', lang: currentPanelLanguage });
@@ -54991,13 +55034,30 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       },
       onClearSessionStatus: (sid) => {
         const targetId = normalizeSessionStatusId(sid);
+        if (!targetId) return;
+        const prevEntry = readExplicitSessionStatusEntryForId(targetId);
         clearSessionStatusForId(targetId);
-        if (targetId) {
-          markSessionStatusManualClear(targetId);
-        }
-        if (targetId && sameRouteId(targetId, resolveActiveConversationIdForStatusPill?.() || '')) {
+        markSessionStatusManualClear(targetId);
+        if (sameRouteId(targetId, resolveActiveConversationIdForStatusPill?.() || '')) {
           lastStatusPillSyncSig = '';
           syncSessionStatusPill({ force: true, skipAutoStatus: true });
+        }
+        if (prevEntry && prevEntry.status && typeof showFeedbackToast === 'function') {
+          showFeedbackToast(t('safeDeleteModal.statusClearedUndoToast'), {
+            tone: 'info',
+            durationMs: 8000,
+            actionLabel: t('safeDeleteModal.undoAction'),
+            onAction: () => {
+              writeSessionStatusForId(targetId, prevEntry.status, {
+                source: prevEntry.source === 'auto' ? 'auto' : 'manual',
+                ...(prevEntry.reason ? { reason: prevEntry.reason } : {})
+              });
+              if (sameRouteId(targetId, resolveActiveConversationIdForStatusPill?.() || '')) {
+                lastStatusPillSyncSig = '';
+                syncSessionStatusPill({ force: true, skipAutoStatus: true });
+              }
+            }
+          });
         }
       },
       onExportSession: (info) => {
@@ -60297,6 +60357,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         resetCustomColors();
         showNativeSettingsToast(t('settings.colors.resetAll'));
       },
+      onPreviewComposerDraftsClear: () => invokePluginBackendRoute('/session-storage-preview-impact', {
+        category: 'composerDrafts',
+        mode: 'all'
+      }),
       onNativeAction: (actionName, payload) => {
         if (actionName === 'resetTypingPredictionFx') {
           resetTypingPredictionFxConfig();
@@ -60421,6 +60485,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         } else if (actionName === 'clearComposerDrafts') {
           if (draftFolderState.kind === 'moving') return;
           void (async () => {
+            if (payload && (payload.confirmToken || payload.previewUsed === true)) {
+              await executeVaultClearComposerDrafts(payload);
+              return;
+            }
             if (typeof composerDraftsCtrl?.clearAllDrafts === 'function') {
               afterDraftsCleared((await composerDraftsCtrl.clearAllDrafts())?.ok === true);
               return;
@@ -67498,11 +67566,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             getConversationSnapshot: () => ({ route: state.route || null, scrollTop: Number(el('panel')?.scrollTop || 0) }),
             getInsightsData: () => {
               const csi = state.tokenHistory?.crossSessionInsights || ANTIGRAVITY_TOKEN_DATA?.crossSessionInsights || {};
+              const rawPayloadObj = ANTIGRAVITY_TOKEN_DATA?.rawPayload || state.tokenHistory || ANTIGRAVITY_TOKEN_DATA || {};
               return {
                 summary: csi.summary || state.tokenHistory?.summary || ANTIGRAVITY_TOKEN_DATA?.summary || {},
                 dailyMap: ANTIGRAVITY_TOKEN_DATA?.dailyMap || state.tokenHistory?.dailyMap || {},
                 crossSessionInsights: csi,
-                rawPayload: ANTIGRAVITY_TOKEN_DATA?.rawPayload || state.tokenHistory || ANTIGRAVITY_TOKEN_DATA || {},
+                rawPayload: rawPayloadObj,
+                usageBilling: ANTIGRAVITY_TOKEN_DATA?.usageBilling || rawPayloadObj?.usageBilling || state.tokenHistory?.usageBilling || null,
+                _snapshotDetailsMeta: ANTIGRAVITY_TOKEN_DATA?._snapshotDetailsMeta || rawPayloadObj?._snapshotDetailsMeta || state.tokenHistory?._snapshotDetailsMeta || null,
                 speedRecords: ANTIGRAVITY_TOKEN_DATA?.speedRecords || state.tokenHistory?.speedRecords || [],
                 speedAggregateBuckets: ANTIGRAVITY_TOKEN_DATA?.speedAggregateBuckets || state.tokenHistory?.speedAggregateBuckets || [],
                 recentRequestLogs: ANTIGRAVITY_TOKEN_DATA?.recentRequestLogs || state.tokenHistory?.recentRequestLogs || [],
@@ -67513,6 +67584,28 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
                 topCommands: Array.isArray(csi.topCommands) ? csi.topCommands : [],
                 heatmapCells: Array.isArray(csi.heatmapCells) ? csi.heatmapCells : []
               };
+            },
+            queryLedgerDetailsPage: (payload) => invokePluginBackendRoute('/ledger-details-page', payload),
+            onHydratedLedgerDetails: (res) => {
+              if (!res || !res.ok) return;
+              const applyTarget = (tgt) => {
+                if (!tgt || typeof tgt !== 'object') return;
+                if (res.kind === 'usageBilling') tgt.usageBilling = res.data;
+                else if (res.kind === 'speedRecords') tgt.speedRecords = Array.isArray(res.items) ? res.items : [];
+                else if (res.kind === 'recentModelUsage') tgt.recentModelUsage = Array.isArray(res.items) ? res.items : [];
+                if (tgt._snapshotDetailsMeta && typeof tgt._snapshotDetailsMeta === 'object') {
+                  const m = { ...tgt._snapshotDetailsMeta };
+                  const stillTruncated = res.complete === false;
+                  if (res.kind === 'usageBilling') { m.usageBillingTruncated = stillTruncated; m.usageBillingCount = res.total; }
+                  else if (res.kind === 'speedRecords') { m.speedRecordsTruncated = stillTruncated; m.speedRecordsCount = res.total; }
+                  else if (res.kind === 'recentModelUsage') { m.recentModelUsageTruncated = stillTruncated; m.recentModelUsageCount = res.total; }
+                  m.deferred = Boolean(m.usageBillingTruncated || m.speedRecordsTruncated || m.recentModelUsageTruncated);
+                  tgt._snapshotDetailsMeta = m;
+                }
+              };
+              applyTarget(ANTIGRAVITY_TOKEN_DATA);
+              applyTarget(ANTIGRAVITY_TOKEN_DATA?.rawPayload);
+              applyTarget(state.tokenHistory);
             },
             onRouteChange: (routeInfo) => {
               beginViewSwitchFrameProtection('standalone-view');
@@ -87016,7 +87109,10 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     const RSI_IPC_METHOD_BY_ROUTE = Object.freeze({
       '/session-batch-action': 'sessionBatchAction',
       '/session-storage-stats': 'getSessionStorageStats',
+      '/session-storage-preview-impact': 'previewStorageCleanupImpact',
       '/session-storage-reclaim': 'reclaimSessionStorage',
+      '/ledger-details-page': 'queryLedgerDetailsPage',
+      '/ledger-claim-single-account': 'claimSingleAccountHistory',
       '/session-search-query': 'querySessionSearch',
       '/session-tags-action': 'sessionTagsAction',
       '/session-bookmarks-action': 'sessionBookmarksAction',
@@ -87217,7 +87313,9 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
               return { ok: false, code: 'REHOME_UI_UNAVAILABLE' };
             },
             invokeBatchAction: (payload) => invokePluginBackendRoute('/session-batch-action', payload),
-            invokeBackend: (payload) => invokePluginBackendRoute('/session-batch-action', payload)
+            invokeBackend: (payload) => invokePluginBackendRoute('/session-batch-action', payload),
+            onPreviewStatusClear: (payload) => invokePluginBackendRoute('/session-storage-preview-impact', payload),
+            confirmStatusClearModal: true
           });
           if (typeof sessionBatchUiCtrl?.mount === 'function') sessionBatchUiCtrl.mount();
           else if (typeof sessionBatchUiCtrl?.start === 'function') sessionBatchUiCtrl.start();
@@ -87664,7 +87762,23 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             onQuarantinedSessionIdsSync: syncStorageQuarantinedSnapshot,
             onNavigateAwayFromSessions: navigateAwayBeforeStorageDelete,
             onToast: (msg, tone) => showFeedbackToast(msg, { tone }),
-            fetchStorageStats: (payload) => invokePluginBackendRoute('/session-storage-stats', { ...(payload && typeof payload === 'object' ? payload : {}), includeCandidates: false }),
+            onStatusesChanged: (detail) => {
+              try {
+                if (detail && detail.restored && detail.restoredStatuses && typeof detail.restoredStatuses === 'object') {
+                  applySessionStatusBatch(detail.restoredStatuses, {
+                    statusEntriesBySession: detail.restoredStatuses,
+                    action: 'undo_status'
+                  });
+                } else if (detail && Array.isArray(detail.removedSessionIds) && detail.removedSessionIds.length > 0) {
+                  const clearPatch = {};
+                  for (const sid of detail.removedSessionIds) clearPatch[sid] = null;
+                  applySessionStatusBatch(clearPatch, { action: 'set_status' });
+                }
+              } catch { }
+            },
+            confirmModalEnabled: true,
+            fetchStorageStats: (payload) => invokePluginBackendRoute('/session-storage-stats', { ...(payload && typeof payload === 'object' ? payload : {}), includeCandidates: payload?.includeCandidates === true }),
+            onPreviewCleanupImpact: (payload) => invokePluginBackendRoute('/session-storage-preview-impact', payload),
             onReclaimStorage: (payload) => invokePluginBackendRoute('/session-storage-reclaim', payload),
             onRestoreStorage: (txId) => invokePluginBackendRoute('/session-storage-reclaim', { action: 'restore', txId })
           });
@@ -88494,6 +88608,9 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             searchBackend: (payload) => invokePluginBackendRoute('/session-search-query', payload),
             tagsBackend: (payload) => invokePluginBackendRoute('/session-tags-action', payload),
             bookmarksBackend: (payload) => invokePluginBackendRoute('/session-bookmarks-action', payload),
+            onPreviewCleanupImpact: (payload) => invokePluginBackendRoute('/session-storage-preview-impact', payload),
+            onReclaimStorage: (payload) => invokePluginBackendRoute('/session-storage-reclaim', payload),
+            getTheme: getThemeFn,
             openSnippetInEditor: (payload) => invokePluginBackendRoute('/code-snippet-open-editor', payload),
             codeBlockActionsEnabled: codeBlockQuickActionsEnabled !== false
           });

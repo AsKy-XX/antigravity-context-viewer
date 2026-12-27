@@ -581,7 +581,8 @@ function buildRenderer(options = {}) {
 
   const colors = readVerifiedRendererSource(effSrcDir, 'colors.js').trim();
   const chartPalette = readVerifiedRendererSource(effSrcDir, 'chart-palette.js').trim();
-  let i18n = readVerifiedRendererSource(effSrcDir, 'i18n.js').trim();
+  const rawI18n = readVerifiedRendererSource(effSrcDir, 'i18n.js');
+  let i18n = (isIdeTarget ? stripIdeExcludedBlocks(rawI18n) : rawI18n).trim();
   const localesDir = fs.existsSync(path.join(effSrcDir, 'locales')) ? path.join(effSrcDir, 'locales') : path.join(srcDir, 'locales');
   const localeBundlesObj = {};
   if (!isIdeTarget && fs.existsSync(localesDir)) {

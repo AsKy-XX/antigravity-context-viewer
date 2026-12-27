@@ -595,7 +595,10 @@ const TEST_FILES = [
   'tests/meter-phase1-3-audit-regressions.test.js',
   'tests/meter-w69-pr601-vault-safety-and-perf.test.js',
   'tests/session-rehome.test.js',
-  'tests/meter-w70-pr604-pr605-rehome-safety.test.js'
+  'tests/meter-w70-pr604-pr605-rehome-safety.test.js',
+  'tests/meter-hardening-ledger-security.test.js',
+  'tests/meter-hardening-safe-delete-e2e.test.js',
+  'tests/meter-hardening-scale-kpi.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);
@@ -619,6 +622,9 @@ function buildTestChildEnv(baseEnv, tempRoot) {
   nextEnv.TEMP = tempRoot;
   nextEnv.TMP = tempRoot;
   nextEnv.TMPDIR = tempRoot;
+  nextEnv.ACV_TEST_SANDBOX_ROOT = tempRoot;
+  nextEnv.ACV_BLOCK_PROD_WRITES = '1';
+  nextEnv.ANTIGRAVITY_TEST_MODE = '1';
   return nextEnv;
 }
 
