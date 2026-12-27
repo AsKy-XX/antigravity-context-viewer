@@ -588,7 +588,10 @@ const TEST_FILES = [
   'tests/meter-w58-sidebar-host-drafts-polarity-lite-focus.test.js',
   'tests/meter-w62-pr596-chromium-ui.test.js',
   'tests/meter-w66-install-manifest-concurrency-and-backup-guard.test.js',
-  'tests/meter-w67-community-lounge-observer-and-render-perf.test.js'
+  'tests/meter-w67-community-lounge-observer-and-render-perf.test.js',
+  'tests/meter-sidebar-archive-box-and-native-batch.test.js',
+  'tests/meter-storage-center-redesign-v2.test.js',
+  'tests/meter-phase1-3-audit-regressions.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);

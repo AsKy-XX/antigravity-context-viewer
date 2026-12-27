@@ -818,6 +818,7 @@
   let sidebarCommunityEntryEnabled = readBootBoolPrefDefaultTrue('sidebarCommunityEntryEnabled', 'ag_sidebar_community_entry_enabled');
   let sidebarBatchManageEnabled = readBootBoolPrefDefaultTrue('sidebarBatchManageEnabled', 'ag_sidebar_batch_manage_enabled');
   let sidebarStorageBadgeEnabled = readBootBoolPrefDefaultTrue('sidebarStorageBadgeEnabled', 'ag_sidebar_storage_badge_enabled');
+  let sidebarArchiveBoxEnabled = readBootBoolPrefDefaultTrue('sidebarArchiveBoxEnabled', 'ag_sidebar_archive_box_enabled');
   let questionNavCapsuleEnabled = readBootBoolPrefDefaultTrue('questionNavCapsuleEnabled', 'ag_question_nav_capsule_enabled');
   function hasAnyClassicTopbarUnitEnabled() {
     return Boolean(
@@ -50957,6 +50958,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (savedSidebarStorage !== undefined && !isPrefToggleInFlight('sidebarStorageBadgeEnabled')) {
           setSidebarStorageBadgeEnabled(savedSidebarStorage !== false, { persist: false, syncUi: false });
         }
+        const savedSidebarArchiveBox = settingsRes.sidebarArchiveBoxEnabled ?? settingsRes.uiPreferences?.sidebarArchiveBoxEnabled;
+        if (savedSidebarArchiveBox !== undefined && !isPrefToggleInFlight('sidebarArchiveBoxEnabled')) {
+          setSidebarArchiveBoxEnabled(savedSidebarArchiveBox !== false, { persist: false, syncUi: false });
+        }
         const savedQuestionNav = settingsRes.questionNavCapsuleEnabled ?? settingsRes.uiPreferences?.questionNavCapsuleEnabled;
         if (savedQuestionNav !== undefined && !isPrefToggleInFlight('questionNavCapsuleEnabled')) {
           setQuestionNavCapsuleEnabled(savedQuestionNav !== false, { persist: false, syncUi: false, source: 'main-restore' });
@@ -53892,6 +53897,23 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     return sidebarStorageBadgeEnabled;
   }
 
+  function setSidebarArchiveBoxEnabled(enabled, opts = {}) {
+    const next = Boolean(enabled);
+    sidebarArchiveBoxEnabled = next;
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_sidebar_archive_box_enabled', next ? 'true' : 'false'); } catch { }
+    try { sidebarRecentCtrl?.setArchiveBoxEnabled?.(next); } catch { }
+    if (opts.persist !== false && (typeof window?.contextMeterAPI?.saveSettings === 'function' || hasLiveHttpBridge())) {
+      void saveSettingsPayloadBridge({
+        sidebarArchiveBoxEnabled: next,
+        uiPreferences: { sidebarArchiveBoxEnabled: next }
+      });
+    }
+    if (opts.syncUi !== false) {
+      try { syncHostSettingsUi(); } catch { }
+    }
+    return sidebarArchiveBoxEnabled;
+  }
+
   function setQuestionNavCapsuleEnabled(enabled, opts = {}) {
     const next = Boolean(enabled);
     questionNavCapsuleEnabled = next;
@@ -54573,24 +54595,78 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     earlyDisposeHooks.push(disposeSessionExportHook);
   }
   const locallyArchivedSessionIds = new Set();
+  const quarantinedSessionIds = new Set();
+  let quarantineStateEpoch = 0;
+  function normalizeQuarantinedSessionIdKey(raw) {
+    const clean = String(raw || '').trim();
+    return clean ? clean.toLowerCase() : '';
+  }
+  function resolveQuarantinedSessionIds() {
+    return Array.from(quarantinedSessionIds);
+  }
+  function addQuarantinedSessionIds(ids = []) {
+    let changed = false;
+    for (const raw of (Array.isArray(ids) || ids instanceof Set ? ids : [ids])) {
+      const norm = normalizeQuarantinedSessionIdKey(raw);
+      if (norm && !quarantinedSessionIds.has(norm)) {
+        quarantinedSessionIds.add(norm);
+        changed = true;
+      }
+    }
+    if (changed) quarantineStateEpoch += 1;
+    return changed;
+  }
+  function removeQuarantinedSessionIds(ids = []) {
+    let changed = false;
+    for (const raw of (Array.isArray(ids) || ids instanceof Set ? ids : [ids])) {
+      const norm = normalizeQuarantinedSessionIdKey(raw);
+      if (norm && quarantinedSessionIds.delete(norm)) {
+        changed = true;
+      }
+    }
+    if (changed) quarantineStateEpoch += 1;
+    return changed;
+  }
+  function replaceQuarantinedSessionIds(ids = []) {
+    const next = new Set();
+    for (const raw of (Array.isArray(ids) || ids instanceof Set ? ids : [])) {
+      const norm = normalizeQuarantinedSessionIdKey(raw);
+      if (norm) next.add(norm);
+    }
+    let changed = next.size !== quarantinedSessionIds.size;
+    if (!changed) {
+      for (const id of next) {
+        if (!quarantinedSessionIds.has(id)) { changed = true; break; }
+      }
+    }
+    quarantineStateEpoch += 1;
+    if (changed) {
+      quarantinedSessionIds.clear();
+      for (const id of next) quarantinedSessionIds.add(id);
+    }
+    return changed;
+  }
   function resolveKnownArchivedSessionIds() {
     const out = new Set();
+    const addIfVisibleArchived = (raw) => {
+      const clean = String(raw || '').trim();
+      if (!clean) return;
+      if (quarantinedSessionIds.has(clean.toLowerCase())) return;
+      out.add(clean);
+    };
     for (const id of locallyArchivedSessionIds) {
-      const clean = String(id || '').trim();
-      if (clean) out.add(clean);
+      addIfVisibleArchived(id);
     }
     const csi = state.tokenHistory?.crossSessionInsights || ANTIGRAVITY_TOKEN_DATA?.crossSessionInsights || null;
     if (Array.isArray(csi?.archivedConversationIds)) {
       for (const id of csi.archivedConversationIds) {
-        const clean = String(id || '').trim();
-        if (clean) out.add(clean);
+        addIfVisibleArchived(id);
       }
     }
     if (Array.isArray(csi?.sessionArchives)) {
       for (const s of csi.sessionArchives) {
         if (!s || !s.archived) continue;
-        const clean = String(s.cascadeId || s.id || '').trim();
-        if (clean) out.add(clean);
+        addIfVisibleArchived(s.cascadeId || s.id || '');
       }
     }
     return Array.from(out);
@@ -54642,6 +54718,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       },
       readStatusMap: () => readSessionStatusMap(),
       getArchivedSessionIds: () => resolveKnownArchivedSessionIds(),
+      getQuarantinedSessionIds: () => resolveQuarantinedSessionIds(),
       getCollectorSessionMeta: () => resolveCollectorSessionMetaMap(),
       getQuickPinController: () => sidebarQuickPinCtrl,
       onFilterResultsUpdated: () => {
@@ -54700,6 +54777,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       lang: currentPanelLanguage || 'zh-CN',
       theme: typeof resolveTheme === 'function' ? resolveTheme() : 'dark',
       enabled: sidebarRecentEnabled,
+      archiveBoxEnabled: sidebarArchiveBoxEnabled,
       limit: sidebarRecentLimit,
       sortBy: sidebarRecentSortBy,
       scope: sidebarRecentScope,
@@ -54711,6 +54789,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       getAccountScopeKey: resolveSidebarDecorationAccountScopeKey,
       readStatusMap: () => readSessionStatusMap(),
       getArchivedSessionIds: () => resolveKnownArchivedSessionIds(),
+      getQuarantinedSessionIds: () => resolveQuarantinedSessionIds(),
       getCollectorSessionMeta: () => resolveCollectorSessionMetaMap(),
       getActiveWorkspace: () => (state.scan?.workspacePath || ''),
       getQuickPinController: () => sidebarQuickPinCtrl,
@@ -58636,6 +58715,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             sidebarCommunityEntryEnabled: Boolean(sidebarCommunityEntryEnabled),
             sidebarBatchManageEnabled: Boolean(sidebarBatchManageEnabled),
             sidebarStorageBadgeEnabled: Boolean(sidebarStorageBadgeEnabled),
+            sidebarArchiveBoxEnabled: Boolean(sidebarArchiveBoxEnabled),
             panelDockMode,
             auxCoexistMode,
             auxLayoutShortcut,
@@ -58785,6 +58865,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
               sidebarCommunityEntryEnabled: buildSwFb('sidebarCommunityEntryEnabled', sidebarCommunityEntryEnabled),
               sidebarBatchManageEnabled: buildSwFb('sidebarBatchManageEnabled', sidebarBatchManageEnabled),
               sidebarStorageBadgeEnabled: buildSwFb('sidebarStorageBadgeEnabled', sidebarStorageBadgeEnabled),
+              sidebarArchiveBoxEnabled: buildSwFb('sidebarArchiveBoxEnabled', sidebarArchiveBoxEnabled),
               questionNavCapsuleEnabled: buildSwFb('questionNavCapsuleEnabled', questionNavCapsuleEnabled),
               nextPromptEnabled: buildSwFb('nextPromptEnabled', nextPromptEnabled),
               workStepsTranslateEnabled: buildSwFb('workStepsTranslateEnabled', workStepsTranslateEnabled),
@@ -59767,6 +59848,20 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             statusId: '',
             localStorageKey: 'ag_sidebar_storage_badge_enabled',
             onApplyState: (val) => { setSidebarStorageBadgeEnabled(val, { persist: false, syncUi: false }); },
+            onUiSync: () => { syncHostSettingsUi(); }
+          });
+          return;
+        }
+        if (key === 'sidebarArchiveBoxEnabled') {
+          const prev = sidebarArchiveBoxEnabled;
+          void persistBooleanPreferenceToggle({
+            payloadKey: 'sidebarArchiveBoxEnabled',
+            next: Boolean(value),
+            prev,
+            checkboxEl: null,
+            statusId: '',
+            localStorageKey: 'ag_sidebar_archive_box_enabled',
+            onApplyState: (val) => { setSidebarArchiveBoxEnabled(val, { persist: false, syncUi: false }); },
             onUiSync: () => { syncHostSettingsUi(); }
           });
           return;
@@ -86808,9 +86903,20 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       }
     };
     let disposeRsiNavSuiteResources = null;
+    let unsubSessionLifecycleDelta = null;
+    let unsubBatchMutatedQuarantineSync = null;
+    let quarantineHydrateRetryTimer = null;
     const disposeRsiProductivitySuite = () => {
       try { disposeRsiNavSuiteResources?.(); } catch { }
       disposeRsiNavSuiteResources = null;
+      try { unsubSessionLifecycleDelta?.(); } catch { }
+      unsubSessionLifecycleDelta = null;
+      try { unsubBatchMutatedQuarantineSync?.(); } catch { }
+      unsubBatchMutatedQuarantineSync = null;
+      if (quarantineHydrateRetryTimer) {
+        try { clearTimeout(quarantineHydrateRetryTimer); } catch { }
+        quarantineHydrateRetryTimer = null;
+      }
       if (state.disposed) {
         disconnectAllSessionTabsToneObservers();
       }
@@ -86965,7 +87071,381 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         }
       } catch { }
       try {
+        if (typeof window !== 'undefined' && typeof invokePluginBackendRoute === 'function') {
+          window.__agInvokePluginBackendRoute = invokePluginBackendRoute;
+        }
+      } catch { }
+      try {
         if (!sessionStorageUiCtrl && typeof globalThis.__AGSessionStorageUi?.createSessionStorageUiController === 'function') {
+          let cachedHostSummariesObj = null;
+          let cachedHostSummariesAtMs = 0;
+          let cachedHostMetaByCid = new Map();
+          const HOST_SUMMARIES_TTL_MS = 120;
+
+          const parseHostSummaryRecord = (rec) => {
+            if (!rec || typeof rec !== 'object') return null;
+            const rawTitle = String(rec?.annotations?.title || rec?.summary || rec?.title || '').trim();
+            const wsUris = Array.isArray(rec?.workspaceUris) ? rec.workspaceUris : [];
+            const firstWs = String(wsUris[0] || '').trim();
+            const wsLabel = firstWs ? decodeURIComponent(firstWs.replace(/^file:\/+/i, '').split(/[\\/]/).filter(Boolean).pop() || '') : '';
+            const statusStr = String(rec?.status || '').toUpperCase();
+            const isRunning = statusStr.includes('RUNNING') || statusStr.includes('EXECUTING') || statusStr.includes('STREAMING');
+            const tsRaw = rec?.lastModifiedTime || rec?.updatedAt || rec?.lastUserInputTime || 0;
+            const tsMs = typeof tsRaw === 'number' ? tsRaw : (Date.parse(String(tsRaw || '')) || 0);
+            return {
+              title: rawTitle,
+              archived: rec?.annotations?.archived === true,
+              pinned: rec?.annotations?.pinned === true,
+              workspaceLabel: wsLabel,
+              isRunning,
+              updatedAtMs: tsMs
+            };
+          };
+
+          const getHostSummariesMapFresh = (force = false) => {
+            const now = Date.now();
+            if (!force && cachedHostSummariesObj && (now - cachedHostSummariesAtMs) < HOST_SUMMARIES_TTL_MS) {
+              return cachedHostMetaByCid;
+            }
+            cachedHostSummariesAtMs = now;
+            cachedHostMetaByCid = new Map();
+            cachedHostSummariesObj = null;
+            try {
+              const sbr = globalThis.AGSidebarRecent || null;
+              if (sbr && typeof sbr.resolveRecentHostServices === 'function') {
+                const services = sbr.resolveRecentHostServices(document, typeof window !== 'undefined' ? window : null);
+                const store = services?.reduxStore || null;
+                const summaries = store?.getState?.()?.trajectorySummaries?.summaries || null;
+                if (summaries && typeof summaries === 'object') {
+                  cachedHostSummariesObj = summaries;
+                  for (const [k, rec] of Object.entries(summaries)) {
+                    const parsed = parseHostSummaryRecord(rec);
+                    if (parsed) {
+                      cachedHostMetaByCid.set(k, parsed);
+                      const low = k.toLowerCase();
+                      if (low !== k) cachedHostMetaByCid.set(low, parsed);
+                    }
+                  }
+                }
+              }
+            } catch { }
+            return cachedHostMetaByCid;
+          };
+
+          const invalidateHostSummariesCache = () => {
+            cachedHostSummariesObj = null;
+            cachedHostSummariesAtMs = 0;
+            cachedHostMetaByCid = new Map();
+          };
+
+          const resolveStorageHostSessionMeta = (cid) => {
+            const normCid = String(cid || '').trim();
+            if (!normCid) return null;
+            const map = getHostSummariesMapFresh(false);
+            return map.get(normCid) || map.get(normCid.toLowerCase()) || null;
+          };
+
+          let lastAppliedLifecycleDeltaSig = '';
+          let lastAppliedLifecycleDeltaAt = 0;
+
+          const refreshSidebarQuarantineConsumers = () => {
+            try { sidebarRecentCtrl?.refresh?.(); } catch { }
+            try { sidebarStatusCtrl?.refresh?.(); } catch { }
+          };
+
+          const applyOptimisticLifecycleDeltaToHost = (delta = {}, applyOpts = {}) => {
+            const ids = Array.isArray(delta.sessionIds) ? delta.sessionIds : [];
+            const isPermanentOrEmpty = delta.type === 'emptyVault'
+              || (delta.type === 'delete' && (delta.mode === 'permanent' || delta.action === 'emptyVault'));
+            const isEmptyVaultDelta = delta.type === 'emptyVault' || delta.action === 'emptyVault';
+            const effectivePurgedIds = isPermanentOrEmpty
+              ? (isEmptyVaultDelta && ids.length === 0 ? resolveQuarantinedSessionIds() : ids)
+              : ids;
+            const undoneAct = delta.type === 'restore' ? String(delta.action || '').trim().toLowerCase() : '';
+            const isDeleteRestore = delta.type === 'restore' && (!undoneAct || undoneAct === 'delete');
+            const isArchiveRestore = delta.type === 'restore' && (isDeleteRestore || undoneAct === 'set_archived' || undoneAct === 'archive_cleanup');
+            const sig = [
+              String(delta.type || ''),
+              String(delta.mode || ''),
+              String(delta.action || ''),
+              String(delta.quarantined ?? ''),
+              String(delta.patch?.archived ?? ''),
+              String(delta.patch?.pinned ?? ''),
+              ids.map((x) => String(x || '').trim().toLowerCase()).sort().join(',')
+            ].join('|');
+            const nowMs = Date.now();
+            if (sig && sig === lastAppliedLifecycleDeltaSig && (nowMs - lastAppliedLifecycleDeltaAt) < 400) {
+              return false;
+            }
+            lastAppliedLifecycleDeltaSig = sig;
+            lastAppliedLifecycleDeltaAt = nowMs;
+            invalidateHostSummariesCache();
+            if (delta.type === 'delete') {
+              if (isPermanentOrEmpty) {
+                if (effectivePurgedIds.length > 0) {
+                  try { sidebarRecentCtrl?.markSessionPermanentlyDeleted?.(effectivePurgedIds); } catch { }
+                }
+                if (isEmptyVaultDelta) {
+                  if (effectivePurgedIds.length > 0) removeQuarantinedSessionIds(effectivePurgedIds);
+                  replaceQuarantinedSessionIds([]);
+                } else {
+                  removeQuarantinedSessionIds(effectivePurgedIds);
+                }
+              } else if (delta.quarantined !== false && (delta.quarantined === true || delta.mode === 'vault')) {
+                addQuarantinedSessionIds(ids);
+              }
+            } else if (delta.type === 'emptyVault') {
+              if (effectivePurgedIds.length > 0) {
+                try { sidebarRecentCtrl?.markSessionPermanentlyDeleted?.(effectivePurgedIds); } catch { }
+                removeQuarantinedSessionIds(effectivePurgedIds);
+              }
+              replaceQuarantinedSessionIds([]);
+            } else if (isDeleteRestore) {
+              removeQuarantinedSessionIds(ids);
+            }
+            try {
+              const sbr = globalThis.AGSidebarRecent || null;
+              const services = sbr && typeof sbr.resolveRecentHostServices === 'function'
+                ? sbr.resolveRecentHostServices(document, typeof window !== 'undefined' ? window : null)
+                : {};
+              const store = services?.reduxStore || null;
+              if (delta.type === 'annotations' && delta.patch && store?.dispatch) {
+                for (const cid of ids) {
+                  try {
+                    store.dispatch({
+                      type: 'trajectorySummaries/updateAnnotations',
+                      payload: { cascadeId: cid, annotations: { ...delta.patch } }
+                    });
+                  } catch { }
+                }
+              } else if ((delta.type === 'delete' || delta.type === 'emptyVault') && store?.dispatch) {
+                for (const cid of effectivePurgedIds) {
+                  try {
+                    store.dispatch({
+                      type: 'trajectorySummaries/removeSummary',
+                      payload: { cascadeId: cid }
+                    });
+                  } catch { }
+                }
+              } else if (delta.type === 'restore' && store?.dispatch && undoneAct !== 'set_status') {
+                const annById = delta.annotationsById && typeof delta.annotationsById === 'object' ? delta.annotationsById : {};
+                for (const cid of ids) {
+                  try {
+                    const prev = annById[cid] || {};
+                    const nextAnn = undoneAct === 'set_pinned'
+                      ? { pinned: Boolean(prev.pinned) }
+                      : (isArchiveRestore
+                        ? { archived: Boolean(prev.archived), ...(typeof prev.pinned === 'boolean' ? { pinned: prev.pinned } : {}) }
+                        : null);
+                    if (nextAnn) {
+                      store.dispatch({
+                        type: 'trajectorySummaries/updateAnnotations',
+                        payload: { cascadeId: cid, annotations: nextAnn }
+                      });
+                    }
+                  } catch { }
+                }
+              }
+              const stApi = globalThis.AGSidebarStatus || null;
+              if (stApi && typeof stApi.invalidateHostSidebarContextCache === 'function') {
+                stApi.invalidateHostSidebarContextCache(document);
+              }
+            } catch { }
+            if (applyOpts.skipBatchMutatedEvent !== true) {
+              try {
+                if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+                  const EvtCtor = typeof window.CustomEvent === 'function' ? window.CustomEvent : (typeof CustomEvent === 'function' ? CustomEvent : null);
+                  let detail = null;
+                  if (delta.type === 'annotations') {
+                    if (typeof delta.patch?.archived === 'boolean') {
+                      detail = { action: 'set_archived', archived: delta.patch.archived, sessionIds: ids };
+                    } else if (typeof delta.patch?.pinned === 'boolean') {
+                      detail = { action: 'set_pinned', pinned: delta.patch.pinned, sessionIds: ids };
+                    }
+                  } else if (delta.type === 'delete') {
+                    const isVaultQ = !isPermanentOrEmpty && delta.quarantined !== false && (delta.quarantined === true || delta.mode === 'vault');
+                    detail = {
+                      action: isEmptyVaultDelta ? 'empty_vault' : 'delete',
+                      mode: delta.mode || (isVaultQ ? 'vault' : 'permanent'),
+                      quarantined: isVaultQ,
+                      sessionIds: effectivePurgedIds
+                    };
+                  } else if (delta.type === 'emptyVault') {
+                    detail = { action: 'empty_vault', mode: 'permanent', sessionIds: effectivePurgedIds };
+                  } else if (delta.type === 'restore') {
+                    detail = {
+                      action: 'restore',
+                      ...(undoneAct ? { undoneAction: undoneAct } : {}),
+                      restoredIds: ids,
+                      restoredAnnotationsById: delta.annotationsById || {}
+                    };
+                  }
+                  if (detail) {
+                    window.dispatchEvent(EvtCtor ? new EvtCtor('ag-sidebar-batch-mutated', { detail }) : { type: 'ag-sidebar-batch-mutated', detail });
+                  } else {
+                    refreshSidebarQuarantineConsumers();
+                  }
+                }
+              } catch { }
+            } else {
+              refreshSidebarQuarantineConsumers();
+            }
+            return true;
+          };
+
+          const syncStorageNativeArchiveChange = async ({ sessionIds = [], archived = true } = {}) => {
+            applyOptimisticLifecycleDeltaToHost({
+              type: 'annotations',
+              sessionIds,
+              patch: { archived: Boolean(archived) }
+            }, { skipBatchMutatedEvent: true });
+          };
+          const syncStorageNativeDelete = async ({ sessionIds = [], mode = 'vault', quarantined } = {}) => {
+            const effQuarantined = mode === 'permanent'
+              ? false
+              : (typeof quarantined === 'boolean' ? quarantined : mode === 'vault');
+            applyOptimisticLifecycleDeltaToHost({
+              type: 'delete',
+              mode,
+              quarantined: effQuarantined,
+              sessionIds
+            }, { skipBatchMutatedEvent: true });
+          };
+          const syncStorageNativeRestore = async ({ sessionIds = [], annotationsById = {} } = {}) => {
+            applyOptimisticLifecycleDeltaToHost({
+              type: 'restore',
+              sessionIds,
+              annotationsById
+            }, { skipBatchMutatedEvent: true });
+          };
+          const syncStorageVaultEmptied = async ({ purgedSessionIds = [] } = {}) => {
+            if (Array.isArray(purgedSessionIds) && purgedSessionIds.length > 0) {
+              applyOptimisticLifecycleDeltaToHost({
+                type: 'delete',
+                mode: 'permanent',
+                action: 'emptyVault',
+                sessionIds: purgedSessionIds
+              }, { skipBatchMutatedEvent: true });
+            } else {
+              applyOptimisticLifecycleDeltaToHost({
+                type: 'emptyVault',
+                mode: 'permanent',
+                action: 'emptyVault',
+                sessionIds: []
+              }, { skipBatchMutatedEvent: true });
+            }
+          };
+          const syncStorageQuarantinedSnapshot = (ids = []) => {
+            if (replaceQuarantinedSessionIds(ids)) {
+              refreshSidebarQuarantineConsumers();
+            }
+          };
+          if (!unsubBatchMutatedQuarantineSync && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            const onBatchMutatedQuarantineSync = (ev) => {
+              try {
+                const detail = ev?.detail || {};
+                const act = String(detail.action || '').trim().toLowerCase();
+                let changed = false;
+                if (act === 'delete') {
+                  const dIds = Array.isArray(detail.sessionIds) ? detail.sessionIds : [];
+                  if (detail.mode === 'permanent') {
+                    if (dIds.length > 0) {
+                      try { sidebarRecentCtrl?.markSessionPermanentlyDeleted?.(dIds); } catch { }
+                    }
+                    changed = removeQuarantinedSessionIds(dIds);
+                  } else if (detail.quarantined !== false && (detail.quarantined === true || detail.mode === 'vault')) {
+                    changed = addQuarantinedSessionIds(dIds);
+                  }
+                } else if (act === 'empty_vault' || act === 'emptyvault') {
+                  const dIds = Array.isArray(detail.sessionIds) ? detail.sessionIds : [];
+                  const effectiveEmptyIds = dIds.length > 0 ? dIds : resolveQuarantinedSessionIds();
+                  if (effectiveEmptyIds.length > 0) {
+                    try { sidebarRecentCtrl?.markSessionPermanentlyDeleted?.(effectiveEmptyIds); } catch { }
+                  }
+                  changed = dIds.length > 0 ? removeQuarantinedSessionIds(dIds) : replaceQuarantinedSessionIds([]);
+                } else if (act === 'restore' || act === 'undo') {
+                  const undoneAct = String(detail.undoneAction || '').trim().toLowerCase();
+                  if (act === 'restore' || !undoneAct || undoneAct === 'delete') {
+                    const rIds = Array.isArray(detail.restoredIds) ? detail.restoredIds : (Array.isArray(detail.sessionIds) ? detail.sessionIds : []);
+                    changed = removeQuarantinedSessionIds(rIds);
+                  }
+                }
+                if (changed) {
+                  refreshSidebarQuarantineConsumers();
+                }
+              } catch { }
+            };
+            window.addEventListener('ag-sidebar-batch-mutated', onBatchMutatedQuarantineSync);
+            unsubBatchMutatedQuarantineSync = () => {
+              try { window.removeEventListener('ag-sidebar-batch-mutated', onBatchMutatedQuarantineSync); } catch { }
+            };
+          }
+          if (!unsubSessionLifecycleDelta && typeof window?.contextMeterAPI?.onSessionLifecycleDelta === 'function') {
+            try {
+              unsubSessionLifecycleDelta = window.contextMeterAPI.onSessionLifecycleDelta((delta) => {
+                if (!delta || typeof delta !== 'object') return;
+                const applied = applyOptimisticLifecycleDeltaToHost(delta);
+                if (applied) {
+                  try {
+                    if (sessionStorageUiCtrl?.isCleanupCenterOpen?.()) {
+                      void sessionStorageUiCtrl.refreshStatsFromProvider?.({ force: true });
+                    }
+                  } catch { }
+                }
+              });
+            } catch { }
+          }
+          if (typeof invokePluginBackendRoute === 'function') {
+            const hydrateQuarantinedFromBackend = (retriesLeft = 2) => {
+              const startEpoch = quarantineStateEpoch;
+              void Promise.resolve(invokePluginBackendRoute('/session-batch-action', { action: 'list_quarantined' }))
+                .then((qRes) => {
+                  if (state.disposed) return;
+                  if (quarantineStateEpoch === startEpoch) {
+                    if (qRes && qRes.ok && Array.isArray(qRes.quarantinedSessionIds)) {
+                      syncStorageQuarantinedSnapshot(qRes.quarantinedSessionIds);
+                    }
+                  } else if (retriesLeft > 0) {
+                    if (quarantineHydrateRetryTimer) {
+                      try { clearTimeout(quarantineHydrateRetryTimer); } catch { }
+                    }
+                    quarantineHydrateRetryTimer = setTimeout(() => {
+                      quarantineHydrateRetryTimer = null;
+                      if (!state.disposed) hydrateQuarantinedFromBackend(retriesLeft - 1);
+                    }, 120);
+                  }
+                })
+                .catch(() => { });
+            };
+            hydrateQuarantinedFromBackend(2);
+          }
+          const navigateAwayBeforeStorageDelete = async (targetIds = []) => {
+            try {
+              const cur = resolveLiveStorageSessionId();
+              if (cur && targetIds.some((id) => String(id || '').toLowerCase() === cur.toLowerCase())) {
+                if (typeof window !== 'undefined' && window.history?.pushState) {
+                  window.history.pushState({}, '', '/c/_new');
+                  window.dispatchEvent?.(new PopStateEvent('popstate'));
+                }
+              }
+            } catch { }
+          };
+          const openConversationFromStorage = (cid) => {
+            try {
+              const norm = String(cid || '').trim();
+              if (!norm) return;
+              const row = document.querySelector?.(`[data-testid="conversation-row-sidebar"][data-cascade-id="${norm}"], [data-ag-recent-row="true"][data-cascade-id="${norm}"]`);
+              if (row && typeof row.click === 'function') {
+                row.click();
+                return;
+              }
+              if (typeof window !== 'undefined' && window.history?.pushState) {
+                window.history.pushState({}, '', `/c/${encodeURIComponent(norm)}`);
+                window.dispatchEvent?.(new PopStateEvent('popstate'));
+              }
+            } catch { }
+          };
+
           sessionStorageUiCtrl = globalThis.__AGSessionStorageUi.createSessionStorageUiController({
             document,
             window: typeof window !== 'undefined' ? window : null,
@@ -86977,8 +87457,17 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             getActiveConversationId: resolveLiveStorageSessionId,
             getCurrentSessionId: resolveLiveStorageSessionId,
             getActiveDraftScopeKey: resolveLiveStorageDraftScopeKey,
+            resolveSessionMeta: resolveStorageHostSessionMeta,
+            resolveAllHostSessionMetaMap: () => getHostSummariesMapFresh(true),
+            onOpenConversation: openConversationFromStorage,
+            onNativeArchiveChange: syncStorageNativeArchiveChange,
+            onNativeDeleteSessions: syncStorageNativeDelete,
+            onNativeRestoreSessions: syncStorageNativeRestore,
+            onVaultEmptied: syncStorageVaultEmptied,
+            onQuarantinedSessionIdsSync: syncStorageQuarantinedSnapshot,
+            onNavigateAwayFromSessions: navigateAwayBeforeStorageDelete,
             onToast: (msg, tone) => showFeedbackToast(msg, { tone }),
-            fetchStorageStats: (payload) => invokePluginBackendRoute('/session-storage-stats', payload),
+            fetchStorageStats: (payload) => invokePluginBackendRoute('/session-storage-stats', { ...(payload && typeof payload === 'object' ? payload : {}), includeCandidates: false }),
             onReclaimStorage: (payload) => invokePluginBackendRoute('/session-storage-reclaim', payload),
             onRestoreStorage: (txId) => invokePluginBackendRoute('/session-storage-reclaim', { action: 'restore', txId })
           });

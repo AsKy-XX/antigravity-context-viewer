@@ -2249,6 +2249,9 @@
       };
 
       for (const row of rows) {
+        if (row?.getAttribute?.('data-ag-quarantined-hidden') === 'true' || row?.getAttribute?.('data-ag-batch-deleted') === 'true') {
+          continue;
+        }
         const cid = extractRowSessionId(row);
         const norm = normalizeSessionIdKey(cid);
         if (norm && !domTitleById.has(norm)) {
@@ -2935,7 +2938,10 @@
         removeFilterBar();
         return;
       }
-      const domSessionIds = rows.map(extractRowSessionId).filter(Boolean);
+      const domSessionIds = rows
+        .filter((r) => r?.getAttribute?.('data-ag-quarantined-hidden') !== 'true' && r?.getAttribute?.('data-ag-batch-deleted') !== 'true')
+        .map(extractRowSessionId)
+        .filter(Boolean);
       const externalUnarchived = typeof options.getKnownUnarchivedSessionIds === 'function'
         ? options.getKnownUnarchivedSessionIds()
         : null;
@@ -2947,8 +2953,12 @@
       const archivedSessionIds = typeof options.getArchivedSessionIds === 'function'
         ? options.getArchivedSessionIds()
         : null;
+      const quarantinedSessionIds = typeof options.getQuarantinedSessionIds === 'function'
+        ? options.getQuarantinedSessionIds()
+        : null;
       const combinedArchivedIds = [
         ...(Array.isArray(archivedSessionIds) ? archivedSessionIds : []),
+        ...(Array.isArray(quarantinedSessionIds) ? quarantinedSessionIds : []),
         ...(Array.isArray(hostCtx?.archivedIds) ? hostCtx.archivedIds : [])
       ];
 
@@ -3252,7 +3262,10 @@
       const pageHidden = false;
       const motionAllowed = !isReducedMotionNow();
 
-      const domSessionIds = rows.map(extractRowSessionIdCached).filter(Boolean);
+      const domSessionIds = rows
+        .filter((r) => r?.getAttribute?.('data-ag-quarantined-hidden') !== 'true' && r?.getAttribute?.('data-ag-batch-deleted') !== 'true')
+        .map(extractRowSessionIdCached)
+        .filter(Boolean);
       const externalUnarchived = typeof options.getKnownUnarchivedSessionIds === 'function'
         ? options.getKnownUnarchivedSessionIds()
         : null;
@@ -3264,8 +3277,12 @@
       const archivedSessionIds = typeof options.getArchivedSessionIds === 'function'
         ? options.getArchivedSessionIds()
         : null;
+      const quarantinedSessionIds = typeof options.getQuarantinedSessionIds === 'function'
+        ? options.getQuarantinedSessionIds()
+        : null;
       const combinedArchivedIds = [
         ...(Array.isArray(archivedSessionIds) ? archivedSessionIds : []),
+        ...(Array.isArray(quarantinedSessionIds) ? quarantinedSessionIds : []),
         ...(Array.isArray(hostCtx?.archivedIds) ? hostCtx.archivedIds : [])
       ];
       const archivedSet = new Set(combinedArchivedIds.map((x) => normalizeSessionIdKey(x)).filter(Boolean));

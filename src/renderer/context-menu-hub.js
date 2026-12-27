@@ -29,6 +29,8 @@
       setStatus: '设置状态',
       clearStatus: '清除状态',
       exportSession: '导出会话',
+      unarchiveSession: '取消归档',
+      archiveSession: '归档',
       nativeMoreOptions: '更多原生选项',
       openInAuxTab: '在侧栏新标签页打开',
       openInLightbox: '灯箱预览',
@@ -108,6 +110,8 @@
       setStatus: '設定狀態',
       clearStatus: '清除狀態',
       exportSession: '匯出工作階段',
+      unarchiveSession: '取消封存',
+      archiveSession: '封存',
       nativeMoreOptions: '更多原生選項',
       openInAuxTab: '在側欄新分頁開啟',
       openInLightbox: '燈箱預覽',
@@ -187,6 +191,8 @@
       setStatus: 'Set status',
       clearStatus: 'Clear status',
       exportSession: 'Export conversation',
+      unarchiveSession: 'Unarchive',
+      archiveSession: 'Archive',
       nativeMoreOptions: 'More native options',
       openInAuxTab: 'Open in sidebar new tab',
       openInLightbox: 'Open in lightbox',
@@ -724,6 +730,7 @@
     fork: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 7.5v9"/><path d="M18 11.5c0 3-2.5 4.5-12 4.5"/></svg>',
     split: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>',
     archive: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1.5"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>',
+    unarchive: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1.5"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><polyline points="9 14 12 11 15 14"/><line x1="12" y1="11" x2="12" y2="17"/></svg>',
     trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 4v2"/><path d="M19 6v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
     status: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 14c.8 1 2 1.5 3 1.5s2.2-.5 3-1.5" stroke-linecap="round"/><circle cx="9.2" cy="10" r="1" fill="currentColor"/><circle cx="14.8" cy="10" r="1" fill="currentColor"/></svg>',
     exportDoc: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
@@ -3718,7 +3725,24 @@
       }
     }
 
-    function buildNativeCompatMenuItems(sessionId) {
+    function isSidebarSessionArchivedNow(sessionId, row = null) {
+      if (row && String(row.getAttribute?.('data-archived') || '').toLowerCase() === 'true') return true;
+      const recentMod = resolveSidebarRecentApi(win);
+      if (recentMod) {
+        try {
+          if (typeof recentMod.isNativeArchivedOnlyModeActive === 'function' && recentMod.isNativeArchivedOnlyModeActive(doc)) {
+            return true;
+          }
+          if (sessionId && typeof recentMod.resolveRecentSessionFullMeta === 'function') {
+            const meta = recentMod.resolveRecentSessionFullMeta(sessionId, row, doc, win, null);
+            if (meta && meta.archived === true) return true;
+          }
+        } catch { }
+      }
+      return false;
+    }
+
+    function buildNativeCompatMenuItems(sessionId, row = null) {
       const lang = getLangNow();
       const copy = getMenuCopy(lang);
       const statusOrder = (typeof AGStatusPill !== 'undefined' && Array.isArray(AGStatusPill.STATUS_ORDER))
@@ -3735,7 +3759,7 @@
       }));
       statusSubmenu.push({ type: 'separator' });
       statusSubmenu.push({ id: '__ag_cm_status_clear__', label: copy.clearStatus, type: 'normal' });
-      return [
+      const items = [
         { type: 'separator' },
         {
           id: '__ag_cm_status_menu__',
@@ -3745,6 +3769,10 @@
         },
         { id: '__ag_cm_export__', label: copy.exportSession, type: 'normal' }
       ];
+      if (isSidebarSessionArchivedNow(sessionId, row)) {
+        items.push({ id: '__ag_cm_unarchive__', label: copy.unarchiveSession, type: 'normal' });
+      }
+      return items;
     }
 
     function handleNativeCompatMenuAction(payload) {
@@ -3755,6 +3783,15 @@
       if (actionId === '__ag_cm_export__') {
         if (typeof options.onExportSession === 'function') {
           options.onExportSession({ sessionId, sessionTitle });
+        }
+      } else if (actionId === '__ag_cm_unarchive__') {
+        const recentMod = resolveSidebarRecentApi(win);
+        if (recentMod && typeof recentMod.executeRecentHostNativeAction === 'function') {
+          void recentMod.executeRecentHostNativeAction(
+            'unarchive',
+            { sessionId, sessionTitle, row: payload.row || null },
+            { ...options, document: doc, window: win }
+          );
         }
       } else if (actionId === '__ag_cm_status_clear__') {
         if (typeof options.onClearSessionStatus === 'function') {
@@ -3779,7 +3816,7 @@
           sessionTitle: rowHit.sessionTitle,
           x: x || 0,
           y: y || 0,
-          items: buildNativeCompatMenuItems(rowHit.sessionId)
+          items: buildNativeCompatMenuItems(rowHit.sessionId, rowHit.row || null)
         });
       } catch { }
     }
@@ -3993,6 +4030,32 @@
       menu.appendChild(statusTrigger);
       menu.appendChild(exportBtn);
 
+      if (isSidebarSessionArchivedNow(sessionId, row)) {
+        const unarchiveBtn = doc.createElement('button');
+        unarchiveBtn.type = 'button';
+        unarchiveBtn.className = 'ag-cm-item';
+        unarchiveBtn.setAttribute('role', 'menuitem');
+        unarchiveBtn.setAttribute('data-testid', 'ag-cm-unarchive-session');
+        unarchiveBtn.innerHTML = `<span class="ag-cm-item-icon">${RECENT_MENU_ITEM_ICONS.unarchive}</span><span class="ag-cm-item-label"></span>`;
+        unarchiveBtn.querySelector('.ag-cm-item-label').textContent = copy.unarchiveSession;
+        unarchiveBtn.addEventListener('mouseenter', () => {
+          syncMenuHoverIndex(menu, unarchiveBtn, false);
+          closeSubmenu();
+        });
+        unarchiveBtn.addEventListener('click', () => {
+          closeMenu({ restoreFocus: false });
+          const recentMod = resolveSidebarRecentApi(win);
+          if (recentMod && typeof recentMod.executeRecentHostNativeAction === 'function') {
+            void recentMod.executeRecentHostNativeAction(
+              'unarchive',
+              { sessionId, sessionTitle, row },
+              { ...options, document: doc, window: win }
+            );
+          }
+        });
+        menu.appendChild(unarchiveBtn);
+      }
+
       let kebabBtn = row?.querySelector?.('button[data-testid="conversation-kebab"]') || null;
       if (!kebabBtn && sessionId && doc && typeof doc.querySelectorAll === 'function') {
         const sidLower = String(sessionId).trim().toLowerCase();
@@ -4081,6 +4144,7 @@
       if (itemId === 'ag_recent_fork') return RECENT_MENU_ITEM_ICONS.fork;
       if (itemId === 'ag_recent_split_menu') return RECENT_MENU_ITEM_ICONS.split;
       if (itemId === 'ag_recent_archive') return RECENT_MENU_ITEM_ICONS.archive;
+      if (itemId === 'ag_recent_unarchive') return RECENT_MENU_ITEM_ICONS.unarchive;
       if (itemId === 'ag_recent_delete') return RECENT_MENU_ITEM_ICONS.trash;
       return '';
     }

@@ -179,6 +179,7 @@ const mandatoryRuntimeModules = [
   'meter-otlp-exporter.js',
   'request-replay.js',
   'meter-session-storage-stats.js',
+  'session-lifecycle-service.js',
   'meter-session-search-index.js',
   'meter-workspace-fs.js',
   'meter-media-preview.js',

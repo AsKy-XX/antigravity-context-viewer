@@ -74,10 +74,13 @@
   const PASSIVE_REFRESH_COOLDOWN_MS = 30000;
   const MINIMIZED_SCREEN_COORD_THRESHOLD = -30000;
   const SEARCH_INPUT_DEBOUNCE_MS = 80;
-  const REFRESH_SPIN_TURN_MS = 540;
+  const REFRESH_SPIN_TURN_MS = 570;
   const REFRESH_DONE_FEEDBACK_MS = 400;
 
-  const VALID_SORT_KEYS = new Set(['total', 'media', 'reclaimable']);
+  const VALID_SORT_KEYS = new Set(['time', 'total', 'media', 'reclaimable']);
+  const VALID_AGE_FILTERS = new Set(['all', '7d', '30d', '90d', 'archived']);
+  const MODAL_LAYOUT_STORAGE_KEY = 'ag_storage_modal_layout_v2';
+  const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
   const VALID_CATEGORY_FILTERS = Object.freeze({
     transcript: 'transcriptBytes',
     media: 'mediaBytes',
@@ -99,7 +102,17 @@
     refresh: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.3-6"/><polyline points="21 3 21 8.5 15.5 8.5"/></svg>',
     draft: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
     bookmark: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
-    prBadge: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>'
+    prBadge: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>',
+    archive: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>',
+    unarchive: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M12 16v-5"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    maximize: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.29 3.86-8.48 14.7A2 2 0 0 0 3.53 21h16.94a2 2 0 0 0 1.72-2.44l-8.48-14.7a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    chevronDown: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>',
+    arrowUp: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+    arrowDown: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>',
+    external: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
   });
 
   const PSEUDO_CONVERSATION_IDS = new Set(['default', '_new', 'new', 'home', 'null', 'undefined', '.', '..']);
@@ -309,7 +322,97 @@
       errDecorStoreReadFailed: '无法安全读取 PR 徽章缓存文件，已中止操作以防数据丢失',
       errDecorStoreCorrupted: 'PR 徽章缓存文件损坏且未隔离，已中止写入以保护原文件',
       errDecorReclaimFailed: 'PR 徽章缓存清理未完成，请稍后重试',
-      errDecorRestorePathMismatch: 'PR 徽章缓存还原目标不在当前受管状态下，已拒绝还原'
+      errDecorRestorePathMismatch: 'PR 徽章缓存还原目标不在当前受管状态下，已拒绝还原',
+      tabFocusSession: '当前会话',
+      tabAllSessions: '全部会话',
+      tabGlobalCache: '全局缓存与保险箱',
+      maximizeAria: '展开/还原窗口尺寸',
+      collapseOverviewBtn: '折叠总览',
+      expandOverviewBtn: '展开总览',
+      sortByTime: '按时间',
+      sortDirAscTitle: '正序（最久未用 / 最小优先）',
+      sortDirDescTitle: '降序（最近活跃 / 最大优先）',
+      sortDirTimeAsc: '最久未用',
+      sortDirTimeDesc: '最近活跃',
+      filterAgeAll: '全部',
+      filterAge7d: '> 7 天',
+      filterAge30d: '> 30 天',
+      filterAge90d: '> 90 天',
+      filterArchivedBox: '已归档 ({count})',
+      protectRecentLabel: '保护近 7 天新会话与置顶',
+      currentAnchorPrefix: '当前所在会话',
+      currentAnchorLocateBtn: '定位高亮',
+      currentAnchorFocusBtn: '切回当前会话',
+      switchToGlobalBtn: '查看全部会话',
+      promptFallbackBadge: '首句预览',
+      archivedBadge: '已归档',
+      pinnedBadge: '已置顶',
+      currentSessionBadge: '当前会话',
+      runningBadge: '运行中',
+      rankLabel: '体积排名 #{rank} / {total}',
+      focusNoSessionHint: '当前未定位到活跃会话，请从左侧栏或「全部会话」选择一个会话查看。',
+      focusReclaimCardTitle: 'L1 可安全回收的临时文件明细',
+      focusReclaimActionBtn: '仅清理本会话临时缓存 ({size})',
+      focusReclaimNoneBtn: '本会话无需清理临时缓存',
+      focusOpenDirBtn: '打开本地目录',
+      focusOpenConvBtn: '打开会话',
+      focusCompanionCardTitle: '本会话附属数据（就地管理）',
+      focusDraftRowLabel: '输入框草稿',
+      focusDraftEmpty: '当前会话无输入框草稿',
+      focusClearDraftBtn: '清空本会话草稿',
+      focusBookmarkRowLabel: '持久化书签',
+      focusBookmarkEmpty: '当前会话无持久化书签',
+      focusBookmarkExpand: '展开查看 {count} 条书签摘要',
+      focusClearBookmarkBtn: '清空本会话书签',
+      focusLifecycleTitle: 'L2 / L3 会话生命周期管理',
+      actionArchiveBtn: '归档会话',
+      actionUnarchiveBtn: '取消归档',
+      actionDeleteBtn: '删除会话...',
+      batchArchiveBtn: '批量归档 ({count})',
+      batchUnarchiveBtn: '批量取消归档 ({count})',
+      batchDeleteBtn: '删除 ({count})...',
+      reclaimKindStepOutput: '截断命令输出',
+      reclaimKindTaskLog: '后台任务日志',
+      reclaimKindScratch: '临时草稿 (scratch)',
+      reclaimKindSystemTemp: '其他系统临时文件',
+      reclaimKindCountSize: '{count} 个文件 · {size}',
+      inspectorSelectHint: '点击左侧任意会话即可在此就地查看详情、管理草稿与书签，或执行归档与删除。',
+      vaultCardTitle: '安全回收保险箱（7 天内可无损撤销）',
+      vaultSummaryText: '当前备份占用 {size} · 共 {count} 条可还原事务',
+      vaultEmptyText: '当前回收保险箱为空，无需释放额外备份空间',
+      vaultRestoreItemBtn: '一键还原',
+      vaultEmptyAllBtn: '清空保险箱释放磁盘',
+      vaultEmptyAllConfirmBtn: '再次点击确认清空保险箱',
+      vaultEmptiedMsg: '已清空保险箱内 {count} 条备份事务，立即释放 {size} 物理磁盘空间',
+      confirmArchiveTitle: '确认归档会话（接入软件原生归档）',
+      confirmArchiveDesc: '即将通过 Antigravity 原生协议归档以下 {count} 个会话。归档后随时可在左侧栏「归档箱」或本中心「已归档」筛选中查看并一键取消归档。',
+      confirmArchiveSlimCheck: '归档同时顺便瘦身（安全清理可回收临时日志 {size}）',
+      confirmArchiveSubmitBtn: '确认归档',
+      confirmDeleteTitle: '删除会话（六道安全边界校验）',
+      confirmDeleteRunningWarn: '已硬拦截 {count} 个正在运行或刚写入的活跃会话，将自动跳过以防数据损坏。',
+      confirmDeleteActiveWarn: '目标包含当前正在查看的会话，删除前将自动安全跳转新建对话并排空输入框草稿锁。',
+      confirmDeleteTokenLabel: '防串台冻结校验码',
+      confirmDeleteCascadeTitle: '将执行五位一体全链路联动清除：',
+      confirmDeleteCascadeItems: '1) 软件原生会话记录 · 2) brain/<id>/ 目录 · 3) conversations/*.pb 与 .sqlite* · 4) annotations/*.pbtxt · 5) 关联草稿 ({drafts})、书签 ({bookmarks}) 与标签状态。共享媒体池 media_cas/ 严格隔离不受影响。',
+      confirmDeleteModeVault: '移入安全保险箱（默认推荐 · 7 天内支持 SHA-256 一键无损还原）',
+      confirmDeleteModePermanent: '永久删除并立即释放物理硬盘空间（跳过备份，不可撤销）',
+      confirmDeletePhraseLabel: '永久删除需手动输入 DELETE 解锁：',
+      confirmDeleteSubmitVault: '安全删除并备份 ({count})',
+      confirmDeleteSubmitPermanent: '永久删除 ({count})',
+      confirmCancelBtn: '取消',
+      archiveDoneMsg: '已通过原生协议归档 {count} 个会话',
+      archiveSlimDoneMsg: '已归档 {count} 个会话并安全瘦身 {size}',
+      unarchiveDoneMsg: '已取消归档 {count} 个会话，现已回到活跃列表',
+      deleteVaultDoneMsg: '已安全删除 {count} 个会话（释放 {size}），备份已存入保险箱可一键撤销',
+      deletePermanentDoneMsg: '已永久删除 {count} 个会话，立即释放 {size} 物理磁盘空间',
+      reclaimSessionBookmarksDoneMsg: '已清理本会话 {count} 条书签（释放 {size}），已备份至保险箱可一键还原',
+      openDirDoneMsg: '已在系统文件管理器中打开会话目录',
+      resizeHeightAria: '上下拖拽调整磁盘管理中心高度',
+      resizeSplitAria: '左右拖拽调整列表与检查器宽度',
+      ageJustNow: '刚刚活跃',
+      ageHoursAgo: '{n} 小时前',
+      ageDaysAgo: '{n} 天前',
+      ageUnknown: '时间未知'
     }),
     'zh-TW': Object.freeze({
       pillAria: '目前對話本機磁碟佔用 {size}',
@@ -498,7 +601,97 @@
       errDecorStoreReadFailed: '無法安全讀取 PR 徽章快取檔案，已中止操作以防資料遺失',
       errDecorStoreCorrupted: 'PR 徽章快取檔案損毀且未隔離，已中止寫入以保護原檔案',
       errDecorReclaimFailed: 'PR 徽章快取清理未完成，請稍後重試',
-      errDecorRestorePathMismatch: 'PR 徽章快取還原目標不在目前受管目錄下，已拒絕還原'
+      errDecorRestorePathMismatch: 'PR 徽章快取還原目標不在目前受管目錄下，已拒絕還原',
+      tabFocusSession: '目前對話',
+      tabAllSessions: '全部對話',
+      tabGlobalCache: '全域快取與保險箱',
+      maximizeAria: '展開/還原視窗尺寸',
+      collapseOverviewBtn: '摺疊總覽',
+      expandOverviewBtn: '展開總覽',
+      sortByTime: '按時間',
+      sortDirAscTitle: '正序（最久未用 / 最小優先）',
+      sortDirDescTitle: '降序（最近活躍 / 最大優先）',
+      sortDirTimeAsc: '最久未用',
+      sortDirTimeDesc: '最近活躍',
+      filterAgeAll: '全部',
+      filterAge7d: '> 7 天',
+      filterAge30d: '> 30 天',
+      filterAge90d: '> 90 天',
+      filterArchivedBox: '已封存 ({count})',
+      protectRecentLabel: '保護近 7 天新對話與置頂',
+      currentAnchorPrefix: '目前所在對話',
+      currentAnchorLocateBtn: '定位高亮',
+      currentAnchorFocusBtn: '切回目前對話',
+      switchToGlobalBtn: '檢視全部對話',
+      promptFallbackBadge: '首句預覽',
+      archivedBadge: '已封存',
+      pinnedBadge: '已置頂',
+      currentSessionBadge: '目前對話',
+      runningBadge: '執行中',
+      rankLabel: '體積排名 #{rank} / {total}',
+      focusNoSessionHint: '目前未定位到活躍對話，請從左側欄或「全部對話」選擇一個對話檢視。',
+      focusReclaimCardTitle: 'L1 可安全回收的暫存檔案明細',
+      focusReclaimActionBtn: '僅清理本對話暫存快取 ({size})',
+      focusReclaimNoneBtn: '本對話無需清理暫存快取',
+      focusOpenDirBtn: '開啟本機目錄',
+      focusOpenConvBtn: '開啟對話',
+      focusCompanionCardTitle: '本對話附屬資料（就地管理）',
+      focusDraftRowLabel: '輸入框草稿',
+      focusDraftEmpty: '目前對話無輸入框草稿',
+      focusClearDraftBtn: '清空本對話草稿',
+      focusBookmarkRowLabel: '持久化書籤',
+      focusBookmarkEmpty: '目前對話無持久化書籤',
+      focusBookmarkExpand: '展開檢視 {count} 則書籤摘要',
+      focusClearBookmarkBtn: '清空本對話書籤',
+      focusLifecycleTitle: 'L2 / L3 對話生命週期管理',
+      actionArchiveBtn: '封存對話',
+      actionUnarchiveBtn: '取消封存',
+      actionDeleteBtn: '徹底刪除...',
+      batchArchiveBtn: '批次封存 ({count})',
+      batchUnarchiveBtn: '批次取消封存 ({count})',
+      batchDeleteBtn: '徹底刪除 ({count})...',
+      reclaimKindStepOutput: '截斷命令輸出',
+      reclaimKindTaskLog: '背景工作日誌',
+      reclaimKindScratch: '暫存草稿 (scratch)',
+      reclaimKindSystemTemp: '其他系統暫存檔案',
+      reclaimKindCountSize: '{count} 個檔案 · {size}',
+      inspectorSelectHint: '點擊左側任意對話即可在此就地檢視詳情、管理草稿與書籤，或執行封存與刪除。',
+      vaultCardTitle: '安全回收保險箱（7 天內可無損復原）',
+      vaultSummaryText: '目前備份佔用 {size} · 共 {count} 筆可還原交易',
+      vaultEmptyText: '目前回收保險箱為空，無需釋放額外備份空間',
+      vaultRestoreItemBtn: '一鍵還原',
+      vaultEmptyAllBtn: '清空保險箱釋放磁碟',
+      vaultEmptyAllConfirmBtn: '再次點擊確認清空保險箱',
+      vaultEmptiedMsg: '已清空保險箱內 {count} 筆備份交易，立即釋放 {size} 實體磁碟空間',
+      confirmArchiveTitle: '確認封存對話（接入軟體原生封存）',
+      confirmArchiveDesc: '即將透過 Antigravity 原生協定封存以下 {count} 個對話。封存後隨時可在左側欄「封存箱」或本中心「已封存」篩選中檢視並一鍵取消封存。',
+      confirmArchiveSlimCheck: '封存同時順便瘦身（安全清理可回收暫存日誌 {size}）',
+      confirmArchiveSubmitBtn: '確認封存',
+      confirmDeleteTitle: '徹底刪除對話（六道安全邊界校驗）',
+      confirmDeleteRunningWarn: '已硬攔截 {count} 個正在執行或剛寫入的活躍對話，將自動跳過以防資料損毀。',
+      confirmDeleteActiveWarn: '目標包含目前正在檢視的對話，刪除前將自動安全跳轉新建對話並排空輸入框草稿鎖。',
+      confirmDeleteTokenLabel: '防串台凍結校驗碼',
+      confirmDeleteCascadeTitle: '將執行五位一體全鏈路連動清除：',
+      confirmDeleteCascadeItems: '1) 軟體原生對話紀錄 · 2) brain/<id>/ 目錄 · 3) conversations/*.pb 與 .sqlite* · 4) annotations/*.pbtxt · 5) 關聯草稿 ({drafts})、書籤 ({bookmarks}) 與標籤狀態。共享媒體池 media_cas/ 嚴格隔離不受影響。',
+      confirmDeleteModeVault: '移入安全保險箱（預設推薦 · 7 天內支援 SHA-256 一鍵無損還原）',
+      confirmDeleteModePermanent: '永久刪除並立即釋放實體硬碟空間（跳過備份，不可復原）',
+      confirmDeletePhraseLabel: '永久刪除需手動輸入 DELETE 解鎖：',
+      confirmDeleteSubmitVault: '安全刪除並備份 ({count})',
+      confirmDeleteSubmitPermanent: '永久徹底刪除 ({count})',
+      confirmCancelBtn: '取消',
+      archiveDoneMsg: '已透過原生協定封存 {count} 個對話',
+      archiveSlimDoneMsg: '已封存 {count} 個對話並安全瘦身 {size}',
+      unarchiveDoneMsg: '已取消封存 {count} 個對話，現已回到活躍清單',
+      deleteVaultDoneMsg: '已安全刪除 {count} 個對話（釋放 {size}），備份已存入保險箱可一鍵復原',
+      deletePermanentDoneMsg: '已永久刪除 {count} 個對話，立即釋放 {size} 實體磁碟空間',
+      reclaimSessionBookmarksDoneMsg: '已清理本對話 {count} 則書籤（釋放 {size}），已備份至保險箱可一鍵還原',
+      openDirDoneMsg: '已在系統檔案總管開啟對話目錄',
+      resizeHeightAria: '上下拖曳調整磁碟管理中心高度',
+      resizeSplitAria: '左右拖曳調整清單與檢查器寬度',
+      ageJustNow: '剛剛活躍',
+      ageHoursAgo: '{n} 小時前',
+      ageDaysAgo: '{n} 天前',
+      ageUnknown: '時間未知'
     }),
     en: Object.freeze({
       pillAria: 'Current session local storage {size}',
@@ -687,7 +880,97 @@
       errDecorStoreReadFailed: 'Could not safely read PR badge cache store; operation aborted to prevent data loss',
       errDecorStoreCorrupted: 'PR badge cache file is corrupted and unquarantined; write aborted to protect original file',
       errDecorReclaimFailed: 'PR badge cache cleanup did not complete; please retry later',
-      errDecorRestorePathMismatch: 'PR badge cache restore target is outside the active managed state folder'
+      errDecorRestorePathMismatch: 'PR badge cache restore target is outside the active managed state folder',
+      tabFocusSession: 'Current Session',
+      tabAllSessions: 'All Sessions',
+      tabGlobalCache: 'Global Cache & Vault',
+      maximizeAria: 'Toggle expanded size',
+      collapseOverviewBtn: 'Collapse Overview',
+      expandOverviewBtn: 'Expand Overview',
+      sortByTime: 'By Time',
+      sortDirAscTitle: 'Ascending (oldest / smallest first)',
+      sortDirDescTitle: 'Descending (newest / largest first)',
+      sortDirTimeAsc: 'Oldest First',
+      sortDirTimeDesc: 'Newest First',
+      filterAgeAll: 'All',
+      filterAge7d: '> 7d',
+      filterAge30d: '> 30d',
+      filterAge90d: '> 90d',
+      filterArchivedBox: 'Archived ({count})',
+      protectRecentLabel: 'Protect < 7d & Pinned',
+      currentAnchorPrefix: 'Current Session',
+      currentAnchorLocateBtn: 'Locate',
+      currentAnchorFocusBtn: 'Back to Current',
+      switchToGlobalBtn: 'View All Sessions',
+      promptFallbackBadge: 'Prompt Preview',
+      archivedBadge: 'Archived',
+      pinnedBadge: 'Pinned',
+      currentSessionBadge: 'Current',
+      runningBadge: 'Running',
+      rankLabel: 'Size Rank #{rank} / {total}',
+      focusNoSessionHint: 'No active session detected. Choose a session from the sidebar or All Sessions tab.',
+      focusReclaimCardTitle: 'L1 Safe Reclaimable Temp Files',
+      focusReclaimActionBtn: 'Clean This Session Temp ({size})',
+      focusReclaimNoneBtn: 'No Temp Cache to Clean',
+      focusOpenDirBtn: 'Open Folder',
+      focusOpenConvBtn: 'Open Chat',
+      focusCompanionCardTitle: 'Session Companion Data (In-Place)',
+      focusDraftRowLabel: 'Composer Draft',
+      focusDraftEmpty: 'No composer draft for this session',
+      focusClearDraftBtn: 'Clear Session Draft',
+      focusBookmarkRowLabel: 'Persisted Bookmarks',
+      focusBookmarkEmpty: 'No bookmarks for this session',
+      focusBookmarkExpand: 'Preview {count} bookmarked snippets',
+      focusClearBookmarkBtn: 'Clear Session Bookmarks',
+      focusLifecycleTitle: 'L2 / L3 Session Lifecycle',
+      actionArchiveBtn: 'Archive',
+      actionUnarchiveBtn: 'Unarchive',
+      actionDeleteBtn: 'Delete...',
+      batchArchiveBtn: 'Archive ({count})',
+      batchUnarchiveBtn: 'Unarchive ({count})',
+      batchDeleteBtn: 'Delete ({count})...',
+      reclaimKindStepOutput: 'Truncated Step Outputs',
+      reclaimKindTaskLog: 'Background Task Logs',
+      reclaimKindScratch: 'Scratch Temp Files',
+      reclaimKindSystemTemp: 'Other System Temp',
+      reclaimKindCountSize: '{count} files · {size}',
+      inspectorSelectHint: 'Click any session on the left to inspect breakdown, manage drafts/bookmarks in place, or archive/delete.',
+      vaultCardTitle: 'Safety Backup Vault (7-Day Lossless Undo)',
+      vaultSummaryText: 'Vault usage {size} · {count} restorable transactions',
+      vaultEmptyText: 'Safety vault is empty; no backup disk overhead',
+      vaultRestoreItemBtn: 'Restore',
+      vaultEmptyAllBtn: 'Empty Vault to Free Disk',
+      vaultEmptyAllConfirmBtn: 'Click Again to Empty Vault',
+      vaultEmptiedMsg: 'Emptied {count} vault backup(s), freeing {size} physical disk space immediately',
+      confirmArchiveTitle: 'Confirm Native Archive',
+      confirmArchiveDesc: 'Archive {count} session(s) via Antigravity native protocol. You can view and unarchive them anytime in the Sidebar Archive Box or Archived filter.',
+      confirmArchiveSlimCheck: 'Also reclaim safe temp logs during archive ({size})',
+      confirmArchiveSubmitBtn: 'Confirm Archive',
+      confirmDeleteTitle: 'Delete Sessions (6 Safety Boundaries)',
+      confirmDeleteRunningWarn: 'Hard-blocked {count} running or actively writing session(s); they will be skipped.',
+      confirmDeleteActiveWarn: 'Target includes the currently open session; will safely navigate away and drain drafts before deletion.',
+      confirmDeleteTokenLabel: 'Frozen Confirmation Token',
+      confirmDeleteCascadeTitle: 'Full 5-part cascading cleanup:',
+      confirmDeleteCascadeItems: '1) Native conversation record · 2) brain/<id>/ · 3) conversations/*.pb & .sqlite* · 4) annotations/*.pbtxt · 5) Linked drafts ({drafts}), bookmarks ({bookmarks}) & tags. Shared media_cas/ pool stays strictly isolated.',
+      confirmDeleteModeVault: 'Move to Safety Vault (Recommended · 7-day SHA-256 lossless undo)',
+      confirmDeleteModePermanent: 'Permanent Delete (Skip backup, free physical disk immediately, irreversible)',
+      confirmDeletePhraseLabel: 'Type DELETE to unlock permanent deletion:',
+      confirmDeleteSubmitVault: 'Safe Delete with Vault ({count})',
+      confirmDeleteSubmitPermanent: 'Permanently Delete ({count})',
+      confirmCancelBtn: 'Cancel',
+      archiveDoneMsg: 'Archived {count} session(s) via native protocol',
+      archiveSlimDoneMsg: 'Archived {count} session(s) and reclaimed {size} temp logs',
+      unarchiveDoneMsg: 'Unarchived {count} session(s) back to active list',
+      deleteVaultDoneMsg: 'Safely deleted {count} session(s) ({size}); backup saved in vault for 1-click undo',
+      deletePermanentDoneMsg: 'Permanently deleted {count} session(s), freeing {size} physical disk space',
+      reclaimSessionBookmarksDoneMsg: 'Cleared {count} bookmark(s) for this session ({size}); undoable backup saved',
+      openDirDoneMsg: 'Opened session folder in system file manager',
+      resizeHeightAria: 'Drag vertically to resize Disk Management Center height',
+      resizeSplitAria: 'Drag horizontally to resize list and inspector panes',
+      ageJustNow: 'Active just now',
+      ageHoursAgo: '{n}h ago',
+      ageDaysAgo: '{n}d ago',
+      ageUnknown: 'Unknown time'
     })
   });
 
@@ -916,14 +1199,33 @@
 
   function sortCleanupSessions(sessions, sortBy = 'total', query = '', filterOptions = {}) {
     const key = VALID_SORT_KEYS.has(sortBy) ? sortBy : 'total';
+    const rawDir = String(filterOptions?.sortDir || '').toLowerCase();
+    const dir = (rawDir === 'asc' || rawDir === 'desc')
+      ? rawDir
+      : (key === 'time' ? 'asc' : 'desc');
     const q = String(query || '').trim().toLowerCase();
     const onlyHuge = Boolean(filterOptions && filterOptions.onlyHuge === true);
     const catField = VALID_CATEGORY_FILTERS[String(filterOptions?.categoryFilter || '')] || '';
+    const ageFilter = VALID_AGE_FILTERS.has(String(filterOptions?.ageFilter || ''))
+      ? String(filterOptions.ageFilter)
+      : 'all';
+    const nowMs = Number.isFinite(Number(filterOptions?.nowMs)) ? Number(filterOptions.nowMs) : Date.now();
+    const resolveTitleFn = typeof filterOptions?.resolveTitle === 'function' ? filterOptions.resolveTitle : null;
     const hugeThreshold = Number.isFinite(Number(filterOptions?.hugeThresholdBytes)) && Number(filterOptions.hugeThresholdBytes) > 0
       ? Number(filterOptions.hugeThresholdBytes)
       : LARGE_SESSION_WARN_BYTES;
 
     let filtered = Array.isArray(sessions) ? sessions.slice() : [];
+    if (ageFilter === 'archived') {
+      filtered = filtered.filter((s) => s?.archived === true);
+    } else if (ageFilter === '7d' || ageFilter === '30d' || ageFilter === '90d') {
+      const days = ageFilter === '90d' ? 90 : (ageFilter === '30d' ? 30 : 7);
+      const minAgeMs = days * 24 * 60 * 60 * 1000;
+      filtered = filtered.filter((s) => {
+        const ts = Number(s?.updatedAtMs) || 0;
+        return ts > 0 && (nowMs - ts) >= minAgeMs;
+      });
+    }
     if (onlyHuge) {
       filtered = filtered.filter((s) => (Number(s?.totalBytes) || 0) >= hugeThreshold);
     }
@@ -933,21 +1235,35 @@
     if (q) {
       filtered = filtered.filter((s) => {
         const cid = String(s?.conversationId || '').toLowerCase();
-        const title = String(s?.title || '').toLowerCase();
-        return cid.includes(q) || title.includes(q);
+        const title = String((resolveTitleFn ? resolveTitleFn(s) : s?.title) || '').toLowerCase();
+        const rawTitle = String(s?.title || '').toLowerCase();
+        const prompt = String(s?.promptSnippet || '').toLowerCase();
+        const ws = String(s?.workspaceLabel || '').toLowerCase();
+        return cid.includes(q) || title.includes(q) || rawTitle.includes(q) || prompt.includes(q) || ws.includes(q);
       });
     }
 
+    const mult = dir === 'asc' ? 1 : -1;
     filtered.sort((a, b) => {
-      if (key === 'media') {
-        const diff = (Number(b.mediaBytes) || 0) - (Number(a.mediaBytes) || 0);
-        if (diff !== 0) return diff;
+      if (key === 'time') {
+        const ta = Number(a.updatedAtMs) || 0;
+        const tb = Number(b.updatedAtMs) || 0;
+        if (ta !== tb) {
+          if (dir === 'asc' && (ta === 0 || tb === 0)) return ta === 0 ? 1 : -1;
+          return (ta - tb) * mult;
+        }
+      } else if (key === 'media') {
+        const diff = (Number(a.mediaBytes) || 0) - (Number(b.mediaBytes) || 0);
+        if (diff !== 0) return diff * mult;
       } else if (key === 'reclaimable') {
-        const diff = (Number(b.reclaimableBytes) || 0) - (Number(a.reclaimableBytes) || 0);
-        if (diff !== 0) return diff;
+        const diff = (Number(a.reclaimableBytes) || 0) - (Number(b.reclaimableBytes) || 0);
+        if (diff !== 0) return diff * mult;
+      } else {
+        const totalDiff = (Number(a.totalBytes) || 0) - (Number(b.totalBytes) || 0);
+        if (totalDiff !== 0) return totalDiff * mult;
       }
-      const totalDiff = (Number(b.totalBytes) || 0) - (Number(a.totalBytes) || 0);
-      if (totalDiff !== 0) return totalDiff;
+      const fallbackTotalDiff = (Number(b.totalBytes) || 0) - (Number(a.totalBytes) || 0);
+      if (fallbackTotalDiff !== 0) return fallbackTotalDiff;
       return String(a.conversationId || '').localeCompare(String(b.conversationId || ''));
     });
 
@@ -1162,34 +1478,37 @@
 
       #${TOPBAR_WRAP_ID},
       #${TOPBAR_POPOVER_ID} {
-        --ag-st-bg: rgba(24, 25, 30, 0.97);
-        --ag-st-pill-bg: rgba(255, 255, 255, 0.045);
-        --ag-st-pill-hover: rgba(255, 255, 255, 0.09);
-        --ag-st-border: rgba(255, 255, 255, 0.12);
-        --ag-st-fg: #f4f4f6;
-        --ag-st-muted: #a1a1aa;
-        --ag-st-shadow: 0 18px 44px rgba(0, 0, 0, 0.50);
-        --ag-st-accent: var(--ag-host-accent, #3b82f6);
+        --ag-st-bg: var(--ag-panel-popover-bg, var(--ag-panel-elevated, var(--ag-host-card, #18191e)));
+        --ag-st-pill-bg: var(--ag-panel-row-bg, var(--ag-panel-surface, rgba(255, 255, 255, 0.05)));
+        --ag-st-pill-hover: color-mix(in srgb, var(--ag-st-pill-bg) 86%, var(--ag-st-fg) 14%);
+        --ag-st-border: var(--ag-host-border, rgba(255, 255, 255, 0.12));
+        --ag-st-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.16)));
+        --ag-st-fg: var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6));
+        --ag-st-muted: var(--ag-panel-popover-fg-muted, var(--ag-host-fg-muted, #a1a1aa));
+        --ag-st-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+        --ag-st-accent: var(--ag-host-accent, var(--primary, #3b82f6));
+        --ag-st-accent-border: var(--ag-host-accent-border, var(--ag-st-accent));
         --ag-st-cat-transcript: #3b82f6;
         --ag-st-cat-media: #0ea5e9;
         --ag-st-cat-temp: #f59e0b;
         --ag-st-cat-artifact: #10b981;
         --ag-st-warn-fg: #fbbf24;
-        --ag-st-warn-bg: rgba(245, 158, 11, 0.13);
-        --ag-st-warn-border: rgba(245, 158, 11, 0.30);
+        --ag-st-warn-bg: color-mix(in srgb, var(--ag-st-warn-fg) 14%, var(--ag-st-bg));
+        --ag-st-warn-border: color-mix(in srgb, var(--ag-st-warn-fg) 34%, transparent);
       }
       #${TOPBAR_WRAP_ID}[data-theme="light"],
       #${TOPBAR_POPOVER_ID}[data-theme="light"] {
-        --ag-st-bg: rgba(255, 255, 255, 0.98);
-        --ag-st-pill-bg: rgba(15, 23, 42, 0.04);
-        --ag-st-pill-hover: rgba(15, 23, 42, 0.08);
-        --ag-st-border: rgba(15, 23, 42, 0.11);
-        --ag-st-fg: #18181b;
-        --ag-st-muted: #64748b;
+        --ag-st-bg: var(--ag-panel-popover-bg, var(--ag-panel-elevated, #ffffff));
+        --ag-st-pill-bg: var(--ag-panel-row-bg, var(--ag-panel-surface, rgba(15, 23, 42, 0.04)));
+        --ag-st-pill-hover: color-mix(in srgb, var(--ag-st-pill-bg) 88%, var(--ag-st-fg) 12%);
+        --ag-st-border: var(--ag-host-border, rgba(15, 23, 42, 0.11));
+        --ag-st-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.16)));
+        --ag-st-fg: var(--ag-panel-popover-fg, var(--ag-host-fg, #18181b));
+        --ag-st-muted: var(--ag-panel-popover-fg-muted, var(--ag-host-fg-muted, #64748b));
         --ag-st-shadow: 0 16px 38px rgba(15, 23, 42, 0.15);
         --ag-st-warn-fg: #b45309;
-        --ag-st-warn-bg: rgba(217, 119, 6, 0.10);
-        --ag-st-warn-border: rgba(217, 119, 6, 0.26);
+        --ag-st-warn-bg: color-mix(in srgb, var(--ag-st-warn-fg) 11%, var(--ag-st-bg));
+        --ag-st-warn-border: color-mix(in srgb, var(--ag-st-warn-fg) 30%, transparent);
       }
       #${TOPBAR_WRAP_ID} {
         position: relative;
@@ -1453,7 +1772,9 @@
         transform: translate3d(0, 0, 0) scale(0.97);
       }
       .ag-st-inline-clear-btn:disabled {
-        opacity: 0.5;
+        background: transparent;
+        border-color: var(--ag-st-border);
+        color: var(--ag-st-muted);
         cursor: not-allowed;
       }
       .ag-st-open-center-btn {
@@ -1489,69 +1810,775 @@
       }
 
       #${CLEANUP_MODAL_ID} {
-        --ag-scc-bg: #18191e;
-        --ag-scc-surface: #202229;
-        --ag-scc-surface-hover: #272a33;
-        --ag-scc-border: rgba(255, 255, 255, 0.10);
-        --ag-scc-fg: #f4f4f6;
-        --ag-scc-muted: #a1a1aa;
-        --ag-scc-accent: var(--ag-host-accent, #3b82f6);
-        --ag-scc-accent-fg: #ffffff;
-        --ag-scc-amber-fg: #fbbf24;
-        --ag-scc-amber-bg: rgba(245, 158, 11, 0.13);
-        --ag-scc-ok-fg: #34d399;
-        --ag-scc-ok-bg: rgba(16, 185, 129, 0.13);
+        /* Unified with colors.js + host-settings / context-settings-ui large-modal surface hierarchy:
+           L0 modal canvas = host-bg (#2e3440 on Nord),
+           L1 section cards & rows = panel-card (#383e49, exact match with native menus & sidebar-recent submenu),
+           L2 recessed slots / sub-rows / tracks = panel-inset (#262b34, exact match with submenu stepper). */
+        --ag-scc-bg: var(--ag-custom-panel-bg, var(--ag-host-bg, var(--ag-panel-popover-bg, #18191e)));
+        --ag-scc-surface: var(--ag-panel-card, var(--ag-host-card, var(--ag-panel-surface, #22262e)));
+        --ag-scc-surface-hover: var(--ag-panel-surface, var(--ag-host-surface, color-mix(in srgb, var(--ag-scc-surface) 88%, var(--ag-scc-fg) 12%)));
+        --ag-scc-inset: var(--ag-panel-inset, var(--ag-host-surface-inset, color-mix(in srgb, var(--ag-scc-bg) 84%, #000000)));
+        --ag-scc-elevated: var(--ag-panel-elevated, var(--ag-host-surface-elevated, var(--ag-panel-row-bg, #333945)));
+        --ag-scc-border: var(--ag-host-border, rgba(255, 255, 255, 0.11));
+        --ag-scc-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.18)));
+        --ag-scc-fg: var(--ag-host-fg, #f4f4f6);
+        --ag-scc-fg-secondary: var(--ag-host-fg-secondary, #d4d7df);
+        --ag-scc-muted: var(--ag-host-fg-muted, #aeb4c0);
+        --ag-scc-placeholder: var(--ag-host-placeholder, var(--ag-scc-muted));
+        --ag-scc-accent: var(--ag-host-accent, var(--primary, #3b82f6));
+        --ag-scc-accent-fg: var(--ag-host-accent-fg, #ffffff);
+        --ag-scc-accent-soft-bg: var(--ag-host-accent-soft-bg, color-mix(in srgb, var(--ag-scc-accent) 18%, var(--ag-scc-bg)));
+        --ag-scc-accent-on-soft: var(--ag-host-accent-on-soft, var(--ag-host-accent-text, var(--ag-scc-fg)));
+        --ag-scc-accent-border: var(--ag-host-accent-border, color-mix(in srgb, var(--ag-scc-accent) 48%, transparent));
+        --ag-scc-amber-fg: #fcd34d;
+        --ag-scc-amber-bg: color-mix(in srgb, var(--ag-scc-amber-fg) 14%, var(--ag-scc-inset));
+        --ag-scc-amber-border: color-mix(in srgb, var(--ag-scc-amber-fg) 42%, transparent);
+        --ag-scc-ok-fg: #6ee7b7;
+        --ag-scc-ok-bg: color-mix(in srgb, var(--ag-scc-ok-fg) 14%, var(--ag-scc-inset));
+        --ag-scc-ok-border: color-mix(in srgb, var(--ag-scc-ok-fg) 42%, transparent);
+        --ag-scc-danger-fg: #fca5a5;
+        --ag-scc-danger-bg: color-mix(in srgb, var(--ag-scc-danger-fg) 14%, var(--ag-scc-inset));
+        --ag-scc-danger-border: color-mix(in srgb, var(--ag-scc-danger-fg) 44%, transparent);
         --ag-scc-cat-transcript: #3b82f6;
         --ag-scc-cat-media: #0ea5e9;
         --ag-scc-cat-temp: #f59e0b;
         --ag-scc-cat-artifact: #10b981;
+        --ag-st-cat-transcript: var(--ag-scc-cat-transcript);
+        --ag-st-cat-media: var(--ag-scc-cat-media);
+        --ag-st-cat-temp: var(--ag-scc-cat-temp);
+        --ag-st-cat-artifact: var(--ag-scc-cat-artifact);
         position: fixed;
         inset: 0;
         z-index: 2147483645;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 18px;
-        background: rgba(0, 0, 0, 0.52);
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.56);
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
+        overscroll-behavior: contain;
         -webkit-app-region: no-drag;
+        color-scheme: dark;
         font-family: var(--ag-host-font-family, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
       }
       #${CLEANUP_MODAL_ID}[data-theme="light"] {
-        --ag-scc-bg: #ffffff;
-        --ag-scc-surface: #f8fafc;
-        --ag-scc-surface-hover: #f1f5f9;
-        --ag-scc-border: rgba(15, 23, 42, 0.11);
-        --ag-scc-fg: #18181b;
-        --ag-scc-muted: #64748b;
-        --ag-scc-amber-fg: #b45309;
-        --ag-scc-amber-bg: rgba(217, 119, 6, 0.10);
+        --ag-scc-bg: var(--ag-custom-panel-bg, var(--ag-host-bg, var(--ag-panel-popover-bg, #ffffff)));
+        --ag-scc-surface: var(--ag-panel-card, var(--ag-host-card, var(--ag-panel-surface, #f6f7f9)));
+        --ag-scc-surface-hover: var(--ag-panel-surface, var(--ag-host-surface, color-mix(in srgb, var(--ag-scc-surface) 90%, var(--ag-scc-fg) 10%)));
+        --ag-scc-inset: var(--ag-panel-inset, var(--ag-host-surface-inset, #eef0f4));
+        --ag-scc-elevated: var(--ag-panel-elevated, var(--ag-host-surface-elevated, #ffffff));
+        --ag-scc-border: var(--ag-host-border, rgba(15, 23, 42, 0.11));
+        --ag-scc-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.18)));
+        --ag-scc-fg: var(--ag-host-fg, #18181b);
+        --ag-scc-fg-secondary: var(--ag-host-fg-secondary, #3f3f46);
+        --ag-scc-muted: var(--ag-host-fg-muted, #52525b);
+        --ag-scc-placeholder: var(--ag-host-placeholder, var(--ag-scc-muted));
+        --ag-scc-amber-fg: #92400e;
+        --ag-scc-amber-bg: color-mix(in srgb, var(--ag-scc-amber-fg) 11%, var(--ag-scc-bg));
+        --ag-scc-amber-border: color-mix(in srgb, var(--ag-scc-amber-fg) 34%, transparent);
         --ag-scc-ok-fg: #047857;
-        --ag-scc-ok-bg: rgba(16, 185, 129, 0.10);
+        --ag-scc-ok-bg: color-mix(in srgb, var(--ag-scc-ok-fg) 11%, var(--ag-scc-bg));
+        --ag-scc-ok-border: color-mix(in srgb, var(--ag-scc-ok-fg) 34%, transparent);
+        --ag-scc-danger-fg: #b91c1c;
+        --ag-scc-danger-bg: color-mix(in srgb, var(--ag-scc-danger-fg) 10%, var(--ag-scc-bg));
+        --ag-scc-danger-border: color-mix(in srgb, var(--ag-scc-danger-fg) 36%, transparent);
+        --ag-scc-cat-transcript: #2563eb;
+        --ag-scc-cat-media: #0284c7;
+        --ag-scc-cat-temp: #d97706;
+        --ag-scc-cat-artifact: #059669;
+        --ag-st-cat-transcript: var(--ag-scc-cat-transcript);
+        --ag-st-cat-media: var(--ag-scc-cat-media);
+        --ag-st-cat-temp: var(--ag-scc-cat-temp);
+        --ag-st-cat-artifact: var(--ag-scc-cat-artifact);
+        color-scheme: light;
       }
       #${CLEANUP_MODAL_ID} * {
         box-sizing: border-box;
       }
+      #${CLEANUP_MODAL_ID} [hidden] {
+        display: none !important;
+      }
+      #${CLEANUP_MODAL_ID} button svg,
+      #${CLEANUP_MODAL_ID} .ag-scc-card-title svg,
+      #${CLEANUP_MODAL_ID} .ag-scc-plugin-title svg,
+      #${CLEANUP_MODAL_ID} .ag-scc-title-row svg,
+      #${CLEANUP_MODAL_ID} .ag-scc-health-title svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-button {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-track,
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--ag-scc-fg) 20%, transparent);
+        border-radius: 999px;
+      }
+      #${CLEANUP_MODAL_ID} ::-webkit-scrollbar-thumb:hover {
+        background: color-mix(in srgb, var(--ag-scc-fg) 34%, transparent);
+      }
       .ag-scc-drawer {
+        position: relative;
         width: min(708px, 100%);
-        max-height: min(86vh, 760px);
+        width: min(940px, 95vw);
+        height: min(84vh, 760px);
+        min-height: 440px;
+        max-height: 94vh;
         display: flex;
         flex-direction: column;
         border-radius: 16px;
-        border: 1px solid var(--ag-scc-border);
+        border: 1px solid var(--ag-scc-control-border);
         background: var(--ag-scc-bg);
         color: var(--ag-scc-fg);
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
         overflow: hidden;
+        container-type: inline-size;
+        container-name: scc-drawer;
         transform: translate3d(0, 0, 0);
+      }
+      #ag-scc-refresh-btn { order: 1; }
+      #ag-scc-maximize-btn { order: 2; }
+      #ag-scc-close-btn { order: 3; }
+      .ag-scc-drawer[data-maximized="true"] {
+        width: min(1240px, 97vw);
+        height: 93vh !important;
+      }
+      .ag-scc-tabs-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 20px;
+        border-bottom: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-bg);
+        flex-shrink: 0;
+      }
+      .ag-scc-tabs-list {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 999px;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-inset);
+      }
+      .ag-scc-tab-btn {
+        appearance: none;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 13px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ag-scc-fg-secondary);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 450;
+        line-height: 1;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+      }
+      .ag-scc-tab-btn:hover {
+        color: var(--ag-scc-fg);
+        background: var(--ag-scc-surface);
+      }
+      .ag-scc-tab-btn[aria-selected="true"] {
+        background: var(--ag-scc-accent-soft-bg);
+        border-color: var(--ag-scc-accent-border);
+        color: var(--ag-scc-accent-on-soft);
+        font-weight: 500;
+      }
+      .ag-scc-tab-btn:focus-visible {
+        outline: 2px solid var(--ag-scc-accent-border);
+        outline-offset: 2px;
+      }
+      .ag-scc-tab-count {
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .ag-scc-tab-dot {
+        width: 6px;
+        height: 6px;
+        margin-inline-start: 2px;
+        border-radius: 999px;
+        background: var(--ag-scc-amber-fg);
+        flex-shrink: 0;
+      }
+      .ag-scc-tab-panel {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .ag-scc-tab-panel[hidden] {
+        display: none !important;
+      }
+      .ag-scc-focus-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 16px 20px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .ag-scc-card {
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-surface);
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      .ag-scc-card.ag-scc-card-inline {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px 16px;
+      }
+      .ag-scc-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .ag-scc-card-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.3;
+        color: var(--ag-scc-fg);
+      }
+      .ag-scc-focus-title {
+        font-size: 15.5px;
+        font-weight: 500;
+        line-height: 1.35;
+        color: var(--ag-scc-fg);
+        word-break: break-word;
+      }
+      .ag-scc-focus-meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        font-size: 11.5px;
+        color: var(--ag-scc-fg-secondary);
+      }
+      .ag-scc-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 450;
+        line-height: 1;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-inset);
+        color: var(--ag-scc-fg-secondary);
+        white-space: nowrap;
+      }
+      .ag-scc-badge[data-tone="accent"] {
+        color: var(--ag-scc-accent-on-soft);
+        border-color: var(--ag-scc-accent-border);
+        background: var(--ag-scc-accent-soft-bg);
+      }
+      .ag-scc-badge[data-tone="amber"] {
+        color: var(--ag-scc-amber-fg);
+        border-color: var(--ag-scc-amber-border);
+        background: var(--ag-scc-amber-bg);
+      }
+      .ag-scc-badge[data-tone="danger"] {
+        color: var(--ag-scc-danger-fg);
+        border-color: var(--ag-scc-danger-border);
+        background: var(--ag-scc-danger-bg);
+      }
+      .ag-scc-cat-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .ag-scc-cat-box {
+        padding: 10px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-inset);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        transition: border-color 120ms ease, background-color 120ms ease;
+      }
+      .ag-scc-cat-box[data-highlighted="true"] {
+        border-color: var(--ag-scc-accent-border);
+        background: color-mix(in srgb, var(--ag-scc-accent) 9%, var(--ag-scc-inset));
+      }
+      .ag-scc-cat-box-top {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        color: var(--ag-scc-fg-secondary);
+      }
+      .ag-scc-cat-box-val {
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+        color: var(--ag-scc-fg);
+      }
+      .ag-scc-cat-box-pct {
+        font-size: 11px;
+        color: var(--ag-scc-muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .ag-scc-seg-readout {
+        min-height: 17px;
+        font-size: 11.5px;
+        color: var(--ag-scc-fg-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+      .ag-st-seg-part[data-interactive="true"] {
+        cursor: pointer;
+      }
+      .ag-st-seg-part[data-interactive="true"]:hover {
+        filter: brightness(1.15);
+      }
+      .ag-scc-breakdown-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        font-size: 11.5px;
+      }
+      .ag-scc-breakdown-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: var(--ag-scc-inset);
+        border: 1px solid var(--ag-scc-border);
+        color: var(--ag-scc-fg-secondary);
+      }
+      .ag-scc-companion-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 11px 13px;
+        border-radius: 9px;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-inset);
+      }
+      .ag-scc-companion-info {
+        min-width: 0;
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+      }
+      .ag-scc-companion-title {
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.35;
+        color: var(--ag-scc-fg);
+      }
+      .ag-scc-preview-text {
+        font-size: 11.5px;
+        color: var(--ag-scc-fg-secondary);
+        line-height: 1.45;
+        word-break: break-word;
+      }
+      .ag-scc-bm-details {
+        margin-top: 2px;
+        font-size: 11.5px;
+        color: var(--ag-scc-fg-secondary);
+      }
+      .ag-scc-bm-details summary {
+        cursor: pointer;
+        color: var(--ag-scc-accent-on-soft);
+        user-select: none;
+      }
+      .ag-scc-bm-snippet-list {
+        margin: 6px 0 0;
+        padding-inline-start: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .ag-scc-action-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .ag-scc-card-sub {
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: var(--ag-scc-fg-secondary);
+      }
+      .ag-scc-card-inline-left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        min-width: 0;
+        flex: 1 1 240px;
+      }
+      .ag-scc-anchor-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 18px;
+        border-bottom: 1px solid var(--ag-scc-border);
+        background: color-mix(in srgb, var(--ag-scc-accent) 7%, var(--ag-scc-bg));
+        font-size: 11.5px;
+        flex-shrink: 0;
+      }
+      .ag-scc-anchor-bar[hidden] {
+        display: none !important;
+      }
+      .ag-scc-anchor-left {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      .ag-scc-anchor-title {
+        font-weight: 500;
+        color: var(--ag-scc-fg);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ag-scc-filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 10px;
+        padding: 7px 18px;
+        border-bottom: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-bg);
+        flex-shrink: 0;
+      }
+      .ag-scc-filter-chips {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+      }
+      .ag-scc-switch-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 25px;
+        padding: 0 10px;
+        border-radius: 999px;
+        border: 1px solid var(--ag-scc-control-border);
+        background: var(--ag-scc-surface);
+        color: var(--ag-scc-fg-secondary);
+        font-family: inherit;
+        font-size: 11px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+      }
+      .ag-scc-switch-btn:hover {
+        color: var(--ag-scc-fg);
+        background: var(--ag-scc-surface-hover);
+      }
+      .ag-scc-switch-btn[aria-checked="true"] {
+        color: var(--ag-scc-ok-fg);
+        background: var(--ag-scc-ok-bg);
+        border-color: var(--ag-scc-ok-border);
+      }
+      .ag-scc-switch-btn:focus-visible {
+        outline: 2px solid var(--ag-scc-accent-border);
+        outline-offset: 2px;
+      }
+      .ag-scc-split-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        overflow: hidden;
+        background: var(--ag-scc-bg);
+      }
+      .ag-scc-v-splitter {
+        display: none;
+        width: 5px;
+        flex: 0 0 5px;
+        cursor: col-resize;
+        background: transparent;
+        border-inline: 1px solid var(--ag-scc-border);
+        transition: background-color 120ms ease;
+      }
+      .ag-scc-v-splitter:hover,
+      .ag-scc-v-splitter[data-dragging="true"] {
+        background: var(--ag-scc-accent-soft-bg);
+      }
+      .ag-scc-inspector {
+        display: none;
+        flex: 0 0 var(--ag-scc-inspector-width, 320px);
+        min-width: 240px;
+        max-width: 55%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 12px 14px;
+        background: var(--ag-scc-bg);
+        flex-direction: column;
+        gap: 10px;
+      }
+      @container scc-drawer (min-width: 720px) {
+        .ag-scc-v-splitter {
+          display: block;
+        }
+        .ag-scc-inspector {
+          display: flex;
+        }
+      }
+      .ag-scc-row[data-inspected="true"] {
+        border-color: var(--ag-scc-accent-border);
+        background: color-mix(in srgb, var(--ag-scc-accent) 9%, var(--ag-scc-surface));
+      }
+      .ag-scc-row[data-current-session="true"] {
+        border-inline-start: 3px solid var(--ag-scc-accent);
+      }
+      .ag-scc-overview-collapsed .ag-scc-kpi-grid,
+      .ag-scc-overview-collapsed .ag-scc-legend {
+        display: none;
+      }
+      .ag-scc-overview-collapsed {
+        padding: 8px 18px;
+      }
+      .ag-scc-footer-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .ag-scc-footer-actions .ag-scc-primary-btn {
+        flex: 1 1 220px;
+        width: auto;
+        height: 36px;
+      }
+      .ag-scc-footer-actions .ag-scc-secondary-btn {
+        height: 36px;
+      }
+      .ag-scc-secondary-btn {
+        appearance: none;
+        height: 34px;
+        padding: 0 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border-radius: 8px;
+        border: 1px solid var(--ag-scc-control-border);
+        background: var(--ag-scc-inset);
+        color: var(--ag-scc-fg);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+      }
+      .ag-scc-secondary-btn:hover:not(:disabled) {
+        background: var(--ag-scc-surface-hover);
+        border-color: var(--ag-scc-accent-border);
+      }
+      .ag-scc-secondary-btn[data-tone="danger"] {
+        color: var(--ag-scc-danger-fg);
+        border-color: var(--ag-scc-danger-border);
+        background: var(--ag-scc-danger-bg);
+      }
+      .ag-scc-secondary-btn[data-tone="danger"]:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--ag-scc-danger-fg) 22%, var(--ag-scc-inset));
+        border-color: var(--ag-scc-danger-fg);
+      }
+      .ag-scc-secondary-btn:focus-visible {
+        outline: 2px solid var(--ag-scc-accent-border);
+        outline-offset: 2px;
+      }
+      .ag-scc-secondary-btn:disabled {
+        background: var(--ag-scc-inset);
+        border-color: var(--ag-scc-border);
+        color: var(--ag-scc-fg-secondary);
+        cursor: not-allowed;
+      }
+      .ag-scc-height-resizer {
+        height: 10px;
+        flex: 0 0 10px;
+        cursor: ns-resize;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--ag-scc-bg);
+        border-top: 1px solid var(--ag-scc-border);
+        user-select: none;
+      }
+      .ag-scc-height-resizer::before {
+        content: "";
+        width: 40px;
+        height: 3px;
+        border-radius: 999px;
+        background: var(--ag-scc-control-border);
+      }
+      .ag-scc-height-resizer:hover::before {
+        background: var(--ag-scc-accent);
+      }
+      .ag-scc-cache-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 16px 20px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .ag-scc-vault-tx-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-inset);
+        color: var(--ag-scc-fg-secondary);
+        font-size: 11.5px;
+      }
+      .ag-scc-confirm-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        background: rgba(0, 0, 0, 0.56);
+        backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+      }
+      .ag-scc-confirm-overlay[hidden] {
+        display: none !important;
+      }
+      .ag-scc-confirm-card {
+        width: min(520px, 100%);
+        max-height: 90%;
+        overflow-y: auto;
+        padding: 16px 18px;
+        border-radius: 14px;
+        border: 1px solid var(--ag-scc-control-border);
+        background: var(--ag-scc-bg);
+        color: var(--ag-scc-fg);
+        box-shadow: 0 20px 52px rgba(0, 0, 0, 0.46);
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      .ag-scc-confirm-list {
+        max-height: 140px;
+        overflow-y: auto;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-surface);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 11.5px;
+      }
+      .ag-scc-confirm-notice {
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 11.5px;
+        line-height: 1.45;
+      }
+      .ag-scc-confirm-notice[data-tone="warn"] {
+        background: var(--ag-scc-amber-bg);
+        color: var(--ag-scc-amber-fg);
+        border: 1px solid var(--ag-scc-amber-border);
+      }
+      .ag-scc-confirm-notice[data-tone="danger"] {
+        background: var(--ag-scc-danger-bg);
+        color: var(--ag-scc-danger-fg);
+        border: 1px solid var(--ag-scc-danger-border);
+      }
+      .ag-scc-confirm-mode-label {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--ag-scc-border);
+        background: var(--ag-scc-surface);
+        font-size: 11.5px;
+        cursor: pointer;
+      }
+      .ag-scc-confirm-phrase-input {
+        width: 100%;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--ag-scc-control-border);
+        background: var(--ag-scc-surface);
+        color: var(--ag-scc-fg);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+      .ag-scc-confirm-phrase-input::placeholder {
+        color: var(--ag-scc-placeholder);
+        opacity: 1;
+      }
+      .ag-scc-confirm-phrase-input:focus-visible {
+        outline: 2px solid var(--ag-scc-danger-fg);
+        outline-offset: 1px;
+      }
+      .ag-scc-confirm-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 4px;
       }
       .ag-scc-header {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        padding: 16px 18px 13px;
+        gap: 14px;
+        padding: 15px 20px 14px;
         border-bottom: 1px solid var(--ag-scc-border);
         min-width: 0;
       }
@@ -1565,6 +2592,7 @@
         gap: 8px;
         font-size: 15px;
         font-weight: 500;
+        line-height: 1.3;
         color: var(--ag-scc-fg);
         min-width: 0;
       }
@@ -1575,10 +2603,10 @@
         white-space: nowrap;
       }
       .ag-scc-subtitle {
-        margin-top: 4px;
+        margin-top: 3px;
         font-size: 12px;
         line-height: 1.45;
-        color: var(--ag-scc-muted);
+        color: var(--ag-scc-fg-secondary);
         word-break: break-word;
       }
       @keyframes ag-scc-refresh-turn {
@@ -1601,19 +2629,20 @@
       }
       .ag-scc-refresh-btn {
         appearance: none;
-        height: 28px;
-        padding: 0 9px;
+        height: 30px;
+        padding: 0 11px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
-        border-radius: 7px;
-        border: 1px solid var(--ag-scc-border);
+        gap: 6px;
+        border-radius: 8px;
+        border: 1px solid var(--ag-scc-control-border);
         background: var(--ag-scc-surface);
-        color: var(--ag-scc-muted);
+        color: var(--ag-scc-fg);
         font-family: inherit;
-        font-size: 11.5px;
+        font-size: 12px;
         font-weight: 450;
+        line-height: 1;
         white-space: nowrap;
         cursor: pointer;
         flex-shrink: 0;
@@ -1621,17 +2650,20 @@
       }
       .ag-scc-refresh-btn:hover:not(:disabled) {
         background: var(--ag-scc-surface-hover);
+        border-color: var(--ag-scc-accent-border);
         color: var(--ag-scc-fg);
       }
       .ag-scc-refresh-btn:focus-visible {
-        outline: 2px solid var(--ag-scc-accent);
+        outline: 2px solid var(--ag-scc-accent-border);
         outline-offset: 2px;
       }
       .ag-scc-refresh-btn:active:not(:disabled) {
         transform: scale(0.97);
       }
       .ag-scc-refresh-btn:disabled {
-        opacity: 0.55;
+        background: var(--ag-scc-inset);
+        border-color: var(--ag-scc-border);
+        color: var(--ag-scc-fg-secondary);
         cursor: not-allowed;
       }
       .ag-scc-refresh-icon-wrap {
@@ -1670,21 +2702,22 @@
       }
       .ag-scc-close-btn {
         appearance: none;
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 7px;
-        border: 0;
+        border-radius: 8px;
+        border: 1px solid transparent;
         background: transparent;
-        color: var(--ag-scc-muted);
+        color: var(--ag-scc-fg-secondary);
         cursor: pointer;
         flex-shrink: 0;
-        transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
       }
       .ag-scc-close-btn:hover {
-        background: var(--ag-scc-surface-hover);
+        background: var(--ag-scc-surface);
+        border-color: var(--ag-scc-border);
         color: var(--ag-scc-fg);
       }
       .ag-scc-close-btn:focus-visible {
@@ -1697,7 +2730,7 @@
       .ag-scc-overview {
         padding: 14px 18px;
         border-bottom: 1px solid var(--ag-scc-border);
-        background: var(--ag-scc-surface);
+        background: var(--ag-scc-bg);
       }
       .ag-scc-kpi-grid {
         display: grid;
@@ -1707,18 +2740,18 @@
       }
       .ag-scc-kpi-card {
         min-width: 0;
-        padding: 10px 10px;
+        padding: 11px 12px;
         border-radius: 10px;
         border: 1px solid var(--ag-scc-border);
-        background: var(--ag-scc-bg);
+        background: var(--ag-scc-surface);
       }
       .ag-scc-kpi-label {
-        font-size: 11px;
-        color: var(--ag-scc-muted);
+        font-size: 11.5px;
+        color: var(--ag-scc-fg-secondary);
         margin-bottom: 4px;
       }
       .ag-scc-kpi-val {
-        font-size: 17px;
+        font-size: 18px;
         font-weight: 500;
         font-variant-numeric: tabular-nums;
         color: var(--ag-scc-fg);
@@ -1728,7 +2761,7 @@
       }
       .ag-scc-kpi-sub {
         margin-top: 3px;
-        font-size: 10.5px;
+        font-size: 11px;
         line-height: 1.4;
         text-wrap: pretty;
         color: var(--ag-scc-muted);
@@ -1736,10 +2769,10 @@
       .ag-scc-legend {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 10px;
         margin-top: 8px;
-        font-size: 11px;
-        color: var(--ag-scc-muted);
+        font-size: 11.5px;
+        color: var(--ag-scc-fg-secondary);
       }
       .ag-scc-legend-item {
         appearance: none;
@@ -1795,60 +2828,68 @@
         display: inline-flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 4px;
-        padding: 2px;
-        border-radius: 8px;
-        background: var(--ag-scc-surface);
+        gap: 3px;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--ag-scc-inset);
         border: 1px solid var(--ag-scc-border);
         max-width: 100%;
       }
       .ag-scc-sort-btn {
         appearance: none;
-        padding: 4px 9px;
-        border: 0;
-        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 24px;
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: 999px;
         background: transparent;
-        color: var(--ag-scc-muted);
+        color: var(--ag-scc-fg-secondary);
         font-family: inherit;
         font-size: 11.5px;
         font-weight: 450;
+        line-height: 1;
         cursor: pointer;
-        transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, transform 120ms ease;
       }
       .ag-scc-sort-btn:hover {
         color: var(--ag-scc-fg);
-        background: var(--ag-scc-surface-hover);
+        background: var(--ag-scc-surface);
       }
       .ag-scc-sort-btn:focus-visible {
-        outline: 2px solid var(--ag-scc-accent);
+        outline: 2px solid var(--ag-scc-accent-border);
         outline-offset: 2px;
       }
       .ag-scc-sort-btn:active {
         transform: scale(0.97);
       }
       .ag-scc-sort-btn[data-active="true"] {
-        background: var(--ag-scc-bg);
+        background: var(--ag-scc-surface);
+        border-color: var(--ag-scc-control-border);
         color: var(--ag-scc-fg);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+        font-weight: 500;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
       }
       .ag-scc-search-box {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        height: 28px;
-        padding: 0 9px;
+        height: 30px;
+        padding: 0 10px;
         border-radius: 8px;
-        border: 1px solid var(--ag-scc-border);
-        background: var(--ag-scc-surface);
+        border: 1px solid var(--ag-scc-control-border);
+        background: var(--ag-scc-inset);
         color: var(--ag-scc-muted);
         min-width: 0;
         flex: 1 1 150px;
         max-width: 100%;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
       }
       .ag-scc-search-box:focus-within {
         outline: none;
-        box-shadow: none;
-        border-color: var(--ag-scc-border);
+        border-color: var(--ag-scc-accent-border);
+        box-shadow: 0 0 0 2px var(--ag-scc-accent-soft-bg);
       }
       .ag-scc-search-input {
         border: 0;
@@ -1859,6 +2900,10 @@
         font-family: inherit;
         font-size: 11.5px;
         width: 100%;
+      }
+      .ag-scc-search-input::placeholder {
+        color: var(--ag-scc-placeholder);
+        opacity: 1;
       }
       .ag-scc-search-input:focus,
       .ag-scc-search-input:focus-visible {
@@ -1910,12 +2955,8 @@
         background: var(--ag-scc-amber-bg);
       }
       .ag-scc-health-badge[data-grade="bloated"] {
-        color: #f87171;
-        background: rgba(239, 68, 68, 0.14);
-      }
-      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-health-badge[data-grade="bloated"] {
-        color: #b91c1c;
-        background: rgba(220, 38, 38, 0.11);
+        color: var(--ag-scc-danger-fg);
+        background: var(--ag-scc-danger-bg);
       }
       .ag-scc-health-meta {
         font-size: 11px;
@@ -1938,66 +2979,76 @@
         appearance: none;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 5px;
-        height: 25px;
-        padding: 0 9px;
-        border-radius: 999px;
-        border: 1px solid var(--ag-scc-border);
+        height: 28px;
+        padding: 0 11px;
+        border-radius: 7px;
+        border: 1px solid var(--ag-scc-control-border);
         background: var(--ag-scc-surface);
-        color: var(--ag-scc-muted);
+        color: var(--ag-scc-fg);
         font-family: inherit;
-        font-size: 11px;
+        font-size: 11.5px;
         font-weight: 450;
+        line-height: 1;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+        flex-shrink: 0;
         cursor: pointer;
         outline: none;
         transform: translate3d(0, 0, 0);
-        transition: transform 120ms ease, opacity 120ms ease;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
       }
-      .ag-scc-chip-btn:hover {
+      .ag-scc-filter-chips .ag-scc-chip-btn,
+      .ag-scc-health-actions .ag-scc-chip-btn,
+      #ag-scc-toggle-overview-btn {
+        height: 26px;
+        border-radius: 999px;
+      }
+      .ag-scc-chip-btn:hover:not(:disabled) {
         color: var(--ag-scc-fg);
         background: var(--ag-scc-surface-hover);
+        border-color: var(--ag-scc-accent-border);
       }
       .ag-scc-chip-btn:focus-visible {
-        outline: 2px solid var(--ag-scc-accent);
+        outline: 2px solid var(--ag-scc-accent-border);
         outline-offset: 2px;
       }
-      .ag-scc-chip-btn:active {
+      .ag-scc-chip-btn:active:not(:disabled) {
         transform: translate3d(0, 0, 0) scale(0.97);
       }
-      .ag-scc-chip-btn[data-active="true"] {
+      .ag-scc-chip-btn[data-active="true"],
+      .ag-scc-chip-btn[data-tone="accent"] {
+        color: var(--ag-scc-accent-on-soft);
+        background: var(--ag-scc-accent-soft-bg);
+        border-color: var(--ag-scc-accent-border);
+        font-weight: 500;
+      }
+      .ag-scc-chip-btn[data-active="true"][data-tone="amber"] {
         color: var(--ag-scc-amber-fg);
         background: var(--ag-scc-amber-bg);
-        border-color: rgba(245, 158, 11, 0.34);
+        border-color: var(--ag-scc-amber-border);
       }
       .ag-scc-chip-btn[data-copied="true"] {
         color: var(--ag-scc-ok-fg);
         background: var(--ag-scc-ok-bg);
+        border-color: var(--ag-scc-ok-border);
       }
       .ag-scc-chip-btn[data-tone="danger"]:hover:not(:disabled) {
-        color: #f87171;
-        border-color: rgba(239, 68, 68, 0.36);
-        background: rgba(239, 68, 68, 0.11);
-      }
-      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-chip-btn[data-tone="danger"]:hover:not(:disabled) {
-        color: #b91c1c;
-        border-color: rgba(220, 38, 38, 0.32);
-        background: rgba(220, 38, 38, 0.08);
+        color: var(--ag-scc-danger-fg);
+        border-color: var(--ag-scc-danger-border);
+        background: var(--ag-scc-danger-bg);
       }
       .ag-scc-chip-btn[data-armed="true"] {
-        color: #f87171;
-        background: rgba(239, 68, 68, 0.16);
-        border-color: rgba(239, 68, 68, 0.55);
+        color: var(--ag-scc-danger-fg);
+        background: var(--ag-scc-danger-bg);
+        border-color: var(--ag-scc-danger-fg);
         font-weight: 500;
       }
-      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-chip-btn[data-armed="true"] {
-        color: #b91c1c;
-        background: rgba(220, 38, 38, 0.12);
-        border-color: rgba(220, 38, 38, 0.45);
-      }
       .ag-scc-chip-btn:disabled {
-        opacity: 0.48;
+        background: transparent;
+        border-color: var(--ag-scc-border);
+        color: var(--ag-scc-fg-secondary);
         cursor: not-allowed;
         transform: none;
       }
@@ -2006,9 +3057,10 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 8px 12px;
-        padding: 8px 18px;
-        border-bottom: 1px solid var(--ag-scc-border);
+        gap: 10px 14px;
+        padding: 13px 15px;
+        border-radius: 12px;
+        border: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-surface);
       }
       .ag-scc-plugin-left {
@@ -2067,8 +3119,8 @@
         font-size: 10.5px;
         font-weight: 450;
         font-variant-numeric: tabular-nums;
-        color: var(--ag-scc-accent);
-        background: rgba(56, 189, 248, 0.14);
+        color: var(--ag-scc-accent-on-soft);
+        background: var(--ag-scc-accent-soft-bg);
         margin-inline-start: 6px;
       }
       .ag-scc-row-right-meta {
@@ -2110,19 +3162,25 @@
         transform: translate3d(0, 0, 0) scale(0.97);
       }
       .ag-scc-row-draft-btn:disabled {
-        opacity: 0.48;
+        background: transparent;
+        border-color: var(--ag-scc-border);
+        color: var(--ag-scc-fg-secondary);
         cursor: not-allowed;
       }
       .ag-scc-select-btn {
         appearance: none;
-        height: 28px;
-        padding: 0 9px;
-        border-radius: 7px;
-        border: 1px solid var(--ag-scc-border);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 8px;
+        border: 1px solid var(--ag-scc-control-border);
         background: var(--ag-scc-surface);
         color: var(--ag-scc-fg);
         font-family: inherit;
         font-size: 11.5px;
+        line-height: 1;
         white-space: nowrap;
         flex-shrink: 0;
         cursor: pointer;
@@ -2130,10 +3188,10 @@
       }
       .ag-scc-select-btn:hover {
         background: var(--ag-scc-surface-hover);
-        border-color: var(--ag-scc-accent);
+        border-color: var(--ag-scc-accent-border);
       }
       .ag-scc-select-btn:focus-visible {
-        outline: 2px solid var(--ag-scc-accent);
+        outline: 2px solid var(--ag-scc-accent-border);
         outline-offset: 2px;
       }
       .ag-scc-select-btn:active {
@@ -2142,11 +3200,12 @@
       .ag-scc-list {
         flex: 1 1 auto;
         overflow-y: auto;
-        padding: 8px 18px;
+        padding: 10px 18px;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 7px;
         min-height: 160px;
+        background: var(--ag-scc-bg);
       }
       .ag-scc-row {
         display: flex;
@@ -2156,7 +3215,7 @@
         border-radius: 10px;
         border: 1px solid var(--ag-scc-border);
         background: var(--ag-scc-surface);
-        transition: background-color 120ms ease;
+        transition: background-color 120ms ease, border-color 120ms ease;
       }
       .ag-scc-row:hover {
         background: var(--ag-scc-surface-hover);
@@ -2169,8 +3228,8 @@
         margin: 0;
         padding: 0;
         border-radius: 5px;
-        border: 1.5px solid rgba(161, 161, 170, 0.58);
-        background: transparent;
+        border: 1.5px solid var(--ag-scc-control-border);
+        background: var(--ag-scc-bg);
         flex-shrink: 0;
         position: relative;
         display: inline-flex;
@@ -2182,10 +3241,6 @@
           border-color 140ms ease,
           transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
           opacity 140ms ease;
-      }
-      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox {
-        border-color: rgba(100, 116, 139, 0.52);
-        background: #ffffff;
       }
       .ag-scc-row-checkbox::after {
         content: "";
@@ -2201,23 +3256,17 @@
         transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease;
       }
       .ag-scc-row-checkbox:hover:not(:disabled) {
-        border-color: var(--ag-scc-accent);
-        background: color-mix(in srgb, var(--ag-scc-accent) 10%, transparent);
-      }
-      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox:hover:not(:disabled) {
-        border-color: var(--ag-scc-accent);
-        background: color-mix(in srgb, var(--ag-scc-accent) 9%, #ffffff);
+        border-color: var(--ag-scc-accent-border);
+        background: var(--ag-scc-accent-soft-bg);
       }
       .ag-scc-row-checkbox:active:not(:disabled) {
         transform: scale(0.95);
       }
-      .ag-scc-row-checkbox:checked,
-      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox:checked {
+      .ag-scc-row-checkbox:checked {
         background: var(--ag-scc-accent);
         border-color: var(--ag-scc-accent);
       }
-      .ag-scc-row-checkbox:checked:hover:not(:disabled),
-      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox:checked:hover:not(:disabled) {
+      .ag-scc-row-checkbox:checked:hover:not(:disabled) {
         background: var(--ag-scc-accent);
         border-color: var(--ag-scc-accent);
         opacity: 0.92;
@@ -2227,18 +3276,14 @@
         transform: translate(-50%, -50%) rotate(42deg) scale(1);
       }
       .ag-scc-row-checkbox:focus-visible {
-        outline: 2px solid var(--ag-scc-accent);
+        outline: 2px solid var(--ag-scc-accent-border);
         outline-offset: 2px;
       }
       .ag-scc-row-checkbox:disabled {
         opacity: 0.38;
         cursor: not-allowed;
-        border-color: rgba(161, 161, 170, 0.36);
-        background: rgba(128, 128, 128, 0.08);
-      }
-      #${CLEANUP_MODAL_ID}[data-theme="light"] .ag-scc-row-checkbox:disabled {
-        border-color: rgba(100, 116, 139, 0.32);
-        background: rgba(15, 23, 42, 0.05);
+        border-color: var(--ag-scc-border);
+        background: var(--ag-scc-inset);
       }
       .ag-scc-row-main {
         flex: 1 1 auto;
@@ -2362,34 +3407,38 @@
       .ag-scc-primary-btn {
         appearance: none;
         width: 100%;
-        min-height: 36px;
-        padding: 7px 14px;
+        height: 34px;
+        padding: 0 15px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 7px;
-        border-radius: 9px;
-        border: 0;
+        border-radius: 8px;
+        border: 1px solid transparent;
         background: var(--ag-scc-accent);
         color: var(--ag-scc-accent-fg);
         font-family: inherit;
         font-size: 12px;
         font-weight: 500;
+        line-height: 1;
         cursor: pointer;
-        transition: opacity 120ms ease, transform 120ms ease;
+        transition: filter 120ms ease, background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
       }
       .ag-scc-primary-btn:hover:not(:disabled) {
-        opacity: 0.92;
+        filter: brightness(1.06);
       }
       .ag-scc-primary-btn:focus-visible {
-        outline: 2px solid var(--ag-scc-accent);
+        outline: 2px solid var(--ag-scc-accent-border);
         outline-offset: 2px;
       }
       .ag-scc-primary-btn:active:not(:disabled) {
         transform: scale(0.97);
       }
       .ag-scc-primary-btn:disabled {
-        opacity: 0.48;
+        background: var(--ag-scc-inset);
+        border-color: var(--ag-scc-border);
+        color: var(--ag-scc-fg-secondary);
+        filter: none;
         cursor: not-allowed;
       }
       @media (max-width: 560px) {
@@ -2484,13 +3533,13 @@
       :root[${LITE_MODE_ATTR}="true"] #${TOPBAR_POPOVER_ID},
       body[${LITE_MODE_ATTR}="true"] #${TOPBAR_POPOVER_ID},
       #${TOPBAR_POPOVER_ID}[${LITE_MODE_ATTR}="true"] {
-        background: #18191e !important;
+        background: var(--ag-st-bg) !important;
         box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36) !important;
       }
       :root[${LITE_MODE_ATTR}="true"] #${TOPBAR_POPOVER_ID}[data-theme="light"],
       body[${LITE_MODE_ATTR}="true"] #${TOPBAR_POPOVER_ID}[data-theme="light"],
       #${TOPBAR_POPOVER_ID}[${LITE_MODE_ATTR}="true"][data-theme="light"] {
-        background: #ffffff !important;
+        background: var(--ag-st-bg) !important;
         box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14) !important;
       }
       :root[${LITE_MODE_ATTR}="true"] #${CLEANUP_MODAL_ID},
@@ -2669,6 +3718,7 @@
     let recentRenderedHandler = null;
     let routeChangeHandler = null;
     let externalDraftsSyncHandler = null;
+    let paletteChangeHandler = null;
     let liteModeEventState = null;
     let liteModeListener = null;
     let liteModeTargets = [];
@@ -2688,8 +3738,50 @@
     let cleanupReturnFocusEl = null;
     let popoverReturnFocusEl = null;
 
+    function loadSavedModalLayout() {
+      const def = { heightPx: 0, inspectorWidthPx: 320, overviewCollapsed: false };
+      try {
+        const raw = win?.localStorage?.getItem?.(MODAL_LAYOUT_STORAGE_KEY);
+        if (!raw) return def;
+        const obj = JSON.parse(raw);
+        if (!obj || typeof obj !== 'object') return def;
+        const h = Number(obj.heightPx);
+        const w = Number(obj.inspectorWidthPx);
+        return {
+          heightPx: Number.isFinite(h) && h >= 440 && h <= 1400 ? Math.round(h) : 0,
+          inspectorWidthPx: Number.isFinite(w) && w >= 240 && w <= 560 ? Math.round(w) : 320,
+          overviewCollapsed: obj.overviewCollapsed === true
+        };
+      } catch {
+        return def;
+      }
+    }
+
+    function saveModalLayout(patch = {}) {
+      try {
+        const next = {
+          heightPx: Number.isFinite(Number(patch.heightPx)) ? Math.round(Number(patch.heightPx)) : modalState.modalHeightPx,
+          inspectorWidthPx: Number.isFinite(Number(patch.inspectorWidthPx)) ? Math.round(Number(patch.inspectorWidthPx)) : modalState.inspectorWidthPx,
+          overviewCollapsed: typeof patch.overviewCollapsed === 'boolean' ? patch.overviewCollapsed : modalState.overviewCollapsed
+        };
+        win?.localStorage?.setItem?.(MODAL_LAYOUT_STORAGE_KEY, JSON.stringify(next));
+      } catch { }
+    }
+
+    const savedLayout = loadSavedModalLayout();
+
     const modalState = {
+      activeTab: 'all',
+      focusedSessionId: '',
+      inspectedSessionId: '',
       sortBy: 'reclaimable',
+      sortDir: 'desc',
+      ageFilter: 'all',
+      protectRecent7d: true,
+      overviewCollapsed: savedLayout.overviewCollapsed,
+      maximized: false,
+      modalHeightPx: savedLayout.heightPx,
+      inspectorWidthPx: savedLayout.inspectorWidthPx,
       searchQuery: '',
       onlyHugeSessions: false,
       categoryFilter: '',
@@ -2702,9 +3794,15 @@
       clearDraftsArmed: false,
       clearBookmarksArmed: false,
       clearDecorArmed: false,
+      emptyVaultArmed: false,
       renderedCurrentDraftSig: '',
       renderedCurrentDraftKind: '',
       lastTxId: '',
+      lastUndoKind: 'reclaim',
+      lastDraftReclaimTxId: '',
+      lastBookmarkReclaimTxId: '',
+      vaultTransactions: [],
+      confirmModal: null,
       feedbackText: '',
       feedbackTone: 'ok'
     };
@@ -2712,6 +3810,204 @@
     let clearDraftsArmTimer = null;
     let clearBookmarksArmTimer = null;
     let clearDecorArmTimer = null;
+    let emptyVaultArmTimer = null;
+
+    let snapshotSeq = 0;
+    let cachedRankSeq = -1;
+    let cachedRankById = new Map();
+    let cachedHealthKey = '';
+    let cachedHealthReport = null;
+    let activeRenderHostMetaMap = null;
+    let activeRenderDisplayMetaCache = null;
+    let confirmReturnFocusEl = null;
+    let confirmOverlayWasOpen = false;
+    const activeDragCleanupFns = new Set();
+    const tabDirty = { focus: true, all: true, cache: true };
+    let listScrollEl = null;
+    let listScrollHandler = null;
+    let listScrollRafId = null;
+    let lastVirtualSorted = null;
+    let cachedSortedListKey = '';
+    let cachedSortedListFilterKey = '';
+    let cachedSortedSessions = null;
+
+    function markAllTabsDirty() {
+      tabDirty.focus = true;
+      tabDirty.all = true;
+      tabDirty.cache = true;
+    }
+
+    function cleanupActiveDragListeners() {
+      for (const fn of Array.from(activeDragCleanupFns)) {
+        try { fn(); } catch { }
+      }
+      activeDragCleanupFns.clear();
+    }
+
+    function detachListVirtualScroll() {
+      if (listScrollRafId !== null) {
+        try {
+          if (win && typeof win.cancelAnimationFrame === 'function') win.cancelAnimationFrame(listScrollRafId);
+          else if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(listScrollRafId);
+        } catch { }
+        listScrollRafId = null;
+      }
+      if (listScrollEl && listScrollHandler && typeof listScrollEl.removeEventListener === 'function') {
+        try { listScrollEl.removeEventListener('scroll', listScrollHandler); } catch { }
+      }
+      listScrollEl = null;
+      listScrollHandler = null;
+      lastVirtualSorted = null;
+      cachedSortedListKey = '';
+      cachedSortedListFilterKey = '';
+      cachedSortedSessions = null;
+    }
+
+    function emitSidebarBatchMutated(detail = {}) {
+      try {
+        if (!win || typeof win.dispatchEvent !== 'function') return;
+        const EvtCtor = typeof win.CustomEvent === 'function'
+          ? win.CustomEvent
+          : (typeof CustomEvent === 'function' ? CustomEvent : null);
+        win.dispatchEvent(
+          EvtCtor
+            ? new EvtCtor('ag-sidebar-batch-mutated', { detail })
+            : { type: 'ag-sidebar-batch-mutated', detail }
+        );
+      } catch { }
+    }
+
+    function closeConfirmModalSafely({ restoreFocus = true } = {}) {
+      const hadConfirm = Boolean(modalState.confirmModal);
+      modalState.confirmModal = null;
+      confirmOverlayWasOpen = false;
+      const retEl = confirmReturnFocusEl;
+      confirmReturnFocusEl = null;
+      if (hadConfirm && restoreFocus && !disposed) {
+        restoreFocusSafely(retEl, modalRefs?.closeBtn || null);
+      }
+    }
+
+    function getSessionSizeRank(cid) {
+      if (!cid) return { rank: -1, total: storageSnapshot.sessions.length };
+      if (cachedRankSeq !== snapshotSeq) {
+        cachedRankSeq = snapshotSeq;
+        cachedRankById = new Map();
+        const bySize = storageSnapshot.sessions.slice().sort((a, b) => (Number(b.totalBytes) || 0) - (Number(a.totalBytes) || 0));
+        for (let i = 0; i < bySize.length; i += 1) {
+          if (bySize[i]?.conversationId) {
+            cachedRankById.set(bySize[i].conversationId, i);
+          }
+        }
+      }
+      const idx = cachedRankById.has(cid) ? cachedRankById.get(cid) : -1;
+      return { rank: idx, total: cachedRankById.size };
+    }
+
+    function getMemoizedHealthReport(copy) {
+      const key = `${snapshotSeq}|${resolveLangNow()}`;
+      if (cachedHealthReport && cachedHealthKey === key) {
+        return cachedHealthReport;
+      }
+      cachedHealthKey = key;
+      cachedHealthReport = buildFrontendHealthReport(storageSnapshot, { copy });
+      return cachedHealthReport;
+    }
+
+    function resetEmptyVaultArm() {
+      modalState.emptyVaultArmed = false;
+      if (emptyVaultArmTimer) {
+        clearTimeout(emptyVaultArmTimer);
+        emptyVaultArmTimer = null;
+      }
+    }
+
+    function resolveSessionDisplayMeta(sess) {
+      const cid = String(sess?.conversationId || '').trim();
+      if (cid && activeRenderDisplayMetaCache && activeRenderDisplayMetaCache.has(cid)) {
+        return activeRenderDisplayMetaCache.get(cid);
+      }
+      let hostMeta = null;
+      if (cid) {
+        if (activeRenderHostMetaMap instanceof Map) {
+          hostMeta = activeRenderHostMetaMap.get(cid) || activeRenderHostMetaMap.get(cid.toLowerCase()) || null;
+        } else if (typeof options.resolveSessionMeta === 'function') {
+          try {
+            hostMeta = options.resolveSessionMeta(cid) || null;
+          } catch { }
+        }
+      }
+      const hostTitle = String(hostMeta?.title || '').trim();
+      const rawSessTitle = String(sess?.title || '').trim();
+      const isAuthoritativeSessTitle = Boolean(rawSessTitle && sess?.titleSource !== 'fallback_prompt');
+      const knownTitle = cid ? String(knownTitlesById.get(cid) || '').trim() : '';
+      const promptSnippet = String(sess?.promptSnippet || hostMeta?.promptSnippet || '').trim();
+
+      let title = '';
+      let isPromptFallback = false;
+      if (hostTitle) {
+        title = hostTitle;
+      } else if (isAuthoritativeSessTitle) {
+        title = rawSessTitle;
+      } else if (knownTitle) {
+        title = knownTitle;
+      } else if (promptSnippet) {
+        title = promptSnippet;
+        isPromptFallback = true;
+      } else if (rawSessTitle) {
+        title = rawSessTitle;
+        isPromptFallback = sess?.titleSource === 'fallback_prompt';
+      } else {
+        title = cid;
+      }
+
+      const archived = typeof hostMeta?.archived === 'boolean'
+        ? hostMeta.archived
+        : Boolean(sess?.archived === true);
+      const pinned = typeof hostMeta?.pinned === 'boolean'
+        ? hostMeta.pinned
+        : Boolean(sess?.pinned === true);
+      const isRunning = Boolean(hostMeta?.isRunning === true);
+      const workspaceLabel = String(hostMeta?.workspaceLabel || sess?.workspaceLabel || '').trim();
+      const updatedAtMs = Math.max(Number(sess?.updatedAtMs) || 0, Number(hostMeta?.updatedAtMs) || 0);
+
+      const result = {
+        cid,
+        title,
+        isPromptFallback,
+        promptSnippet,
+        archived,
+        pinned,
+        isRunning,
+        workspaceLabel,
+        updatedAtMs
+      };
+      if (cid && activeRenderDisplayMetaCache) {
+        activeRenderDisplayMetaCache.set(cid, result);
+      }
+      return result;
+    }
+
+    function isSessionProtectedFromBatch(sess, nowMs = Date.now()) {
+      if (!modalState.protectRecent7d || !sess) return false;
+      const meta = resolveSessionDisplayMeta(sess);
+      if (meta.pinned) return true;
+      if (meta.updatedAtMs > 0 && (nowMs - meta.updatedAtMs) >= 0 && (nowMs - meta.updatedAtMs) < SEVEN_DAYS_MS) {
+        return true;
+      }
+      return false;
+    }
+
+    function formatRelativeAgeText(updatedAtMs, copy, nowMs = Date.now()) {
+      const ts = Number(updatedAtMs) || 0;
+      if (ts <= 0) return copy.ageUnknown;
+      const diffMs = Math.max(0, nowMs - ts);
+      const hours = Math.floor(diffMs / (60 * 60 * 1000));
+      if (hours < 1) return copy.ageJustNow;
+      if (hours < 24) return formatTemplate(copy.ageHoursAgo, { n: hours });
+      const days = Math.floor(hours / 24);
+      return formatTemplate(copy.ageDaysAgo, { n: days });
+    }
 
     function resetClearDraftsArm() {
       modalState.clearDraftsArmed = false;
@@ -2848,6 +4144,10 @@
     }
 
     function resolveThemeNow() {
+      const popTone = String(doc?.documentElement?.getAttribute?.('data-ag-popover-tone') || '').trim().toLowerCase();
+      if (popTone === 'light' || popTone === 'dark') {
+        return popTone;
+      }
       if (typeof options.getTheme === 'function') {
         try { return options.getTheme() === 'light' ? 'light' : 'dark'; } catch { }
       }
@@ -3465,8 +4765,8 @@
       for (const s of sessions) {
         if (!s || !s.conversationId) continue;
         const cid = String(s.conversationId).trim();
-        if (s.title) rememberKnownTitle(cid, s.title);
-        else if (knownTitlesById.has(cid)) s.title = knownTitlesById.get(cid);
+        if (s.title && s.titleSource !== 'fallback_prompt') rememberKnownTitle(cid, s.title);
+        else if (!s.title && knownTitlesById.has(cid)) s.title = knownTitlesById.get(cid);
         sessionById[cid] = s;
         computedTotals.totalBytes += Number(s.totalBytes) || 0;
         computedTotals.transcriptBytes += Number(s.transcriptBytes) || 0;
@@ -3482,8 +4782,8 @@
         for (const [cid, s] of Object.entries(raw.sessionById)) {
           if (!sessionById[cid] && s && typeof s === 'object') {
             const copyItem = { ...s, conversationId: cid };
-            if (copyItem.title) rememberKnownTitle(cid, copyItem.title);
-            else if (knownTitlesById.has(cid)) copyItem.title = knownTitlesById.get(cid);
+            if (copyItem.title && copyItem.titleSource !== 'fallback_prompt') rememberKnownTitle(cid, copyItem.title);
+            else if (!copyItem.title && knownTitlesById.has(cid)) copyItem.title = knownTitlesById.get(cid);
             sessionById[cid] = copyItem;
             sessions.push(copyItem);
             computedTotals.totalBytes += Number(copyItem.totalBytes) || 0;
@@ -3503,14 +4803,24 @@
       const incomingPluginStorage = raw.pluginStorage && typeof raw.pluginStorage === 'object'
         ? normalizePluginStorageSnapshot(raw.pluginStorage)
         : (storageSnapshot.pluginStorage || null);
+      const hasQuarantinedList = Array.isArray(raw.quarantinedSessionIds);
+      const nextQuarantinedIds = hasQuarantinedList
+        ? Array.from(new Set(raw.quarantinedSessionIds.map((id) => String(id || '').trim()).filter(Boolean)))
+        : (Array.isArray(storageSnapshot.quarantinedSessionIds) ? storageSnapshot.quarantinedSessionIds.slice() : []);
       storageSnapshot = {
         totals: incomingTotals
           ? { ...computedTotals, ...incomingTotals, sessionCount: incomingTotals.sessionCount ?? sessions.length }
           : computedTotals,
         sessions,
         sessionById,
+        quarantinedSessionIds: nextQuarantinedIds,
         pluginStorage: incomingPluginStorage
       };
+      if (hasQuarantinedList && typeof options.onQuarantinedSessionIdsSync === 'function') {
+        try { options.onQuarantinedSessionIdsSync(nextQuarantinedIds.slice(), { source: 'storage_stats' }); } catch { }
+      }
+      snapshotSeq += 1;
+      markAllTabsDirty();
     }
 
     let isSyncingStorageDom = false;
@@ -3925,6 +5235,8 @@
         sessionById: nextSessionById,
         pluginStorage: normalized
       };
+      snapshotSeq += 1;
+      markAllTabsDirty();
       return true;
     }
 
@@ -4171,7 +5483,11 @@
         ev?.preventDefault?.();
         ev?.stopPropagation?.();
         closeTopbarPopover({ restoreFocus: false });
-        openCleanupCenter({ triggerEl: topbarPill || openBtn });
+        const focusCid = resolveActiveConversationIdNow();
+        openCleanupCenter({
+          triggerEl: topbarPill || openBtn,
+          ...(focusCid ? { focusSessionId: focusCid } : {})
+        });
       });
       popoverEl.appendChild(openBtn);
     }
@@ -4471,10 +5787,13 @@
       let selectedCount = 0;
       let estimatedBytes = 0;
       for (const cid of modalState.selectedIds) {
-        const item = storageSnapshot.sessionById[cid];
+        const item = findSessionStatsById(cid);
         if (!item) continue;
-        selectedCount += 1;
-        estimatedBytes += Math.max(0, Number(item.reclaimableBytes) || 0);
+        const rBytes = Math.max(0, Number(item.reclaimableBytes) || 0);
+        if (rBytes > 0) {
+          selectedCount += 1;
+          estimatedBytes += rBytes;
+        }
       }
       return { selectedCount, estimatedBytes };
     }
@@ -4539,6 +5858,20 @@
         }
       });
 
+      const maximizeBtn = doc.createElement('button');
+      maximizeBtn.type = 'button';
+      maximizeBtn.id = 'ag-scc-maximize-btn';
+      maximizeBtn.className = 'ag-scc-close-btn';
+      maximizeBtn.innerHTML = SVG_ICONS.maximize;
+      maximizeBtn.addEventListener('click', (ev) => {
+        ev?.preventDefault?.();
+        ev?.stopPropagation?.();
+        modalState.maximized = !modalState.maximized;
+        if (modalRefs?.drawer) {
+          modalRefs.drawer.setAttribute('data-maximized', modalState.maximized ? 'true' : 'false');
+        }
+      });
+
       const closeBtn = doc.createElement('button');
       closeBtn.type = 'button';
       closeBtn.id = 'ag-scc-close-btn';
@@ -4548,12 +5881,84 @@
         if (!modalState.busy) closeCleanupCenter();
       });
       headerActions.appendChild(refreshBtn);
+      headerActions.appendChild(maximizeBtn);
       headerActions.appendChild(closeBtn);
       header.appendChild(titleBox);
       header.appendChild(headerActions);
       drawer.appendChild(header);
 
+      const tabsBar = doc.createElement('div');
+      tabsBar.id = 'ag-scc-scope-tabs';
+      tabsBar.className = 'ag-scc-tabs-bar';
+      const tabsList = doc.createElement('div');
+      tabsList.className = 'ag-scc-tabs-list';
+      tabsList.setAttribute('role', 'tablist');
+
+      const tabButtons = new Map();
+      const makeTabBtn = (tabKey, id) => {
+        const tb = doc.createElement('button');
+        tb.type = 'button';
+        tb.id = id;
+        tb.className = 'ag-scc-tab-btn';
+        tb.setAttribute('role', 'tab');
+        tb.setAttribute('data-ag-scc-tab', tabKey);
+        const lb = doc.createElement('span');
+        lb.className = 'ag-scc-tab-label';
+        const cnt = doc.createElement('span');
+        cnt.className = 'ag-scc-tab-count';
+        tb.appendChild(lb);
+        tb.appendChild(cnt);
+        tb.addEventListener('click', () => {
+          modalState.activeTab = tabKey;
+          if (tabKey === 'cache') {
+            void refreshVaultTransactions();
+          }
+          renderCleanupModalContents();
+        });
+        tabButtons.set(tabKey, { btn: tb, label: lb, count: cnt });
+        tabsList.appendChild(tb);
+        return tb;
+      };
+      makeTabBtn('focus', 'ag-scc-tab-focus');
+      makeTabBtn('all', 'ag-scc-tab-all');
+      const cacheTabBtn = makeTabBtn('cache', 'ag-scc-tab-cache');
+      const cacheTabDot = doc.createElement('span');
+      cacheTabDot.id = 'ag-scc-tab-cache-dot';
+      cacheTabDot.className = 'ag-scc-tab-dot';
+      cacheTabDot.hidden = true;
+      cacheTabBtn.appendChild(cacheTabDot);
+      tabsBar.appendChild(tabsList);
+
+      const toggleOverviewBtn = doc.createElement('button');
+      toggleOverviewBtn.type = 'button';
+      toggleOverviewBtn.id = 'ag-scc-toggle-overview-btn';
+      toggleOverviewBtn.className = 'ag-scc-chip-btn';
+      toggleOverviewBtn.innerHTML = `${SVG_ICONS.chevronDown}<span></span>`;
+      toggleOverviewBtn.addEventListener('click', () => {
+        modalState.overviewCollapsed = !modalState.overviewCollapsed;
+        saveModalLayout({ overviewCollapsed: modalState.overviewCollapsed });
+        renderCleanupModalContents();
+      });
+      tabsBar.appendChild(toggleOverviewBtn);
+      drawer.appendChild(tabsBar);
+
+      const focusPanel = doc.createElement('div');
+      focusPanel.id = 'ag-scc-panel-focus';
+      focusPanel.className = 'ag-scc-tab-panel';
+      focusPanel.setAttribute('role', 'tabpanel');
+      const focusScroll = doc.createElement('div');
+      focusScroll.id = 'ag-scc-focus-content';
+      focusScroll.className = 'ag-scc-focus-scroll';
+      focusPanel.appendChild(focusScroll);
+      drawer.appendChild(focusPanel);
+
+      const allPanel = doc.createElement('div');
+      allPanel.id = 'ag-scc-panel-all';
+      allPanel.className = 'ag-scc-tab-panel';
+      allPanel.setAttribute('role', 'tabpanel');
+
       const overview = doc.createElement('div');
+      overview.id = 'ag-scc-overview-wrap';
       overview.className = 'ag-scc-overview';
       const kpiGrid = doc.createElement('div');
       kpiGrid.className = 'ag-scc-kpi-grid';
@@ -4591,7 +5996,7 @@
       const legend = doc.createElement('div');
       legend.className = 'ag-scc-legend';
       overview.appendChild(legend);
-      drawer.appendChild(overview);
+      allPanel.appendChild(overview);
 
       const healthBar = doc.createElement('div');
       healthBar.id = 'ag-scc-health-advisor-bar';
@@ -4625,11 +6030,13 @@
       hugeChipBtn.type = 'button';
       hugeChipBtn.id = 'ag-scc-filter-huge-chip';
       hugeChipBtn.className = 'ag-scc-chip-btn';
+      hugeChipBtn.setAttribute('data-tone', 'amber');
       hugeChipBtn.innerHTML = `${SVG_ICONS.filter}<span></span>`;
       hugeChipBtn.addEventListener('click', () => {
         modalState.onlyHugeSessions = !modalState.onlyHugeSessions;
         if (modalState.onlyHugeSessions && modalState.sortBy !== 'total') {
           modalState.sortBy = 'total';
+          modalState.sortDir = 'desc';
         }
         renderCleanupModalContents();
       });
@@ -4730,7 +6137,67 @@
       healthActions.appendChild(copyHealthBtn);
 
       healthBar.appendChild(healthActions);
-      drawer.appendChild(healthBar);
+      allPanel.appendChild(healthBar);
+
+      const currentAnchorBar = doc.createElement('div');
+      currentAnchorBar.id = 'ag-scc-current-anchor-bar';
+      currentAnchorBar.className = 'ag-scc-anchor-bar';
+      currentAnchorBar.hidden = true;
+      const anchorLeft = doc.createElement('div');
+      anchorLeft.className = 'ag-scc-anchor-left';
+      const anchorBadge = doc.createElement('span');
+      anchorBadge.className = 'ag-scc-badge';
+      anchorBadge.setAttribute('data-tone', 'accent');
+      const anchorTitle = doc.createElement('span');
+      anchorTitle.className = 'ag-scc-anchor-title';
+      const anchorSize = doc.createElement('span');
+      anchorSize.className = 'ag-scc-row-size';
+      anchorLeft.appendChild(anchorBadge);
+      anchorLeft.appendChild(anchorTitle);
+      anchorLeft.appendChild(anchorSize);
+      const anchorActions = doc.createElement('div');
+      anchorActions.className = 'ag-scc-plugin-actions';
+      const anchorLocateBtn = doc.createElement('button');
+      anchorLocateBtn.type = 'button';
+      anchorLocateBtn.id = 'ag-scc-anchor-locate-btn';
+      anchorLocateBtn.className = 'ag-scc-chip-btn';
+      anchorLocateBtn.addEventListener('click', () => {
+        const curCid = resolveActiveConversationIdNow();
+        if (!curCid) return;
+        modalState.ageFilter = 'all';
+        modalState.onlyHugeSessions = false;
+        modalState.categoryFilter = '';
+        modalState.searchQuery = '';
+        modalState.inspectedSessionId = curCid;
+        renderCleanupModalContents();
+        try {
+          const rowEl = modalRefs?.listContainer?.querySelector?.(`[data-session-row-id="${curCid}"]`);
+          rowEl?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        } catch { }
+      });
+      const anchorFocusBtn = doc.createElement('button');
+      anchorFocusBtn.type = 'button';
+      anchorFocusBtn.id = 'ag-scc-anchor-focus-btn';
+      anchorFocusBtn.className = 'ag-scc-chip-btn';
+      anchorFocusBtn.setAttribute('data-tone', 'accent');
+      anchorFocusBtn.addEventListener('click', () => {
+        const curCid = resolveActiveConversationIdNow();
+        if (curCid) modalState.focusedSessionId = curCid;
+        modalState.activeTab = 'focus';
+        renderCleanupModalContents();
+      });
+      anchorActions.appendChild(anchorLocateBtn);
+      anchorActions.appendChild(anchorFocusBtn);
+      currentAnchorBar.appendChild(anchorLeft);
+      currentAnchorBar.appendChild(anchorActions);
+      allPanel.appendChild(currentAnchorBar);
+
+      const cachePanel = doc.createElement('div');
+      cachePanel.id = 'ag-scc-panel-cache';
+      cachePanel.className = 'ag-scc-tab-panel';
+      cachePanel.setAttribute('role', 'tabpanel');
+      const cacheScroll = doc.createElement('div');
+      cacheScroll.className = 'ag-scc-cache-scroll';
 
       const draftsBar = doc.createElement('div');
       draftsBar.id = 'ag-scc-plugin-drafts-bar';
@@ -4824,7 +6291,7 @@
       draftsActions.appendChild(clearAllDraftsBtn);
 
       draftsBar.appendChild(draftsActions);
-      drawer.appendChild(draftsBar);
+      cacheScroll.appendChild(draftsBar);
 
       const pluginBar = doc.createElement('div');
       pluginBar.id = 'ag-scc-plugin-storage-bar';
@@ -4887,7 +6354,7 @@
       pluginActions.appendChild(clearAllBookmarksBtn);
 
       pluginBar.appendChild(pluginActions);
-      drawer.appendChild(pluginBar);
+      cacheScroll.appendChild(pluginBar);
 
       const decorBar = doc.createElement('div');
       decorBar.id = 'ag-scc-plugin-decorations-bar';
@@ -4950,7 +6417,54 @@
       decorActions.appendChild(clearAllDecorBtn);
 
       decorBar.appendChild(decorActions);
-      drawer.appendChild(decorBar);
+      cacheScroll.appendChild(decorBar);
+
+      const vaultCard = doc.createElement('div');
+      vaultCard.id = 'ag-scc-vault-card';
+      vaultCard.className = 'ag-scc-card';
+      const vaultHead = doc.createElement('div');
+      vaultHead.className = 'ag-scc-card-head';
+      const vaultTitle = doc.createElement('span');
+      vaultTitle.className = 'ag-scc-card-title';
+      vaultTitle.innerHTML = `${SVG_ICONS.shield}<span></span>`;
+      const vaultTitleSpan = vaultTitle.querySelector('span');
+      const vaultEmptyBtn = doc.createElement('button');
+      vaultEmptyBtn.type = 'button';
+      vaultEmptyBtn.id = 'ag-scc-vault-empty-btn';
+      vaultEmptyBtn.className = 'ag-scc-chip-btn';
+      vaultEmptyBtn.setAttribute('data-tone', 'danger');
+      vaultEmptyBtn.addEventListener('click', () => {
+        if (modalState.busy) return;
+        if (!modalState.emptyVaultArmed) {
+          modalState.emptyVaultArmed = true;
+          if (emptyVaultArmTimer) clearTimeout(emptyVaultArmTimer);
+          emptyVaultArmTimer = setTimeout(() => {
+            emptyVaultArmTimer = null;
+            modalState.emptyVaultArmed = false;
+            if (!disposed && modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+          }, 5000);
+          emptyVaultArmTimer?.unref?.();
+          renderCleanupModalContents();
+          return;
+        }
+        resetEmptyVaultArm();
+        void handleEmptyVault();
+      });
+      vaultHead.appendChild(vaultTitle);
+      vaultHead.appendChild(vaultEmptyBtn);
+      const vaultMeta = doc.createElement('div');
+      vaultMeta.id = 'ag-scc-vault-summary';
+      vaultMeta.className = 'ag-scc-preview-text';
+      const vaultList = doc.createElement('div');
+      vaultList.id = 'ag-scc-vault-tx-list';
+      vaultList.style.display = 'flex';
+      vaultList.style.flexDirection = 'column';
+      vaultList.style.gap = '6px';
+      vaultCard.appendChild(vaultHead);
+      vaultCard.appendChild(vaultMeta);
+      vaultCard.appendChild(vaultList);
+      cacheScroll.appendChild(vaultCard);
+      cachePanel.appendChild(cacheScroll);
 
       const toolbar = doc.createElement('div');
       toolbar.className = 'ag-scc-toolbar';
@@ -4958,19 +6472,44 @@
       const sortGroup = doc.createElement('div');
       sortGroup.className = 'ag-scc-sort-group';
       const sortButtons = new Map();
-      for (const sortKey of ['total', 'media', 'reclaimable']) {
+      for (const sortKey of ['time', 'total', 'media', 'reclaimable']) {
         const sBtn = doc.createElement('button');
         sBtn.type = 'button';
         sBtn.className = 'ag-scc-sort-btn';
         sBtn.setAttribute('data-ag-scc-sort', sortKey);
         sBtn.setAttribute('aria-pressed', modalState.sortBy === sortKey ? 'true' : 'false');
         sBtn.addEventListener('click', () => {
-          modalState.sortBy = (sortKey !== 'total' && modalState.sortBy === sortKey) ? 'total' : sortKey;
+          if (sortKey === 'time') {
+            if (modalState.sortBy === 'time') {
+              modalState.sortDir = modalState.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+              modalState.sortBy = 'time';
+              modalState.sortDir = 'asc';
+            }
+          } else {
+            if (sortKey !== 'total' && modalState.sortBy === sortKey) {
+              modalState.sortBy = 'total';
+              modalState.sortDir = 'desc';
+            } else {
+              modalState.sortBy = sortKey;
+              modalState.sortDir = 'desc';
+            }
+          }
           renderCleanupModalContents();
         });
         sortGroup.appendChild(sBtn);
         sortButtons.set(sortKey, sBtn);
       }
+      const sortDirBtn = doc.createElement('button');
+      sortDirBtn.type = 'button';
+      sortDirBtn.id = 'ag-scc-sort-dir-btn';
+      sortDirBtn.className = 'ag-scc-sort-btn';
+      sortDirBtn.setAttribute('data-sort-dir', modalState.sortDir);
+      sortDirBtn.addEventListener('click', () => {
+        modalState.sortDir = modalState.sortDir === 'asc' ? 'desc' : 'asc';
+        renderCleanupModalContents();
+      });
+      sortGroup.appendChild(sortDirBtn);
       toolbar.appendChild(sortGroup);
 
       const rightControls = doc.createElement('div');
@@ -5069,41 +6608,140 @@
       selectAllBtn.id = 'ag-scc-select-all-btn';
       selectAllBtn.className = 'ag-scc-select-btn';
       selectAllBtn.addEventListener('click', () => {
-        const reclaimableIds = storageSnapshot.sessions
-          .filter((s) => (Number(s.reclaimableBytes) || 0) > 0)
+        const nowMs = Date.now();
+        const eligibleIds = storageSnapshot.sessions
+          .filter((s) => (Number(s.reclaimableBytes) || 0) > 0 && !isSessionProtectedFromBatch(s, nowMs))
           .map((s) => s.conversationId);
-        const allReclaimableSelected = reclaimableIds.length > 0
-          && reclaimableIds.every((id) => modalState.selectedIds.has(id));
-        if (allReclaimableSelected) {
+        const allSelected = eligibleIds.length > 0
+          && eligibleIds.every((id) => modalState.selectedIds.has(id));
+        if (allSelected) {
           modalState.selectedIds.clear();
         } else {
-          for (const id of reclaimableIds) modalState.selectedIds.add(id);
+          for (const id of eligibleIds) modalState.selectedIds.add(id);
         }
         renderCleanupModalContents();
       });
       rightControls.appendChild(selectAllBtn);
 
       toolbar.appendChild(rightControls);
-      drawer.appendChild(toolbar);
+      allPanel.appendChild(toolbar);
+
+      const filterRow = doc.createElement('div');
+      filterRow.id = 'ag-scc-age-filter-bar';
+      filterRow.className = 'ag-scc-filter-row';
+      const ageChipsWrap = doc.createElement('div');
+      ageChipsWrap.className = 'ag-scc-filter-chips';
+      const ageButtons = new Map();
+      for (const ageKey of ['all', '7d', '30d', '90d', 'archived']) {
+        const ab = doc.createElement('button');
+        ab.type = 'button';
+        ab.className = 'ag-scc-chip-btn';
+        ab.setAttribute('data-ag-scc-age', ageKey);
+        ab.addEventListener('click', () => {
+          modalState.ageFilter = (ageKey !== 'all' && modalState.ageFilter === ageKey) ? 'all' : ageKey;
+          renderCleanupModalContents();
+        });
+        ageChipsWrap.appendChild(ab);
+        ageButtons.set(ageKey, ab);
+      }
+      filterRow.appendChild(ageChipsWrap);
+
+      const protectRecentBtn = doc.createElement('button');
+      protectRecentBtn.type = 'button';
+      protectRecentBtn.id = 'ag-scc-protect-recent-btn';
+      protectRecentBtn.className = 'ag-scc-switch-btn';
+      protectRecentBtn.setAttribute('role', 'switch');
+      protectRecentBtn.setAttribute('aria-checked', modalState.protectRecent7d ? 'true' : 'false');
+      protectRecentBtn.innerHTML = `${SVG_ICONS.shield}<span></span>`;
+      protectRecentBtn.addEventListener('click', () => {
+        modalState.protectRecent7d = !modalState.protectRecent7d;
+        if (modalState.protectRecent7d) {
+          const nowMs = Date.now();
+          for (const id of Array.from(modalState.selectedIds)) {
+            const s = findSessionStatsById(id);
+            if (s && isSessionProtectedFromBatch(s, nowMs)) {
+              modalState.selectedIds.delete(id);
+            }
+          }
+        }
+        renderCleanupModalContents();
+      });
+      filterRow.appendChild(protectRecentBtn);
+      allPanel.appendChild(filterRow);
+
+      const splitBody = doc.createElement('div');
+      splitBody.id = 'ag-scc-split-body';
+      splitBody.className = 'ag-scc-split-body';
 
       const listContainer = doc.createElement('div');
       listContainer.id = 'ag-scc-session-list';
       listContainer.className = 'ag-scc-list';
-      drawer.appendChild(listContainer);
+      splitBody.appendChild(listContainer);
 
-      const feedbackBar = doc.createElement('div');
-      feedbackBar.id = 'ag-scc-feedback-bar';
-      feedbackBar.className = 'ag-scc-feedback';
-      const fbMsg = doc.createElement('span');
-      fbMsg.id = 'ag-scc-feedback-msg';
-      feedbackBar.appendChild(fbMsg);
-      drawer.appendChild(feedbackBar);
+      const vSplitter = doc.createElement('div');
+      vSplitter.id = 'ag-scc-v-splitter';
+      vSplitter.className = 'ag-scc-v-splitter';
+      vSplitter.setAttribute('role', 'separator');
+      vSplitter.setAttribute('aria-orientation', 'vertical');
+      vSplitter.addEventListener('pointerdown', (ev) => {
+        if (!ev || !win || !modalRefs?.inspectorPane) return;
+        ev.preventDefault?.();
+        const startX = Number(ev.clientX) || 0;
+        const startW = modalState.inspectorWidthPx || 320;
+        vSplitter.setAttribute('data-dragging', 'true');
+        const onMove = (moveEv) => {
+          const dx = startX - (Number(moveEv?.clientX) || startX);
+          const nextW = Math.max(240, Math.min(540, Math.round(startW + dx)));
+          modalState.inspectorWidthPx = nextW;
+          if (modalRefs?.inspectorPane?.style) {
+            if (typeof modalRefs.inspectorPane.style.setProperty === 'function') {
+              modalRefs.inspectorPane.style.setProperty('--ag-scc-inspector-width', `${nextW}px`);
+            } else {
+              modalRefs.inspectorPane.style['--ag-scc-inspector-width'] = `${nextW}px`;
+            }
+          }
+        };
+        let cleaned = false;
+        const onEnd = () => {
+          if (cleaned) return;
+          cleaned = true;
+          activeDragCleanupFns.delete(onEnd);
+          vSplitter.removeAttribute('data-dragging');
+          try { win.removeEventListener('pointermove', onMove); } catch { }
+          try { win.removeEventListener('pointerup', onEnd); } catch { }
+          try { win.removeEventListener('pointercancel', onEnd); } catch { }
+          try { win.removeEventListener('blur', onEnd); } catch { }
+          saveModalLayout({ inspectorWidthPx: modalState.inspectorWidthPx });
+        };
+        activeDragCleanupFns.add(onEnd);
+        try { win.addEventListener('pointermove', onMove); } catch { }
+        try { win.addEventListener('pointerup', onEnd); } catch { }
+        try { win.addEventListener('pointercancel', onEnd); } catch { }
+        try { win.addEventListener('blur', onEnd); } catch { }
+      });
+      splitBody.appendChild(vSplitter);
+
+      const inspectorPane = doc.createElement('div');
+      inspectorPane.id = 'ag-scc-inspector-pane';
+      inspectorPane.className = 'ag-scc-inspector';
+      if (inspectorPane.style && modalState.inspectorWidthPx) {
+        if (typeof inspectorPane.style.setProperty === 'function') {
+          inspectorPane.style.setProperty('--ag-scc-inspector-width', `${modalState.inspectorWidthPx}px`);
+        } else {
+          inspectorPane.style['--ag-scc-inspector-width'] = `${modalState.inspectorWidthPx}px`;
+        }
+      }
+      splitBody.appendChild(inspectorPane);
+      allPanel.appendChild(splitBody);
 
       const footer = doc.createElement('div');
       footer.className = 'ag-scc-footer';
       const selectedInfoEl = doc.createElement('div');
       selectedInfoEl.id = 'ag-scc-selected-info';
       selectedInfoEl.className = 'ag-scc-selected-info';
+
+      const footerActions = doc.createElement('div');
+      footerActions.className = 'ag-scc-footer-actions';
 
       const reclaimBtn = doc.createElement('button');
       reclaimBtn.type = 'button';
@@ -5114,9 +6752,111 @@
         handleExecuteReclaim();
       });
 
+      const batchArchiveBtn = doc.createElement('button');
+      batchArchiveBtn.type = 'button';
+      batchArchiveBtn.id = 'ag-scc-batch-archive-btn';
+      batchArchiveBtn.className = 'ag-scc-secondary-btn';
+      batchArchiveBtn.innerHTML = `${SVG_ICONS.archive}<span></span>`;
+      batchArchiveBtn.addEventListener('click', () => {
+        const ids = Array.from(modalState.selectedIds);
+        if (ids.length === 0) return;
+        const allArchived = ids.every((id) => resolveSessionDisplayMeta(findSessionStatsById(id) || { conversationId: id }).archived);
+        if (allArchived) {
+          void handleExecuteArchiveSessions(ids, false, false);
+        } else {
+          openArchiveConfirmModal(ids);
+        }
+      });
+
+      const batchDeleteBtn = doc.createElement('button');
+      batchDeleteBtn.type = 'button';
+      batchDeleteBtn.id = 'ag-scc-batch-delete-btn';
+      batchDeleteBtn.className = 'ag-scc-secondary-btn';
+      batchDeleteBtn.setAttribute('data-tone', 'danger');
+      batchDeleteBtn.innerHTML = `${SVG_ICONS.cleanup}<span></span>`;
+      batchDeleteBtn.addEventListener('click', () => {
+        const ids = Array.from(modalState.selectedIds);
+        if (ids.length === 0) return;
+        void openDeleteConfirmModal(ids);
+      });
+
+      footerActions.appendChild(reclaimBtn);
+      footerActions.appendChild(batchArchiveBtn);
+      footerActions.appendChild(batchDeleteBtn);
       footer.appendChild(selectedInfoEl);
-      footer.appendChild(reclaimBtn);
-      drawer.appendChild(footer);
+      footer.appendChild(footerActions);
+      allPanel.appendChild(footer);
+
+      drawer.appendChild(allPanel);
+      drawer.appendChild(cachePanel);
+
+      const feedbackBar = doc.createElement('div');
+      feedbackBar.id = 'ag-scc-feedback-bar';
+      feedbackBar.className = 'ag-scc-feedback';
+      const fbMsg = doc.createElement('span');
+      fbMsg.id = 'ag-scc-feedback-msg';
+      feedbackBar.appendChild(fbMsg);
+      drawer.appendChild(feedbackBar);
+
+      const heightResizer = doc.createElement('div');
+      heightResizer.id = 'ag-scc-height-resizer';
+      heightResizer.className = 'ag-scc-height-resizer';
+      heightResizer.setAttribute('role', 'separator');
+      heightResizer.setAttribute('aria-orientation', 'horizontal');
+      heightResizer.addEventListener('pointerdown', (ev) => {
+        if (!ev || !win || !modalRefs?.drawer) return;
+        ev.preventDefault?.();
+        modalState.maximized = false;
+        modalRefs.drawer.setAttribute('data-maximized', 'false');
+        const startY = Number(ev.clientY) || 0;
+        const rect = modalRefs.drawer.getBoundingClientRect?.();
+        const startH = Number(rect?.height) || modalState.modalHeightPx || 640;
+        const onMove = (moveEv) => {
+          const dy = ((Number(moveEv?.clientY) || startY) - startY) * 1.6;
+          const maxH = Math.max(520, Math.round((Number(win.innerHeight) || 820) * 0.92));
+          const nextH = Math.max(440, Math.min(maxH, Math.round(startH + dy)));
+          modalState.modalHeightPx = nextH;
+          if (modalRefs?.drawer?.style) {
+            modalRefs.drawer.style.height = `${nextH}px`;
+          }
+        };
+        let cleaned = false;
+        const onEnd = () => {
+          if (cleaned) return;
+          cleaned = true;
+          activeDragCleanupFns.delete(onEnd);
+          try { win.removeEventListener('pointermove', onMove); } catch { }
+          try { win.removeEventListener('pointerup', onEnd); } catch { }
+          try { win.removeEventListener('pointercancel', onEnd); } catch { }
+          try { win.removeEventListener('blur', onEnd); } catch { }
+          saveModalLayout({ heightPx: modalState.modalHeightPx });
+        };
+        activeDragCleanupFns.add(onEnd);
+        try { win.addEventListener('pointermove', onMove); } catch { }
+        try { win.addEventListener('pointerup', onEnd); } catch { }
+        try { win.addEventListener('pointercancel', onEnd); } catch { }
+        try { win.addEventListener('blur', onEnd); } catch { }
+      });
+      drawer.appendChild(heightResizer);
+
+      const confirmOverlay = doc.createElement('div');
+      confirmOverlay.id = 'ag-scc-confirm-overlay';
+      confirmOverlay.className = 'ag-scc-confirm-overlay';
+      confirmOverlay.hidden = true;
+      confirmOverlay.addEventListener('click', (ev) => {
+        if (ev?.target === confirmOverlay && !modalState.busy) {
+          closeConfirmModalSafely({ restoreFocus: true });
+          renderCleanupModalContents();
+        }
+      });
+      drawer.appendChild(confirmOverlay);
+
+      if (drawer.style && modalState.modalHeightPx >= 440) {
+        drawer.style.height = `${modalState.modalHeightPx}px`;
+      }
+      if (modalState.maximized) {
+        drawer.setAttribute('data-maximized', 'true');
+      }
 
       modalRoot.appendChild(drawer);
       modalRefs = {
@@ -5125,7 +6865,16 @@
         subRow,
         refreshBtn,
         refreshBtnLabel,
+        maximizeBtn,
         closeBtn,
+        tabButtons,
+        cacheTabDot,
+        toggleOverviewBtn,
+        focusPanel,
+        focusScroll,
+        allPanel,
+        cachePanel,
+        overview,
         totalKpi,
         reclaimKpi,
         protectedKpi,
@@ -5138,6 +6887,12 @@
         healthMeta,
         hugeChipBtn,
         copyHealthBtn,
+        currentAnchorBar,
+        anchorBadge,
+        anchorTitle,
+        anchorSize,
+        anchorLocateBtn,
+        anchorFocusBtn,
         draftsBar,
         draftsTitleSpan,
         draftsMeta,
@@ -5154,21 +6909,51 @@
         decorMeta,
         pruneOrphanDecorBtn,
         clearAllDecorBtn,
+        vaultTitleSpan,
+        vaultEmptyBtn,
+        vaultMeta,
+        vaultList,
         sortButtons,
+        sortDirBtn,
+        ageButtons,
+        protectRecentBtn,
         searchInput,
         selectAllBtn,
         listContainer,
+        vSplitter,
+        inspectorPane,
         feedbackBar,
         fbMsg,
         undoBtn: null,
         selectedInfoEl,
-        reclaimBtn
+        reclaimBtn,
+        batchArchiveBtn,
+        batchDeleteBtn,
+        heightResizer,
+        confirmOverlay
       };
       return modalRefs;
     }
 
     function renderCleanupModalContents() {
       if (!modalRoot || !doc) return;
+      activeRenderDisplayMetaCache = new Map();
+      activeRenderHostMetaMap = null;
+      if (typeof options.resolveAllHostSessionMetaMap === 'function') {
+        try {
+          const m = options.resolveAllHostSessionMetaMap();
+          if (m instanceof Map) activeRenderHostMetaMap = m;
+        } catch { }
+      }
+      try {
+        renderCleanupModalContentsInner();
+      } finally {
+        activeRenderDisplayMetaCache = null;
+        activeRenderHostMetaMap = null;
+      }
+    }
+
+    function renderCleanupModalContentsInner() {
       const copy = getCopy();
       const theme = resolveThemeNow();
       modalRoot.setAttribute('data-theme', theme);
@@ -5201,7 +6986,80 @@
       if (modalRefs.refreshBtnLabel) {
         modalRefs.refreshBtnLabel.textContent = copy.rescanBtn;
       }
+      if (modalRefs.maximizeBtn) {
+        modalRefs.maximizeBtn.setAttribute('aria-label', copy.maximizeAria);
+        modalRefs.maximizeBtn.setAttribute('title', copy.maximizeAria);
+      }
       modalRefs.closeBtn.setAttribute('aria-label', copy.closeAria);
+      if (modalRefs.heightResizer) {
+        modalRefs.heightResizer.setAttribute('aria-label', copy.resizeHeightAria);
+      }
+      if (modalRefs.vSplitter) {
+        modalRefs.vSplitter.setAttribute('aria-label', copy.resizeSplitAria);
+      }
+
+      const ps = storageSnapshot.pluginStorage || null;
+      const archivedSessionsCount = storageSnapshot.sessions.filter((s) => resolveSessionDisplayMeta(s).archived).length;
+      const orphanDraftCnt = Math.max(0, Number(ps?.drafts?.orphanCount) || 0);
+      const orphanBmCnt = Math.max(0, Number(ps?.bookmarks?.orphanCount) || 0);
+      const vaultBytesNow = Math.max(0, Number(ps?.vaultBytes) || 0);
+      const restorableVaultCount = modalState.vaultTransactions.filter((tx) => tx && tx.restorable !== false).length;
+      const hasCacheAttention = orphanDraftCnt > 0 || orphanBmCnt > 0 || vaultBytesNow > 0 || restorableVaultCount > 0;
+
+      if (modalRefs.tabButtons) {
+        const tabLabels = {
+          focus: copy.tabFocusSession,
+          all: copy.tabAllSessions,
+          cache: copy.tabGlobalCache
+        };
+        const tabCounts = {
+          focus: '',
+          all: `(${storageSnapshot.sessions.length})`,
+          cache: ''
+        };
+        for (const [tKey, ref] of modalRefs.tabButtons.entries()) {
+          const isSel = modalState.activeTab === tKey;
+          ref.btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+          ref.btn.setAttribute('data-active', isSel ? 'true' : 'false');
+          ref.label.textContent = tabLabels[tKey] || tKey;
+          ref.count.textContent = tabCounts[tKey] || '';
+        }
+      }
+      if (modalRefs.cacheTabDot) {
+        modalRefs.cacheTabDot.hidden = !hasCacheAttention;
+      }
+      if (modalRefs.focusPanel) modalRefs.focusPanel.hidden = modalState.activeTab !== 'focus';
+      if (modalRefs.allPanel) modalRefs.allPanel.hidden = modalState.activeTab !== 'all';
+      if (modalRefs.cachePanel) modalRefs.cachePanel.hidden = modalState.activeTab !== 'cache';
+
+      if (modalRefs.toggleOverviewBtn) {
+        modalRefs.toggleOverviewBtn.hidden = modalState.activeTab !== 'all';
+        const ovLabel = modalRefs.toggleOverviewBtn.querySelector('span');
+        if (ovLabel) {
+          ovLabel.textContent = modalState.overviewCollapsed ? copy.expandOverviewBtn : copy.collapseOverviewBtn;
+        }
+      }
+      if (modalRefs.overview) {
+        modalRefs.overview.className = modalState.overviewCollapsed
+          ? 'ag-scc-overview ag-scc-overview-collapsed'
+          : 'ag-scc-overview';
+      }
+
+      const liveCurCid = resolveActiveConversationIdNow();
+      const liveCurSess = liveCurCid ? findSessionStatsById(liveCurCid) : null;
+      if (modalRefs.currentAnchorBar) {
+        if (liveCurSess) {
+          const curMeta = resolveSessionDisplayMeta(liveCurSess);
+          modalRefs.currentAnchorBar.hidden = false;
+          modalRefs.anchorBadge.textContent = copy.currentAnchorPrefix;
+          modalRefs.anchorTitle.textContent = curMeta.title;
+          modalRefs.anchorSize.textContent = formatFullBytes(liveCurSess.totalBytes);
+          modalRefs.anchorLocateBtn.textContent = copy.currentAnchorLocateBtn;
+          modalRefs.anchorFocusBtn.textContent = copy.currentAnchorFocusBtn;
+        } else {
+          modalRefs.currentAnchorBar.hidden = true;
+        }
+      }
 
       const totals = storageSnapshot.totals;
       const protectedAndArtifactBytes = (Number(totals.transcriptBytes) || 0)
@@ -5261,7 +7119,7 @@
         if (entry.text.textContent !== nextLegendText) entry.text.textContent = nextLegendText;
       }
 
-      const healthReport = buildFrontendHealthReport(storageSnapshot, { copy });
+      const healthReport = getMemoizedHealthReport(copy);
       modalRefs.healthBar.setAttribute('data-health-grade', healthReport.grade);
       if (modalRefs.healthTitleSpan) modalRefs.healthTitleSpan.textContent = copy.healthBarLabel;
       modalRefs.gradeBadge.setAttribute('data-grade', healthReport.grade);
@@ -5605,6 +7463,9 @@
       }
 
       const sortLabels = {
+        time: modalState.sortBy === 'time'
+          ? `${copy.sortByTime} (${modalState.sortDir === 'asc' ? copy.sortDirTimeAsc : copy.sortDirTimeDesc})`
+          : copy.sortByTime,
         total: copy.sortByTotal,
         media: copy.sortByMedia,
         reclaimable: copy.sortByReclaimable
@@ -5614,6 +7475,33 @@
         sBtn.setAttribute('data-active', isActive ? 'true' : 'false');
         sBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         sBtn.textContent = sortLabels[sortKey];
+      }
+      if (modalRefs.sortDirBtn) {
+        modalRefs.sortDirBtn.setAttribute('data-sort-dir', modalState.sortDir);
+        modalRefs.sortDirBtn.setAttribute('aria-label', modalState.sortDir === 'asc' ? copy.sortDirAscTitle : copy.sortDirDescTitle);
+        modalRefs.sortDirBtn.setAttribute('title', modalState.sortDir === 'asc' ? copy.sortDirAscTitle : copy.sortDirDescTitle);
+        modalRefs.sortDirBtn.innerHTML = modalState.sortDir === 'asc' ? SVG_ICONS.arrowUp : SVG_ICONS.arrowDown;
+      }
+
+      if (modalRefs.ageButtons) {
+        const ageLabels = {
+          all: copy.filterAgeAll,
+          '7d': copy.filterAge7d,
+          '30d': copy.filterAge30d,
+          '90d': copy.filterAge90d,
+          archived: formatTemplate(copy.filterArchivedBox, { count: archivedSessionsCount })
+        };
+        for (const [aKey, aBtn] of modalRefs.ageButtons.entries()) {
+          const isActive = modalState.ageFilter === aKey;
+          aBtn.setAttribute('data-active', isActive ? 'true' : 'false');
+          aBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          aBtn.textContent = ageLabels[aKey] || aKey;
+        }
+      }
+      if (modalRefs.protectRecentBtn) {
+        modalRefs.protectRecentBtn.setAttribute('aria-checked', modalState.protectRecent7d ? 'true' : 'false');
+        const pSpan = modalRefs.protectRecentBtn.querySelector('span');
+        if (pSpan) pSpan.textContent = copy.protectRecentLabel;
       }
 
       if (modalRefs.searchInput.placeholder !== copy.searchPlaceholder) {
@@ -5627,8 +7515,9 @@
         modalRefs.searchInput.value = modalState.searchQuery;
       }
 
+      const nowMsForSel = Date.now();
       const reclaimableIds = storageSnapshot.sessions
-        .filter((s) => (Number(s.reclaimableBytes) || 0) > 0)
+        .filter((s) => (Number(s.reclaimableBytes) || 0) > 0 && !isSessionProtectedFromBatch(s, nowMsForSel))
         .map((s) => s.conversationId);
       const allReclaimableSelected = reclaimableIds.length > 0
         && reclaimableIds.every((id) => modalState.selectedIds.has(id));
@@ -5661,8 +7550,27 @@
         modalRefs.undoBtn = null;
       }
 
-      renderSessionListAndFooter(modalRefs.listContainer, modalRefs.selectedInfoEl, modalRefs.reclaimBtn);
-      if (wasSearchFocused && modalRefs.searchInput && modalRefs.searchInput.isConnected !== false) {
+      const isLargeDataset = storageSnapshot.sessions.length > 80;
+      if (modalState.activeTab === 'focus') {
+        renderFocusSessionPanel();
+        tabDirty.focus = false;
+        if (!isLargeDataset && tabDirty.all) {
+          renderSessionListAndFooter(modalRefs.listContainer, modalRefs.selectedInfoEl, modalRefs.reclaimBtn);
+          tabDirty.all = false;
+        }
+      } else if (modalState.activeTab === 'all') {
+        renderSessionListAndFooter(modalRefs.listContainer, modalRefs.selectedInfoEl, modalRefs.reclaimBtn);
+        renderInspectorPane();
+        tabDirty.all = false;
+      } else if (modalState.activeTab === 'cache') {
+        renderVaultCard();
+        tabDirty.cache = false;
+        if (!isLargeDataset && tabDirty.all) {
+          renderSessionListAndFooter(modalRefs.listContainer, modalRefs.selectedInfoEl, modalRefs.reclaimBtn);
+          tabDirty.all = false;
+        }
+      }
+      if (!modalState.confirmModal && wasSearchFocused && modalRefs.searchInput && modalRefs.searchInput.isConnected !== false) {
         if (doc.activeElement !== modalRefs.searchInput) {
           try { modalRefs.searchInput.focus?.(); } catch { }
         }
@@ -5675,22 +7583,760 @@
           try { modalRefs.searchInput.setSelectionRange(prevSearchSelStart, prevSearchSelEnd); } catch { }
         }
       }
+      renderConfirmOverlay();
     }
 
-    function renderSessionListAndFooter(listContainer, selectedInfoEl, reclaimBtn) {
+    function renderSessionDetailIntoContainer(container, sess, { isFocusTab = false } = {}) {
+      if (!container || !doc) return;
+      const copy = getCopy();
+      while (container.firstChild) container.removeChild(container.firstChild);
+
+      if (!sess) {
+        const empty = doc.createElement('div');
+        empty.className = 'ag-scc-empty';
+        empty.textContent = isFocusTab ? copy.focusNoSessionHint : copy.inspectorSelectHint;
+        container.appendChild(empty);
+        return;
+      }
+
+      const meta = resolveSessionDisplayMeta(sess);
+      const cid = meta.cid;
+      const activeCid = resolveActiveConversationIdNow();
+      const isCurrent = Boolean(activeCid && activeCid.toLowerCase() === cid.toLowerCase());
+      const { rank: rankIdx, total: rankedTotal } = getSessionSizeRank(cid);
+      const pcts = computeCategoryPercentages(sess);
+      const canReclaimBackend = typeof options.onReclaimStorage === 'function';
+
+      const idCard = doc.createElement('div');
+      idCard.className = 'ag-scc-card';
+
+      const idHead = doc.createElement('div');
+      idHead.className = 'ag-scc-card-head';
+      const titleEl = doc.createElement('div');
+      titleEl.className = 'ag-scc-focus-title';
+      titleEl.setAttribute('data-testid', isFocusTab ? 'ag-scc-focus-title' : 'ag-scc-inspector-title');
+      titleEl.textContent = meta.title;
+      idHead.appendChild(titleEl);
+
+      const headBtns = doc.createElement('div');
+      headBtns.className = 'ag-scc-action-row';
+      if (isFocusTab) {
+        const toGlobalBtn = doc.createElement('button');
+        toGlobalBtn.type = 'button';
+        toGlobalBtn.id = 'ag-scc-focus-switch-all-btn';
+        toGlobalBtn.className = 'ag-scc-chip-btn';
+        toGlobalBtn.textContent = copy.switchToGlobalBtn;
+        toGlobalBtn.addEventListener('click', () => {
+          modalState.activeTab = 'all';
+          modalState.inspectedSessionId = cid;
+          renderCleanupModalContents();
+        });
+        headBtns.appendChild(toGlobalBtn);
+      }
+      if (typeof options.onOpenConversation === 'function') {
+        const openConvBtn = doc.createElement('button');
+        openConvBtn.type = 'button';
+        openConvBtn.className = 'ag-scc-chip-btn';
+        openConvBtn.innerHTML = `${SVG_ICONS.external}<span></span>`;
+        openConvBtn.querySelector('span').textContent = copy.focusOpenConvBtn;
+        openConvBtn.addEventListener('click', () => {
+          try { options.onOpenConversation(cid); } catch { }
+        });
+        headBtns.appendChild(openConvBtn);
+      }
+      idHead.appendChild(headBtns);
+      idCard.appendChild(idHead);
+
+      const metaRow = doc.createElement('div');
+      metaRow.className = 'ag-scc-focus-meta-row';
+      const addBadge = (txt, tone = '') => {
+        const b = doc.createElement('span');
+        b.className = 'ag-scc-badge';
+        if (tone) b.setAttribute('data-tone', tone);
+        b.textContent = txt;
+        metaRow.appendChild(b);
+      };
+      if (isCurrent) addBadge(copy.currentSessionBadge, 'accent');
+      if (meta.archived) addBadge(copy.archivedBadge, 'amber');
+      if (meta.pinned) addBadge(copy.pinnedBadge, 'accent');
+      if (meta.isRunning) addBadge(copy.runningBadge, 'danger');
+      if (meta.isPromptFallback) addBadge(copy.promptFallbackBadge);
+      if (meta.workspaceLabel) addBadge(meta.workspaceLabel);
+      addBadge(formatRelativeAgeText(meta.updatedAtMs, copy));
+      if (rankIdx >= 0) {
+        addBadge(formatTemplate(copy.rankLabel, { rank: rankIdx + 1, total: rankedTotal }));
+      }
+      idCard.appendChild(metaRow);
+
+      const bar = doc.createElement('div');
+      bar.className = 'ag-st-seg-bar';
+      bar.style.height = '10px';
+      bar.style.marginBottom = '4px';
+      renderSegmentedBarParts(doc, bar, sess);
+      const readout = doc.createElement('div');
+      readout.className = 'ag-scc-seg-readout';
+      readout.textContent = `${formatFullBytes(sess.totalBytes)} · ${formatTemplate(copy.filesCount, { count: Number(sess.fileCount) || 0 })}`;
+      const catBoxes = new Map();
+      const catDefs = [
+        ['transcript', copy.catTranscript, Number(sess.transcriptBytes) || 0, pcts.transcriptPct],
+        ['media', copy.catMedia, Number(sess.mediaBytes) || 0, pcts.mediaPct],
+        ['temp', copy.catTemp, Number(sess.tempSystemBytes) || 0, pcts.tempPct],
+        ['artifact', copy.catArtifact, Number(sess.artifactOtherBytes) || 0, pcts.artifactPct]
+      ];
+      for (const seg of Array.from(bar.children || [])) {
+        const cat = seg.getAttribute?.('data-cat');
+        const hit = catDefs.find((d) => d[0] === cat);
+        if (!hit) continue;
+        seg.setAttribute('data-interactive', 'true');
+        seg.addEventListener('mouseenter', () => {
+          readout.textContent = `${hit[1]}: ${formatFullBytes(hit[2])} (${hit[3]}%)`;
+          for (const [k, box] of catBoxes.entries()) {
+            box.setAttribute('data-highlighted', k === cat ? 'true' : 'false');
+          }
+        });
+        seg.addEventListener('mouseleave', () => {
+          readout.textContent = `${formatFullBytes(sess.totalBytes)} · ${formatTemplate(copy.filesCount, { count: Number(sess.fileCount) || 0 })}`;
+          for (const box of catBoxes.values()) box.removeAttribute('data-highlighted');
+        });
+      }
+      idCard.appendChild(bar);
+      idCard.appendChild(readout);
+
+      const catGrid = doc.createElement('div');
+      catGrid.className = 'ag-scc-cat-grid';
+      if (!isFocusTab) catGrid.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+      for (const [cat, label, bytes, pct] of catDefs) {
+        const box = doc.createElement('div');
+        box.className = 'ag-scc-cat-box';
+        const top = doc.createElement('div');
+        top.className = 'ag-scc-cat-box-top';
+        const dot = doc.createElement('span');
+        dot.className = 'ag-st-dot';
+        dot.setAttribute('data-cat', cat);
+        const lb = doc.createElement('span');
+        lb.textContent = label;
+        top.appendChild(dot);
+        top.appendChild(lb);
+        const vl = doc.createElement('div');
+        vl.className = 'ag-scc-cat-box-val';
+        vl.textContent = formatFullBytes(bytes);
+        const pc = doc.createElement('div');
+        pc.className = 'ag-scc-cat-box-pct';
+        pc.textContent = `${pct}%`;
+        box.appendChild(top);
+        box.appendChild(vl);
+        box.appendChild(pc);
+        catGrid.appendChild(box);
+        catBoxes.set(cat, box);
+      }
+      idCard.appendChild(catGrid);
+      container.appendChild(idCard);
+
+      const rb = sess.reclaimBreakdown && typeof sess.reclaimBreakdown === 'object' ? sess.reclaimBreakdown : null;
+      const reclaimBytes = Math.max(0, Number(sess.reclaimableBytes) || 0);
+      let anyBreakdownRow = false;
+      let rbListEl = null;
+      if (rb) {
+        const rbList = doc.createElement('div');
+        rbList.className = 'ag-scc-breakdown-list';
+        const kindPairs = [
+          ['step_output', copy.reclaimKindStepOutput],
+          ['task_log', copy.reclaimKindTaskLog],
+          ['scratch', copy.reclaimKindScratch],
+          ['system_temp', copy.reclaimKindSystemTemp]
+        ];
+        for (const [k, kLabel] of kindPairs) {
+          const item = rb[k];
+          if (!item || (Number(item.count) <= 0 && Number(item.bytes) <= 0)) continue;
+          anyBreakdownRow = true;
+          const r = doc.createElement('div');
+          r.className = 'ag-scc-breakdown-row';
+          const n = doc.createElement('span');
+          n.textContent = kLabel;
+          const v = doc.createElement('span');
+          v.className = 'ag-scc-row-size';
+          v.textContent = formatTemplate(copy.reclaimKindCountSize, {
+            count: Number(item.count) || 0,
+            size: formatFullBytes(Number(item.bytes) || 0)
+          });
+          r.appendChild(n);
+          r.appendChild(v);
+          rbList.appendChild(r);
+        }
+        if (anyBreakdownRow) rbListEl = rbList;
+      }
+
+      const compactEmptyL1 = Boolean(isFocusTab && reclaimBytes <= 0 && !anyBreakdownRow);
+      const l1Card = doc.createElement('div');
+      l1Card.className = compactEmptyL1 ? 'ag-scc-card ag-scc-card-inline' : 'ag-scc-card';
+      const l1Head = doc.createElement('div');
+      l1Head.className = compactEmptyL1 ? 'ag-scc-card-inline-left' : 'ag-scc-card-head';
+      const l1Title = doc.createElement('span');
+      l1Title.className = 'ag-scc-card-title';
+      l1Title.innerHTML = SVG_ICONS.cleanup;
+      {
+        const sp = doc.createElement('span');
+        sp.textContent = copy.focusReclaimCardTitle;
+        l1Title.appendChild(sp);
+      }
+      l1Head.appendChild(l1Title);
+      l1Card.appendChild(l1Head);
+      if (rbListEl) l1Card.appendChild(rbListEl);
+
+      const l1Actions = doc.createElement('div');
+      l1Actions.className = 'ag-scc-action-row';
+      const l1Btn = doc.createElement('button');
+      l1Btn.type = 'button';
+      if (isFocusTab) l1Btn.id = 'ag-scc-focus-reclaim-btn';
+      l1Btn.className = 'ag-scc-primary-btn';
+      l1Btn.style.width = 'auto';
+      if (!compactEmptyL1) l1Btn.style.flex = '1 1 200px';
+      l1Btn.disabled = modalState.busy || !canReclaimBackend || reclaimBytes <= 0;
+      l1Btn.innerHTML = `${SVG_ICONS.cleanup}<span></span>`;
+      l1Btn.querySelector('span').textContent = reclaimBytes > 0
+        ? formatTemplate(copy.focusReclaimActionBtn, { size: formatFullBytes(reclaimBytes) })
+        : copy.focusReclaimNoneBtn;
+      l1Btn.addEventListener('click', () => {
+        void handleExecuteReclaimForIds([cid]);
+      });
+      l1Actions.appendChild(l1Btn);
+
+      const openDirBtn = doc.createElement('button');
+      openDirBtn.type = 'button';
+      if (isFocusTab) openDirBtn.id = 'ag-scc-focus-open-dir-btn';
+      openDirBtn.className = 'ag-scc-secondary-btn';
+      openDirBtn.disabled = modalState.busy || !canReclaimBackend;
+      openDirBtn.innerHTML = `${SVG_ICONS.folder}<span></span>`;
+      openDirBtn.querySelector('span').textContent = copy.focusOpenDirBtn;
+      openDirBtn.addEventListener('click', () => {
+        void handleOpenSessionDir(cid);
+      });
+      l1Actions.appendChild(openDirBtn);
+      l1Card.appendChild(l1Actions);
+      container.appendChild(l1Card);
+
+      const compCard = doc.createElement('div');
+      compCard.className = 'ag-scc-card';
+      const compHead = doc.createElement('div');
+      compHead.className = 'ag-scc-card-head';
+      const compTitle = doc.createElement('span');
+      compTitle.className = 'ag-scc-card-title';
+      compTitle.innerHTML = `${SVG_ICONS.draft}<span></span>`;
+      compTitle.querySelector('span').textContent = copy.focusCompanionCardTitle;
+      compHead.appendChild(compTitle);
+      compCard.appendChild(compHead);
+
+      const dCount = Math.max(0, Number(sess.draftCount) || 0);
+      const dBytes = Math.max(0, Number(sess.draftBytes) || 0);
+      const hasDraft = dCount > 0 || dBytes > 0;
+      const draftRow = doc.createElement('div');
+      draftRow.className = 'ag-scc-companion-row';
+      const draftInfo = doc.createElement('div');
+      draftInfo.className = 'ag-scc-companion-info';
+      const draftTitleLine = doc.createElement('div');
+      draftTitleLine.className = 'ag-scc-companion-title';
+      draftTitleLine.textContent = hasDraft
+        ? `${copy.focusDraftRowLabel} · ${formatFullBytes(dBytes)}`
+        : copy.focusDraftRowLabel;
+      const draftDesc = doc.createElement('div');
+      draftDesc.className = 'ag-scc-preview-text';
+      draftDesc.textContent = hasDraft
+        ? (sess.draftPreview || formatTemplate(copy.rowDraftPill, { size: formatFullBytes(dBytes) }))
+        : copy.focusDraftEmpty;
+      draftInfo.appendChild(draftTitleLine);
+      draftInfo.appendChild(draftDesc);
+      const clearDraftBtn = doc.createElement('button');
+      clearDraftBtn.type = 'button';
+      if (isFocusTab) clearDraftBtn.id = 'ag-scc-focus-clear-draft-btn';
+      clearDraftBtn.className = 'ag-scc-chip-btn';
+      clearDraftBtn.disabled = modalState.busy || !canReclaimBackend || !hasDraft;
+      clearDraftBtn.textContent = copy.focusClearDraftBtn;
+      clearDraftBtn.addEventListener('click', () => {
+        const ownedScopes = (Array.isArray(sess.draftScopeKeys) ? sess.draftScopeKeys : []).filter(Boolean);
+        void handleReclaimDrafts('sessions', {
+          conversationIds: [cid],
+          scopeKeys: ownedScopes.length ? ownedScopes : [cid],
+          isCurrentSession: isCurrent
+        });
+      });
+      draftRow.appendChild(draftInfo);
+      draftRow.appendChild(clearDraftBtn);
+      compCard.appendChild(draftRow);
+
+      const bmCount = Math.max(0, Number(sess.bookmarkCount) || 0);
+      const bmBytes = Math.max(0, Number(sess.bookmarkBytes) || 0);
+      const hasBm = bmCount > 0;
+      const bmRow = doc.createElement('div');
+      bmRow.className = 'ag-scc-companion-row';
+      const bmInfo = doc.createElement('div');
+      bmInfo.className = 'ag-scc-companion-info';
+      const bmTitleLine = doc.createElement('div');
+      bmTitleLine.className = 'ag-scc-companion-title';
+      bmTitleLine.textContent = hasBm
+        ? `${copy.focusBookmarkRowLabel} · ${bmCount} (${formatFullBytes(bmBytes)})`
+        : copy.focusBookmarkRowLabel;
+      bmInfo.appendChild(bmTitleLine);
+      if (hasBm && Array.isArray(sess.bookmarksPreview) && sess.bookmarksPreview.length > 0) {
+        const det = doc.createElement('details');
+        det.className = 'ag-scc-bm-details';
+        const sum = doc.createElement('summary');
+        sum.textContent = formatTemplate(copy.focusBookmarkExpand, { count: sess.bookmarksPreview.length });
+        det.appendChild(sum);
+        const ul = doc.createElement('ul');
+        ul.className = 'ag-scc-bm-snippet-list';
+        for (const item of sess.bookmarksPreview) {
+          const li = doc.createElement('li');
+          li.textContent = item.snippet || item.id || cid;
+          ul.appendChild(li);
+        }
+        det.appendChild(ul);
+        bmInfo.appendChild(det);
+      } else {
+        const bmDesc = doc.createElement('div');
+        bmDesc.className = 'ag-scc-preview-text';
+        bmDesc.textContent = hasBm
+          ? formatTemplate(copy.popoverBookmarkVal, { count: bmCount, size: formatFullBytes(bmBytes) })
+          : copy.focusBookmarkEmpty;
+        bmInfo.appendChild(bmDesc);
+      }
+      const clearBmBtn = doc.createElement('button');
+      clearBmBtn.type = 'button';
+      if (isFocusTab) clearBmBtn.id = 'ag-scc-focus-clear-bookmarks-btn';
+      clearBmBtn.className = 'ag-scc-chip-btn';
+      clearBmBtn.disabled = modalState.busy || !canReclaimBackend || !hasBm;
+      clearBmBtn.textContent = copy.focusClearBookmarkBtn;
+      clearBmBtn.addEventListener('click', () => {
+        void handleReclaimBookmarks('sessions', { conversationIds: [cid] });
+      });
+      bmRow.appendChild(bmInfo);
+      bmRow.appendChild(clearBmBtn);
+      compCard.appendChild(bmRow);
+      container.appendChild(compCard);
+
+      const lifeCard = doc.createElement('div');
+      lifeCard.className = isFocusTab ? 'ag-scc-card ag-scc-card-inline' : 'ag-scc-card';
+      const lifeHead = doc.createElement('div');
+      lifeHead.className = isFocusTab ? 'ag-scc-card-inline-left' : 'ag-scc-card-head';
+      const lifeTitle = doc.createElement('span');
+      lifeTitle.className = 'ag-scc-card-title';
+      lifeTitle.innerHTML = `${SVG_ICONS.archive}<span></span>`;
+      lifeTitle.querySelector('span').textContent = copy.focusLifecycleTitle;
+      lifeHead.appendChild(lifeTitle);
+      lifeCard.appendChild(lifeHead);
+
+      const lifeActions = doc.createElement('div');
+      lifeActions.className = 'ag-scc-action-row';
+      const archBtn = doc.createElement('button');
+      archBtn.type = 'button';
+      if (isFocusTab) archBtn.id = 'ag-scc-focus-archive-btn';
+      archBtn.className = 'ag-scc-secondary-btn';
+      archBtn.disabled = modalState.busy || !canReclaimBackend;
+      archBtn.innerHTML = `${meta.archived ? SVG_ICONS.unarchive : SVG_ICONS.archive}<span></span>`;
+      archBtn.querySelector('span').textContent = meta.archived ? copy.actionUnarchiveBtn : copy.actionArchiveBtn;
+      archBtn.addEventListener('click', () => {
+        if (meta.archived) {
+          void handleExecuteArchiveSessions([cid], false, false);
+        } else {
+          openArchiveConfirmModal([cid]);
+        }
+      });
+
+      const delBtn = doc.createElement('button');
+      delBtn.type = 'button';
+      if (isFocusTab) delBtn.id = 'ag-scc-focus-delete-btn';
+      delBtn.className = 'ag-scc-secondary-btn';
+      delBtn.setAttribute('data-tone', 'danger');
+      delBtn.disabled = modalState.busy || !canReclaimBackend;
+      delBtn.innerHTML = `${SVG_ICONS.cleanup}<span></span>`;
+      delBtn.querySelector('span').textContent = copy.actionDeleteBtn;
+      delBtn.addEventListener('click', () => {
+        void openDeleteConfirmModal([cid]);
+      });
+
+      lifeActions.appendChild(archBtn);
+      lifeActions.appendChild(delBtn);
+      lifeCard.appendChild(lifeActions);
+      container.appendChild(lifeCard);
+    }
+
+    function renderFocusSessionPanel() {
+      if (!modalRefs?.focusScroll) return;
+      const targetCid = modalState.focusedSessionId || resolveActiveConversationIdNow();
+      const sess = targetCid ? findSessionStatsById(targetCid) : null;
+      renderSessionDetailIntoContainer(modalRefs.focusScroll, sess, { isFocusTab: true });
+    }
+
+    function renderInspectorPane() {
+      if (!modalRefs?.inspectorPane) return;
+      const targetCid = modalState.inspectedSessionId || modalState.focusedSessionId || resolveActiveConversationIdNow();
+      const sess = targetCid ? findSessionStatsById(targetCid) : null;
+      renderSessionDetailIntoContainer(modalRefs.inspectorPane, sess, { isFocusTab: false });
+    }
+
+    function renderVaultCard() {
+      if (!modalRefs?.vaultList || !modalRefs?.vaultMeta) return;
+      const copy = getCopy();
+      const ps = storageSnapshot.pluginStorage || null;
+      const vaultBytes = Math.max(0, Number(ps?.vaultBytes) || 0);
+      const txs = Array.isArray(modalState.vaultTransactions) ? modalState.vaultTransactions : [];
+      const restorableTxs = txs.filter((tx) => tx && tx.restorable !== false);
+      const canReclaimBackend = typeof options.onReclaimStorage === 'function';
+
+      if (modalRefs.vaultTitleSpan) modalRefs.vaultTitleSpan.textContent = copy.vaultCardTitle;
+      modalRefs.vaultMeta.textContent = (vaultBytes > 0 || restorableTxs.length > 0)
+        ? formatTemplate(copy.vaultSummaryText, { size: formatFullBytes(vaultBytes), count: restorableTxs.length })
+        : copy.vaultEmptyText;
+
+      if (modalRefs.vaultEmptyBtn) {
+        const hasVaultData = vaultBytes > 0 || txs.length > 0;
+        if (!hasVaultData && modalState.emptyVaultArmed) resetEmptyVaultArm();
+        modalRefs.vaultEmptyBtn.disabled = modalState.busy || !canReclaimBackend || !hasVaultData;
+        modalRefs.vaultEmptyBtn.textContent = modalState.emptyVaultArmed ? copy.vaultEmptyAllConfirmBtn : copy.vaultEmptyAllBtn;
+        if (modalState.emptyVaultArmed) modalRefs.vaultEmptyBtn.setAttribute('data-armed', 'true');
+        else modalRefs.vaultEmptyBtn.removeAttribute('data-armed');
+      }
+
+      while (modalRefs.vaultList.firstChild) modalRefs.vaultList.removeChild(modalRefs.vaultList.firstChild);
+      for (const tx of restorableTxs.slice(0, 12)) {
+        const row = doc.createElement('div');
+        row.className = 'ag-scc-vault-tx-row';
+        const info = doc.createElement('span');
+        const kindTag = tx.txKind === 'session_delete' && Number(tx.sessionCount) > 0
+          ? `[${tx.sessionCount}s] `
+          : '';
+        info.textContent = `${kindTag}${tx.txId} · ${formatFullBytes(tx.totalReclaimedBytes || 0)} (${formatRelativeAgeText(tx.createdAt, copy)})`;
+        const rBtn = doc.createElement('button');
+        rBtn.type = 'button';
+        rBtn.className = 'ag-scc-chip-btn';
+        rBtn.disabled = modalState.busy;
+        rBtn.textContent = copy.vaultRestoreItemBtn;
+        rBtn.addEventListener('click', () => {
+          void handleRestoreTransaction(tx.txId, {
+            txKind: tx.txKind === 'session_delete' ? 'session_delete' : 'reclaim',
+            draftReclaimTxId: String(tx.draftReclaimTxId || ''),
+            bookmarkReclaimTxId: String(tx.bookmarkReclaimTxId || ''),
+            fromVaultTab: true
+          });
+        });
+        row.appendChild(info);
+        row.appendChild(rBtn);
+        modalRefs.vaultList.appendChild(row);
+      }
+    }
+
+    function renderConfirmOverlay() {
+      const overlay = modalRefs?.confirmOverlay;
+      if (!overlay || !doc) return;
+      const cm = modalState.confirmModal;
+      if (!cm) {
+        const wasOpen = confirmOverlayWasOpen;
+        confirmOverlayWasOpen = false;
+        overlay.hidden = true;
+        while (overlay.firstChild) overlay.removeChild(overlay.firstChild);
+        if (wasOpen && confirmReturnFocusEl) {
+          const retEl = confirmReturnFocusEl;
+          confirmReturnFocusEl = null;
+          restoreFocusSafely(retEl, modalRefs?.closeBtn || null);
+        }
+        return;
+      }
+      const justOpened = !confirmOverlayWasOpen;
+      if (justOpened) {
+        const curActive = doc.activeElement;
+        if (curActive && curActive !== doc.body && !(typeof overlay.contains === 'function' && overlay.contains(curActive))) {
+          confirmReturnFocusEl = curActive;
+        }
+        confirmOverlayWasOpen = true;
+      }
+      const copy = getCopy();
+      overlay.hidden = false;
+      while (overlay.firstChild) overlay.removeChild(overlay.firstChild);
+
+      const card = doc.createElement('div');
+      card.className = 'ag-scc-confirm-card';
+      card.setAttribute('role', 'alertdialog');
+      card.setAttribute('aria-modal', 'true');
+      card.setAttribute('tabindex', '-1');
+      card.addEventListener('click', (ev) => ev?.stopPropagation?.());
+
+      const head = doc.createElement('div');
+      head.className = 'ag-scc-card-title';
+      head.innerHTML = `${cm.kind === 'delete' ? SVG_ICONS.alert : SVG_ICONS.archive}<span></span>`;
+      head.querySelector('span').textContent = cm.kind === 'delete' ? copy.confirmDeleteTitle : copy.confirmArchiveTitle;
+      card.appendChild(head);
+
+      if (cm.kind === 'archive') {
+        const ids = cm.sessionIds || [];
+        const totalReclaim = ids.reduce((acc, id) => acc + Math.max(0, Number(findSessionStatsById(id)?.reclaimableBytes) || 0), 0);
+        const desc = doc.createElement('div');
+        desc.className = 'ag-scc-preview-text';
+        desc.textContent = formatTemplate(copy.confirmArchiveDesc, { count: ids.length });
+        card.appendChild(desc);
+
+        const list = doc.createElement('div');
+        list.className = 'ag-scc-confirm-list';
+        for (const id of ids.slice(0, 12)) {
+          const s = findSessionStatsById(id) || { conversationId: id };
+          const m = resolveSessionDisplayMeta(s);
+          const item = doc.createElement('div');
+          item.textContent = `${m.title} (${formatFullBytes(s.totalBytes || 0)})`;
+          list.appendChild(item);
+        }
+        card.appendChild(list);
+
+        if (totalReclaim > 0) {
+          const slimLabel = doc.createElement('label');
+          slimLabel.className = 'ag-scc-confirm-mode-label';
+          const slimCheck = doc.createElement('input');
+          slimCheck.type = 'checkbox';
+          slimCheck.id = 'ag-scc-confirm-archive-slim';
+          slimCheck.checked = Boolean(cm.slimTemp);
+          slimCheck.addEventListener('change', () => {
+            cm.slimTemp = Boolean(slimCheck.checked);
+          });
+          const slimTxt = doc.createElement('span');
+          slimTxt.textContent = formatTemplate(copy.confirmArchiveSlimCheck, { size: formatFullBytes(totalReclaim) });
+          slimLabel.appendChild(slimCheck);
+          slimLabel.appendChild(slimTxt);
+          card.appendChild(slimLabel);
+        }
+
+        const actions = doc.createElement('div');
+        actions.className = 'ag-scc-confirm-actions';
+        const cancelBtn = doc.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.id = 'ag-scc-confirm-cancel-btn';
+        cancelBtn.className = 'ag-scc-secondary-btn';
+        cancelBtn.textContent = copy.confirmCancelBtn;
+        cancelBtn.addEventListener('click', () => {
+          closeConfirmModalSafely({ restoreFocus: true });
+          renderCleanupModalContents();
+        });
+        const submitBtn = doc.createElement('button');
+        submitBtn.type = 'button';
+        submitBtn.id = 'ag-scc-confirm-submit-btn';
+        submitBtn.className = 'ag-scc-primary-btn';
+        submitBtn.style.width = 'auto';
+        submitBtn.disabled = modalState.busy;
+        submitBtn.textContent = copy.confirmArchiveSubmitBtn;
+        submitBtn.addEventListener('click', () => {
+          const slim = Boolean(cm.slimTemp);
+          closeConfirmModalSafely({ restoreFocus: false });
+          void handleExecuteArchiveSessions(ids, true, slim);
+        });
+        actions.appendChild(cancelBtn);
+        actions.appendChild(submitBtn);
+        card.appendChild(actions);
+      } else if (cm.kind === 'delete') {
+        const preview = cm.preview || {};
+        const eligibleIds = Array.isArray(preview.eligibleIds) ? preview.eligibleIds : [];
+        const blockedIds = Array.isArray(preview.blockedRunningIds) ? preview.blockedRunningIds : [];
+        const activeCid = resolveActiveConversationIdNow();
+        const includesActive = Boolean(activeCid && eligibleIds.some((id) => id.toLowerCase() === activeCid.toLowerCase()));
+
+        if (blockedIds.length > 0) {
+          const runWarn = doc.createElement('div');
+          runWarn.className = 'ag-scc-confirm-notice';
+          runWarn.setAttribute('data-tone', 'danger');
+          runWarn.textContent = formatTemplate(copy.confirmDeleteRunningWarn, { count: blockedIds.length });
+          card.appendChild(runWarn);
+        }
+        if (includesActive) {
+          const actWarn = doc.createElement('div');
+          actWarn.className = 'ag-scc-confirm-notice';
+          actWarn.setAttribute('data-tone', 'warn');
+          actWarn.textContent = copy.confirmDeleteActiveWarn;
+          card.appendChild(actWarn);
+        }
+
+        const tokenRow = doc.createElement('div');
+        tokenRow.className = 'ag-scc-preview-text';
+        tokenRow.textContent = `${copy.confirmDeleteTokenLabel}: #${preview.tokenDigest || 'locked'}`;
+        card.appendChild(tokenRow);
+
+        const list = doc.createElement('div');
+        list.className = 'ag-scc-confirm-list';
+        for (const t of (Array.isArray(preview.frozenTargets) ? preview.frozenTargets : []).slice(0, 12)) {
+          const m = resolveSessionDisplayMeta(findSessionStatsById(t.conversationId) || t);
+          const item = doc.createElement('div');
+          item.textContent = `${m.title} · ${formatFullBytes(t.totalBytes || 0)}${t.isRunning ? ` [${copy.runningBadge}]` : ''}`;
+          list.appendChild(item);
+        }
+        card.appendChild(list);
+
+        const cascadeBox = doc.createElement('div');
+        cascadeBox.className = 'ag-scc-preview-text';
+        cascadeBox.textContent = `${copy.confirmDeleteCascadeTitle} ${formatTemplate(copy.confirmDeleteCascadeItems, {
+          drafts: Number(preview.draftCount) || 0,
+          bookmarks: Number(preview.bookmarkCount) || 0
+        })}`;
+        card.appendChild(cascadeBox);
+
+        const mkRadio = (val, labelText) => {
+          const lb = doc.createElement('label');
+          lb.className = 'ag-scc-confirm-mode-label';
+          const inp = doc.createElement('input');
+          inp.type = 'radio';
+          inp.name = 'ag-scc-delete-mode';
+          inp.value = val;
+          inp.checked = cm.mode === val;
+          inp.addEventListener('change', () => {
+            cm.mode = val;
+            renderConfirmOverlay();
+          });
+          const sp = doc.createElement('span');
+          sp.textContent = labelText;
+          lb.appendChild(inp);
+          lb.appendChild(sp);
+          return lb;
+        };
+        card.appendChild(mkRadio('vault', copy.confirmDeleteModeVault));
+        card.appendChild(mkRadio('permanent', copy.confirmDeleteModePermanent));
+
+        let submitBtn = null;
+        if (cm.mode === 'permanent') {
+          const pLabel = doc.createElement('div');
+          pLabel.className = 'ag-scc-preview-text';
+          pLabel.textContent = copy.confirmDeletePhraseLabel;
+          const pInput = doc.createElement('input');
+          pInput.type = 'text';
+          pInput.id = 'ag-scc-confirm-phrase-input';
+          pInput.className = 'ag-scc-confirm-phrase-input';
+          pInput.placeholder = 'DELETE';
+          pInput.value = cm.phrase || '';
+          pInput.addEventListener('input', () => {
+            cm.phrase = String(pInput.value || '');
+            if (submitBtn) {
+              submitBtn.disabled = modalState.busy || eligibleIds.length === 0 || cm.phrase.trim().toUpperCase() !== 'DELETE';
+            }
+          });
+          card.appendChild(pLabel);
+          card.appendChild(pInput);
+        }
+
+        const actions = doc.createElement('div');
+        actions.className = 'ag-scc-confirm-actions';
+        const cancelBtn = doc.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.id = 'ag-scc-confirm-cancel-btn';
+        cancelBtn.className = 'ag-scc-secondary-btn';
+        cancelBtn.textContent = copy.confirmCancelBtn;
+        cancelBtn.addEventListener('click', () => {
+          closeConfirmModalSafely({ restoreFocus: true });
+          renderCleanupModalContents();
+        });
+        submitBtn = doc.createElement('button');
+        submitBtn.type = 'button';
+        submitBtn.id = 'ag-scc-confirm-submit-btn';
+        submitBtn.className = 'ag-scc-secondary-btn';
+        submitBtn.setAttribute('data-tone', 'danger');
+        const phraseOk = cm.mode !== 'permanent' || String(cm.phrase || '').trim().toUpperCase() === 'DELETE';
+        submitBtn.disabled = modalState.busy || eligibleIds.length === 0 || !phraseOk;
+        submitBtn.textContent = cm.mode === 'permanent'
+          ? formatTemplate(copy.confirmDeleteSubmitPermanent, { count: eligibleIds.length })
+          : formatTemplate(copy.confirmDeleteSubmitVault, { count: eligibleIds.length });
+        submitBtn.addEventListener('click', () => {
+          const modeToken = cm.mode === 'permanent'
+            ? (preview.permanentConfirmToken || preview.confirmToken)
+            : (preview.vaultConfirmToken || preview.confirmToken);
+          const execPayload = {
+            eligibleIds,
+            confirmToken: modeToken,
+            mode: cm.mode,
+            phrase: cm.phrase,
+            blockedRunningIds: blockedIds
+          };
+          closeConfirmModalSafely({ restoreFocus: false });
+          void handleExecuteDeleteSessions(execPayload);
+        });
+        actions.appendChild(cancelBtn);
+        actions.appendChild(submitBtn);
+        card.appendChild(actions);
+      }
+
+      overlay.appendChild(card);
+      if (justOpened || (cm.kind === 'delete' && cm.mode === 'permanent')) {
+        const focusTarget = overlay.querySelector?.('#ag-scc-confirm-phrase-input')
+          || overlay.querySelector?.('#ag-scc-confirm-cancel-btn')
+          || card;
+        try { focusTarget?.focus?.(); } catch { }
+      }
+    }
+
+    function renderSessionListAndFooter(listContainer, selectedInfoEl, reclaimBtn, renderOpts = {}) {
+      if (!listContainer || !doc) return;
+      const ownsRenderHostScope = activeRenderDisplayMetaCache === null;
+      if (ownsRenderHostScope) {
+        activeRenderDisplayMetaCache = new Map();
+        if (typeof options.resolveAllHostSessionMetaMap === 'function') {
+          try {
+            const m = options.resolveAllHostSessionMetaMap();
+            if (m instanceof Map) activeRenderHostMetaMap = m;
+          } catch { }
+        }
+      }
+      try {
+        renderSessionListAndFooterInner(listContainer, selectedInfoEl, reclaimBtn, renderOpts);
+      } finally {
+        if (ownsRenderHostScope) {
+          activeRenderDisplayMetaCache = null;
+          activeRenderHostMetaMap = null;
+        }
+      }
+    }
+
+    function renderSessionListAndFooterInner(listContainer, selectedInfoEl, reclaimBtn, renderOpts = {}) {
       if (!listContainer || !doc) return;
       const copy = getCopy();
+      const activeCid = resolveActiveConversationIdNow();
+      const nowMs = Date.now();
 
-      const sorted = sortCleanupSessions(
-        storageSnapshot.sessions,
+      const filterKey = [
         modalState.sortBy,
+        modalState.sortDir,
         modalState.searchQuery,
-        {
-          onlyHuge: modalState.onlyHugeSessions,
-          categoryFilter: modalState.categoryFilter,
-          hugeThresholdBytes: LARGE_SESSION_WARN_BYTES
-        }
-      );
+        modalState.ageFilter,
+        modalState.onlyHugeSessions ? '1' : '0',
+        modalState.categoryFilter
+      ].join('|');
+      const fullSortKey = `${snapshotSeq}|${filterKey}`;
+      if (cachedSortedListFilterKey && cachedSortedListFilterKey !== filterKey) {
+        try { listContainer.scrollTop = 0; } catch { }
+      }
+      cachedSortedListFilterKey = filterKey;
+
+      let sorted;
+      if (renderOpts.fromScroll === true && cachedSortedSessions && cachedSortedListKey === fullSortKey) {
+        sorted = cachedSortedSessions;
+      } else {
+        const enrichedSessions = storageSnapshot.sessions.map((s) => {
+          const meta = resolveSessionDisplayMeta(s);
+          return {
+            ...s,
+            archived: meta.archived,
+            pinned: meta.pinned,
+            workspaceLabel: meta.workspaceLabel || s.workspaceLabel || '',
+            updatedAtMs: meta.updatedAtMs
+          };
+        });
+
+        sorted = sortCleanupSessions(
+          enrichedSessions,
+          modalState.sortBy,
+          modalState.searchQuery,
+          {
+            sortDir: modalState.sortDir,
+            ageFilter: modalState.ageFilter,
+            nowMs,
+            onlyHuge: modalState.onlyHugeSessions,
+            categoryFilter: modalState.categoryFilter,
+            hugeThresholdBytes: LARGE_SESSION_WARN_BYTES,
+            resolveTitle: (s) => resolveSessionDisplayMeta(s).title
+          }
+        );
+        cachedSortedListKey = fullSortKey;
+        cachedSortedSessions = sorted;
+      }
 
       const existingRowMap = new Map();
       for (const ch of Array.from(listContainer.children || [])) {
@@ -5699,7 +8345,7 @@
       }
 
       if (sorted.length === 0) {
-        if ((isManualRescanning || refreshInFlightPromise) && existingRowMap.size > 0 && !modalState.searchQuery && !modalState.onlyHugeSessions && !modalState.categoryFilter) {
+        if ((isManualRescanning || refreshInFlightPromise) && existingRowMap.size > 0 && !modalState.searchQuery && !modalState.onlyHugeSessions && !modalState.categoryFilter && modalState.ageFilter === 'all') {
           syncModalListSubtleState();
           updateFooterControls(selectedInfoEl, reclaimBtn);
           return;
@@ -5718,15 +8364,92 @@
           try { emp.remove(); } catch { listContainer.removeChild?.(emp); }
         }
 
+        const useVirtualWindow = sorted.length > 80 && Number(listContainer.clientHeight) > 0;
+        lastVirtualSorted = useVirtualWindow ? sorted : null;
+        if (useVirtualWindow && listScrollEl !== listContainer && typeof listContainer.addEventListener === 'function') {
+          detachListVirtualScroll();
+          listScrollEl = listContainer;
+          lastVirtualSorted = sorted;
+          listScrollHandler = () => {
+            if (disposed || !lastVirtualSorted || modalState.activeTab !== 'all') return;
+            if (listScrollRafId !== null) return;
+            const raf = (win && typeof win.requestAnimationFrame === 'function')
+              ? win.requestAnimationFrame.bind(win)
+              : (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
+            const run = () => {
+              listScrollRafId = null;
+              if (!disposed && modalRefs?.listContainer && modalState.activeTab === 'all') {
+                renderSessionListAndFooter(modalRefs.listContainer, modalRefs.selectedInfoEl, modalRefs.reclaimBtn, { fromScroll: true });
+              }
+            };
+            if (raf) listScrollRafId = raf(run);
+            else run();
+          };
+          listContainer.addEventListener('scroll', listScrollHandler, { passive: true });
+        }
+
+        const VIRTUAL_ROW_EST_PX = 72;
+        const VIRTUAL_OVERSCAN = 8;
+        let sliceStart = 0;
+        let sliceEnd = sorted.length;
+        let topSpacerPx = 0;
+        let bottomSpacerPx = 0;
+        if (useVirtualWindow) {
+          const viewH = Math.max(200, Number(listContainer.clientHeight) || 400);
+          const visibleCount = Math.ceil(viewH / VIRTUAL_ROW_EST_PX) + VIRTUAL_OVERSCAN * 2;
+          const maxScrollTop = Math.max(0, sorted.length * VIRTUAL_ROW_EST_PX - viewH);
+          const rawScrollTop = Math.max(0, Number(listContainer.scrollTop) || 0);
+          const clampedScrollTop = Math.min(rawScrollTop, maxScrollTop);
+          if (clampedScrollTop !== rawScrollTop) {
+            try { listContainer.scrollTop = clampedScrollTop; } catch { }
+          }
+          const maxStart = Math.max(0, sorted.length - Math.min(sorted.length, visibleCount));
+          sliceStart = Math.min(maxStart, Math.max(0, Math.floor(clampedScrollTop / VIRTUAL_ROW_EST_PX) - VIRTUAL_OVERSCAN));
+          sliceEnd = Math.min(sorted.length, sliceStart + visibleCount);
+          topSpacerPx = sliceStart * VIRTUAL_ROW_EST_PX;
+          bottomSpacerPx = Math.max(0, (sorted.length - sliceEnd) * VIRTUAL_ROW_EST_PX);
+        }
+
+        const ensureSpacer = (role, px) => {
+          let sp = listContainer.querySelector?.(`[data-scc-virt-spacer="${role}"]`) || null;
+          if (px <= 0) {
+            if (sp) { try { sp.remove(); } catch { listContainer.removeChild?.(sp); } }
+            return null;
+          }
+          if (!sp) {
+            sp = doc.createElement('div');
+            sp.setAttribute('data-scc-virt-spacer', role);
+            sp.setAttribute('aria-hidden', 'true');
+            sp.style.flexShrink = '0';
+          }
+          sp.style.height = `${px}px`;
+          return sp;
+        };
+
+        const topSpacer = useVirtualWindow ? ensureSpacer('top', topSpacerPx) : ensureSpacer('top', 0);
         const wantedIds = new Set();
         let rowIdx = 0;
-        for (const sess of sorted) {
+        if (topSpacer) {
+          if (listContainer.children?.[0] !== topSpacer) {
+            if (listContainer.firstChild && typeof listContainer.insertBefore === 'function') {
+              listContainer.insertBefore(topSpacer, listContainer.firstChild);
+            } else {
+              listContainer.appendChild(topSpacer);
+            }
+          }
+          rowIdx = 1;
+        }
+        const renderSlice = useVirtualWindow ? sorted.slice(sliceStart, sliceEnd) : sorted;
+        for (const sess of renderSlice) {
           const cid = sess.conversationId;
           wantedIds.add(cid);
           const reclaimBytes = Math.max(0, Number(sess.reclaimableBytes) || 0);
           const totalBytes = Math.max(0, Number(sess.totalBytes) || 0);
           const isLarge = totalBytes >= LARGE_SESSION_WARN_BYTES;
-          const displayTitle = sess.title || knownTitlesById.get(cid) || cid;
+          const meta = resolveSessionDisplayMeta(sess);
+          const displayTitle = meta.title;
+          const isCurrent = Boolean(activeCid && activeCid.toLowerCase() === cid.toLowerCase());
+          const isInspected = modalState.inspectedSessionId === cid;
 
           let row = existingRowMap.get(cid) || null;
           if (!row) {
@@ -5751,14 +8474,38 @@
 
             const main = doc.createElement('div');
             main.className = 'ag-scc-row-main';
+            main.addEventListener('click', (ev) => {
+              const target = ev?.target;
+              if (target && target.closest?.('button, input')) return;
+              ev?.preventDefault?.();
+              modalState.inspectedSessionId = cid;
+              for (const rEl of Array.from(listContainer.children || [])) {
+                const rId = rEl?.getAttribute?.('data-session-row-id');
+                if (rId) rEl.setAttribute('data-inspected', rId === cid ? 'true' : 'false');
+              }
+              renderInspectorPane();
+            });
+            main.addEventListener('dblclick', (ev) => {
+              ev?.preventDefault?.();
+              modalState.focusedSessionId = cid;
+              modalState.inspectedSessionId = cid;
+              modalState.activeTab = 'focus';
+              renderCleanupModalContents();
+            });
 
             const top = doc.createElement('div');
             top.className = 'ag-scc-row-top';
             const titleSpan = doc.createElement('span');
             titleSpan.className = 'ag-scc-row-title';
+            const badgesSlot = doc.createElement('span');
+            badgesSlot.setAttribute('data-scc-row-badges', 'true');
+            badgesSlot.style.display = 'inline-flex';
+            badgesSlot.style.gap = '4px';
+            badgesSlot.style.flexShrink = '0';
             const sizeSpan = doc.createElement('span');
             sizeSpan.className = 'ag-scc-row-size';
             top.appendChild(titleSpan);
+            top.appendChild(badgesSlot);
             top.appendChild(sizeSpan);
             main.appendChild(top);
 
@@ -5768,8 +8515,8 @@
             miniBar.style.marginBottom = '4px';
             main.appendChild(miniBar);
 
-            const meta = doc.createElement('div');
-            meta.className = 'ag-scc-row-meta';
+            const metaDiv = doc.createElement('div');
+            metaDiv.className = 'ag-scc-row-meta';
             const leftMetaWrap = doc.createElement('span');
             leftMetaWrap.setAttribute('data-scc-meta-left', 'true');
             const mediaSpan = doc.createElement('span');
@@ -5781,17 +8528,24 @@
             const reclaimStatusSpan = doc.createElement('span');
             reclaimStatusSpan.setAttribute('data-scc-reclaim-status', 'true');
             rightMetaSlot.appendChild(reclaimStatusSpan);
-            meta.appendChild(leftMetaWrap);
-            meta.appendChild(rightMetaSlot);
-            main.appendChild(meta);
+            metaDiv.appendChild(leftMetaWrap);
+            metaDiv.appendChild(rightMetaSlot);
+            main.appendChild(metaDiv);
 
             row.appendChild(main);
           }
 
+          row.setAttribute('data-current-session', isCurrent ? 'true' : 'false');
+          row.setAttribute('data-inspected', isInspected ? 'true' : 'false');
+          row.setAttribute('data-archived', meta.archived ? 'true' : 'false');
+
           const checkbox = row.querySelector?.('.ag-scc-row-checkbox');
           if (checkbox) {
+            const allowLifecycleSelection = typeof options.onReclaimStorage === 'function'
+              || modalState.sortBy === 'time'
+              || modalState.ageFilter !== 'all';
             checkbox.checked = modalState.selectedIds.has(cid);
-            checkbox.disabled = modalState.busy || reclaimBytes <= 0;
+            checkbox.disabled = modalState.busy || (!allowLifecycleSelection && reclaimBytes <= 0);
             if (checkbox.disabled) {
               checkbox.setAttribute('title', modalState.busy ? copy.reclaimingBusy : copy.rowCleanMeta);
             } else {
@@ -5801,6 +8555,21 @@
           const titleSpan = row.querySelector?.('.ag-scc-row-title');
           if (titleSpan && titleSpan.textContent !== displayTitle) {
             titleSpan.textContent = displayTitle;
+          }
+          const badgesSlot = row.querySelector?.('[data-scc-row-badges="true"]');
+          if (badgesSlot) {
+            while (badgesSlot.firstChild) badgesSlot.removeChild(badgesSlot.firstChild);
+            const pushTinyBadge = (txt, tone = '') => {
+              const b = doc.createElement('span');
+              b.className = 'ag-scc-badge';
+              if (tone) b.setAttribute('data-tone', tone);
+              b.textContent = txt;
+              badgesSlot.appendChild(b);
+            };
+            if (isCurrent) pushTinyBadge(copy.currentSessionBadge, 'accent');
+            if (meta.archived) pushTinyBadge(copy.archivedBadge, 'amber');
+            if (meta.pinned) pushTinyBadge(copy.pinnedBadge, 'accent');
+            if (meta.isPromptFallback) pushTinyBadge(copy.promptFallbackBadge);
           }
           const sizeSpan = row.querySelector?.('.ag-scc-row-size');
           if (sizeSpan) {
@@ -5820,7 +8589,9 @@
           const leftMetaWrap = row.querySelector?.('[data-scc-meta-left="true"]');
           const mediaSpan = row.querySelector?.('[data-scc-meta-media="true"]');
           if (mediaSpan) {
-            const nextMediaMeta = `${copy.catTranscript}: ${formatFullBytes(sess.transcriptBytes)} · ${formatTemplate(copy.rowMediaMeta, { size: formatFullBytes(sess.mediaBytes) })}`;
+            const agePiece = meta.updatedAtMs > 0 ? ` · ${formatRelativeAgeText(meta.updatedAtMs, copy, nowMs)}` : '';
+            const wsPiece = meta.workspaceLabel ? ` · ${meta.workspaceLabel}` : '';
+            const nextMediaMeta = `${copy.catTranscript}: ${formatFullBytes(sess.transcriptBytes)} · ${formatTemplate(copy.rowMediaMeta, { size: formatFullBytes(sess.mediaBytes) })}${agePiece}${wsPiece}`;
             if (mediaSpan.textContent !== nextMediaMeta) mediaSpan.textContent = nextMediaMeta;
           }
           if (leftMetaWrap) {
@@ -5872,6 +8643,32 @@
               reclaimStatusSpan.setAttribute('data-scc-reclaim-status', 'true');
               rightMetaSlot.appendChild(reclaimStatusSpan);
             }
+            let unarchRowBtn = rightMetaSlot.querySelector?.('[data-ag-unarchive-session-id]');
+            if (meta.archived && typeof options.onReclaimStorage === 'function') {
+              if (!unarchRowBtn) {
+                unarchRowBtn = doc.createElement('button');
+                unarchRowBtn.type = 'button';
+                unarchRowBtn.className = 'ag-scc-row-draft-btn';
+                unarchRowBtn.setAttribute('data-ag-unarchive-session-id', cid);
+                unarchRowBtn.addEventListener('click', (ev) => {
+                  ev?.preventDefault?.();
+                  ev?.stopPropagation?.();
+                  void handleExecuteArchiveSessions([cid], false, false);
+                });
+                if (typeof rightMetaSlot.insertBefore === 'function') {
+                  rightMetaSlot.insertBefore(unarchRowBtn, reclaimStatusSpan);
+                } else {
+                  rightMetaSlot.appendChild(unarchRowBtn);
+                }
+              }
+              unarchRowBtn.disabled = modalState.busy;
+              if (unarchRowBtn.textContent !== copy.actionUnarchiveBtn) {
+                unarchRowBtn.textContent = copy.actionUnarchiveBtn;
+              }
+            } else if (unarchRowBtn) {
+              try { unarchRowBtn.remove(); } catch { rightMetaSlot.removeChild?.(unarchRowBtn); }
+            }
+
             let clearRowDraftBtn = rightMetaSlot.querySelector?.('[data-ag-clear-session-draft-id]');
             if (hasRowDraft && typeof options.onReclaimStorage === 'function') {
               if (!clearRowDraftBtn) {
@@ -5935,6 +8732,10 @@
             try { staleRow.remove(); } catch { listContainer.removeChild?.(staleRow); }
           }
         }
+        const bottomSpacer = useVirtualWindow ? ensureSpacer('bottom', bottomSpacerPx) : ensureSpacer('bottom', 0);
+        if (bottomSpacer) {
+          listContainer.appendChild(bottomSpacer);
+        }
       }
 
       syncModalListSubtleState();
@@ -5944,9 +8745,10 @@
     function updateFooterControls(selectedInfoEl, reclaimBtn) {
       const copy = getCopy();
       const { selectedCount, estimatedBytes } = computeSelectedReclaimSummary();
+      const totalSelected = modalState.selectedIds.size;
       if (selectedInfoEl) {
         selectedInfoEl.textContent = formatTemplate(copy.selectedSummary, {
-          count: selectedCount,
+          count: totalSelected,
           size: formatFullBytes(estimatedBytes)
         });
       }
@@ -5961,6 +8763,25 @@
         const labelEl = reclaimBtn.querySelector('span');
         if (labelEl) {
           labelEl.textContent = modalState.busy ? copy.reclaimingBusy : copy.reclaimActionBtn;
+        }
+      }
+      if (modalRefs?.batchArchiveBtn) {
+        const ids = Array.from(modalState.selectedIds);
+        const allArchived = ids.length > 0 && ids.every((id) => resolveSessionDisplayMeta(findSessionStatsById(id) || { conversationId: id }).archived);
+        modalRefs.batchArchiveBtn.disabled = modalState.busy || ids.length === 0 || typeof options.onReclaimStorage !== 'function';
+        const aLabel = modalRefs.batchArchiveBtn.querySelector('span');
+        if (aLabel) {
+          aLabel.textContent = allArchived
+            ? formatTemplate(copy.batchUnarchiveBtn, { count: ids.length })
+            : formatTemplate(copy.batchArchiveBtn, { count: ids.length });
+        }
+      }
+      if (modalRefs?.batchDeleteBtn) {
+        const ids = Array.from(modalState.selectedIds);
+        modalRefs.batchDeleteBtn.disabled = modalState.busy || ids.length === 0 || typeof options.onReclaimStorage !== 'function';
+        const dLabel = modalRefs.batchDeleteBtn.querySelector('span');
+        if (dLabel) {
+          dLabel.textContent = formatTemplate(copy.batchDeleteBtn, { count: ids.length });
         }
       }
     }
@@ -5989,8 +8810,9 @@
             if (modalState.pendingAutoSelectOnFirstFetch) {
               modalState.pendingAutoSelectOnFirstFetch = false;
               if (modalState.selectedIds.size === 0 && modalRoot && modalRoot.isConnected !== false) {
+                const autoNowMs = Date.now();
                 for (const sess of storageSnapshot.sessions) {
-                  if ((Number(sess.reclaimableBytes) || 0) > 0) {
+                  if ((Number(sess.reclaimableBytes) || 0) > 0 && !isSessionProtectedFromBatch(sess, autoNowMs)) {
                     modalState.selectedIds.add(sess.conversationId);
                   }
                 }
@@ -6350,9 +9172,13 @@
       });
     }
 
-    async function handleReclaimBookmarks(mode = 'orphans') {
+    async function handleReclaimBookmarks(mode = 'orphans', extra = {}) {
       if (disposed || modalState.busy || modalState.popoverDraftBusy || typeof options.onReclaimStorage !== 'function') return;
       const copy = getCopy();
+      const normMode = mode === 'all' ? 'all' : (mode === 'sessions' ? 'sessions' : 'orphans');
+      const targetIds = Array.isArray(extra?.conversationIds)
+        ? extra.conversationIds.map((x) => String(x || '').trim()).filter(Boolean)
+        : [];
       modalState.busy = true;
       modalState.feedbackText = copy.reclaimBookmarksBusy;
       renderCleanupModalContents();
@@ -6360,7 +9186,8 @@
       try {
         const res = await Promise.resolve(options.onReclaimStorage({
           action: 'reclaimBookmarks',
-          mode: mode === 'all' ? 'all' : 'orphans',
+          mode: normMode,
+          ...(targetIds.length ? { conversationIds: targetIds } : {}),
           confirmed: true
         }));
         if (disposed) return;
@@ -6369,17 +9196,18 @@
           const removedCount = Math.max(0, Number(res.removedCount) || 0);
           const reclaimedBytes = Math.max(0, Number(res.reclaimedBytes) || 0);
           modalState.lastTxId = String(res.txId || '');
+          modalState.lastUndoKind = 'reclaim';
           const appliedInPlace = Boolean(
             res.pluginStorage
             && typeof res.pluginStorage === 'object'
             && applyPluginStorageToSnapshot(res.pluginStorage)
           );
           if (removedCount > 0 || reclaimedBytes > 0) {
-            modalState.feedbackText = formatTemplate(
-              mode === 'all' ? copy.reclaimAllBookmarksDoneMsg : copy.reclaimOrphanDoneMsg,
-              { count: removedCount, size: formatFullBytes(reclaimedBytes) }
-            );
-            emitBookmarksChanged(res.bookmarks, mode === 'all' ? 'storage-clear-all' : 'storage-prune-orphans');
+            const tpl = normMode === 'all'
+              ? copy.reclaimAllBookmarksDoneMsg
+              : (normMode === 'sessions' ? copy.reclaimSessionBookmarksDoneMsg : copy.reclaimOrphanDoneMsg);
+            modalState.feedbackText = formatTemplate(tpl, { count: removedCount, size: formatFullBytes(reclaimedBytes) });
+            emitBookmarksChanged(res.bookmarks, normMode === 'all' ? 'storage-clear-all' : `storage-reclaim-${normMode}`);
           } else {
             modalState.feedbackText = copy.reclaimBookmarksZeroMsg;
           }
@@ -6412,6 +9240,20 @@
     async function handleReclaimDecorations(mode = 'orphans') {
       if (disposed || modalState.busy || modalState.popoverDraftBusy || typeof options.onReclaimStorage !== 'function') return;
       const copy = getCopy();
+      const normMode = mode === 'all' ? 'all' : 'orphans';
+      let confirmFields = {};
+      try {
+        const prevRes = await requestCleanupPreview({
+          category: 'sidebarDecorations',
+          mode: normMode
+        });
+        if (prevRes && prevRes.ok && prevRes.confirmToken) {
+          confirmFields = {
+            confirmToken: prevRes.confirmToken,
+            expectedFingerprint: prevRes.fingerprint
+          };
+        }
+      } catch { }
       modalState.busy = true;
       modalState.feedbackText = copy.reclaimDecorBusy;
       renderCleanupModalContents();
@@ -6419,8 +9261,9 @@
       try {
         const res = await Promise.resolve(options.onReclaimStorage({
           action: 'reclaimSidebarDecorations',
-          mode: mode === 'all' ? 'all' : 'orphans',
-          confirmed: true
+          mode: normMode,
+          confirmed: true,
+          ...confirmFields
         }));
         if (disposed) return;
         modalState.busy = false;
@@ -6429,6 +9272,7 @@
           const reclaimedBytes = Math.max(0, Number(res.reclaimedBytes) || 0);
           const removedSessionIds = Array.isArray(res.removedSessionIds) ? res.removedSessionIds : [];
           modalState.lastTxId = String(res.txId || '');
+          modalState.lastUndoKind = 'reclaim';
           const appliedInPlace = Boolean(
             res.pluginStorage
             && typeof res.pluginStorage === 'object'
@@ -6477,10 +9321,10 @@
       }
     }
 
-    async function handleExecuteReclaim() {
+    async function handleExecuteReclaimForIds(ids) {
       if (disposed || modalState.busy || typeof options.onReclaimStorage !== 'function') return;
-      const ids = Array.from(modalState.selectedIds);
-      if (ids.length === 0) return;
+      const list = Array.isArray(ids) ? ids.filter(Boolean) : [];
+      if (list.length === 0) return;
 
       const copy = getCopy();
       modalState.busy = true;
@@ -6489,7 +9333,7 @@
       try {
         const res = await Promise.resolve(options.onReclaimStorage({
           confirmed: true,
-          conversationIds: ids
+          conversationIds: list
         }));
         if (disposed) return;
         modalState.busy = false;
@@ -6497,7 +9341,8 @@
           const reclaimedBytes = Number(res.reclaimedBytes) || 0;
           const deletedFiles = Number(res.deletedFileCount) || 0;
           modalState.lastTxId = String(res.txId || '');
-          modalState.selectedIds.clear();
+          modalState.lastUndoKind = 'reclaim';
+          for (const id of list) modalState.selectedIds.delete(id);
           modalState.feedbackText = reclaimedBytes > 0
             ? formatTemplate(copy.reclaimDoneMsg, {
                 size: formatFullBytes(reclaimedBytes),
@@ -6526,23 +9371,408 @@
       }
     }
 
-    async function handleRestoreTransaction(txId) {
-      if (disposed || !txId || modalState.busy || typeof options.onRestoreStorage !== 'function') return;
+    async function handleExecuteReclaim() {
+      const ids = Array.from(modalState.selectedIds);
+      return handleExecuteReclaimForIds(ids);
+    }
+
+    function openArchiveConfirmModal(sessionIds) {
+      const list = Array.isArray(sessionIds) ? sessionIds.filter(Boolean) : [];
+      if (list.length === 0 || modalState.busy) return;
+      modalState.confirmModal = {
+        kind: 'archive',
+        sessionIds: list,
+        slimTemp: true
+      };
+      renderCleanupModalContents();
+    }
+
+    async function handleExecuteArchiveSessions(sessionIds, archived = true, slimTemp = false) {
+      if (disposed || modalState.busy || typeof options.onReclaimStorage !== 'function') return null;
+      const list = Array.isArray(sessionIds) ? sessionIds.filter(Boolean) : [];
+      if (list.length === 0) return null;
+      const copy = getCopy();
+      modalState.busy = true;
+      renderCleanupModalContents();
+      let res = null;
+      try {
+        res = await Promise.resolve(options.onReclaimStorage({
+          action: archived ? 'archiveSessions' : 'unarchiveSessions',
+          conversationIds: list,
+          archived: Boolean(archived),
+          reclaimTemp: Boolean(archived && slimTemp),
+          confirmed: true
+        }));
+        if (disposed) return res;
+        modalState.busy = false;
+        if (res && res.ok) {
+          for (const cid of list) {
+            const s = findSessionStatsById(cid);
+            if (s) s.archived = Boolean(archived);
+            modalState.selectedIds.delete(cid);
+          }
+          try {
+            if (typeof options.onNativeArchiveChange === 'function') {
+              await Promise.resolve(options.onNativeArchiveChange({ sessionIds: list, archived: Boolean(archived) }));
+            }
+          } catch { }
+          emitSidebarBatchMutated({
+            action: 'set_archived',
+            archived: Boolean(archived),
+            sessionIds: list
+          });
+          modalState.lastTxId = (archived && slimTemp && res.txId) ? String(res.txId) : '';
+          modalState.lastUndoKind = 'reclaim';
+          if (archived) {
+            modalState.feedbackText = Number(res.reclaimedBytes) > 0
+              ? formatTemplate(copy.archiveSlimDoneMsg, { count: list.length, size: formatFullBytes(res.reclaimedBytes) })
+              : formatTemplate(copy.archiveDoneMsg, { count: list.length });
+          } else {
+            modalState.feedbackText = formatTemplate(copy.unarchiveDoneMsg, { count: list.length });
+          }
+          await refreshStatsFromProvider({ force: true });
+          if (disposed) return res;
+        } else {
+          modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+            reason: resolveLocalizedStorageErrorReason(res, copy, resolveLangNow())
+          });
+        }
+      } catch (err) {
+        if (disposed) return null;
+        modalState.busy = false;
+        modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+          reason: resolveLocalizedStorageErrorReason(err, copy, resolveLangNow())
+        });
+      }
+      if (!disposed && modalRoot && modalRoot.isConnected !== false) {
+        renderCleanupModalContents();
+      }
+      return res;
+    }
+
+    async function openDeleteConfirmModal(sessionIds) {
+      if (disposed || modalState.busy || typeof options.onReclaimStorage !== 'function') return null;
+      const list = Array.isArray(sessionIds) ? sessionIds.filter(Boolean) : [];
+      if (list.length === 0) return null;
+      const runningIds = list.filter((id) => resolveSessionDisplayMeta(findSessionStatsById(id) || { conversationId: id }).isRunning);
+      modalState.busy = true;
+      renderCleanupModalContents();
+      try {
+        const preview = await Promise.resolve(options.onReclaimStorage({
+          action: 'previewDeleteSessions',
+          conversationIds: list,
+          runningSessionIds: runningIds
+        }));
+        if (disposed) return preview;
+        modalState.busy = false;
+        if (preview && preview.ok) {
+          modalState.confirmModal = {
+            kind: 'delete',
+            sessionIds: list,
+            preview,
+            mode: 'vault',
+            phrase: ''
+          };
+        } else {
+          const copy = getCopy();
+          modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+            reason: resolveLocalizedStorageErrorReason(preview, copy, resolveLangNow())
+          });
+        }
+      } catch (err) {
+        if (disposed) return null;
+        modalState.busy = false;
+        const copy = getCopy();
+        modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+          reason: resolveLocalizedStorageErrorReason(err, copy, resolveLangNow())
+        });
+      }
+      if (!disposed && modalRoot && modalRoot.isConnected !== false) {
+        renderCleanupModalContents();
+      }
+      return modalState.confirmModal;
+    }
+
+    async function handleExecuteDeleteSessions(execPayload = {}) {
+      if (disposed || modalState.busy || typeof options.onReclaimStorage !== 'function') return null;
+      const eligibleIds = Array.isArray(execPayload.eligibleIds) ? execPayload.eligibleIds.filter(Boolean) : [];
+      if (eligibleIds.length === 0) return null;
+      const copy = getCopy();
+      const mode = execPayload.mode === 'permanent' ? 'permanent' : 'vault';
+      modalState.busy = true;
+      renderCleanupModalContents();
+      let res = null;
+      try {
+        const activeCid = resolveActiveConversationIdNow();
+        if (activeCid && eligibleIds.some((id) => id.toLowerCase() === activeCid.toLowerCase())) {
+          try {
+            if (typeof options.onNavigateAwayFromSessions === 'function') {
+              await Promise.resolve(options.onNavigateAwayFromSessions(eligibleIds));
+            }
+          } catch { }
+        }
+        await emitDraftsWillReclaimAndDrainAsync({ mode: 'sessions', scopeKeys: eligibleIds, clearedAll: false });
+        if (disposed) return null;
+
+        res = await Promise.resolve(options.onReclaimStorage({
+          action: 'deleteSessions',
+          conversationIds: eligibleIds,
+          runningSessionIds: Array.isArray(execPayload.blockedRunningIds) ? execPayload.blockedRunningIds : [],
+          skipRunning: true,
+          confirmed: true,
+          confirmToken: execPayload.confirmToken,
+          mode,
+          permanentConfirmed: mode === 'permanent',
+          permanentPhrase: mode === 'permanent' ? String(execPayload.phrase || '') : ''
+        }));
+        if (disposed) return res;
+        modalState.busy = false;
+        if (res && res.ok) {
+          const deletedIds = Array.isArray(res.deletedIds) ? res.deletedIds : eligibleIds;
+          for (const cid of deletedIds) {
+            modalState.selectedIds.delete(cid);
+            if (modalState.focusedSessionId === cid) modalState.focusedSessionId = '';
+            if (modalState.inspectedSessionId === cid) modalState.inspectedSessionId = '';
+          }
+          const isQuarantined = mode !== 'permanent' && (typeof res.quarantined === 'boolean' ? res.quarantined : true);
+          if (mode === 'permanent') {
+            emitSidebarBatchMutated({
+              action: 'delete',
+              mode,
+              quarantined: false,
+              sessionIds: deletedIds
+            });
+          }
+          try {
+            if (typeof options.onNativeDeleteSessions === 'function') {
+              await Promise.resolve(options.onNativeDeleteSessions({
+                sessionIds: deletedIds,
+                mode,
+                quarantined: isQuarantined
+              }));
+            }
+          } catch { }
+          if (mode !== 'permanent') {
+            emitSidebarBatchMutated({
+              action: 'delete',
+              mode,
+              quarantined: isQuarantined,
+              sessionIds: deletedIds
+            });
+          }
+          purgeLocalComposerDraftCacheKeys('sessions', deletedIds);
+          if (res.draftsChanged) {
+            emitDraftsChanged({ mode: 'sessions', scopeKeys: deletedIds, clearedAll: false, restored: false, reason: 'storage-delete-sessions' });
+          }
+          if (res.bookmarksChanged || Array.isArray(res.bookmarks)) {
+            emitBookmarksChanged(Array.isArray(res.bookmarks) ? res.bookmarks : undefined, 'storage-delete-sessions');
+          }
+          if (mode === 'vault' && res.txId) {
+            modalState.lastTxId = String(res.txId);
+            modalState.lastUndoKind = 'delete';
+            modalState.lastDraftReclaimTxId = String(res.draftReclaimTxId || '');
+            modalState.lastBookmarkReclaimTxId = String(res.bookmarkReclaimTxId || '');
+            modalState.feedbackText = formatTemplate(copy.deleteVaultDoneMsg, {
+              count: deletedIds.length,
+              size: formatFullBytes(res.freedBytes || 0)
+            });
+          } else {
+            modalState.lastTxId = '';
+            modalState.lastUndoKind = 'reclaim';
+            modalState.feedbackText = formatTemplate(copy.deletePermanentDoneMsg, {
+              count: deletedIds.length,
+              size: formatFullBytes(res.freedBytes || 0)
+            });
+          }
+          if (modalState.activeTab === 'focus' && !modalState.focusedSessionId) {
+            modalState.activeTab = 'all';
+          }
+          await refreshStatsFromProvider({ force: true });
+          if (disposed) return res;
+        } else {
+          modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+            reason: resolveLocalizedStorageErrorReason(res, copy, resolveLangNow())
+          });
+        }
+      } catch (err) {
+        if (disposed) return null;
+        modalState.busy = false;
+        modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+          reason: resolveLocalizedStorageErrorReason(err, copy, resolveLangNow())
+        });
+      }
+      if (!disposed && modalRoot && modalRoot.isConnected !== false) {
+        renderCleanupModalContents();
+      }
+      return res;
+    }
+
+    async function refreshVaultTransactions() {
+      if (disposed || typeof options.onReclaimStorage !== 'function') return [];
+      try {
+        const res = await Promise.resolve(options.onReclaimStorage({ action: 'listTransactions' }));
+        if (!disposed && res && Array.isArray(res.transactions)) {
+          modalState.vaultTransactions = res.transactions;
+          if (modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+          return res.transactions;
+        }
+      } catch { }
+      return [];
+    }
+
+    async function handleEmptyVault() {
+      if (disposed || modalState.busy || typeof options.onReclaimStorage !== 'function') return null;
+      const copy = getCopy();
+      modalState.busy = true;
+      renderCleanupModalContents();
+      let res = null;
+      try {
+        let previewFields = {};
+        try {
+          const prevRes = await Promise.resolve(options.onReclaimStorage({ action: 'previewEmptyVault' }));
+          if (prevRes && prevRes.ok && prevRes.confirmToken) {
+            previewFields = {
+              confirmToken: prevRes.confirmToken,
+              permanentPhrase: 'DELETE'
+            };
+          }
+        } catch { }
+        res = await Promise.resolve(options.onReclaimStorage({
+          action: 'emptyVault',
+          confirmed: true,
+          ...previewFields
+        }));
+        if (disposed) return res;
+        modalState.busy = false;
+        if (res && res.ok) {
+          modalState.vaultTransactions = [];
+          modalState.lastTxId = '';
+          if (res.pluginStorage) applyPluginStorageToSnapshot(res.pluginStorage);
+          const prevSnapQIds = Array.isArray(storageSnapshot.quarantinedSessionIds)
+            ? storageSnapshot.quarantinedSessionIds.map((id) => String(id || '').trim()).filter(Boolean)
+            : [];
+          const purgedIds = Array.isArray(res.purgedQuarantinedSessionIds)
+            ? res.purgedQuarantinedSessionIds.map((id) => String(id || '').trim()).filter(Boolean)
+            : [];
+          const effectivePurgedIds = purgedIds.length > 0 ? purgedIds : prevSnapQIds;
+          storageSnapshot.quarantinedSessionIds = [];
+          emitSidebarBatchMutated({
+            action: 'empty_vault',
+            mode: 'permanent',
+            sessionIds: effectivePurgedIds
+          });
+          try {
+            if (typeof options.onVaultEmptied === 'function') {
+              await Promise.resolve(options.onVaultEmptied({ purgedSessionIds: effectivePurgedIds, res }));
+            }
+          } catch { }
+          modalState.feedbackText = formatTemplate(copy.vaultEmptiedMsg, {
+            count: Number(res.removedCount) || 0,
+            size: formatFullBytes(res.freedBytes || 0)
+          });
+        } else {
+          modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+            reason: resolveLocalizedStorageErrorReason(res, copy, resolveLangNow())
+          });
+        }
+      } catch (err) {
+        if (disposed) return null;
+        modalState.busy = false;
+        modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+          reason: resolveLocalizedStorageErrorReason(err, copy, resolveLangNow())
+        });
+      }
+      if (!disposed && modalRoot && modalRoot.isConnected !== false) {
+        renderCleanupModalContents();
+      }
+      return res;
+    }
+
+    async function handleOpenSessionDir(cid) {
+      if (disposed || !cid || typeof options.onReclaimStorage !== 'function') return null;
+      const copy = getCopy();
+      try {
+        const res = await Promise.resolve(options.onReclaimStorage({ action: 'openSessionDir', conversationId: cid }));
+        if (disposed) return res;
+        if (res && res.ok) {
+          modalState.feedbackText = copy.openDirDoneMsg;
+        } else {
+          modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+            reason: resolveLocalizedStorageErrorReason(res, copy, resolveLangNow())
+          });
+        }
+        if (modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+        return res;
+      } catch (err) {
+        if (!disposed) {
+          modalState.feedbackText = formatTemplate(copy.reclaimErrorMsg, {
+            reason: resolveLocalizedStorageErrorReason(err, copy, resolveLangNow())
+          });
+          if (modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+        }
+        return { ok: false, error: err?.message || 'open_dir_failed' };
+      }
+    }
+
+    async function handleRestoreTransaction(txId, txOpts = {}) {
+      if (disposed || !txId || modalState.busy) return;
+      const explicitKind = typeof txOpts?.txKind === 'string' ? txOpts.txKind : '';
+      const matchedVaultTx = !explicitKind
+        ? (Array.isArray(modalState.vaultTransactions) ? modalState.vaultTransactions.find((tx) => tx && tx.txId === txId) : null)
+        : null;
+      const isDeleteUndo = explicitKind
+        ? (explicitKind === 'session_delete' || explicitKind === 'delete')
+        : (matchedVaultTx ? matchedVaultTx.txKind === 'session_delete' : modalState.lastUndoKind === 'delete');
+      const draftReclaimTxId = String(
+        txOpts?.draftReclaimTxId
+        || matchedVaultTx?.draftReclaimTxId
+        || (!txOpts?.fromVaultTab ? modalState.lastDraftReclaimTxId : '')
+        || ''
+      );
+      const bookmarkReclaimTxId = String(
+        txOpts?.bookmarkReclaimTxId
+        || matchedVaultTx?.bookmarkReclaimTxId
+        || (!txOpts?.fromVaultTab ? modalState.lastBookmarkReclaimTxId : '')
+        || ''
+      );
+      if (!isDeleteUndo && typeof options.onRestoreStorage !== 'function') return;
+      if (isDeleteUndo && typeof options.onReclaimStorage !== 'function') return;
       const copy = getCopy();
       modalState.busy = true;
       modalState.feedbackText = copy.restoringBusy;
       renderCleanupModalContents();
 
       try {
-        const res = await Promise.resolve(options.onRestoreStorage(txId));
+        const res = isDeleteUndo
+          ? await Promise.resolve(options.onReclaimStorage({
+              action: 'restoreDeletedSessions',
+              txId,
+              draftReclaimTxId: draftReclaimTxId || undefined,
+              bookmarkReclaimTxId: bookmarkReclaimTxId || undefined
+            }))
+          : await Promise.resolve(options.onRestoreStorage(txId));
         if (disposed) return;
         modalState.busy = false;
         if (res && res.ok) {
-          modalState.lastTxId = '';
+          if (modalState.lastTxId === txId || !txOpts?.fromVaultTab) {
+            modalState.lastTxId = '';
+            modalState.lastUndoKind = 'reclaim';
+            modalState.lastDraftReclaimTxId = '';
+            modalState.lastBookmarkReclaimTxId = '';
+          }
+          if (Array.isArray(modalState.vaultTransactions) && modalState.vaultTransactions.length > 0) {
+            modalState.vaultTransactions = modalState.vaultTransactions.map((tx) => (
+              tx && tx.txId === txId ? { ...tx, restorable: false, state: 'restored', restoredAt: Date.now() } : tx
+            ));
+          }
           const restoredDraftScopeKeys = Array.isArray(res.restoredDraftScopeKeys) ? res.restoredDraftScopeKeys : null;
           const restoredBookmarks = Array.isArray(res.restoredBookmarks) ? res.restoredBookmarks : null;
           const restoredDecorations = res.sidebarDecorationsChanged === true;
-          const restoredSessionsCount = Array.isArray(res.restoredSessions) ? res.restoredSessions.length : 0;
+          const restoredSessionsCount = Array.isArray(res.restoredSessions)
+            ? res.restoredSessions.length
+            : (Array.isArray(res.restoredSessionIds)
+              ? res.restoredSessionIds.length
+              : (Array.isArray(res.restoredIds) ? res.restoredIds.length : 0));
           if (restoredDraftScopeKeys && !restoredBookmarks && !restoredDecorations && restoredSessionsCount === 0) {
             modalState.feedbackText = formatTemplate(copy.restoreDraftsDoneMsg, {
               count: Number(res.restoredDraftCount) || restoredDraftScopeKeys.length,
@@ -6561,7 +9791,7 @@
           } else {
             modalState.feedbackText = formatTemplate(copy.restoreDoneMsg, {
               size: formatFullBytes(res.restoredBytes || 0),
-              files: Number(res.restoredFileCount) || 0
+              files: Number(res.restoredFileCount) || restoredSessionsCount
             });
           }
           if (restoredDraftScopeKeys) {
@@ -6574,8 +9804,28 @@
               reason: 'storage-restore'
             });
           }
-          if (restoredBookmarks) {
-            emitBookmarksChanged(restoredBookmarks, 'storage-restore');
+          if (restoredBookmarks || res.bookmarksChanged) {
+            emitBookmarksChanged(restoredBookmarks || undefined, 'storage-restore');
+          }
+          if (isDeleteUndo && restoredSessionsCount > 0) {
+            const restoredIdList = Array.isArray(res.restoredIds)
+              ? res.restoredIds
+              : (Array.isArray(res.restoredSessionIds)
+                ? res.restoredSessionIds
+                : (Array.isArray(res.restoredSessions) ? res.restoredSessions : []));
+            try {
+              if (typeof options.onNativeRestoreSessions === 'function') {
+                await Promise.resolve(options.onNativeRestoreSessions({
+                  sessionIds: restoredIdList,
+                  annotationsById: res.restoredAnnotationsById || {}
+                }));
+              }
+            } catch { }
+            emitSidebarBatchMutated({
+              action: 'restore',
+              restoredIds: restoredIdList,
+              restoredAnnotationsById: res.restoredAnnotationsById || {}
+            });
           }
           if (restoredDecorations) {
             emitDecorationsChanged({
@@ -6587,7 +9837,8 @@
             });
           }
           const appliedPluginInPlace = Boolean(
-            restoredSessionsCount === 0
+            !isDeleteUndo
+            && restoredSessionsCount === 0
             && res.pluginStorage
             && typeof res.pluginStorage === 'object'
             && applyPluginStorageToSnapshot(res.pluginStorage)
@@ -6627,13 +9878,39 @@
         cleanupReturnFocusEl = explicitTrigger || activeEl || topbarPill || null;
       }
 
+      const explicitFocusCid = normalizeCleanSessionId(openOpts?.focusSessionId || '');
+      if (explicitFocusCid) {
+        modalState.focusedSessionId = explicitFocusCid;
+        modalState.inspectedSessionId = explicitFocusCid;
+      } else if (!alreadyOpen) {
+        const curCid = resolveActiveConversationIdNow();
+        if (curCid) {
+          modalState.focusedSessionId = curCid;
+          if (!modalState.inspectedSessionId) modalState.inspectedSessionId = curCid;
+        }
+      }
+
+      if (openOpts?.initialTab === 'focus' || openOpts?.initialTab === 'all' || openOpts?.initialTab === 'cache') {
+        modalState.activeTab = openOpts.initialTab;
+      } else if (explicitFocusCid) {
+        modalState.activeTab = 'focus';
+      } else if (!alreadyOpen) {
+        modalState.activeTab = 'all';
+      }
+
       if (openOpts && VALID_SORT_KEYS.has(openOpts.sortBy)) {
         modalState.sortBy = openOpts.sortBy;
+        modalState.sortDir = openOpts.sortBy === 'time' ? 'asc' : 'desc';
       }
+      if (openOpts && VALID_AGE_FILTERS.has(openOpts.ageFilter)) {
+        modalState.ageFilter = openOpts.ageFilter;
+      }
+
       modalState.pendingAutoSelectOnFirstFetch = false;
       if (modalState.selectedIds.size === 0 && openOpts?.autoSelectReclaimable !== false) {
+        const nowMs = Date.now();
         for (const sess of storageSnapshot.sessions) {
-          if ((Number(sess.reclaimableBytes) || 0) > 0) {
+          if ((Number(sess.reclaimableBytes) || 0) > 0 && !isSessionProtectedFromBatch(sess, nowMs)) {
             modalState.selectedIds.add(sess.conversationId);
           }
         }
@@ -6647,7 +9924,13 @@
         modalRoot.id = CLEANUP_MODAL_ID;
         modalRoot.setAttribute('data-ag-ws-owned', 'true');
         modalRoot.addEventListener('click', () => {
-          if (!modalState.busy) closeCleanupCenter();
+          if (modalState.busy) return;
+          if (modalState.confirmModal) {
+            closeConfirmModalSafely({ restoreFocus: true });
+            renderCleanupModalContents();
+            return;
+          }
+          closeCleanupCenter();
         });
         doc.body.appendChild(modalRoot);
       }
@@ -6662,29 +9945,36 @@
             }
             ev.preventDefault?.();
             ev.stopPropagation?.();
+            if (modalState.confirmModal && !modalState.busy) {
+              closeConfirmModalSafely({ restoreFocus: true });
+              renderCleanupModalContents();
+              return;
+            }
             if (!modalState.busy) closeCleanupCenter();
             return;
           }
           if (ev.key === 'Tab') {
-            const drawer = modalRefs?.drawer || modalRoot.querySelector?.('.ag-scc-drawer') || modalRoot;
-            const focusables = collectModalFocusableElements(drawer);
+            const trapContainer = (modalState.confirmModal && modalRefs?.confirmOverlay && !modalRefs.confirmOverlay.hidden)
+              ? (modalRefs.confirmOverlay.querySelector?.('.ag-scc-confirm-card') || modalRefs.confirmOverlay)
+              : (modalRefs?.drawer || modalRoot.querySelector?.('.ag-scc-drawer') || modalRoot);
+            const focusables = collectModalFocusableElements(trapContainer);
             if (focusables.length === 0) {
               ev.preventDefault?.();
               ev.stopPropagation?.();
-              try { drawer.focus?.(); } catch { }
+              try { trapContainer.focus?.(); } catch { }
               return;
             }
             const first = focusables[0];
             const last = focusables[focusables.length - 1];
             const active = doc.activeElement;
-            const inDrawer = Boolean(active && typeof drawer.contains === 'function' && drawer.contains(active));
+            const inTrap = Boolean(active && typeof trapContainer.contains === 'function' && trapContainer.contains(active));
             if (ev.shiftKey) {
-              if (!inDrawer || active === first || active === drawer) {
+              if (!inTrap || active === first || active === trapContainer) {
                 ev.preventDefault?.();
                 ev.stopPropagation?.();
                 try { last.focus?.(); } catch { }
               }
-            } else if (!inDrawer || active === last || active === drawer) {
+            } else if (!inTrap || active === last || active === trapContainer) {
               ev.preventDefault?.();
               ev.stopPropagation?.();
               try { first.focus?.(); } catch { }
@@ -6708,11 +9998,15 @@
 
     function closeCleanupCenter(closeOpts = {}) {
       modalState.pendingAutoSelectOnFirstFetch = false;
+      closeConfirmModalSafely({ restoreFocus: false });
+      cleanupActiveDragListeners();
+      detachListVirtualScroll();
       cancelSearchDebounce();
       clearRescanVisualTimers();
       resetClearDraftsArm();
       resetClearBookmarksArm();
       resetClearDecorArm();
+      resetEmptyVaultArm();
       if (keydownHandler && doc && typeof doc.removeEventListener === 'function') {
         try { doc.removeEventListener('keydown', keydownHandler, true); } catch { }
       }
@@ -6736,7 +10030,14 @@
     }
 
     function syncAllUi() {
-      if (!started || disposed) return;
+      if (disposed) return;
+      if (!started) {
+        if (modalRoot && modalRoot.isConnected !== false) {
+          ensureStyles();
+          renderCleanupModalContents();
+        }
+        return;
+      }
       if (showTopbarPill || showSidebarBadges || (modalRoot && modalRoot.isConnected !== false)) {
         ensureStyles();
       }
@@ -6861,12 +10162,36 @@
         try { win.removeEventListener(DRAFTS_CHANGED_EVENT, externalDraftsSyncHandler); } catch { }
       }
       externalDraftsSyncHandler = null;
+      if (paletteChangeHandler && win && typeof win.removeEventListener === 'function') {
+        try { win.removeEventListener('ag-host-theme-palette-change', paletteChangeHandler); } catch { }
+      }
+      paletteChangeHandler = null;
+    }
+
+    function syncActiveThemeAttrsOnly() {
+      if (disposed) return;
+      const theme = resolveThemeNow();
+      if (topbarWrap && topbarWrap.isConnected !== false) {
+        topbarWrap.setAttribute('data-theme', theme);
+      }
+      if (topbarPopover && topbarPopover.isConnected !== false) {
+        topbarPopover.setAttribute('data-theme', theme);
+      }
+      if (modalRoot && modalRoot.isConnected !== false) {
+        modalRoot.setAttribute('data-theme', theme);
+      }
     }
 
     function ensureSharedModalWatchers() {
       if (disposed) return;
       attachLiteModeWatchers();
       if (!win || typeof win.addEventListener !== 'function') return;
+      if (!paletteChangeHandler) {
+        paletteChangeHandler = () => {
+          syncActiveThemeAttrsOnly();
+        };
+        try { win.addEventListener('ag-host-theme-palette-change', paletteChangeHandler); } catch { }
+      }
       if (!routeChangeHandler) {
         routeChangeHandler = () => {
           if (disposed) return;
@@ -7226,6 +10551,9 @@
       resetClearDraftsArm();
       resetClearBookmarksArm();
       resetClearDecorArm();
+      resetEmptyVaultArm();
+      cleanupActiveDragListeners();
+      detachListVirtualScroll();
       closeCleanupCenter({ restoreFocus: false });
       removeTopbarPill();
       removeAllSidebarBadges();
@@ -7274,7 +10602,38 @@
       setOnlyHugeFilter: (flag) => {
         modalState.onlyHugeSessions = Boolean(flag);
         if (modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
-      }
+      },
+      setActiveTab: (tab) => {
+        if (tab === 'focus' || tab === 'all' || tab === 'cache') {
+          modalState.activeTab = tab;
+          if (tab === 'cache') void refreshVaultTransactions();
+          if (modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+        }
+      },
+      getActiveTab: () => modalState.activeTab,
+      getFocusedSessionId: () => modalState.focusedSessionId,
+      setSortDirection: (dir) => {
+        if (dir === 'asc' || dir === 'desc') {
+          modalState.sortDir = dir;
+          if (modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+        }
+      },
+      setAgeFilter: (filter) => {
+        if (VALID_AGE_FILTERS.has(filter)) {
+          modalState.ageFilter = filter;
+          if (modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+        }
+      },
+      setProtectRecent: (flag) => {
+        modalState.protectRecent7d = Boolean(flag);
+        if (modalRoot && modalRoot.isConnected !== false) renderCleanupModalContents();
+      },
+      getLayoutState: () => ({
+        heightPx: modalState.modalHeightPx,
+        inspectorWidthPx: modalState.inspectorWidthPx,
+        overviewCollapsed: modalState.overviewCollapsed,
+        maximized: modalState.maximized
+      })
     };
   }
 

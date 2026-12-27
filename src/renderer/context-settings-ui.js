@@ -2319,6 +2319,8 @@ const {
       sidebarStatusRememberFilterDesc: '重启客户端后保留上次激活的侧栏状态筛选条件，默认关闭',
       sidebarRecentEnabledTitle: '侧栏显示「最近会话」分区',
       sidebarRecentEnabledDesc: '在已置顶上方展示固定数量滑窗，自动淘汰较早会话且不触碰系统置顶；也可在原生侧栏自定义菜单中配置',
+      sidebarArchiveBoxEnabledTitle: '侧栏底部显示「归档箱」快捷入口',
+      sidebarArchiveBoxEnabledDesc: '在左侧栏底部账号栏上方展示归档箱按钮，点击一键切换原生「仅限已归档」视图，再次点击返回活跃会话',
       sidebarRecentLimitTitle: '最近会话最多显示数量',
       sidebarRecentLimitDesc: '超出该数量的较早会话自动滑出窗口，默认 5 条（范围 1 至 30 条）',
       sidebarRecentLimitUnit: '条',
@@ -2534,6 +2536,8 @@ const {
       sidebarStatusRememberFilterDesc: '重啟用戶端後保留上次啟用的側欄狀態篩選條件，預設關閉',
       sidebarRecentEnabledTitle: '側欄顯示「最近工作階段」分區',
       sidebarRecentEnabledDesc: '在已置頂上方顯示固定數量滑窗，自動淘汰較早工作階段且不觸碰系統置頂；也可在原生側欄自訂選單中設定',
+      sidebarArchiveBoxEnabledTitle: '側欄底部顯示「封存箱」快捷入口',
+      sidebarArchiveBoxEnabledDesc: '在左側欄底部帳號欄上方顯示封存箱按鈕，點擊一鍵切換原生「僅限已封存」檢視，再次點擊返回活躍對話',
       sidebarRecentLimitTitle: '最近工作階段最多顯示數量',
       sidebarRecentLimitDesc: '超出此數量的較早工作階段自動滑出視窗，預設 5 條（範圍 1 至 30 條）',
       sidebarRecentLimitUnit: '條',
@@ -2749,6 +2753,8 @@ const {
       sidebarStatusRememberFilterDesc: 'Restore active sidebar status filters after restarting the client',
       sidebarRecentEnabledTitle: 'Show Recent Sessions section in sidebar',
       sidebarRecentEnabledDesc: 'Show a fixed-size sliding window above Pinned that auto-evicts older sessions without touching native Pins; also configurable from the native sidebar customizer menu',
+      sidebarArchiveBoxEnabledTitle: 'Show Archive Box shortcut above sidebar account bar',
+      sidebarArchiveBoxEnabledDesc: 'Place a quick Archive Box toggle above the bottom sidebar account bar to switch native Archived Only view on or off in one click',
       sidebarRecentLimitTitle: 'Recent Sessions max count',
       sidebarRecentLimitDesc: 'Automatically evict older sessions beyond this cap, default 5 (range 1 to 30)',
       sidebarRecentLimitUnit: 'items',
@@ -3445,6 +3451,7 @@ const {
     sidebarBatchManageEnabled: '1.1.22',
     sidebarStorageBadgeEnabled: '1.1.22',
     sidebarRecentEnabled: '1.1.35',
+    sidebarArchiveBoxEnabled: '1.1.83',
     sidebarRecentSyncFilterLimit: '1.1.35',
     codeBlockQuickActionsEnabled: '1.1.35',
     showSettingVersionTags: '1.1.35',
@@ -8332,6 +8339,19 @@ svg[hidden] {
           <div class="ag-ns-switch-wrap">
             <span id="ag-ns-status-sidebarRecentEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarRecentEnabled" aria-live="polite" hidden></span>
             <button type="button" id="ag-ns-sw-sidebarRecentEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="sidebarRecentEnabled" aria-labelledby="ag-ns-title-sidebarRecentEnabled" aria-describedby="ag-ns-desc-sidebarRecentEnabled"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-sidebar-archive-box-enabled" class="ag-ns-row is-switch-row" data-switch-row="sidebarArchiveBoxEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-sidebarArchiveBoxEnabled" class="ag-ns-row-title">侧栏底部显示「归档箱」快捷入口</div>
+          <div id="ag-ns-desc-sidebarArchiveBoxEnabled" class="ag-ns-row-desc">在左侧栏底部账号栏上方展示归档箱按钮，点击一键切换原生「仅限已归档」视图，再次点击返回活跃会话</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-sidebarArchiveBoxEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarArchiveBoxEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-sidebarArchiveBoxEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="sidebarArchiveBoxEnabled" aria-labelledby="ag-ns-title-sidebarArchiveBoxEnabled" aria-describedby="ag-ns-desc-sidebarArchiveBoxEnabled"></button>
           </div>
         </div>
       </div>
@@ -15145,6 +15165,8 @@ svg[hidden] {
     setTextById('ag-ns-desc-sidebarStatusRememberFilter', extraCopy.sidebarStatusRememberFilterDesc);
     setTextById('ag-ns-title-sidebarRecentEnabled', extraCopy.sidebarRecentEnabledTitle);
     setTextById('ag-ns-desc-sidebarRecentEnabled', extraCopy.sidebarRecentEnabledDesc);
+    setTextById('ag-ns-title-sidebarArchiveBoxEnabled', extraCopy.sidebarArchiveBoxEnabledTitle);
+    setTextById('ag-ns-desc-sidebarArchiveBoxEnabled', extraCopy.sidebarArchiveBoxEnabledDesc);
     setTextById('ag-ns-title-sidebarRecentLimit', extraCopy.sidebarRecentLimitTitle);
     setTextById('ag-ns-desc-sidebarRecentLimit', extraCopy.sidebarRecentLimitDesc);
     setTextById('ag-ns-unit-sidebarRecentLimit', extraCopy.sidebarRecentLimitUnit);
@@ -23667,6 +23689,14 @@ svg[hidden] {
       subpage: 'session',
       targetId: 'ag-ns-row-sidebar-recent-enabled',
       keywords: ['sidebar', 'recent sessions', 'sliding window', 'auto pin', '最近会话', '滑窗', '自动淘汰', '自动置顶']
+    });
+    add({
+      id: 'cvSession.sidebarArchiveBoxEnabled',
+      label: extra.sidebarArchiveBoxEnabledTitle,
+      description: extra.sidebarArchiveBoxEnabledDesc,
+      subpage: 'session',
+      targetId: 'ag-ns-row-sidebar-archive-box-enabled',
+      keywords: ['sidebar', 'archive', 'archive box', 'archived only', 'unarchive', '归档', '归档箱', '仅限已归档', '取消归档']
     });
     add({
       id: 'cvSession.sidebarRecentLimit',

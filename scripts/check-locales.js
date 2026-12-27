@@ -187,6 +187,7 @@ function buildSourceCatalog() {
     ['plan-page-redesign.js', 'PLAN_REDESIGN_I18N', 'planRedesign'],
     ['heatmap.js', 'OM_ACTIVITY_SUBVIEW_I18N', 'activitySubview'],
     ['session-batch-manager.js', 'SESSION_BATCH_I18N', 'sessionBatch'],
+    ['session-storage-ui.js', 'SESSION_STORAGE_UI_I18N', 'sessionStorageUi'],
     ['command-palette-and-nav.js', 'CMD_PALETTE_I18N', 'cmdPalette']
   ];
   for (const [file, constName, ns] of submoduleSpecs) {
