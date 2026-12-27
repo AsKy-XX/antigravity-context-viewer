@@ -186,6 +186,8 @@ function createSidebarAccountController(deps = {}) {
   let liteModeEventState = null;
   let liteModeHandler = null;
   let liteModeAttrObserver = null;
+  let liteModeAttrUnsub = null;
+  let staggerRevealRaf = 0;
   const switchAutoCloseTimers = new Set();
   let menuOpen = false;
   let menuOpener = null;
@@ -3825,16 +3827,36 @@ ${sharedTierBadgeCss}
     }
   }
 
+  function cancelStaggerRevealRaf() {
+    if (!staggerRevealRaf) return;
+    const cancelRaf = (typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function')
+      ? window.cancelAnimationFrame.bind(window)
+      : (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : null);
+    try { cancelRaf?.(staggerRevealRaf); } catch { }
+    staggerRevealRaf = 0;
+  }
+
   function applyStaggerRevealToMenuItems() {
+    cancelStaggerRevealRaf();
     if (!shadowRoot || shouldSkipMotion()) return;
     const items = popQueryAll('#ag-sa-list .sa-opt-row, #ag-sa-footer .sa-action');
+    if (!items.length) return;
     for (let i = 0; i < items.length; i++) {
       const node = items[i];
       node.classList.remove('sa-anim-item-reveal');
       node.style.animationDelay = `${Math.min(i, 7) * 18}ms`;
-      void node.offsetWidth;
-      node.classList.add('sa-anim-item-reveal');
     }
+    const raf = (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function')
+      ? window.requestAnimationFrame.bind(window)
+      : (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
+    const commitReveal = () => {
+      staggerRevealRaf = 0;
+      for (let i = 0; i < items.length; i++) {
+        items[i]?.classList?.add?.('sa-anim-item-reveal');
+      }
+    };
+    if (raf) staggerRevealRaf = raf(commitReveal);
+    else commitReveal();
   }
 
   function resolveFloatingViewportBounds(anchorEl = null) {
@@ -4101,7 +4123,7 @@ ${sharedTierBadgeCss}
     }
     syncTheme();
 
-    render(true, { animateOpen: true });
+    render(false, { animateOpen: true });
 
     if (pop) {
       pop.inert = false;
@@ -4126,6 +4148,7 @@ ${sharedTierBadgeCss}
 
   function closeMenu(restoreFocus = false, immediate = false) {
     if (!shadowRoot) return;
+    cancelStaggerRevealRaf();
     clearCloseTransitionListener();
     if (closeAnimTimer) {
       clearTimeout(closeAnimTimer);
@@ -5412,7 +5435,7 @@ ${sharedTierBadgeCss}
       });
       const existingRows = listEl.querySelectorAll ? Array.from(listEl.querySelectorAll('.sa-opt-row') || []) : [];
       const existingOptsCount = listEl.querySelectorAll ? listEl.querySelectorAll('.sa-opt, .sa-empty').length : 0;
-      const shouldRebuildList = listSig !== lastListSig || existingOptsCount === 0 || Boolean(opts.animateOpen);
+      const shouldRebuildList = listSig !== lastListSig || existingOptsCount === 0;
       if (shouldRebuildList) {
         lastListSig = listSig;
         const prevScrollTop = Number(listEl.scrollTop || 0);
@@ -6469,6 +6492,7 @@ ${sharedTierBadgeCss}
   function openLanguagePicker(ev) {
     ev?.stopPropagation?.();
     if (typeof onSelectLanguage !== 'function') return;
+    cancelStaggerRevealRaf();
     const popEl = getPopEl('ag-sa-popover');
     const accView = getPopEl('ag-sa-accounts-view');
     const langView = getPopEl('ag-sa-language-view');
@@ -7256,29 +7280,46 @@ ${sharedTierBadgeCss}
         }
       }
     }
-    if (!liteModeAttrObserver && typeof document !== 'undefined') {
-      const LiteMoCtor = document.defaultView?.MutationObserver
-        || (typeof window !== 'undefined' ? window.MutationObserver : null)
-        || (typeof MutationObserver === 'function' ? MutationObserver : null);
-      if (typeof LiteMoCtor === 'function' && (document.documentElement || document.body)) {
-        try {
-          liteModeAttrObserver = new LiteMoCtor(() => {
-            if (!disposed) syncLiteModeActive();
-          });
-          if (document.documentElement) {
-            liteModeAttrObserver.observe(document.documentElement, {
-              attributes: true,
-              attributeFilter: [LITE_MODE_ATTR]
-            });
+    if (!liteModeAttrObserver && !liteModeAttrUnsub && typeof document !== 'undefined') {
+      const sharedBus = (typeof window !== 'undefined' && window?.__AGSharedDomBus)
+        || document.defaultView?.__AGSharedDomBus
+        || null;
+      if (sharedBus && sharedBus.doc === document && sharedBus.rootAttrBus && typeof sharedBus.rootAttrBus.subscribe === 'function') {
+        liteModeAttrUnsub = sharedBus.rootAttrBus.subscribe((muts) => {
+          if (disposed) return;
+          if (Array.isArray(muts) && muts.length > 0) {
+            let sawLite = false;
+            for (let i = 0; i < muts.length; i += 1) {
+              if (muts[i]?.attributeName === LITE_MODE_ATTR) { sawLite = true; break; }
+            }
+            if (!sawLite) return;
           }
-          if (document.body && document.body !== document.documentElement) {
-            liteModeAttrObserver.observe(document.body, {
-              attributes: true,
-              attributeFilter: [LITE_MODE_ATTR]
+          syncLiteModeActive();
+        });
+      } else {
+        const LiteMoCtor = document.defaultView?.MutationObserver
+          || (typeof window !== 'undefined' ? window.MutationObserver : null)
+          || (typeof MutationObserver === 'function' ? MutationObserver : null);
+        if (typeof LiteMoCtor === 'function' && (document.documentElement || document.body)) {
+          try {
+            liteModeAttrObserver = new LiteMoCtor(() => {
+              if (!disposed) syncLiteModeActive();
             });
+            if (document.documentElement) {
+              liteModeAttrObserver.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: [LITE_MODE_ATTR]
+              });
+            }
+            if (document.body && document.body !== document.documentElement) {
+              liteModeAttrObserver.observe(document.body, {
+                attributes: true,
+                attributeFilter: [LITE_MODE_ATTR]
+              });
+            }
+          } catch {
+            liteModeAttrObserver = null;
           }
-        } catch {
-          liteModeAttrObserver = null;
         }
       }
     }
@@ -7473,6 +7514,9 @@ ${sharedTierBadgeCss}
     thinkingAttrObserver = null;
     thinkingObserverActive = false;
     thinkingActive = false;
+    cancelStaggerRevealRaf();
+    try { liteModeAttrUnsub?.(); } catch { }
+    liteModeAttrUnsub = null;
     try { liteModeAttrObserver?.disconnect?.(); } catch { }
     liteModeAttrObserver = null;
     liteModeActive = false;

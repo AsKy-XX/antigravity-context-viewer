@@ -51993,9 +51993,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     return cachedStrictUpdateState;
   }
 
-  function syncHostSettingsUi() {
+  function syncHostSettingsUi(opts = undefined) {
     if (hostSettingsCtrl && typeof hostSettingsCtrl.renderPage === 'function') {
-      hostSettingsCtrl.renderPage();
+      hostSettingsCtrl.renderPage(opts && typeof opts === 'object' ? opts : { activeOnly: true });
     }
   }
 
@@ -58524,11 +58524,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             deferredSettingsThemeDirty = false;
             try { if (typeof syncHostSettingsUi === 'function') syncHostSettingsUi(); } catch { }
           }
-          void refreshHostAccentFromConfigBridge?.();
-          if (!currentAutoGuardStatus && typeof refreshAutoGuardStatus === 'function') void refreshAutoGuardStatus();
-          if (!currentEnhanceStatus && typeof refreshEnhanceStatus === 'function') void refreshEnhanceStatus();
-          if ((!currentRehydrateStatus || !currentAntiSilenceNudgeStatus) && typeof refreshRehydrateStatus === 'function') void refreshRehydrateStatus();
-          if (!currentHostGuardStatus && typeof refreshHostGuardStatus === 'function') void refreshHostGuardStatus();
         } else if (typeof closeColorPicker === 'function') {
           closeColorPicker();
         }
@@ -60899,10 +60894,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           const activePage = String(page || 'settings');
           const activeSub = String(subpage || section || '').toLowerCase();
 
-          if (activePage === 'glow') return;
+          if (activePage === 'composer-glow') return;
           if (activePage === 'accounts' || activeSub === 'accounts') {
             if (typeof refreshAccountsOverview === 'function') {
               runCached('accounts', () => refreshAccountsOverview({ silent: true }));
+            }
+            if (typeof refreshAccountsToolsPreview === 'function') {
+              runCached('accountsTools', () => refreshAccountsToolsPreview());
             }
             return;
           }
@@ -61061,7 +61059,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       },
       onMenuOpen: () => {
         syncHostAccentCssVar?.();
-        void refreshHostAccentFromConfigBridge?.();
+        const nowAccentMs = Date.now();
+        if (!settingsPageFetchedAt.hostAccent || (nowAccentMs - settingsPageFetchedAt.hostAccent) >= 15000) {
+          settingsPageFetchedAt.hostAccent = nowAccentMs;
+          Promise.resolve().then(() => refreshHostAccentFromConfigBridge?.()).catch(() => {
+            settingsPageFetchedAt.hostAccent = 0;
+          });
+        }
         if (typeof refreshAccountsOverview === 'function') {
           const forceOverviewRefresh = Boolean(
             accountsUiState.overview?.pendingRestartTargetEmail
@@ -83262,18 +83266,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           accountsUiState.feedbackTone = 'error';
         }
       }
-      if (!accountsUiState.toolsPreview) {
-        const prevRes = await callBackendWithPriority({
-          ipcCall: typeof window?.contextMeterAPI?.accountsAction === 'function'
-            ? () => window.contextMeterAPI.accountsAction({ action: 'preview_tools' })
-            : null,
-          liveRoute: '/accounts-action',
-          liveBody: { action: 'preview_tools' }
-        }).catch(() => null);
-        if (reqSeq === accountsUiState.mutationSeq && prevRes?.result?.ok) {
-          accountsUiState.toolsPreview = prevRes.result;
-        }
-      }
       renderAccountsOverviewSection();
       schedulePendingRestartReconcile(accountsUiState.overview);
       return accountsUiState.overview;
@@ -83289,6 +83281,23 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       }
       return null;
     }
+  }
+
+  async function refreshAccountsToolsPreview() {
+    if (state.disposed || accountsUiState.toolsPreview) return accountsUiState.toolsPreview;
+    const reqSeq = accountsUiState.mutationSeq;
+    const prevRes = await callBackendWithPriority({
+      ipcCall: typeof window?.contextMeterAPI?.accountsAction === 'function'
+        ? () => window.contextMeterAPI.accountsAction({ action: 'preview_tools' })
+        : null,
+      liveRoute: '/accounts-action',
+      liveBody: { action: 'preview_tools' }
+    }).catch(() => null);
+    if (reqSeq === accountsUiState.mutationSeq && prevRes?.result?.ok) {
+      accountsUiState.toolsPreview = prevRes.result;
+      renderAccountsOverviewSection();
+    }
+    return accountsUiState.toolsPreview;
   }
 
   function renderAccountRemoveModal() {
@@ -84665,6 +84674,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     getHostSettingsSnapshotForTest: () => (typeof hostSettingsCtrlConfig?.getNativeSettingsSnapshot === 'function' ? hostSettingsCtrlConfig.getNativeSettingsSnapshot() : null),
     triggerNativeSettingChangeForTest: (key, value, meta) => (typeof hostSettingsCtrlConfig?.onNativeSettingChange === 'function' ? hostSettingsCtrlConfig.onNativeSettingChange(key, value, meta) : undefined),
     triggerHostModalVisibilityForTest: (isOpen) => (typeof hostSettingsCtrlConfig?.onHostModalVisibilityChange === 'function' ? hostSettingsCtrlConfig.onHostModalVisibilityChange(isOpen) : undefined),
+    triggerHostPageActivatedForTest: (pageKey = 'settings') => (typeof hostSettingsCtrlConfig?.onHostPageActivated === 'function' ? hostSettingsCtrlConfig.onHostPageActivated(pageKey) : undefined),
     extractTurnsFromVisibleConversationDomForTest: (opts) => (typeof extractTurnsFromVisibleConversationDom === 'function' ? extractTurnsFromVisibleConversationDom(opts) : []),
     refreshAutoGuardStatusForTest: () => refreshAutoGuardStatus(),
     getAutoGuardStateForTest: () => ({

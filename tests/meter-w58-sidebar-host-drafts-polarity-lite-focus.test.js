@@ -1600,7 +1600,9 @@ test('W58-1 4/4: 无头 Chromium 验证 AC-3.1 ~ AC-3.3 轮询滚动与反向选
 
     const hiddenPagesInert = await cdp.evaluate(`(() => {
       const hs = window.__W58_HOST_SETTINGS__;
-      hs.activateHostPage({ page: 'settings', view: 'hub' });
+      for (const pk of ['compaction', 'accounts', 'models', 'composer-glow', 'settings']) {
+        hs.activateHostPage({ page: pk, view: pk === 'settings' ? 'hub' : undefined });
+      }
       const pages = [
         hs.getPageHost(),
         hs.getCompactPageHost(),

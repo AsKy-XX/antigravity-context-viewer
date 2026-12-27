@@ -280,6 +280,119 @@
 
   const docArchivedOnlyStateByDoc = new WeakMap();
   const docPersistentStorageByDoc = new WeakMap();
+  const docRecentHostServicesCache = new WeakMap();
+  const RECENT_HOST_SERVICES_NEG_TTL_MS = 3000;
+  const RECENT_HOST_SERVICES_POS_TTL_MS = 30000;
+  const summariesDerivedIndexCache = new WeakMap();
+
+  function getOrBuildSummariesDerivedIndex(summariesRef) {
+    if (!summariesRef || typeof summariesRef !== 'object') return null;
+    const keys = Object.keys(summariesRef);
+    let cached = summariesDerivedIndexCache.get(summariesRef);
+    if (cached && cached.keyCount === keys.length) {
+      let sameRefs = true;
+      for (let i = 0; i < keys.length; i += 1) {
+        const k = keys[i];
+        if (cached.entryRefs.get(k) !== summariesRef[k]) {
+          sameRefs = false;
+          break;
+        }
+      }
+      if (sameRefs) return cached;
+    }
+    const archivedNorms = new Set();
+    const unarchivedNorms = new Set();
+    const pinnedNorms = new Set();
+    const subagentNorms = new Set();
+    const entryRefs = new Map();
+    for (let i = 0; i < keys.length; i += 1) {
+      const k = keys[i];
+      const rec = summariesRef[k];
+      entryRefs.set(k, rec);
+      if (!rec || typeof rec !== 'object') continue;
+      const norm = normalizeSessionIdKey(k);
+      if (!norm) continue;
+      if (rec.annotations?.archived === true) archivedNorms.add(norm);
+      else if (rec.annotations?.archived === false) unarchivedNorms.add(norm);
+      if (rec.isSubagent === true) subagentNorms.add(norm);
+      if (rec.annotations?.pinned === true || rec.pinned === true) pinnedNorms.add(norm);
+    }
+    cached = { keyCount: keys.length, entryRefs, archivedNorms, unarchivedNorms, pinnedNorms, subagentNorms };
+    summariesDerivedIndexCache.set(summariesRef, cached);
+    return cached;
+  }
+
+  function ensureSharedDomBus(doc, winObj) {
+    if (!doc || !winObj) return null;
+    if (winObj.__AGSharedDomBus && winObj.__AGSharedDomBus.doc === doc) return winObj.__AGSharedDomBus;
+    const MutObs = winObj.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
+    const makeChannel = (getTarget, obsOpts) => {
+      const subs = new Set();
+      let mo = null;
+      let curKey = null;
+      const resolveTargets = () => {
+        const raw = getTarget();
+        const list = Array.isArray(raw) ? raw : [raw];
+        const uniq = [];
+        for (let i = 0; i < list.length; i += 1) {
+          const el = list[i];
+          if (el && !uniq.includes(el)) uniq.push(el);
+        }
+        return uniq;
+      };
+      const ensure = () => {
+        if (!MutObs || subs.size === 0) return;
+        const targets = resolveTargets();
+        if (targets.length === 0) return;
+        const nextKey = targets.length === 1 ? targets[0] : targets;
+        const same = Array.isArray(curKey) && Array.isArray(nextKey)
+          ? (curKey.length === nextKey.length && curKey.every((el, idx) => el === nextKey[idx]))
+          : curKey === nextKey;
+        if (mo && same) return;
+        if (mo) { try { mo.disconnect(); } catch { } mo = null; }
+        curKey = nextKey;
+        mo = new MutObs((muts) => {
+          for (const fn of Array.from(subs)) {
+            try { fn(muts); } catch { }
+          }
+        });
+        for (let i = 0; i < targets.length; i += 1) {
+          try { mo.observe(targets[i], obsOpts); } catch { }
+        }
+      };
+      return {
+        subscribe(fn) {
+          if (typeof fn !== 'function') return () => { };
+          subs.add(fn);
+          ensure();
+          return () => {
+            subs.delete(fn);
+            if (subs.size === 0 && mo) {
+              try { mo.disconnect(); } catch { }
+              mo = null;
+              curKey = null;
+            }
+          };
+        },
+        rebind: ensure,
+        getSubscriberCount: () => subs.size
+      };
+    };
+    const bus = {
+      doc,
+      rootAttrBus: makeChannel(
+        () => [doc.documentElement, doc.body],
+        {
+          attributes: true,
+          attributeFilter: ['data-theme', 'data-agy-theme', 'data-color-scheme', 'data-mode', 'class', 'data-ag-popover-tone', 'data-ag-lite-mode']
+        }
+      ),
+      sidebarDomBus: makeChannel(() => doc.querySelector?.('[data-testid="left-sidebar"]') || doc.body, { childList: true, subtree: true }),
+      portalMenuBus: makeChannel(() => doc.body, { childList: true, subtree: false })
+    };
+    try { winObj.__AGSharedDomBus = bus; } catch { }
+    return bus;
+  }
 
   function looksLikePersistentStorageService(cand) {
     if (!cand || typeof cand !== 'object') return false;
@@ -1018,8 +1131,28 @@
     };
 
     const needScan = () => !(agentService && reduxStore && router && projectManagementService && storageService && persistentStorageService && splitPane);
+    const nowSvcMs = Date.now();
+    const forceSvcRefresh = Boolean(extraOpts && extraOpts.forceRefresh === true);
+    const cachedSvcEntry = (doc && !forceSvcRefresh) ? docRecentHostServicesCache.get(doc) : null;
+    const cachedSvcFresh = Boolean(
+      cachedSvcEntry
+      && (cachedSvcEntry.complete
+        ? (nowSvcMs - cachedSvcEntry.cachedAt) < RECENT_HOST_SERVICES_POS_TTL_MS
+        : (nowSvcMs - cachedSvcEntry.cachedAt) < RECENT_HOST_SERVICES_NEG_TTL_MS)
+    );
+    if (cachedSvcFresh) {
+      const c = cachedSvcEntry.services;
+      if (!agentService && c.agentService) agentService = c.agentService;
+      if (!reduxStore && c.reduxStore) reduxStore = c.reduxStore;
+      if (!router && c.router) router = c.router;
+      if (!projectManagementService && c.projectManagementService) projectManagementService = c.projectManagementService;
+      if (!storageService && c.storageService) storageService = c.storageService;
+      if (!persistentStorageService && c.persistentStorageService) persistentStorageService = c.persistentStorageService;
+      if (!splitPane && c.splitPane) splitPane = c.splitPane;
+    }
+    const skipFiberWalk = Boolean(cachedSvcFresh && !hintRow);
 
-    if (doc && needScan()) {
+    if (doc && needScan() && !skipFiberWalk) {
       const seedNodes = [
         hintRow,
         doc.querySelector?.(NATIVE_CUSTOMIZE_BTN_SELECTOR),
@@ -1077,6 +1210,22 @@
     if (doc && looksLikePersistentStorageService(persistentStorageService)) {
       docPersistentStorageByDoc.set(doc, persistentStorageService);
     }
+    if (doc && !skipFiberWalk) {
+      docRecentHostServicesCache.set(doc, {
+        cachedAt: nowSvcMs,
+        complete: !needScan(),
+        services: {
+          agentService,
+          reduxStore,
+          router,
+          projectManagementService,
+          storageService,
+          persistentStorageService,
+          splitPane
+        }
+      });
+    }
+    ensureSharedDomBus(doc, winObj);
 
     return {
       hostActions,
@@ -9861,6 +10010,19 @@
 
       const activePinned = new Set();
       let hasHostTruth = false;
+      try {
+        const summaries = hostCtx?.reduxStore?.getState?.()?.trajectorySummaries?.summaries;
+        const derivedIdx = summaries && typeof summaries === 'object' ? getOrBuildSummariesDerivedIndex(summaries) : null;
+        if (derivedIdx) {
+          hasHostTruth = true;
+          for (const norm of derivedIdx.archivedNorms) archivedNorms.add(norm);
+          for (const norm of derivedIdx.pinnedNorms) {
+            if (norm && !archivedNorms.has(norm) && !derivedIdx.subagentNorms.has(norm)) {
+              activePinned.add(norm);
+            }
+          }
+        }
+      } catch { }
       if (Array.isArray(hostCtx?.pinnedIds)) {
         hasHostTruth = true;
         for (const id of hostCtx.pinnedIds) {
@@ -12305,12 +12467,14 @@
         for (const id of hostArchRef) addId(id);
       }
       if (summariesRef) {
-        for (const [cid, rec] of Object.entries(summariesRef)) {
-          if (!rec || typeof rec !== 'object') continue;
-          const norm = normalizeSessionIdKey(cid);
-          if (isExcluded(norm)) continue;
-          if (rec?.annotations?.archived === true) seen.add(norm);
-          else if (rec?.annotations?.archived === false && !docOpt.archived.has(norm)) seen.delete(norm);
+        const derived = getOrBuildSummariesDerivedIndex(summariesRef);
+        if (derived) {
+          for (const norm of derived.archivedNorms) {
+            if (!isExcluded(norm)) seen.add(norm);
+          }
+          for (const norm of derived.unarchivedNorms) {
+            if (!isExcluded(norm) && !docOpt.archived.has(norm)) seen.delete(norm);
+          }
         }
       }
       if (extArr) {
