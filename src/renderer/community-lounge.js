@@ -5180,16 +5180,54 @@
     if (!doc || typeof doc.querySelector !== 'function') return null;
     const insightsRow = doc.querySelector('[data-ag-sidebar-insights-row="true"]');
     const insightsBtn = doc.getElementById?.('ag-sidebar-insights-btn') || doc.querySelector('[data-ag-sidebar-insights="true"]');
-    const pluginsBtn = doc.querySelector('[data-testid="plugins-button"]');
-    const automationsBtn = doc.querySelector('[data-testid="automations-button"]');
-    const newChatBtn = doc.querySelector('[data-testid="new-conversation-button"]');
+    let pluginsBtn = doc.querySelector('[data-testid="plugins-button"]');
+    let automationsBtn = doc.querySelector('[data-testid="automations-button"]');
+    let newChatBtn = doc.querySelector('[data-testid="new-conversation-button"]');
+    let pluginItemBtn = doc.querySelector('[data-testid="plugin-sidebar-item"]');
+
+    const isExcludedCommunityNavNode = (n) => {
+      if (!n) return true;
+      if (
+        n.id === SIDEBAR_COMMUNITY_BTN_ID
+        || n.getAttribute?.('data-ag-sidebar-community') === 'true'
+        || n.id === 'ag-sidebar-insights-btn'
+        || n.getAttribute?.('data-ag-sidebar-insights') === 'true'
+        || n.getAttribute?.('data-ag-ws-owned') === 'true'
+      ) return true;
+      const tid = String(n.getAttribute?.('data-testid') || '').toLowerCase();
+      if (tid === 'customize-sidebar-button' || tid === 'conversation-row-sidebar') return true;
+      const href = String(n.getAttribute?.('href') || '');
+      if (/^\/c\//.test(href)) return true;
+      if (typeof n.closest === 'function' && n.closest('#ag-cmdk-nav-root, #ag-topbar-storage-wrap, #ag-storage-cleanup-modal, #ag-context-meter, #ag-community-lounge-page, #ag-context-insights-page, #ag-profile-home-page, .ag-sbm-dock, [data-ag-ws-owned="true"], [data-testid="conversation-row-sidebar"], [data-cascade-id], [data-session-id], [data-sidebar-section-drop-id], [data-sidebar-row-id]')) {
+        return true;
+      }
+      return false;
+    };
+
+    if (pluginItemBtn && isExcludedCommunityNavNode(pluginItemBtn)) pluginItemBtn = null;
+
+    if ((!pluginsBtn || !automationsBtn || !newChatBtn || !pluginItemBtn) && typeof doc.querySelectorAll === 'function') {
+      const pluginsLabelRe = /^(?:plugins?|\u63d2\u4ef6|\u5916\u639b|customizations?|\u81ea\u5b9a\u4e49\u6269\u5c55|\u81ea\u5b9a\u4e49|\u81ea\u8a02\u64f4\u5c55|\u81ea\u8a02)$/i;
+      const automationsLabelRe = /^(?:automations?|\u81ea\u52a8\u5316|\u81ea\u52d5\u5316)$/i;
+      const newChatLabelRe = /^(?:new conversation|new chat|\u65b0\u5efa\u4f1a\u8bdd|\u65b0\u5efa\u5bf9\u8bdd|\u65b0\u5c0d\u8a71|\u65b0\u589e\u5c0d\u8a71)$/i;
+      const candidates = Array.from(doc.querySelectorAll('button, a, [role="button"], [role="listitem"]') || []);
+      for (const node of candidates) {
+        if (isExcludedCommunityNavNode(node)) continue;
+        const rawTxt = String(node.textContent || node.getAttribute?.('aria-label') || '').trim();
+        const txt = rawTxt.replace(/^[+\s]+/, '').trim().toLowerCase();
+        if (!pluginsBtn && pluginsLabelRe.test(txt)) pluginsBtn = node;
+        if (!automationsBtn && automationsLabelRe.test(txt)) automationsBtn = node;
+        if (!newChatBtn && newChatLabelRe.test(txt)) newChatBtn = node;
+        if (!pluginItemBtn && String(node.getAttribute?.('data-testid') || '').toLowerCase() === 'plugin-sidebar-item') pluginItemBtn = node;
+      }
+    }
 
     const ordinaryOfficialBtns = [automationsBtn, pluginsBtn].filter((b) => b && !isCenteredCapsuleNavBtn(b));
     const pickReferenceBtn = () => {
       const unselected = ordinaryOfficialBtns.find((b) => !isNavBtnSelected(b));
       if (unselected) return unselected;
       if (insightsBtn && !isNavBtnSelected(insightsBtn)) return insightsBtn;
-      return ordinaryOfficialBtns[0] || insightsBtn || null;
+      return ordinaryOfficialBtns[0] || insightsBtn || pluginItemBtn || null;
     };
     const refBtn = pickReferenceBtn();
 
@@ -5207,7 +5245,7 @@
     if (insightsBtn && insightsBtn.parentElement) {
       const directParent = insightsBtn.parentElement;
       const grandParent = directParent.parentElement;
-      const allSiblings = [pluginsBtn, automationsBtn, newChatBtn].filter(Boolean);
+      const allSiblings = [pluginsBtn, automationsBtn, newChatBtn, pluginItemBtn].filter(Boolean);
       const isRowWrapped = Boolean(
         grandParent
         && allSiblings.length >= 1
@@ -5236,32 +5274,33 @@
       };
     }
 
-    const fallbackTarget = pluginsBtn || automationsBtn || newChatBtn;
+    const fallbackTarget = pluginsBtn || automationsBtn || newChatBtn || pluginItemBtn;
     if (!fallbackTarget || !fallbackTarget.parentElement) return null;
+    const isBeforePluginItem = fallbackTarget === pluginItemBtn && !pluginsBtn && !automationsBtn && !newChatBtn;
     const directParent = fallbackTarget.parentElement;
     const grandParent = directParent.parentElement;
-    const officialBtns = [pluginsBtn, automationsBtn, newChatBtn].filter(Boolean);
+    const officialBtns = [pluginsBtn, automationsBtn, newChatBtn, pluginItemBtn].filter(Boolean);
     const directMatches = officialBtns.filter((b) => b.parentElement === directParent).length;
     const grandContainsAll = grandParent && officialBtns.length >= 2 && officialBtns.every((b) => grandParent.contains?.(b));
     if (directMatches === 1 && grandContainsAll) {
       return {
         parent: grandParent,
-        insertBefore: directParent.nextSibling || null,
+        insertBefore: isBeforePluginItem ? directParent : (directParent.nextSibling || null),
         useRowWrapper: true,
         referenceRow: directParent,
         referenceBtn: refBtn || fallbackTarget,
         sidebarContainer: resolveSidebarContainer(directParent, doc),
-        anchorKind: 'after-official-row'
+        anchorKind: isBeforePluginItem ? 'before-plugin-item-row' : 'after-official-row'
       };
     }
     return {
       parent: directParent,
-      insertBefore: fallbackTarget.nextSibling || null,
+      insertBefore: isBeforePluginItem ? fallbackTarget : (fallbackTarget.nextSibling || null),
       useRowWrapper: false,
       referenceRow: fallbackTarget,
       referenceBtn: refBtn || fallbackTarget,
       sidebarContainer: resolveSidebarContainer(fallbackTarget, doc),
-      anchorKind: 'after-official-btn'
+      anchorKind: isBeforePluginItem ? 'before-plugin-item' : 'after-official-btn'
     };
   }
 
@@ -15634,6 +15673,15 @@
       }
     };
 
+    const onSidebarInsightsMounted = () => {
+      if (disposed || isInternalMount || !sidebarEntryVisible) return;
+      if (isSupersededInstance()) { destroy(); return; }
+      const liveBtn = doc.getElementById?.(SIDEBAR_COMMUNITY_BTN_ID) || null;
+      if (!sidebarBtnEl || sidebarBtnEl.isConnected === false || !liveBtn || liveBtn.isConnected === false) {
+        scheduleSidebarMountHeal();
+      }
+    };
+
     const onWindowFocusOrVisible = () => {
       if (disposed) return;
       if (blurHiddenTimer) {
@@ -15641,6 +15689,9 @@
         blurHiddenTimer = null;
       }
       if (syncCommunityHiddenAttr()) return;
+      if (sidebarEntryVisible && (!sidebarBtnEl || sidebarBtnEl.isConnected === false || !doc.getElementById?.(SIDEBAR_COMMUNITY_BTN_ID))) {
+        scheduleSidebarMountHeal();
+      }
       if (!viewState.fullPageOpen && !viewState.floatingOpen) return;
       const nowMs = Date.now();
       if (storeState.errorCategory === 'rate_limited') {
@@ -15666,6 +15717,7 @@
       win.addEventListener('blur', onWindowBlurHiddenCheck);
       win.addEventListener('ag-open-context-details', onSiblingOpenEvent);
       win.addEventListener('ag-open-profile-home', onSiblingOpenEvent);
+      win.addEventListener('ag-sidebar-insights-mounted', onSidebarInsightsMounted);
       win.addEventListener('ag-host-theme-palette-change', syncAllThemes);
       win.addEventListener('ag-lite-mode-change', onLiteModeChange);
       doc.addEventListener('ag-lite-mode-change', onLiteModeChange);
@@ -15845,7 +15897,8 @@
           }
           const hasAnchorNow = Boolean(
             doc.getElementById?.('ag-sidebar-insights-btn')
-            || doc.querySelector?.('[data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"]')
+            || doc.querySelector?.('[data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"], [data-testid="plugin-sidebar-item"]')
+            || findSidebarCommunityAnchor(doc)
           );
           if (!hasAnchorNow) return;
           scheduleSidebarMountHeal();
@@ -16147,6 +16200,7 @@
         win.removeEventListener('blur', onWindowBlurHiddenCheck);
         win.removeEventListener('ag-open-context-details', onSiblingOpenEvent);
         win.removeEventListener('ag-open-profile-home', onSiblingOpenEvent);
+        win.removeEventListener('ag-sidebar-insights-mounted', onSidebarInsightsMounted);
         win.removeEventListener('ag-host-theme-palette-change', syncAllThemes);
         win.removeEventListener('ag-lite-mode-change', onLiteModeChange);
         doc.removeEventListener('ag-lite-mode-change', onLiteModeChange);

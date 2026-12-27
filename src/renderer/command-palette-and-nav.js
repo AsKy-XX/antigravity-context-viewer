@@ -2819,6 +2819,109 @@
   font-family: inherit;
   outline: none;
 }
+#ag-cmdk-nav-root select.ag-cp-select-native-proxy {
+  display: none !important;
+}
+#ag-cmdk-nav-root .ag-cp-dd-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+#ag-cmdk-nav-root .ag-cp-dd-trigger {
+  appearance: none;
+  height: 26px;
+  max-width: 180px;
+  padding: 0 8px 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ag-host-control-border, var(--ag-cp-border));
+  background: var(--ag-cp-panel);
+  color: var(--ag-cp-text);
+  font-size: 12px;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+}
+#ag-cmdk-nav-root .ag-cp-dd-trigger:hover {
+  background: var(--ag-cp-hover);
+  border-color: var(--ag-cp-border-strong);
+}
+#ag-cmdk-nav-root .ag-cp-dd-trigger:focus-visible,
+#ag-cmdk-nav-root .ag-cp-dd-wrap.is-open .ag-cp-dd-trigger {
+  border-color: var(--ag-cp-accent);
+  outline: 2px solid var(--ag-host-accent-border, var(--ag-cp-accent));
+  outline-offset: 1px;
+}
+#ag-cmdk-nav-root .ag-cp-dd-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ag-cmdk-nav-root .ag-cp-dd-caret {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  color: var(--ag-cp-muted);
+  transition: transform 140ms ease;
+}
+#ag-cmdk-nav-root .ag-cp-dd-wrap.is-open .ag-cp-dd-caret {
+  transform: rotate(180deg);
+  color: var(--ag-cp-text);
+}
+.ag-cp-dd-menu {
+  position: fixed;
+  z-index: 2147483645;
+  box-sizing: border-box;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--ag-host-control-border, var(--ag-cp-border));
+  background: var(--ag-panel-popover-bg, var(--ag-cp-panel));
+  color: var(--ag-panel-popover-fg, var(--ag-cp-text));
+  box-shadow: var(--ag-cp-shadow);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ag-cp-dd-opt {
+  appearance: none;
+  width: 100%;
+  min-height: 27px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ag-panel-popover-fg, var(--ag-cp-text));
+  font-size: 12px;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.ag-cp-dd-opt:hover,
+.ag-cp-dd-opt.is-highlighted {
+  background: var(--ag-panel-row-bg, var(--ag-cp-hover));
+}
+.ag-cp-dd-opt[aria-selected="true"] {
+  background: var(--ag-host-accent-soft-bg, var(--ag-cp-mark));
+  border-color: var(--ag-host-accent-border, var(--ag-cp-accent));
+  color: var(--ag-host-accent-on-soft, var(--ag-panel-popover-fg, var(--ag-cp-text)));
+  font-weight: 500;
+}
+.ag-cp-dd-check {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  opacity: 0;
+}
+.ag-cp-dd-opt[aria-selected="true"] .ag-cp-dd-check {
+  opacity: 1;
+}
 #ag-cmdk-nav-root .ag-cp-list {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -4881,7 +4984,172 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       return getPaletteState();
     }
 
+    let activeCpDropdown = null;
+
+    function closePaletteDropdown(restoreFocus = false) {
+      if (!activeCpDropdown) return false;
+      const cur = activeCpDropdown;
+      activeCpDropdown = null;
+      cur.wrap.classList.remove('is-open');
+      cur.trigger.setAttribute('aria-expanded', 'false');
+      try { cur.menu?.remove?.(); } catch { }
+      if (restoreFocus && cur.trigger.isConnected !== false) {
+        try { cur.trigger.focus(); } catch { }
+      }
+      return true;
+    }
+
+    function enhancePaletteProjectSelect() {
+      if (!dom.filtersEl || typeof dom.filtersEl.querySelector !== 'function') return;
+      const sel = dom.filtersEl.querySelector('select[data-ag-cp-project="1"]');
+      if (!sel || sel.classList?.contains?.('ag-cp-select-native-proxy')) return;
+      const d = doc;
+      if (!d || typeof d.createElement !== 'function') return;
+      sel.classList.add('ag-cp-select-native-proxy');
+      sel.tabIndex = -1;
+      sel.setAttribute('aria-hidden', 'true');
+      const wrap = d.createElement('span');
+      wrap.className = 'ag-cp-dd-wrap';
+      const trigger = d.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'ag-cp-dd-trigger';
+      trigger.setAttribute('role', 'combobox');
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.setAttribute('aria-label', sel.getAttribute('aria-label') || copy.allProjects);
+      const lbl = d.createElement('span');
+      lbl.className = 'ag-cp-dd-label';
+      const svgNs = 'http://www.w3.org/2000/svg';
+      const mkSvg = (pathD, cls) => {
+        const s = typeof d.createElementNS === 'function' ? d.createElementNS(svgNs, 'svg') : d.createElement('svg');
+        s.setAttribute('class', cls);
+        s.setAttribute('viewBox', '0 0 16 16');
+        s.setAttribute('fill', 'none');
+        s.setAttribute('stroke', 'currentColor');
+        s.setAttribute('stroke-width', '1.7');
+        s.setAttribute('stroke-linecap', 'round');
+        s.setAttribute('stroke-linejoin', 'round');
+        s.setAttribute('aria-hidden', 'true');
+        const p = typeof d.createElementNS === 'function' ? d.createElementNS(svgNs, 'path') : d.createElement('path');
+        p.setAttribute('d', pathD);
+        s.appendChild(p);
+        return s;
+      };
+      trigger.appendChild(lbl);
+      trigger.appendChild(mkSvg('M4 6l4 4 4-4', 'ag-cp-dd-caret'));
+      wrap.appendChild(trigger);
+      sel.parentElement?.insertBefore(wrap, sel.nextSibling);
+
+      const syncLbl = () => {
+        const opts = Array.from(sel.options || []);
+        const hit = opts.find((o) => o.value === sel.value) || opts[0];
+        lbl.textContent = hit ? String(hit.textContent || hit.value || '') : copy.allProjects;
+      };
+      syncLbl();
+
+      const openMenu = () => {
+        if (activeCpDropdown && activeCpDropdown.trigger === trigger) {
+          closePaletteDropdown(true);
+          return;
+        }
+        closePaletteDropdown(false);
+        const opts = Array.from(sel.options || []);
+        if (!opts.length || !d.body) return;
+        const menu = d.createElement('div');
+        menu.className = 'ag-cp-dd-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.setAttribute('data-ag-ws-owned', 'true');
+        menu.setAttribute('data-ag-plugin-i18n', 'true');
+        const btns = [];
+        let hiIdx = Math.max(0, opts.findIndex((o) => o.value === sel.value));
+        const setHi = (idx) => {
+          hiIdx = Math.max(0, Math.min(btns.length - 1, idx));
+          btns.forEach((b, i) => b.classList.toggle('is-highlighted', i === hiIdx));
+        };
+        opts.forEach((opt, i) => {
+          const b = d.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-cp-dd-opt';
+          b.setAttribute('role', 'option');
+          b.setAttribute('aria-selected', opt.value === sel.value ? 'true' : 'false');
+          const sp = d.createElement('span');
+          sp.textContent = String(opt.textContent || opt.value || '');
+          b.appendChild(sp);
+          b.appendChild(mkSvg('M3.2 8.2l3.1 3.1 6.5-6.6', 'ag-cp-dd-check'));
+          b.addEventListener('pointerenter', () => setHi(i));
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const val = opt.value;
+            closePaletteDropdown(true);
+            sel.value = val;
+            syncLbl();
+            setProjectFilter(val);
+          });
+          menu.appendChild(b);
+          btns.push(b);
+        });
+        d.body.appendChild(menu);
+        const rect = trigger.getBoundingClientRect();
+        const vw = Number(navWindow?.innerWidth || d.documentElement?.clientWidth || 1024);
+        const vh = Number(navWindow?.innerHeight || d.documentElement?.clientHeight || 768);
+        const w = Math.max(140, Math.round(rect.width));
+        menu.style.minWidth = `${w}px`;
+        const estH = Math.min(220, Math.max(40, menu.scrollHeight || opts.length * 30 + 10));
+        const below = Math.max(0, vh - rect.bottom - 8);
+        const above = Math.max(0, rect.top - 8);
+        if (below < estH && above > below) {
+          const maxH = Math.max(72, Math.min(220, Math.floor(above - 4)));
+          menu.style.maxHeight = `${maxH}px`;
+          menu.style.top = `${Math.max(6, Math.round(rect.top - Math.min(estH, maxH) - 4))}px`;
+        } else {
+          menu.style.maxHeight = `${Math.max(72, Math.min(220, Math.floor(below - 4)))}px`;
+          menu.style.top = `${Math.round(rect.bottom + 4)}px`;
+        }
+        menu.style.left = `${Math.max(6, Math.min(Math.round(rect.left), vw - w - 6))}px`;
+        wrap.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        setHi(hiIdx);
+        activeCpDropdown = {
+          wrap,
+          trigger,
+          menu,
+          move: (delta) => setHi((hiIdx + delta + btns.length) % btns.length),
+          commit: () => btns[hiIdx]?.click()
+        };
+      };
+
+      trigger.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openMenu();
+      });
+      trigger.addEventListener('keydown', (ev) => {
+        const mine = activeCpDropdown && activeCpDropdown.trigger === trigger;
+        if (ev.key === 'Escape' && mine) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          closePaletteDropdown(true);
+        } else if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeCpDropdown.move(1);
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeCpDropdown.move(-1);
+        } else if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeCpDropdown.commit();
+        } else if (ev.key === 'Tab' && mine) {
+          closePaletteDropdown(false);
+        }
+      });
+    }
+
     function closePalette() {
+      closePaletteDropdown(false);
       state.open = false;
       state.recordingAction = null;
       renderAll();
@@ -7640,7 +7908,11 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     }
 
     function renderPaletteFilters() {
-      if (dom.filtersEl) dom.filtersEl.innerHTML = renderPaletteFiltersMarkup();
+      closePaletteDropdown(false);
+      if (dom.filtersEl) {
+        dom.filtersEl.innerHTML = renderPaletteFiltersMarkup();
+        enhancePaletteProjectSelect();
+      }
     }
 
     function renderPaletteList() {
@@ -11210,6 +11482,9 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     function onRootClick(event) {
       const target = event && event.target;
       if (!target) return;
+      if (activeCpDropdown && !activeCpDropdown.wrap.contains(target) && !activeCpDropdown.menu?.contains?.(target)) {
+        closePaletteDropdown(false);
+      }
       const hit = findAttrTarget(target, [
         'data-ag-cp-action',
         'data-ag-cp-mode',
@@ -12965,6 +13240,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       dom.observedConvEl = null;
       dom.navCollapseBtn = null;
       dom.navHideBtn = null;
+      closePaletteDropdown(false);
       state.open = false;
       state.navCollapsing = false;
       state.navVisuallyExpanded = false;

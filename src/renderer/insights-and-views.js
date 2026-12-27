@@ -2509,6 +2509,7 @@
       background-color: rgba(15, 23, 42, 0.06) !important;
     }
     #${PROFILE_HOME_PAGE_ID} .ag-ph-btn:active:not(:disabled) { transform: scale(0.97); }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-share-btn svg { flex: none; }
     #${PROFILE_HOME_PAGE_ID} .ag-refresh-btn {
       transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease, opacity 140ms ease;
     }
@@ -4769,13 +4770,21 @@
     let automationsNode = explicitAutomations || null;
     let newChatNode = explicitNewChat || null;
     let projectsNode = null;
+    let firstPluginItemNode = typeof sidebarRoot.querySelector === 'function'
+      ? sidebarRoot.querySelector('[data-testid="plugin-sidebar-item"]')
+      : null;
+    if (firstPluginItemNode && isExcludedNonNavNode(firstPluginItemNode)) {
+      firstPluginItemNode = null;
+    }
 
     for (const node of items) {
-      const txt = String(node.textContent || node.getAttribute?.('aria-label') || '').trim().toLowerCase();
-      if (!customizationsNode && /^(customizations?|自定义扩展|自定义|自訂擴展|自訂)$/i.test(txt)) customizationsNode = node;
-      if (!automationsNode && /^(automations?|自动化|自動化)$/.test(txt)) automationsNode = node;
-      if (!newChatNode && /^(new conversation|new chat|新建会话|新對話)$/.test(txt)) newChatNode = node;
+      const rawTxt = String(node.textContent || node.getAttribute?.('aria-label') || '').trim();
+      const txt = rawTxt.replace(/^[+\s]+/, '').trim().toLowerCase();
+      if (!customizationsNode && /^(plugins?|插件|外掛|customizations?|自定义扩展|自定义|自訂擴展|自訂)$/i.test(txt)) customizationsNode = node;
+      if (!automationsNode && /^(automations?|自动化|自動化)$/i.test(txt)) automationsNode = node;
+      if (!newChatNode && /^(new conversation|new chat|新建会话|新建对话|新對話|新增對話)$/i.test(txt)) newChatNode = node;
       if (!projectsNode && /^(projects?|项目|项目列表|專案|專案列表)$/i.test(txt)) projectsNode = node;
+      if (!firstPluginItemNode && String(node.getAttribute?.('data-testid') || '').toLowerCase() === 'plugin-sidebar-item') firstPluginItemNode = node;
     }
 
     const officialNavBtns = [customizationsNode, automationsNode, newChatNode].filter(Boolean);
@@ -4789,7 +4798,7 @@
       let useRowWrapper = false;
       let parent = directParent;
       let referenceRow = targetNode;
-      let insertBefore = kind === 'before-projects' ? targetNode : (targetNode.nextSibling || null);
+      let insertBefore = (kind === 'before-projects' || kind === 'before-plugin-item') ? targetNode : (targetNode.nextSibling || null);
 
       if (grandParent && officialNavBtns.length >= 2) {
         const directMatches = officialNavBtns.filter((b) => b.parentElement === directParent).length;
@@ -4800,11 +4809,11 @@
           useRowWrapper = true;
           parent = grandParent;
           referenceRow = directParent;
-          insertBefore = kind === 'before-projects' ? directParent : (directParent.nextSibling || null);
+          insertBefore = (kind === 'before-projects' || kind === 'before-plugin-item') ? directParent : (directParent.nextSibling || null);
         }
       }
 
-      if (kind === 'before-projects' && !useRowWrapper && grandParent && directParent !== sidebarRoot) {
+      if ((kind === 'before-projects' || kind === 'before-plugin-item') && !useRowWrapper && grandParent && directParent !== sidebarRoot) {
         const directTag = String(directParent.tagName || '').toUpperCase();
         const directMatches = officialNavBtns.filter((b) => b.parentElement === directParent).length;
         const docRef = targetNode.ownerDocument || sidebarRoot;
@@ -4837,6 +4846,8 @@
     if (customizationsNode) return resolveInsertion(customizationsNode, 'after-customizations');
     if (projectsNode) return resolveInsertion(projectsNode, 'before-projects');
     if (automationsNode) return resolveInsertion(automationsNode, 'after-automations');
+    if (newChatNode) return resolveInsertion(newChatNode, 'after-new-chat');
+    if (firstPluginItemNode) return resolveInsertion(firstPluginItemNode, 'before-plugin-item');
     return null;
   }
 
@@ -7566,7 +7577,8 @@
     let observedPageSurfaceEl = null;
     let observedProfileSurfaceEl = null;
     let profileHeatmapCtrl = null;
-    let profileActivityCtrl = null;
+    let activeProfileShareModal = null;
+    let dispatchingInsightsMountedEvent = false;
     let syncProfileQuota = null;
     let profileCacheRecordsCtrl = null;
     let profilePlanEditorCtrl = null;
@@ -7637,23 +7649,23 @@
       return { overview: 'Usage Overview', compare: 'Model Comparison' };
     };
     const resolveActivityDashboardMod = () => {
-      if (win && win.AGActivityDashboard && typeof win.AGActivityDashboard.createActivityDashboardController === 'function') {
+      if (win && win.AGActivityDashboard && typeof win.AGActivityDashboard.openShareActivityModal === 'function' && typeof win.AGActivityDashboard.computeActivityV2Snapshot === 'function') {
         return win.AGActivityDashboard;
       }
-      if (typeof globalThis !== 'undefined' && globalThis.AGActivityDashboard && typeof globalThis.AGActivityDashboard.createActivityDashboardController === 'function') {
+      if (typeof globalThis !== 'undefined' && globalThis.AGActivityDashboard && typeof globalThis.AGActivityDashboard.openShareActivityModal === 'function' && typeof globalThis.AGActivityDashboard.computeActivityV2Snapshot === 'function') {
         return globalThis.AGActivityDashboard;
       }
       if (typeof require === 'function') {
         try {
           const m = require('./activity-dashboard');
-          if (m && typeof m.createActivityDashboardController === 'function') return m;
+          if (m && typeof m.openShareActivityModal === 'function' && typeof m.computeActivityV2Snapshot === 'function') return m;
         } catch { }
       }
       return null;
     };
-    const destroyProfileActivityDashboard = () => {
-      try { profileActivityCtrl?.destroy?.(); } catch { }
-      profileActivityCtrl = null;
+    const closeProfileShareModal = () => {
+      try { activeProfileShareModal?.close?.(); } catch { }
+      activeProfileShareModal = null;
     };
     const destroyProfilePlanEditor = () => {
       try { profilePlanEditorCtrl?.destroy?.(); } catch { }
@@ -7957,7 +7969,8 @@
             return;
           }
           const hasAnchorNow = Boolean(
-            doc.querySelector?.('[data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"]')
+            doc.querySelector?.('[data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"], [data-testid="plugin-sidebar-item"]')
+            || findSidebarInsightsAnchor(doc)
           );
           if (hasAnchorNow) {
             scheduleSidebarHostMountSync();
@@ -8027,7 +8040,8 @@
             return;
           }
           const hasAnchorNow = Boolean(
-            doc.querySelector?.('[data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"]')
+            doc.querySelector?.('[data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"], [data-testid="plugin-sidebar-item"]')
+            || findSidebarInsightsAnchor(doc)
           );
           if (!hasAnchorNow) return;
           scheduleSidebarHostMountSync();
@@ -10151,10 +10165,10 @@
       const labels = [];
       const labelSet = new Set();
       if (!doc) return { byId, labels, labelSet };
-      const scopeRoot = (boundSidebarContainer && boundSidebarContainer.isConnected !== false)
+      const primaryRoot = (boundSidebarContainer && boundSidebarContainer.isConnected !== false)
         ? boundSidebarContainer
         : (doc.body || doc.documentElement);
-      try {
+      const scanScope = (scopeRoot) => {
         walkHostSkippingOverlays(scopeRoot, (section) => {
           const id = String(section.getAttribute?.('data-sidebar-section-drop-id') || '').trim();
           if (!id || id === 'main-section-header') return;
@@ -10168,6 +10182,13 @@
             labels.push(label);
           }
         });
+      };
+      try {
+        scanScope(primaryRoot);
+        const fallbackRoot = doc.body || doc.documentElement;
+        if (byId.size === 0 && fallbackRoot && fallbackRoot !== primaryRoot) {
+          scanScope(fallbackRoot);
+        }
       } catch { }
       return { byId, labels, labelSet };
     }
@@ -13313,7 +13334,7 @@
         profileHeatmapCtrl = null;
       }
       syncProfileQuota = null;
-      destroyProfileActivityDashboard();
+      closeProfileShareModal();
       billingMount?.destroy();
       billingMount = null;
       destroyProfileCacheRecords();
@@ -13403,6 +13424,69 @@
           }
         }
       });
+      const shareBtn = doc.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'ag-ph-btn ag-ph-share-btn';
+      shareBtn.setAttribute('data-ag-ph-action', 'share');
+      shareBtn.setAttribute('data-ag-act-share', 'true');
+      const shareSvgNs = 'http://www.w3.org/2000/svg';
+      const shareIcon = typeof doc.createElementNS === 'function'
+        ? doc.createElementNS(shareSvgNs, 'svg')
+        : doc.createElement('svg');
+      shareIcon.setAttribute('width', '14');
+      shareIcon.setAttribute('height', '14');
+      shareIcon.setAttribute('viewBox', '0 0 16 16');
+      shareIcon.setAttribute('fill', 'none');
+      shareIcon.setAttribute('aria-hidden', 'true');
+      const sharePath = typeof doc.createElementNS === 'function'
+        ? doc.createElementNS(shareSvgNs, 'path')
+        : doc.createElement('path');
+      sharePath.setAttribute('d', 'M10.5 3.5a2 2 0 1 0 3.4 1.4M5.5 7l5-2.7M5.5 9l5 2.7M10.5 12.5a2 2 0 1 0 3.4-1.4M4 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z');
+      sharePath.setAttribute('stroke', 'currentColor');
+      sharePath.setAttribute('stroke-width', '1.4');
+      sharePath.setAttribute('stroke-linecap', 'round');
+      sharePath.setAttribute('stroke-linejoin', 'round');
+      shareIcon.appendChild(sharePath);
+      const shareLabel = doc.createElement('span');
+      shareLabel.className = 'ag-ph-share-label';
+      const shareModForCopy = resolveActivityDashboardMod();
+      const tLangShare = typeof globalThis !== 'undefined' && typeof globalThis.__AG_T_FOR_LANG__ === 'function'
+        ? globalThis.__AG_T_FOR_LANG__(lang, 'activityV2.shareBtn')
+        : '';
+      shareLabel.textContent = shareModForCopy?.getActivityV2Copy?.(lang)?.shareBtn
+        || (tLangShare && tLangShare !== 'activityV2.shareBtn' ? tLangShare : '')
+        || 'Share';
+      shareBtn.appendChild(shareIcon);
+      shareBtn.appendChild(shareLabel);
+      shareBtn.addEventListener('click', () => {
+        const activityMod = resolveActivityDashboardMod();
+        if (!activityMod) return;
+        const ledgerDeps = fetchedTokenHistoryCache && !deps.tokenData
+          ? { ...deps, tokenData: fetchedTokenHistoryCache }
+          : deps;
+        const memo = getMemoizedProfileData(ledgerDeps);
+        const shareLedger = memo?.baseLedger || {};
+        const rawRange = String(profileHeatmapRange || '').toLowerCase();
+        const windowKey = (rawRange === '7d' || rawRange === 'week')
+          ? '7D'
+          : ((rawRange === '30d' || rawRange === 'month')
+            ? '30D'
+            : ((rawRange === '90d' || rawRange === 'quarter') ? '90D' : '1Y'));
+        const snapshot = activityMod.computeActivityV2Snapshot(shareLedger, {
+          lang,
+          windowKey,
+          accountScope: profileAccountScope,
+          todayStr: shareLedger.todayStr
+        });
+        closeProfileShareModal();
+        activeProfileShareModal = activityMod.openShareActivityModal(snapshot, {
+          document: doc,
+          window: win,
+          triggerEl: shareBtn,
+          resolveReturnFocusEl: () => profileShellState?.shareBtn || shareBtn
+        });
+      });
+
       const backBtn = doc.createElement('button');
       backBtn.type = 'button';
       backBtn.className = 'ag-ph-btn';
@@ -13410,6 +13494,7 @@
       backBtn.textContent = copy.backToChat;
       backBtn.addEventListener('click', () => closeProfileHome({ viaNativeNav: false }));
       topbar.appendChild(refreshBtn);
+      topbar.appendChild(shareBtn);
       topbar.appendChild(backBtn);
       shell.appendChild(topbar);
 
@@ -13551,6 +13636,7 @@
         lastLayoutEpoch: -1,
         shell,
         topbar,
+        shareBtn,
         hero,
         avatarRing,
         avatarBox,
@@ -14234,51 +14320,7 @@
         const preservedHeatCard = (renderHeatmapFn && profileHeatmapCtrl)
           ? activePane.querySelector?.('[data-ag-ph-heatmap="true"]')
           : null;
-        const preservedActivityHost = profileActivityCtrl
-          ? activePane.querySelector?.('[data-ag-ph-activity-v2="true"]')
-          : null;
         while (activePane.firstChild) activePane.removeChild(activePane.firstChild);
-
-        const activityMod = resolveActivityDashboardMod();
-        if (activityMod) {
-          const activityHost = preservedActivityHost || doc.createElement('div');
-          if (!preservedActivityHost) {
-            activityHost.className = 'ag-ph-activity-v2-host';
-            activityHost.setAttribute('data-ag-ph-activity-v2', 'true');
-            activityHost.setAttribute('data-ag-ws-owned', 'true');
-            activityHost.setAttribute('data-ag-meter-ui', 'true');
-          }
-          activePane.appendChild(activityHost);
-          if (profileActivityCtrl && preservedActivityHost) {
-            try {
-              profileActivityCtrl.update({
-                ledger,
-                lang,
-                accountScope: profileAccountScope
-              });
-            } catch { }
-          } else {
-            destroyProfileActivityDashboard();
-            try {
-              profileActivityCtrl = activityMod.createActivityDashboardController(activityHost, {
-                document: doc,
-                window: win,
-                ledger,
-                lang,
-                accountScope: profileAccountScope,
-                onAccountScopeChange: (nextScope) => {
-                  const clean = String(nextScope || 'all');
-                  if (profileAccountScope !== clean) {
-                    profileAccountScope = clean;
-                    renderProfileHome();
-                  }
-                }
-              });
-            } catch {
-              profileActivityCtrl = null;
-            }
-          }
-        }
 
         const periodGrid = doc.createElement('div');
         periodGrid.className = 'ag-ph-period-grid';
@@ -14833,7 +14875,7 @@
       renderProfileHome({ resetScroll: Boolean(wasHidden && !section), wasHidden });
       if (section === 'trend' || section === 'cache' || section === 'plan-price' || section === 'activity') {
         const selector = section === 'activity'
-          ? '[data-ag-ph-activity-v2="true"]'
+          ? '[data-om-ph-period-kpis="true"]'
           : (section === 'trend'
             ? '[data-ag-ph-heatmap]'
             : (section === 'cache' ? '[data-ag-ph-cache]' : '[data-om-ph-plan-price="true"]'));
@@ -14869,7 +14911,7 @@
     function closeProfileHome(opts = {}) {
       billingMount?.destroy();
       billingMount = null;
-      destroyProfileActivityDashboard();
+      closeProfileShareModal();
       destroyProfileCacheRecords();
       destroyProfilePlanEditor();
       pendingProfileRerender = false;
@@ -14919,7 +14961,7 @@
           try { profileHeatmapCtrl.destroy?.(); } catch { }
           profileHeatmapCtrl = null;
         }
-        destroyProfileActivityDashboard();
+        closeProfileShareModal();
         resetProfileKeepAliveState();
         if (profileEl) {
           try { profileEl.remove?.(); } catch { }
@@ -15742,6 +15784,8 @@
       const desiredBtnCls = baseCls ? `${baseCls} ag-sidebar-insights-nav-btn` : 'ag-sidebar-insights-nav-btn';
 
       const mountSidebarNavEntry = true;
+      const wasInsightsConnectedBefore = Boolean(sidebarBtnEl && sidebarBtnEl.isConnected !== false);
+      let didInsertOrRemountInsights = false;
 
       isInternalSidebarSync = true;
       try {
@@ -15843,6 +15887,7 @@
             } else {
               anchor.parent.appendChild?.(mountNode);
             }
+            didInsertOrRemountInsights = true;
           }
 
           dedupeSidebarInsightsNodes(sidebarBtnEl, anchor.useRowWrapper ? sidebarRowEl : null);
@@ -15864,6 +15909,26 @@
         }
       } finally {
         isInternalSidebarSync = false;
+      }
+      if (
+        mountSidebarNavEntry
+        && !dispatchingInsightsMountedEvent
+        && sidebarBtnEl
+        && sidebarBtnEl.isConnected !== false
+        && (didInsertOrRemountInsights || !wasInsightsConnectedBefore || !doc.getElementById?.('ag-sidebar-community-btn'))
+      ) {
+        dispatchingInsightsMountedEvent = true;
+        try {
+          if (win && typeof win.dispatchEvent === 'function') {
+            const EvCtor = win.CustomEvent || (typeof CustomEvent === 'function' ? CustomEvent : null);
+            const evt = EvCtor
+              ? new EvCtor('ag-sidebar-insights-mounted', { detail: { buttonId: SIDEBAR_INSIGHTS_BTN_ID } })
+              : { type: 'ag-sidebar-insights-mounted', detail: { buttonId: SIDEBAR_INSIGHTS_BTN_ID } };
+            win.dispatchEvent(evt);
+          }
+        } catch { } finally {
+          dispatchingInsightsMountedEvent = false;
+        }
       }
       ensureSidebarBootOrDetachObserver();
 
@@ -15948,6 +16013,7 @@
       releaseFullPageBackgroundInert();
       try { pageCtrl.closePage({ viaNativeNav: true }); } catch { }
       try { closeProfileHome({ viaNativeNav: true }); } catch { }
+      closeProfileShareModal();
       if (boundSidebarContainer) {
         boundSidebarContainer.removeEventListener?.('click', onSidebarNativeClick, true);
         boundSidebarContainer = null;

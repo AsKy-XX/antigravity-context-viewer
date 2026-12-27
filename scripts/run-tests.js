@@ -605,7 +605,8 @@ const TEST_FILES = [
   'tests/meter-w72-pr609-vault-ledger-gc-safety.test.js',
   'tests/meter-swarm-tag-and-turn-hover-quota.test.js',
   'tests/meter-install-snapshot-dedupe-and-lock-preflight.test.js',
-  'tests/meter-session-error-recovery-phase1-2.test.js'
+  'tests/meter-session-error-recovery-phase1-2.test.js',
+  'tests/meter-w74-profile-share-community-nav-and-sidecar-select.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);

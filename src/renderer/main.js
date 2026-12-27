@@ -22197,9 +22197,12 @@
     const communityOk = !wantCommunity || Boolean(communityBtn && communityBtn.isConnected !== false);
     if (insightsOk && communityOk) return false;
 
-    const hostAnchor = typeof document.querySelector === 'function'
-      ? document.querySelector('[data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"]')
-      : null;
+    const hostAnchor = (typeof document.querySelector === 'function'
+      ? document.querySelector('#ag-sidebar-insights-btn, [data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"], [data-testid="plugin-sidebar-item"]')
+      : null)
+      || (typeof window !== 'undefined' && typeof window.AGInsightsAndViews?.findSidebarInsightsAnchor === 'function'
+        ? window.AGInsightsAndViews.findSidebarInsightsAnchor(document)
+        : null);
     if (!hostAnchor) return false;
 
     if (!insightsOk || !communityOk) {
@@ -54087,8 +54090,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_sidebar_community_entry_enabled', next ? 'true' : 'false'); } catch { }
     if (communityLoungeCtrl && typeof communityLoungeCtrl.setSidebarEntryVisible === 'function') {
       try { communityLoungeCtrl.setSidebarEntryVisible(next); } catch { }
-    } else if (next) {
+    } else if (next && isPluginGateModuleAllowed('community-lounge')) {
       try { syncCommunityLounge(currentPanelLanguage || 'zh-CN'); } catch { }
+    }
+    if (next && isPluginGateModuleAllowed('community-lounge')) {
+      const liveCommunityBtn = typeof document?.getElementById === 'function'
+        ? document.getElementById('ag-sidebar-community-btn')
+        : null;
+      if (!liveCommunityBtn || liveCommunityBtn.isConnected === false) {
+        try { ensureSidebarCustomNavEntriesMounted(); } catch { }
+      }
     }
     if (opts.persist !== false && (typeof window?.contextMeterAPI?.saveSettings === 'function' || hasLiveHttpBridge())) {
       void saveSettingsPayloadBridge({
@@ -86518,6 +86529,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       }
       void flushPendingSessionStatusPatchNow({ fromRetryTimer: true });
     }
+    try { ensureSidebarCustomNavEntriesMounted(); } catch { }
     if (hasAuthoritativeHostRestore) return;
     if (startupRestorePendingVisibleRetry) {
       startupRestorePendingVisibleRetry = false;
@@ -86560,10 +86572,26 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       void flushPendingSessionStatusPatchNow({ syncUnload: true });
     }
   };
+  const onSidebarInsightsMountedForCommunity = () => {
+    if (state.disposed || state.pluginSuspended || !rendererSidebarModulesReady) return;
+    if (!sidebarCommunityEntryEnabled || !isPluginGateModuleAllowed('community-lounge')) return;
+    const btn = typeof document?.getElementById === 'function' ? document.getElementById('ag-sidebar-community-btn') : null;
+    if (!btn || btn.isConnected === false) {
+      try { syncCommunityLounge(currentPanelLanguage || 'zh-CN'); } catch { }
+    }
+  };
+  const onWindowFocusSidebarHeal = () => {
+    if (state.disposed || state.pluginSuspended || !rendererSidebarModulesReady) return;
+    try { ensureSidebarCustomNavEntriesMounted(); } catch { }
+  };
   try {
     if (typeof window?.addEventListener === 'function') {
       window.addEventListener('resize', onComposerResize);
       activeDisposers.add(() => window?.removeEventListener?.('resize', onComposerResize));
+      window.addEventListener('ag-sidebar-insights-mounted', onSidebarInsightsMountedForCommunity);
+      activeDisposers.add(() => window?.removeEventListener?.('ag-sidebar-insights-mounted', onSidebarInsightsMountedForCommunity));
+      window.addEventListener('focus', onWindowFocusSidebarHeal);
+      activeDisposers.add(() => window?.removeEventListener?.('focus', onWindowFocusSidebarHeal));
       window.addEventListener('ag-context-meter:transport-ready', onHostTransportReady);
       activeDisposers.add(() => window?.removeEventListener?.('ag-context-meter:transport-ready', onHostTransportReady));
       window.addEventListener('storage', onSessionStatusStorageSync);

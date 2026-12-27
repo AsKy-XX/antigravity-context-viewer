@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 (function initRequestReplayDrawer(globalObj) {
   'use strict';
 
@@ -545,13 +544,123 @@
 .ag-replay-textarea {
   width: 100%;
   box-sizing: border-box;
-  border-radius: 7px;
+  border-radius: 10px;
   border: 1px solid var(--ag-rp-border);
   background: var(--ag-rp-surface);
   color: var(--ag-rp-fg);
   font-size: 12px;
   padding: 6px 8px;
   font-family: inherit;
+}
+select.ag-replay-select-native-proxy {
+  display: none !important;
+}
+.ag-replay-dd-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.ag-replay-msg-head .ag-replay-dd-wrap {
+  width: auto;
+  min-width: 108px;
+}
+.ag-replay-dd-trigger {
+  appearance: none;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 9px 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ag-host-control-border, var(--ag-rp-border));
+  background: var(--ag-rp-surface);
+  color: var(--ag-rp-fg);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 130ms ease, background-color 130ms ease;
+}
+.ag-replay-dd-trigger:hover:not(:disabled) {
+  background: var(--ag-rp-surface-2);
+  border-color: var(--ag-host-accent-border, var(--ag-rp-border));
+}
+.ag-replay-dd-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ag-replay-dd-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-replay-dd-caret {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  color: var(--ag-rp-muted);
+  transition: transform 150ms ease;
+}
+.ag-replay-dd-wrap.is-open .ag-replay-dd-caret {
+  transform: rotate(180deg);
+  color: var(--ag-rp-fg);
+}
+.ag-replay-dd-menu {
+  position: fixed;
+  z-index: 2147483645;
+  box-sizing: border-box;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--ag-host-control-border, var(--ag-rp-border));
+  background: var(--ag-panel-popover-bg, var(--ag-rp-surface));
+  color: var(--ag-panel-popover-fg, var(--ag-rp-fg));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.44);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ag-replay-dd-opt {
+  appearance: none;
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ag-panel-popover-fg, var(--ag-rp-fg));
+  font-family: inherit;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.ag-replay-dd-opt:hover:not(:disabled),
+.ag-replay-dd-opt.is-highlighted:not(:disabled) {
+  background: var(--ag-panel-row-bg, var(--ag-rp-surface-2));
+}
+.ag-replay-dd-opt[aria-selected="true"] {
+  background: var(--ag-host-accent-soft-bg, var(--ag-rp-surface-2));
+  border-color: var(--ag-host-accent-border, var(--ag-rp-border));
+  color: var(--ag-host-accent-on-soft, var(--ag-panel-popover-fg, var(--ag-rp-fg)));
+  font-weight: 500;
+}
+.ag-replay-dd-check {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  opacity: 0;
+}
+.ag-replay-dd-opt[aria-selected="true"] .ag-replay-dd-check {
+  opacity: 1;
 }
 .ag-replay-textarea {
   min-height: 68px;
@@ -757,6 +866,167 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
 
     let returnFocus = null;
     let openVersion = 0;
+    let activeReplayDropdown = null;
+
+    function closeActiveReplayDropdown(restoreFocus = false) {
+      if (!activeReplayDropdown) return false;
+      const cur = activeReplayDropdown;
+      activeReplayDropdown = null;
+      cur.wrap.classList.remove('is-open');
+      cur.trigger.setAttribute('aria-expanded', 'false');
+      try { cur.menu?.remove?.(); } catch {}
+      if (restoreFocus && cur.trigger.isConnected !== false && !cur.trigger.disabled) {
+        try { cur.trigger.focus({ preventScroll: true }); } catch {}
+      }
+      return true;
+    }
+
+    function enhanceReplaySelect(selectEl, ariaLabelText = '') {
+      selectEl.classList.add('ag-replay-select-native-proxy');
+      selectEl.tabIndex = -1;
+      selectEl.setAttribute('aria-hidden', 'true');
+      const wrap = doc.createElement('div');
+      wrap.className = 'ag-replay-dd-wrap';
+      const trigger = doc.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'ag-replay-dd-trigger';
+      trigger.setAttribute('role', 'combobox');
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (ariaLabelText) trigger.setAttribute('aria-label', ariaLabelText);
+      trigger.disabled = Boolean(selectEl.disabled);
+      const lbl = doc.createElement('span');
+      lbl.className = 'ag-replay-dd-label';
+      const svgNs = 'http://www.w3.org/2000/svg';
+      const mkIcon = (d, cls) => {
+        const s = typeof doc.createElementNS === 'function' ? doc.createElementNS(svgNs, 'svg') : doc.createElement('svg');
+        s.setAttribute('class', cls);
+        s.setAttribute('viewBox', '0 0 16 16');
+        s.setAttribute('fill', 'none');
+        s.setAttribute('stroke', 'currentColor');
+        s.setAttribute('stroke-width', '1.7');
+        s.setAttribute('stroke-linecap', 'round');
+        s.setAttribute('stroke-linejoin', 'round');
+        s.setAttribute('aria-hidden', 'true');
+        const p = typeof doc.createElementNS === 'function' ? doc.createElementNS(svgNs, 'path') : doc.createElement('path');
+        p.setAttribute('d', d);
+        s.appendChild(p);
+        return s;
+      };
+      trigger.appendChild(lbl);
+      trigger.appendChild(mkIcon('M4 6l4 4 4-4', 'ag-replay-dd-caret'));
+      wrap.appendChild(trigger);
+
+      const syncLabel = () => {
+        const opts = Array.from(selectEl.options || []);
+        const hit = opts.find((o) => o.value === selectEl.value) || opts[0];
+        const txt = hit ? String(hit.textContent || hit.value || '') : '';
+        lbl.textContent = txt;
+        trigger.title = txt;
+        trigger.disabled = Boolean(selectEl.disabled);
+      };
+      syncLabel();
+      selectEl.addEventListener('change', syncLabel);
+
+      const openMenu = () => {
+        if (trigger.disabled) return;
+        if (activeReplayDropdown && activeReplayDropdown.trigger === trigger) {
+          closeActiveReplayDropdown(true);
+          return;
+        }
+        closeActiveReplayDropdown(false);
+        const opts = Array.from(selectEl.options || []);
+        if (!opts.length || !mountRoot) return;
+        const menu = doc.createElement('div');
+        menu.className = 'ag-replay-dd-menu';
+        menu.setAttribute('role', 'listbox');
+        if (typeof markPluginOwnedNode === 'function') markPluginOwnedNode(menu);
+        menu.setAttribute('data-ag-plugin-i18n', 'true');
+        const buttons = [];
+        let hiIdx = Math.max(0, opts.findIndex((o) => o.value === selectEl.value));
+        const setHi = (idx) => {
+          hiIdx = Math.max(0, Math.min(buttons.length - 1, idx));
+          buttons.forEach((b, i) => b.classList.toggle('is-highlighted', i === hiIdx));
+        };
+        opts.forEach((opt, i) => {
+          const b = doc.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-replay-dd-opt';
+          b.setAttribute('role', 'option');
+          b.setAttribute('aria-selected', opt.value === selectEl.value ? 'true' : 'false');
+          const sp = doc.createElement('span');
+          sp.textContent = String(opt.textContent || opt.value || '');
+          b.appendChild(sp);
+          b.appendChild(mkIcon('M3.2 8.2l3.1 3.1 6.5-6.6', 'ag-replay-dd-check'));
+          b.addEventListener('pointerenter', () => setHi(i));
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const prev = selectEl.value;
+            selectEl.value = opt.value;
+            syncLabel();
+            closeActiveReplayDropdown(true);
+            if (prev !== opt.value) selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          menu.appendChild(b);
+          buttons.push(b);
+        });
+        mountRoot.appendChild(menu);
+        const rect = trigger.getBoundingClientRect();
+        const vw = Number(win?.innerWidth || doc.documentElement?.clientWidth || 1024);
+        const vh = Number(win?.innerHeight || doc.documentElement?.clientHeight || 768);
+        const w = Math.max(120, Math.round(rect.width));
+        menu.style.width = `${w}px`;
+        const estH = Math.min(240, Math.max(40, menu.scrollHeight || opts.length * 32 + 10));
+        const below = Math.max(0, vh - rect.bottom - 8);
+        const above = Math.max(0, rect.top - 8);
+        if (below < estH && above > below) {
+          const maxH = Math.max(72, Math.min(240, Math.floor(above - 4)));
+          menu.style.maxHeight = `${maxH}px`;
+          menu.style.top = `${Math.max(6, Math.round(rect.top - Math.min(estH, maxH) - 4))}px`;
+        } else {
+          menu.style.maxHeight = `${Math.max(72, Math.min(240, Math.floor(below - 4)))}px`;
+          menu.style.top = `${Math.round(rect.bottom + 4)}px`;
+        }
+        menu.style.left = `${Math.max(6, Math.min(Math.round(rect.left), vw - w - 6))}px`;
+        wrap.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        setHi(hiIdx);
+        activeReplayDropdown = {
+          wrap,
+          trigger,
+          menu,
+          move: (delta) => setHi((hiIdx + delta + buttons.length) % buttons.length),
+          commit: () => buttons[hiIdx]?.click()
+        };
+      };
+
+      trigger.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openMenu();
+      });
+      trigger.addEventListener('keydown', (ev) => {
+        if (trigger.disabled) return;
+        const mine = activeReplayDropdown && activeReplayDropdown.trigger === trigger;
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeReplayDropdown.move(1);
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeReplayDropdown.move(-1);
+        } else if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeReplayDropdown.commit();
+        } else if (ev.key === 'Tab' && mine) {
+          closeActiveReplayDropdown(false);
+        }
+      });
+      return wrap;
+    }
     const backdrop = doc.createElement('div');
     if (typeof markPluginOwnedNode === 'function') markPluginOwnedNode(backdrop);
     backdrop.setAttribute('data-ag-plugin-i18n', 'true');
@@ -982,6 +1252,7 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
     }
 
     function render() {
+      closeActiveReplayDropdown(false);
       const copy = resolveReplayCopy(state.lang);
       backdrop.setAttribute('data-ag-replay-theme', state.theme);
       titleEl.textContent = copy.title;
@@ -1052,6 +1323,7 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
       });
       modelField.appendChild(modelLbl);
       modelField.appendChild(modelSel);
+      modelField.appendChild(enhanceReplaySelect(modelSel, copy.modelLabel));
 
       const effortField = doc.createElement('div');
       effortField.className = 'ag-replay-field';
@@ -1081,6 +1353,7 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
       });
       effortField.appendChild(effortLbl);
       effortField.appendChild(effortSel);
+      effortField.appendChild(enhanceReplaySelect(effortSel, copy.effortLabel));
 
       const tempField = doc.createElement('div');
       tempField.className = 'ag-replay-field';
@@ -1197,6 +1470,7 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
           state.messages[idx].role = roleSel.value;
         });
         head.appendChild(roleSel);
+        head.appendChild(enhanceReplaySelect(roleSel, copy.roleUser));
 
         if (state.messages.length > 1) {
           const rmBtn = doc.createElement('button');
@@ -1376,6 +1650,7 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
     }
 
     async function close() {
+      closeActiveReplayDropdown(false);
       ++openVersion;
       if (!state.open) return;
       if (state.running || state.activeReplayId) {
@@ -1397,9 +1672,23 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
       void runReplay();
     });
     backdrop.addEventListener('click', (ev) => {
+      if (activeReplayDropdown && !activeReplayDropdown.wrap.contains(ev.target) && !activeReplayDropdown.menu?.contains?.(ev.target)) {
+        closeActiveReplayDropdown(false);
+      }
       if (ev.target === backdrop) void close();
     });
+    const onOutsidePointerDown = (ev) => {
+      if (!activeReplayDropdown) return;
+      if (activeReplayDropdown.wrap.contains(ev.target) || activeReplayDropdown.menu?.contains?.(ev.target)) return;
+      closeActiveReplayDropdown(false);
+    };
     const onKeyDown = (ev) => {
+      if (state.open && ev.key === 'Escape' && activeReplayDropdown) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeActiveReplayDropdown(true);
+        return;
+      }
       if (state.open && ev.key === 'Tab') {
         const items = Array.from(
           panel.querySelectorAll?.(
@@ -1459,6 +1748,7 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
       win.addEventListener('keydown', onKeyDown);
     }
     if (doc && typeof doc.addEventListener === 'function') {
+      doc.addEventListener('pointerdown', onOutsidePointerDown, true);
       doc.addEventListener('ag-host-theme-palette-change', onPaletteChange);
       doc.addEventListener('ag-lite-mode-change', onLiteModeChange);
       doc.addEventListener('ag:lite-mode-changed', onLiteModeChange);
@@ -1548,7 +1838,9 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
     }
 
     function dispose() {
+      closeActiveReplayDropdown(false);
       state.disposed = true;
+      try { doc?.removeEventListener?.('pointerdown', onOutsidePointerDown, true); } catch {}
       if (state.running || state.activeReplayId) {
         void abortActiveReplay();
       }

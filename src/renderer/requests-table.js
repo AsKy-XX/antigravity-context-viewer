@@ -988,7 +988,7 @@
     .rt-filter-select {
       height: 26px;
       padding: 0 8px;
-      border-radius: 7px;
+      border-radius: 10px;
       border: 1px solid var(--rt-border-strong);
       background: var(--rt-btn-bg);
       color: var(--rt-fg);
@@ -996,6 +996,108 @@
       font-size: 11.5px;
       cursor: pointer;
       max-width: 190px;
+    }
+    select.rt-filter-select-native-proxy {
+      display: none !important;
+    }
+    .rt-dd-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      max-width: 196px;
+    }
+    .rt-dd-trigger {
+      appearance: none;
+      height: 26px;
+      max-width: 196px;
+      padding: 0 8px 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--rt-border-strong);
+      background: var(--rt-btn-bg);
+      color: var(--rt-fg);
+      font-family: inherit;
+      font-size: 11.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .rt-dd-trigger:hover {
+      background: var(--rt-btn-hover);
+    }
+    .rt-dd-trigger:focus-visible,
+    .rt-dd-wrap.is-open .rt-dd-trigger {
+      outline: 2px solid var(--ag-host-accent-border, var(--rt-pill-active-bg));
+      outline-offset: 1px;
+    }
+    .rt-dd-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rt-dd-caret {
+      width: 11px;
+      height: 11px;
+      flex: 0 0 auto;
+      color: var(--rt-muted);
+      transition: transform 140ms ease;
+    }
+    .rt-dd-wrap.is-open .rt-dd-caret {
+      transform: rotate(180deg);
+      color: var(--rt-fg);
+    }
+    .rt-dd-menu {
+      position: fixed;
+      z-index: 2147483645;
+      box-sizing: border-box;
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--ag-host-control-border, var(--rt-border-strong));
+      background: var(--ag-panel-popover-bg, var(--rt-btn-bg));
+      color: var(--ag-panel-popover-fg, var(--rt-fg));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .rt-dd-opt {
+      appearance: none;
+      width: 100%;
+      min-height: 26px;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ag-panel-popover-fg, var(--rt-fg));
+      font-family: inherit;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .rt-dd-opt:hover,
+    .rt-dd-opt.is-highlighted {
+      background: var(--ag-panel-row-bg, var(--rt-btn-hover));
+    }
+    .rt-dd-opt[aria-selected="true"] {
+      background: var(--ag-host-accent-soft-bg, var(--rt-btn-hover));
+      border-color: var(--ag-host-accent-border, var(--rt-border-strong));
+      color: var(--ag-host-accent-on-soft, var(--ag-panel-popover-fg, var(--rt-fg)));
+      font-weight: 500;
+    }
+    .rt-dd-check {
+      width: 11px;
+      height: 11px;
+      flex: 0 0 auto;
+      opacity: 0;
+    }
+    .rt-dd-opt[aria-selected="true"] .rt-dd-check {
+      opacity: 1;
     }
     .rt-filter-sep {
       width: 1px;
@@ -2668,8 +2770,176 @@
     if (state.minDurationMs !== null) minDurCtrl.inp.value = String(Number((state.minDurationMs / 1000).toFixed(2)));
     if (state.maxCacheHitPct !== null) maxCacheCtrl.inp.value = String(state.maxCacheHitPct);
 
+    let activeRtDropdown = null;
+
+    function closeActiveRtDropdown(restoreFocus = false) {
+      if (!activeRtDropdown) return false;
+      const cur = activeRtDropdown;
+      activeRtDropdown = null;
+      cur.wrap.classList.remove('is-open');
+      cur.trigger.setAttribute('aria-expanded', 'false');
+      try { cur.menu?.remove?.(); } catch { }
+      if (restoreFocus && cur.trigger.isConnected !== false) {
+        try { cur.trigger.focus(); } catch { }
+      }
+      return true;
+    }
+
+    function enhanceRtSelect(selectEl) {
+      selectEl.classList.add('rt-filter-select-native-proxy');
+      selectEl.tabIndex = -1;
+      selectEl.setAttribute('aria-hidden', 'true');
+      const wrap = doc.createElement('span');
+      wrap.className = 'rt-dd-wrap';
+      const trigger = doc.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'rt-dd-trigger';
+      trigger.setAttribute('role', 'combobox');
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (selectEl.getAttribute('aria-label')) trigger.setAttribute('aria-label', selectEl.getAttribute('aria-label'));
+      const lbl = doc.createElement('span');
+      lbl.className = 'rt-dd-label';
+      const svgNs = 'http://www.w3.org/2000/svg';
+      const mkSvg = (d, cls) => {
+        const s = typeof doc.createElementNS === 'function' ? doc.createElementNS(svgNs, 'svg') : doc.createElement('svg');
+        s.setAttribute('class', cls);
+        s.setAttribute('viewBox', '0 0 16 16');
+        s.setAttribute('fill', 'none');
+        s.setAttribute('stroke', 'currentColor');
+        s.setAttribute('stroke-width', '1.7');
+        s.setAttribute('stroke-linecap', 'round');
+        s.setAttribute('stroke-linejoin', 'round');
+        s.setAttribute('aria-hidden', 'true');
+        const p = typeof doc.createElementNS === 'function' ? doc.createElementNS(svgNs, 'path') : doc.createElement('path');
+        p.setAttribute('d', d);
+        s.appendChild(p);
+        return s;
+      };
+      trigger.appendChild(lbl);
+      trigger.appendChild(mkSvg('M4 6l4 4 4-4', 'rt-dd-caret'));
+      wrap.appendChild(trigger);
+
+      const sync = () => {
+        const opts = Array.from(selectEl.options || selectEl.children || []);
+        const hit = opts.find((o) => o.value === selectEl.value) || opts[0];
+        const txt = hit ? String(hit.textContent || hit.value || '') : '';
+        lbl.textContent = txt;
+        trigger.title = txt;
+        if (selectEl.getAttribute('aria-label')) trigger.setAttribute('aria-label', selectEl.getAttribute('aria-label'));
+      };
+      sync();
+      selectEl.addEventListener('change', sync);
+
+      const openMenu = () => {
+        if (activeRtDropdown && activeRtDropdown.trigger === trigger) {
+          closeActiveRtDropdown(true);
+          return;
+        }
+        closeActiveRtDropdown(false);
+        const opts = Array.from(selectEl.options || selectEl.children || []);
+        const menuHost = shadow || doc.body;
+        if (!opts.length || !menuHost) return;
+        const menu = doc.createElement('div');
+        menu.className = 'rt-dd-menu';
+        menu.setAttribute('role', 'listbox');
+        const btns = [];
+        let hiIdx = Math.max(0, opts.findIndex((o) => o.value === selectEl.value));
+        const setHi = (idx) => {
+          hiIdx = Math.max(0, Math.min(btns.length - 1, idx));
+          btns.forEach((b, i) => b.classList.toggle('is-highlighted', i === hiIdx));
+        };
+        opts.forEach((opt, i) => {
+          const b = doc.createElement('button');
+          b.type = 'button';
+          b.className = 'rt-dd-opt';
+          b.setAttribute('role', 'option');
+          b.setAttribute('aria-selected', opt.value === selectEl.value ? 'true' : 'false');
+          const sp = doc.createElement('span');
+          sp.textContent = String(opt.textContent || opt.value || '');
+          b.appendChild(sp);
+          b.appendChild(mkSvg('M3.2 8.2l3.1 3.1 6.5-6.6', 'rt-dd-check'));
+          b.addEventListener('pointerenter', () => setHi(i));
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const prev = selectEl.value;
+            selectEl.value = opt.value;
+            sync();
+            closeActiveRtDropdown(true);
+            if (prev !== opt.value) selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          menu.appendChild(b);
+          btns.push(b);
+        });
+        menuHost.appendChild(menu);
+        const rect = trigger.getBoundingClientRect();
+        const vw = Number(win?.innerWidth || doc.documentElement?.clientWidth || 1024);
+        const vh = Number(win?.innerHeight || doc.documentElement?.clientHeight || 768);
+        const w = Math.max(128, Math.round(rect.width));
+        menu.style.minWidth = `${w}px`;
+        const estH = Math.min(220, Math.max(40, menu.scrollHeight || opts.length * 28 + 10));
+        const below = Math.max(0, vh - rect.bottom - 8);
+        const above = Math.max(0, rect.top - 8);
+        if (below < estH && above > below) {
+          const maxH = Math.max(72, Math.min(220, Math.floor(above - 4)));
+          menu.style.maxHeight = `${maxH}px`;
+          menu.style.top = `${Math.max(6, Math.round(rect.top - Math.min(estH, maxH) - 4))}px`;
+        } else {
+          menu.style.maxHeight = `${Math.max(72, Math.min(220, Math.floor(below - 4)))}px`;
+          menu.style.top = `${Math.round(rect.bottom + 4)}px`;
+        }
+        menu.style.left = `${Math.max(6, Math.min(Math.round(rect.left), vw - w - 6))}px`;
+        wrap.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        setHi(hiIdx);
+        activeRtDropdown = {
+          wrap,
+          trigger,
+          menu,
+          move: (delta) => setHi((hiIdx + delta + btns.length) % btns.length),
+          commit: () => btns[hiIdx]?.click()
+        };
+      };
+
+      trigger.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openMenu();
+      });
+      trigger.addEventListener('keydown', (ev) => {
+        const mine = activeRtDropdown && activeRtDropdown.trigger === trigger;
+        if (ev.key === 'Escape' && mine) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          closeActiveRtDropdown(true);
+        } else if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeRtDropdown.move(1);
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeRtDropdown.move(-1);
+        } else if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          if (!mine) openMenu();
+          else activeRtDropdown.commit();
+        } else if (ev.key === 'Tab' && mine) {
+          closeActiveRtDropdown(false);
+        }
+      });
+
+      return { wrap, sync };
+    }
+
+    const modelDropdown = enhanceRtSelect(modelSelect);
+    const dateDropdown = enhanceRtSelect(dateSelect);
+
     filterFacetsWrap.appendChild(modelSelect);
+    filterFacetsWrap.appendChild(modelDropdown.wrap);
     filterFacetsWrap.appendChild(dateSelect);
+    filterFacetsWrap.appendChild(dateDropdown.wrap);
     filterFacetsWrap.appendChild(facetSep);
     filterFacetsWrap.appendChild(minCostCtrl.box);
     filterFacetsWrap.appendChild(minDurCtrl.box);
@@ -2779,6 +3049,7 @@
       for (let i = 0; i < DATE_PRESET_OPTS.length; i++) {
         if (dateOpts[i]) dateOpts[i].textContent = rtT(DATE_PRESET_OPTS[i][1]);
       }
+      dateDropdown.sync();
       minCostCtrl.lbl.textContent = rtT('reqTable.filterCostMin');
       minDurCtrl.lbl.textContent = rtT('reqTable.filterDurMin');
       maxCacheCtrl.lbl.textContent = rtT('reqTable.filterCacheMax');
@@ -3266,12 +3537,15 @@
         modelSelect.appendChild(opt);
       }
       modelSelect.value = curVal;
+      modelDropdown.sync();
     }
 
     function syncFilterControlInputs() {
       if (searchInput.value !== state.query) searchInput.value = state.query;
       modelSelect.value = state.models[0] || '';
       dateSelect.value = state.datePreset || 'all';
+      modelDropdown.sync();
+      dateDropdown.sync();
       const costStr = state.minCostUsd !== null ? String(state.minCostUsd) : '';
       if (minCostCtrl.inp.value !== costStr) minCostCtrl.inp.value = costStr;
       const durStr = state.minDurationMs !== null ? String(Number((state.minDurationMs / 1000).toFixed(2))) : '';
@@ -6080,8 +6354,16 @@
     exportJsonBtn.addEventListener('click', () => { void handleExportFormat('json'); });
 
     function onDocumentPointerDown(ev) {
-      if (state.disposed || !state.exportMenuOpen) return;
+      if (state.disposed) return;
       const path = typeof ev?.composedPath === 'function' ? ev.composedPath() : [];
+      if (activeRtDropdown) {
+        const insideDd = path.includes(activeRtDropdown.wrap)
+          || path.includes(activeRtDropdown.menu)
+          || activeRtDropdown.wrap.contains?.(ev?.target)
+          || activeRtDropdown.menu?.contains?.(ev?.target);
+        if (!insideDd) closeActiveRtDropdown(false);
+      }
+      if (!state.exportMenuOpen) return;
       if (path.includes(exportWrap) || exportWrap.contains?.(ev?.target)) return;
       setExportMenuOpen(false);
     }
@@ -6241,6 +6523,7 @@
         clearTimeout(filterDebounceTimer);
         filterDebounceTimer = null;
       }
+      closeActiveRtDropdown(false);
       exportCtrl?.dispose?.();
       if (toastTimer) {
         clearTimeout(toastTimer);

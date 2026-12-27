@@ -867,7 +867,7 @@ test('4. 个人 Token 用量主页：核心 5 项数据条 + 从左往右热力�
   assert.ok(profileEl && !profileEl.hidden);
 
   const topActions = profileEl.querySelectorAll('.ag-ph-topbar button').map((b) => b.getAttribute('data-ag-ph-action'));
-  assert.deepEqual(topActions, ['refresh', 'back']);
+  assert.deepEqual(topActions, ['refresh', 'share', 'back']);
 
   const statVal = (key) => profileEl.querySelector(`[data-stat-key="${key}"] .ag-ph-stat-val`)?.textContent;
   assert.equal(statVal('totalTokens'), '1.25M');
