@@ -1,20 +1,20 @@
-# v1.2.13
+# v1.2.14
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.13_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.13_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.13_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.13.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.14_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.14_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.14_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.14.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **恢复个人用量主页首屏正位并原生集成顶栏分享按钮**. 移除个人用量主页默认子页顶部重复挂载的新统计大面板, 让原版四周期卡片与多视角热力图回到第一屏正位. 在原版顶栏刷新与返回按钮之间原生集成样式统一的极简分享按钮, 支持全部 32 语种本地化文案、按热力图周期映射统计窗口、单独触发时自动注入弹窗样式表, 并在退出个人主页时同步清理分享弹窗.
-- **修复 Antigravity 2.43.1 与原生插件模式下左栏社区讨论偶发漏挂问题**. 补齐 `insights-and-views.js` 与 `community-lounge.js` 对新版侧栏中文/繁中/英文文案 (`新建对话`、`自动化`、`插件`) 及 `[data-testid="plugin-sidebar-item"]` 锚点的识别回退, 放宽 `main.js` 的 `ensureSidebarCustomNavEntriesMounted()` 锚点放行判定, 新增 `ag-sidebar-insights-mounted` 挂载联动事件与窗口切回前台自愈补挂, 保障开启状态下稳定紧贴上下文汇总正下方挂载.
-- **统一 AGY-Context 原生插件 Sidecar 面板与渲染层下拉框 UI**. 在 `sidecars/panel/sidecar-ui.js` 与 `sidecar-ui.css` 封装自定义圆角主题下拉增强器, 视觉隐藏原生 `<select>` 代理并保持 `.value`、表单读取、预设切换、多语言选项翻译与端点预览 100% 双向同步, 支持完整键盘导航、点击外部/切换页签自动收起、近底自动向上翻转与深浅双极性 `>= 4.5:1` 高对比度. 同步升级渲染层请求重放抽屉、命令面板项目筛选与请求台账筛选下拉框, 继续优化.
+- **修复个人用量主页套餐设置页签丢失套餐编辑器的问题**. 解决紧凑模式下 `#plan-summary-bar` 与 `#plan-detail-card` 迁出主 Shadow 根后 `mountPlanEditorPortal` 仅查主根导致编辑器缺失的问题. 现已改为先安全归还旧 Portal 节点、通过跨全根查找找回节点、完整克隆来源根及重设计样式表至 Portal ShadowRoot 并支持同步挂载与展开态保障, 退出或销毁后原路归还原容器.
+- **新增外部 `live-host` / `watch` 对官方原生插件窗口的退让与安装目录隔离**. 在 `lib/live-host.js`、`lib/install.js` 与 `cli.js` 中增加原生插件活跃标记检测与 `--path` 宿主安装路径归属校验. 外部进程遇到已由官方原生插件接管的窗口时直接跳过注入与桥接重绑, 不触发 `CDP_BRIDGE_REBOUND` 中断在途请求, 也不向不同安装目录的客户端跨端注入.
+- **加固渲染层单例锁、输入框状态栏唯一性清扫与左下角账号 LKG 稳态保持**. 渲染器识别原生插件运行时立即写入 `data-ag-native-plugin="true"` 并在单例入口拦截非原生或同版本冗余重注引起的界面反复重建与上下抖动. `ensureComposerStatusBarMounted()` 自动清扫孤儿重复 `#composer-status-bar` 与主窗格冲突克隆条. `sidebar-account.js` 为已识别活跃账号新增 Last-Known-Good 稳态保持, 仅在显式登出时清空, 避免瞬态空回包闪烁降级为未识别当前账号, 继续优化.
 
 ### 致谢
 
@@ -22,27 +22,39 @@
 
 </details>
 
-<details id="v1213-en">
+<details id="v1214-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.13_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.13_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.13_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.13.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.14_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.14_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.14_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.14.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Restored Personal Stats First-Screen Layout with Integrated Topbar Share Button**. Removed the duplicate top activity block from the default Personal Stats subtab so the original four-period KPI cards and multi-view heatmap remain on the first screen. Added a native topbar Share button styled with `.ag-ph-btn` across all 32 locales, mapping the active heatmap range to the share snapshot window, auto-injecting modal styles on standalone opens, and cleaning up open share modals when closing Personal Stats.
-- **Fixed Intermittent Missing Community Sidebar Entry on Antigravity 2.43.1 and Native Plugin Mode**. Extended sidebar anchor discovery in `insights-and-views.js` and `community-lounge.js` to match Antigravity 2.43.1+ multilingual labels and `[data-testid="plugin-sidebar-item"]`, relaxed `ensureSidebarCustomNavEntriesMounted()` anchor gating in `main.js`, and added `ag-sidebar-insights-mounted` event wiring plus focus/visibility self-healing so the Community entry stays reliably mounted below Context Summary whenever enabled.
-- **Unified Rounded Themed Dropdowns Across AGY-Context Sidecar Panel and Renderer Surfaces**. Added a custom themed rounded dropdown enhancer in `sidecars/panel/sidecar-ui.js` and `sidecar-ui.css` that hides native `<select>` proxies while keeping `.value`, form serialization, preset restoration, i18n option updates, and endpoint previews synchronized, with full keyboard navigation, automatic upward flipping near viewport edges, and `>= 4.5:1` contrast in both dark and light themes. Upgraded remaining bare selects in the request replay drawer, command palette project filter, and requests table filter bar, with continued optimizations.
+- **Fixed Missing Plan Editor in Personal Stats Plan Settings Under Compact Mode**. Updated `mountPlanEditorPortal` to cleanly recycle any prior portal instance, locate `#plan-summary-bar` and `#plan-detail-card` across all plugin search roots instead of only the primary shadow root, clone styles from source roots alongside plan redesign styles, enforce expanded visibility on standalone Plan Settings openings with synchronous mounting, and restore nodes to their original parent on teardown.
+- **Added Native-Sidecar Yielding and Custom Install-Path Isolation for External `live-host` and `watch` Processes**. Hardened `lib/live-host.js`, `lib/install.js`, and `cli.js` to detect active `native-sidecar` windows and verify CDP port ownership against `--path` install roots. External processes now skip bridge rebinding and script injection on native-managed or mismatched-root windows without triggering `CDP_BRIDGE_REBOUND`.
+- **Hardened Renderer Singleton Lock, Composer Status Bar Deduplication, and Sidebar Account LKG Stability**. Marked active native-sidecar renderers with `data-ag-native-plugin="true"` and guarded renderer startup against redundant non-native or same-build re-injection teardown loops. Added orphan `#composer-status-bar` and conflicting pane-clone cleanup inside `ensureComposerStatusBarMounted()`, and added Last-Known-Good active account retention in `sidebar-account.js` so transient empty snapshots never flash to an unrecognized account state while explicit sign-out clears cleanly, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.14 - 2026-12-28
+
+### 简体中文
+- 修复紧凑模式下个人用量主页套餐设置页签丢失套餐规格、地区、币种与实付编辑器的问题, 改用跨全根查找、旧 Portal 先行归还、来源根与重设计样式克隆及同步挂载展开态保障, 销毁时原路归还节点.
+- 新增外部 `live-host` 与 `watch` 对官方原生插件窗口的主动退让保护及 `--path` 安装目录归属校验, 避免跨端串门重绑引发 `CDP_BRIDGE_REBOUND` 与重复注入.
+- 加固渲染层原生单例锁与 `data-ag-native-plugin` 标识、在 `ensureComposerStatusBarMounted()` 自动清扫重复 `#composer-status-bar` 与冲突克隆条, 并为 `sidebar-account.js` 补齐已识别活跃账号 Last-Known-Good 稳态保持防止瞬态闪烁降级为未识别当前账号, 继续优化.
+
+### English
+- Fixed missing plan tier, region, currency, and custom payment editor under Personal Stats Plan Settings in Compact Mode via cross-root lookup, prior portal teardown, source and redesign style cloning, synchronous mounting, and clean origin restoration.
+- Added active `native-sidecar` window yielding and `--path` install-root ownership checks across `lib/live-host.js`, `lib/install.js`, and `cli.js` to prevent cross-client CDP bridge rebinding (`CDP_BRIDGE_REBOUND`) and duplicate injections.
+- Hardened the renderer native-plugin singleton lock (`data-ag-native-plugin`), added orphan `#composer-status-bar` and conflicting pane-clone cleanup in `ensureComposerStatusBarMounted()`, and added Last-Known-Good active account retention in `sidebar-account.js` to prevent transient empty snapshots from flashing to an unrecognized account state, with continued optimizations.
 
 ## v1.2.13 - 2026-12-27
 

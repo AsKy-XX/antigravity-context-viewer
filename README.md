@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.13 (2026-12-27)</b> · Removed the duplicate top activity block on Personal Stats to restore the original four-period cards and heatmap on the first screen while integrating a concise Share button in the topbar with auto-injected modal styles. Fixed intermittent missing Community sidebar entries in Antigravity 2.43.1 and native plugin mode via multilingual button matching, plugin-sidebar-item anchors, and mount-sync events. Upgraded native selects in the AGY-Context Sidecar panel and renderer drawers to rounded themed dropdowns with keyboard support and 4.5:1 dark/light contrast · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.14 (2026-12-28)</b> · Fixed missing plan tier, region, currency, and custom payment editor under Personal Stats Plan Settings in Compact Mode via cross-root lookup, style cloning, and synchronous portal mounting. Added external live-host and watch yielding for native-sidecar windows plus custom install-path CDP isolation, renderer singleton locking, duplicate composer status bar cleanup, and sidebar active-account Last-Known-Good stability · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
