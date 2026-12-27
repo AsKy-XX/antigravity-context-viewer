@@ -596,6 +596,36 @@ test('W63-1: Activity 2.0 aggregation verifies streaks, subagents, warm cache vs
   assert.ok(plainPublic.includes('antigravity-context-viewer'));
   assert.equal(plainPrivate.includes('alice@team.dev'), false);
   assert.equal(plainPrivate.includes('antigravity-context-viewer'), false);
+
+  const zhCopy = activityMod.ACTIVITY_V2_I18N['zh-CN'];
+  const twCopy = activityMod.ACTIVITY_V2_I18N['zh-TW'];
+  const enCopy = activityMod.ACTIVITY_V2_I18N.en;
+  assert.equal(zhCopy.shareBtn, '分享');
+  assert.equal(twCopy.shareBtn, '分享');
+  assert.equal(enCopy.shareBtn, 'Share');
+  assert.equal(zhCopy.shareTitle, '分享');
+  assert.equal(twCopy.shareTitle, '分享');
+  assert.equal(enCopy.shareTitle, 'Share');
+
+  const bannedCopyRe = /战报|戰報|battle\s*report|连胜|連勝|沉浸|主打|最高产|最高產|律动|律動|总账|總帳/i;
+  for (const [langCode, dict] of Object.entries(activityMod.ACTIVITY_V2_I18N)) {
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(bannedCopyRe.test(String(v)), false, `Unrestrained marketing copy in ${langCode}.${k}: ${v}`);
+    }
+  }
+  const localesDir = path.join(ROOT, 'src', 'renderer', 'locales');
+  const localeFiles = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json')).sort();
+  assert.equal(localeFiles.length, 29);
+  for (const lf of localeFiles) {
+    const bundle = JSON.parse(fs.readFileSync(path.join(localesDir, lf), 'utf8'));
+    assert.ok(typeof bundle['activityV2.shareBtn'] === 'string' && bundle['activityV2.shareBtn'].trim().length > 0, `Missing shareBtn in ${lf}`);
+    assert.ok(typeof bundle['activityV2.shareTitle'] === 'string' && bundle['activityV2.shareTitle'].trim().length > 0, `Missing shareTitle in ${lf}`);
+    assert.equal(bundle['activityV2.shareTitle'], bundle['activityV2.shareBtn'], `Expected concise shareTitle matching shareBtn in ${lf}`);
+    for (const [k, v] of Object.entries(bundle)) {
+      if (!k.startsWith('activityV2.')) continue;
+      assert.equal(bannedCopyRe.test(String(v)), false, `Banned copy in ${lf}:${k}=${v}`);
+    }
+  }
 });
 
 test(
@@ -815,9 +845,11 @@ test(
 
       const shareRes = await cdp.evaluate(`(() => {
         const shareBtn = document.querySelector('[data-ag-act-share="true"]');
+        const shareBtnTextEn = shareBtn.textContent.trim();
         shareBtn.focus();
         shareBtn.click();
         const modal = document.getElementById('ag-activity-share-modal');
+        const shareTitleTextEn = modal.querySelector('.ag-act-share-title').textContent.trim();
         const canvas = modal.querySelector('[data-ag-share-canvas="true"]');
         const sampleCanvas = () => {
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -858,6 +890,8 @@ test(
         const privacyAttr = modal.querySelector('.ag-act-share-dialog').getAttribute('data-share-privacy');
 
         return {
+          shareBtnTextEn,
+          shareTitleTextEn,
           modalWsOwned: modal.getAttribute('data-ag-ws-owned'),
           modalMeterUi: modal.getAttribute('data-ag-meter-ui'),
           finishes,
@@ -868,6 +902,8 @@ test(
         };
       })()`);
 
+      assert.equal(shareRes.shareBtnTextEn, 'Share');
+      assert.equal(shareRes.shareTitleTextEn, 'Share');
       assert.equal(shareRes.modalWsOwned, 'true');
       assert.equal(shareRes.modalMeterUi, 'true');
       for (const fin of ['onyx', 'paper', 'phosphor', 'amber']) {
