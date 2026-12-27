@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.1 (2026-12-27)</b> · Aligned Rust acv-native and Python V2 post-compaction rehydration across 7 parity safeguards: cross-process non-blocking session state locking against duplicate concurrent injections, transactional Hook config rollback preserving concurrent external edits, exact ownership matching keeping user-appended third-party Hook commands, aligned unterminated trailing-line and Windows 64-bit FileIdInfo incremental scans, bounded 2400B single-line delegated-task truncation, and native POSIX path lexical matching · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.2 (2026-12-27)</b> · Calibrated dual-polarity WCAG AA (&gt;= 4.5:1) contrast, Lite Mode compositor layer unloading, and cross-rerender focus/backward-selection preservation across Insights, Session View Bar, Quick Issue/PR Portal, Config Backup Sync, and Aux File Tabs; aligned full Rust acv-native Clippy/Rustfmt hygiene, narrowed Python Hook runtime exception handling, and synced dual-engine SHA-256 parity pins · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>

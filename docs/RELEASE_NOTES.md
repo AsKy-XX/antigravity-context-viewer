@@ -1,20 +1,19 @@
-# v1.2.1
+# v1.2.2
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.1_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.1_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.1_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.1.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.2_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.2_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.2_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.2.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **跨进程状态锁与 Hook 配置事务加固**. 在 Rust `acv-native` 与 Python V2 压缩水合链路同步引入跨进程非阻塞会话状态锁, 避免并发触发导致重复注入; Hook 配置写入改用事务补偿回滚机制以保护并发外部修改, 并通过精确归属识别完整保留用户追加的第三方 Hook 命令.
-- **增量扫描与跨平台文件标识双端对齐**. 统一 Rust 与 Python 端对未终止尾行的截断延后读取逻辑, 并在 Windows 端对齐 64 位 `FileIdInfo` 文件标识增量扫描, 消除轮转或写入半行时的偏移错位与漏读.
-- **委派任务有界预算与 POSIX 路径词法统一**. 为单行委派任务摘要引入 2400 字节硬预算有界截断以避免超长上下文膨胀, 并对齐双端 POSIX 原生路径词法匹配规则, 继续优化.
+- **洞察入口、快速提单门户与辅助栏双极性体验加固**. 为洞察入口、会话视图栏、快速提单门户、配置备份同步与辅助文件标签栏完成深浅双极性 WCAG AA (`>= 4.5:1`) 对比度校准, 接入轻量省内存模式卸载毛玻璃与非必要动画合成层, 并在后台轮询与界面重绘期间保持输入焦点、滚动位置与反向选区状态稳定.
+- **原生 Rust `acv-native` 规范对齐与 Python Hook 异常收敛**. 完成原生 Rust `acv-native` 全量 Clippy 与 Rustfmt 规范对齐, 收敛 Python Hook 与附件扫描运行时的精确异常捕获范围以减少静默吞错, 同步刷新双端 SHA-256 一致性校验锁定, 并继续优化.
 
 ### 致谢
 
@@ -22,27 +21,36 @@
 
 </details>
 
-<details id="v121-en">
+<details id="v122-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.1_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.1_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.1_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.1.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.2_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.2_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.2_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.2.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Cross-Process Session Locking & Transactional Hook Config**. Added cross-process non-blocking session state locking across both Rust `acv-native` and Python V2 post-compaction rehydration to prevent concurrent duplicate injections, introduced transactional Hook config rollback to safeguard concurrent external edits, and adopted exact ownership matching to preserve user-appended third-party Hook commands.
-- **Incremental Scan & Windows FileIdInfo Parity**. Aligned unterminated trailing-line handling across Rust and Python rehydration scanners and matched Windows 64-bit `FileIdInfo` identity tracking during incremental scans to prevent offset drift or partial-line misreads.
-- **Bounded Delegated-Task Budgets & Native POSIX Lexical Matching**. Enforced a 2400-byte hard budget with bounded truncation on single-line delegated tasks and aligned native POSIX lexical path matching across both engines, with continued optimizations.
+- **Dual-Polarity Contrast, Lite Mode & Focus Stability**. Calibrated dual-polarity WCAG AA (`>= 4.5:1`) contrast across Insights, Session View Bar, Quick Issue/PR Portal, Config Backup Sync, and Aux File Tabs, added Lite Mode compositor layer unloading, and preserved active input focus, scroll offsets, and backward selections across background rerenders.
+- **Rust `acv-native` Hygiene, Python Hook Exception Narrowing & Parity Pins**. Aligned the native Rust `acv-native` crate with strict Clippy and Rustfmt checks, narrowed Python Hook and attachment-scan runtime exception handling, and synchronized dual-engine SHA-256 parity pins, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.2 - 2026-12-27
+
+### 简体中文
+- 为洞察入口、会话视图栏、快速提单门户、配置备份同步与辅助文件标签栏完成双极性 WCAG AA (`>= 4.5:1`) 对比度校准, 补齐轻量模式合成层卸载与跨重绘焦点、滚动及反向选区保护.
+- 完成原生 Rust `acv-native` 全量 Clippy / Rustfmt 规范对齐与 Python Hook 运行时精确异常收敛, 同步双端 SHA-256 校验锁定并补齐端到端回归覆盖, 继续优化.
+
+### English
+- Calibrated dual-polarity WCAG AA (`>= 4.5:1`) contrast across Insights, Session View Bar, Quick Issue/PR Portal, Config Backup Sync, and Aux File Tabs, while adding Lite Mode compositor layer unloading and preserving focus, scroll offsets, and backward selections across rerenders.
+- Aligned the native Rust `acv-native` crate with strict Clippy and Rustfmt checks, narrowed Python Hook runtime exception handling, and synchronized dual-engine SHA-256 parity pins with regression coverage, with continued optimizations.
 
 ## v1.2.1 - 2026-12-27
 

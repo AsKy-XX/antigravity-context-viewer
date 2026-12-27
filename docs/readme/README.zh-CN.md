@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.1 (2026-12-27)</b> · 对齐 Rust 原生引擎 acv-native 与 Python V2 压缩水合双端行为，新增跨进程非阻塞会话状态锁防并发重复注入、Hook 事务补偿回滚保护并发外部修改，并支持精确归属识别以保留用户追加的第三方 Hook 命令；同步对齐未终止尾行与 Windows 64 位 FileIdInfo 增量扫描、单行委派简报的 2400 字节硬预算有界截断及 POSIX 原生路径词法匹配 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.2 (2026-12-27)</b> · 洞察入口、会话视图栏、快速提单门户、配置备份同步与辅助文件标签栏完成双极性 WCAG AA (&gt;= 4.5:1) 对比度校准、轻量模式合成层卸载及跨重绘焦点与反向选区保护；对齐原生 Rust acv-native 全量 Clippy / Rustfmt 规范与 Python Hook 运行时精确异常收敛，同步双端 SHA-256 校验锁定 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
