@@ -1,50 +1,56 @@
-# v1.2.10
+# v1.2.11
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.10_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.10_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.10_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.10.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.11_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.11_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.11_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.11.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **工作流特征 `Swarm` 准确归类 (`#611` / `#610`, 感谢 @AsKy-XX)**. 从个人统计 Activity 2.0 工作流特征的 `Swarm` 匹配规则中移除常规子代理通信工具 `send_message`, 避免未启用 `/swarm` 的普通子代理会话被误标为 `Swarm`.
-- **回复浮窗额度对账、估算与小数值精度显示修复 (`#611` / `#610`, 感谢 @AsKy-XX)**. 补齐 `reconciled_real` (按观测显示 `-X%`) 与 `estimated` (复用全语种估算标签显示 `≈-X%`, 未校准缺值时显示等待同步) 状态渲染, 支持 `<0.1%` 额度小跌幅展示 (如 `-0.04%`、`<0.01%`), 并在并发观测已含有效实测数值时避免被未校准估算覆盖.
-- **安装快照备份目录有界自动修剪**. 新增 `backups/snapshots` 快照目录有界修剪机制, 读取并校验 `installation.json` 内全部受引用路径后保留所有受引用快照与 `backups/` 顶层基准备份, 对未引用 `.asar` 快照按修改时间保留最新 5 份并自动清理超额旧文件, 防止长期升级累积占用磁盘空间, 继续优化.
+- **修复安装快照重复写入与宿主锁占用导致磁盘空间暴涨缺陷**. 修复安装流程重复复制相同 `preinstall` 快照及宿主锁占用/失败重试路径未执行清理导致磁盘空间持续暴涨的问题. 现已改为宿主可写锁前置拦截 (先检测宿主运行状态与目标 `app.asar` 文件可写句柄, 命中 `EBUSY` / `EPERM` / `waiting_for_host_unlock` 时在复制快照前直接安全中止)、按版本与完整 SHA-256 哈希去重复用已有快照文件, 并在写入快照前及失败/重试退出路径 (`finally`) 执行 `pruneUnreferencedBackupSnapshots` 兜底去重修剪, 同哈希未引用快照最多保留最新 1 份且默认未引用上限收紧至 3 份, 同时完整保护 `installation.json` 受引用路径与 `backups/` 顶层基准备份.
+- **加固恢复与守护进程前置文件锁探测**. 在 `host-recovery` 恢复入口与 `host-guard` 非健康恢复分支同步增加目标 `app.asar` 可写锁前置探测, 遇锁直接进入等待解锁态避免无效写入重试, 继续优化.
 
 ### 致谢
 
-- 感谢 @AsKy-XX 贡献工作流特征 `Swarm` 归类修正与回复浮窗对账/估算/小跌幅精度显示修复 (`#611` / `#610`).
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1210-en">
+<details id="v1211-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.10_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.10_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.10_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.10.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.11_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.11_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.11_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.11.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Accurate `Swarm` Workflow Tag Classification (`#611` / `#610`, thanks to @AsKy-XX)**. Removed the regular subagent messaging tool `send_message` from Activity 2.0 `Swarm` workflow tag detection so ordinary subagent sessions without `/swarm` are no longer misclassified as `Swarm`.
-- **Turn Hover Reconciled, Estimated & Sub-0.1% Quota Delta Display (`#611` / `#610`, thanks to @AsKy-XX)**. Added rendering support for `reconciled_real` (observed `-X%`) and `estimated` (`≈-X%` using localized estimate badges, falling back to pending sync when uncalibrated), preserved sub-0.1% quota drops (such as `-0.04%` and `<0.01%`), and prevented uncalibrated estimates from overwriting valid measured `concurrent_ambiguous` snapshots.
-- **Bounded Automatic Backup Snapshot Pruning**. Added manifest-aware bounded pruning for `backups/snapshots` after install manifest persistence, preserving all paths referenced in `installation.json`, top-level `backups/` base archives, and non-`.asar` files while capping unreferenced `.asar` snapshots to the latest 5 by modification time to prevent unbounded disk growth, with continued optimizations.
+- **Fixed Disk Space Bloat from Duplicate `preinstall` Snapshots and Locked Retry Paths**. Fixed an issue where repeated installs duplicated identical `preinstall` snapshots and locked-host or failed retry paths skipped snapshot cleanup, causing continuous disk space growth. Install flows now preflight host occupancy and writable file locks (`EBUSY` / `EPERM` / `waiting_for_host_unlock`) before copying any snapshot, deduplicate and reuse existing snapshots by host version and full SHA-256 hash prior to writing, and run `pruneUnreferencedBackupSnapshots` both before writing and inside the outer `finally` exit path across success, lock aborts, and failed retries, keeping at most 1 newest unreferenced snapshot per hash and tightening the default unreferenced cap to 3 while preserving all `installation.json` referenced paths and top-level `backups/` base archives.
+- **Hardened Recovery and Host Guard Lock Preflight**. Added target `app.asar` writable-handle lock preflight checks to `host-recovery` and the `host-guard` non-healthy recovery branch so locked targets transition cleanly into waiting for unlock without unnecessary retry I/O, with continued optimizations.
 
 ### Credits
 
-- Thanks to @AsKy-XX for contributing the `Swarm` workflow tag classification fix and turn hover reconciled/estimated/sub-0.1% quota delta rendering improvements (`#611` / `#610`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.11 - 2026-12-27
+
+### 简体中文
+- 修复安装流程重复复制相同 `preinstall` 快照及宿主锁占用/失败重试路径未执行清理导致磁盘空间持续暴涨的问题. 现已改为宿主可写锁前置拦截、按版本与完整 SHA-256 哈希去重复用, 并在写入前及失败/重试退出路径 (`finally`) 执行 `pruneUnreferencedBackupSnapshots` 兜底去重修剪 (同哈希最多保留 1 份, 默认未引用上限收紧至 3 份), 完整保护 `installation.json` 受引用路径与 `backups/` 顶层基准备份.
+- 同步在 `host-recovery` 与 `host-guard` 非健康恢复分支接入目标 `app.asar` 可写锁前置探测, 遇锁直接等待解锁避免反复触发无效写入重试, 继续优化.
+
+### English
+- Fixed continuous disk space growth caused by repeated copying of identical `preinstall` snapshots and skipped cleanup on locked-host or failed retry paths. Install now preflights host occupancy and writable file locks before copying, reuses existing snapshots by version and full SHA-256 hash, and runs `pruneUnreferencedBackupSnapshots` both before writes and in the outer `finally` exit path (keeping at most 1 per hash with a default unreferenced cap of 3) while preserving all `installation.json` referenced paths and top-level `backups/` base archives.
+- Added target `app.asar` writable-handle lock preflight checks to `host-recovery` and the `host-guard` non-healthy recovery branch so locked targets wait cleanly for unlock without wasteful retry writes, with continued optimizations.
 
 ## v1.2.10 - 2026-12-27
 

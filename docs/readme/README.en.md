@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.10 (2026-12-27)</b> · Accurate Swarm workflow tag classification (#611 / #610, thanks to @AsKy-XX) by removing regular subagent send_message calls from Swarm matching; turn hover quota popover support for reconciled_real, estimated, and sub-0.1% delta precision (e.g. -0.04%, &lt;0.01%) while preserving valid concurrent_ambiguous readings; plus manifest-aware bounded pruning for backups/snapshots that protects all referenced paths and top-level base backups while capping unreferenced .asar snapshots to the latest 5 · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.11 (2026-12-27)</b> · Fixed disk space bloat from duplicate preinstall .asar snapshots and unpruned locked-host or failed retry paths: install now preflights host occupancy and writable file locks before copying, reuses existing snapshots by version and full SHA-256 hash, and runs manifest-aware dedupe pruning both before writes and in outer finally blocks (max 1 per hash, default cap 3) alongside hardened host-recovery and host-guard lock preflights · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
