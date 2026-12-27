@@ -1,48 +1,62 @@
-# v1.2.14
+# v1.2.15
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.14_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.14_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.14_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.14.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.15_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.15_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.15_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.15.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复个人用量主页套餐设置页签丢失套餐编辑器的问题**. 解决紧凑模式下 `#plan-summary-bar` 与 `#plan-detail-card` 迁出主 Shadow 根后 `mountPlanEditorPortal` 仅查主根导致编辑器缺失的问题. 现已改为先安全归还旧 Portal 节点、通过跨全根查找找回节点、完整克隆来源根及重设计样式表至 Portal ShadowRoot 并支持同步挂载与展开态保障, 退出或销毁后原路归还原容器.
-- **新增外部 `live-host` / `watch` 对官方原生插件窗口的退让与安装目录隔离**. 在 `lib/live-host.js`、`lib/install.js` 与 `cli.js` 中增加原生插件活跃标记检测与 `--path` 宿主安装路径归属校验. 外部进程遇到已由官方原生插件接管的窗口时直接跳过注入与桥接重绑, 不触发 `CDP_BRIDGE_REBOUND` 中断在途请求, 也不向不同安装目录的客户端跨端注入.
-- **加固渲染层单例锁、输入框状态栏唯一性清扫与左下角账号 LKG 稳态保持**. 渲染器识别原生插件运行时立即写入 `data-ag-native-plugin="true"` 并在单例入口拦截非原生或同版本冗余重注引起的界面反复重建与上下抖动. `ensureComposerStatusBarMounted()` 自动清扫孤儿重复 `#composer-status-bar` 与主窗格冲突克隆条. `sidebar-account.js` 为已识别活跃账号新增 Last-Known-Good 稳态保持, 仅在显式登出时清空, 避免瞬态空回包闪烁降级为未识别当前账号, 继续优化.
+- **升级 SQLite 两级汇总快路径、空闲 WAL 自动截断与调价签名自愈**. 新增 `daily_account_rollup` 汇总表及覆盖与局部索引加速账号用量汇总和模型测速查询, 同时保持跨时区日界线、窗口统计与异常回退记录数值一致. 新增空闲防抖 `PRAGMA wal_checkpoint(TRUNCATE)` 自动收缩超大 WAL 日志, 并将价格目录签名同步纳入 `schemaInitMemoByPath` 缓存校验, 动态调整模型价格后常规写库可自动穿透重建汇总并恢复两级快路径 (`#615` / `#614`, 感谢 @Leon40818).
+- **重构宿主原生设置超轻空壳懒水合与零预热 IPC**. 打开宿主原生设置弹窗时仅挂载极轻空壳容器且不发起插件预热 IPC 或同步大样式表注入, 点击插件导航项、快捷入口、搜索结果或直接调用 `focusAndScrollTarget` 时再按需执行 `hydratePageElement()` 懒水合. 同步优化左下角账号菜单按需工具预览、单帧防重排入场动画、节流主题强调色刷新与读路径免回写 (`#615` / `#614`).
+- **落地 `scan_cache_v1.sqlite` 增量扫描缓存、分级写盘校验、子进程退出同步落盘与共享 DOM 观察总线**. 将大体积转录与测速扫描缓存迁入独立增量 `scan_cache_v1.sqlite`, 并在存储保留清理中心识别迁移后残留旧缓存文件及执行非阻塞 WAL 截断. `safeWriteJson` 对 `<= 64 KB` 关键小配置文件保留写后磁盘读回解析校验, 对 `> 64 KB` 大体积缓存走 O(1) 文件描述符总长与首尾边界校验. 在 `lib/meter-storage.js`、`sidecars/panel/main.mjs`、`sidecars/panel/mcp-entry.mjs` 与 `lib/live-host.js` 退出路径补齐延迟热写队列同步刷盘与 200ms 非阻塞 WAL 截断, 并将 5 个渲染模块统一接入带版本戳校验的 `window.__AGSharedDomBus` 根属性共享观察总线, 继续优化 (`#615` / `#614`).
 
 ### 致谢
 
+- 感谢 `@Leon40818` 贡献 PR `#615` (关联 `#614`) 的全栈 I/O 与渲染性能优化方案.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1214-en">
+<details id="v1215-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.14_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.14_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.14_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.14.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.15_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.15_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.15_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.15.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fixed Missing Plan Editor in Personal Stats Plan Settings Under Compact Mode**. Updated `mountPlanEditorPortal` to cleanly recycle any prior portal instance, locate `#plan-summary-bar` and `#plan-detail-card` across all plugin search roots instead of only the primary shadow root, clone styles from source roots alongside plan redesign styles, enforce expanded visibility on standalone Plan Settings openings with synchronous mounting, and restore nodes to their original parent on teardown.
-- **Added Native-Sidecar Yielding and Custom Install-Path Isolation for External `live-host` and `watch` Processes**. Hardened `lib/live-host.js`, `lib/install.js`, and `cli.js` to detect active `native-sidecar` windows and verify CDP port ownership against `--path` install roots. External processes now skip bridge rebinding and script injection on native-managed or mismatched-root windows without triggering `CDP_BRIDGE_REBOUND`.
-- **Hardened Renderer Singleton Lock, Composer Status Bar Deduplication, and Sidebar Account LKG Stability**. Marked active native-sidecar renderers with `data-ag-native-plugin="true"` and guarded renderer startup against redundant non-native or same-build re-injection teardown loops. Added orphan `#composer-status-bar` and conflicting pane-clone cleanup inside `ensureComposerStatusBarMounted()`, and added Last-Known-Good active account retention in `sidebar-account.js` so transient empty snapshots never flash to an unrecognized account state while explicit sign-out clears cleanly, with continued optimizations.
+- **Added Two-Tier SQLite Rollup Acceleration, Idle WAL Auto-Truncation, and Pricing-Signature Memo Invalidation**. Introduced `daily_account_rollup` alongside covering and partial indexes to accelerate account usage summaries and speed queries while preserving millisecond-exact timezone boundaries and exception fallbacks. Added debounced idle `PRAGMA wal_checkpoint(TRUNCATE)` for oversized WAL files and included the pricing catalog signature in `schemaInitMemoByPath` so live pricing updates automatically rebuild rollups and restore the two-tier fast path on subsequent writes (`#615` / `#614`, thanks to @Leon40818).
+- **Introduced Ultra-Light Lazy Hydration and Zero-Warmup IPC for Native Host Settings**. Opening the host Settings modal now mounts only a lightweight shell without triggering plugin warmup IPC or large stylesheet injections, hydrating on demand via `hydratePageElement()` when visiting plugin tabs, shortcuts, search entries, or `focusAndScrollTarget`. Also deferred account tools previews, removed forced reflows during menu reveals, throttled accent refreshes, and skipped unnecessary read-path writes (`#615` / `#614`).
+- **Migrated Scan Caches to `scan_cache_v1.sqlite`, Added Tiered JSON Write Verification, Sidecar Exit Flushes, and Versioned Shared DOM Observer Bus**. Moved large transcript and speed scan caches into incremental `scan_cache_v1.sqlite`, added residual legacy cache reclamation plus non-blocking WAL truncation to Storage Retention, retained full post-write `JSON.parse` readback verification for `<= 64 KB` critical configs while using O(1) FD size and boundary verification above 64 KB, wired synchronous pending hot-write flushes and 200ms non-blocking WAL checkpoints across `lib/meter-storage.js`, `sidecars/panel/main.mjs`, `sidecars/panel/mcp-entry.mjs`, and `lib/live-host.js` exit paths, and consolidated 5 renderer modules onto a version-checked `window.__AGSharedDomBus` root attribute observer, with continued optimizations (`#615` / `#614`).
 
 ### Credits
 
+- Thanks to `@Leon40818` for contributing the full-stack I/O and renderer performance improvements in PR `#615` (`#614`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.15 - 2026-12-28
+
+### 简体中文
+- 新增 SQLite `daily_account_rollup` 两级汇总快路径、覆盖与局部索引及空闲防抖 WAL 自动截断, 并将价格目录签名纳入 `schemaInitMemoByPath` 缓存校验以确保运行态调价后自动重建汇总恢复两级快路径 (`#615` / `#614`, 感谢 @Leon40818).
+- 升级宿主原生设置弹窗超轻空壳与 `hydratePageElement()` 懒水合机制, 实现打开设置零预热 IPC 与 `focusAndScrollTarget` 自动前置挂载, 同步消除左下角账号菜单强制重排与非必要回写 (`#615` / `#614`).
+- 迁移扫描缓存至增量 `scan_cache_v1.sqlite` 并接入保留期清理与 WAL 非阻塞截断, 对 `safeWriteJson` 实施 `<= 64 KB` 小配置写后读回校验与大缓存 O(1) 边界校验分层, 补齐 `lib/meter-storage.js`、Native Sidecar、`mcp-entry.mjs` 与 `live-host.js` 退出路径热写同步刷盘与 200ms 非阻塞 WAL 截断, 并将 5 模块接入带版本戳校验的 `window.__AGSharedDomBus` 共享观察总线, 继续优化 (`#615` / `#614`).
+
+### English
+- Added SQLite `daily_account_rollup` two-tier fast paths, covering/partial indexes, debounced idle WAL auto-truncation, and pricing-signature invalidation in `schemaInitMemoByPath` so live pricing updates automatically restore two-tier rollups (`#615` / `#614`, thanks to @Leon40818).
+- Upgraded host native Settings to an ultra-light shell with on-demand `hydratePageElement()` lazy hydration, zero warmup IPC on modal open, and automatic pre-mount in `focusAndScrollTarget`, while removing forced layout reflows and redundant writes in the account menu (`#615` / `#614`).
+- Migrated scan caches to incremental `scan_cache_v1.sqlite` with retention reclamation and non-blocking WAL checkpoints, added `<= 64 KB` readback vs `> 64 KB` O(1) FD verification in `safeWriteJson`, wired synchronous exit hot-write flushes and 200ms non-blocking WAL checkpoints across `lib/meter-storage.js`, Native Sidecar, `mcp-entry.mjs`, and `live-host.js`, and consolidated 5 renderer modules onto a version-checked `window.__AGSharedDomBus`, with continued optimizations (`#615` / `#614`).
 
 ## v1.2.14 - 2026-12-28
 
