@@ -267,3 +267,97 @@ test('lint workflow and pre-commit share added-only Prettier scope and avoid dup
   assert.equal(preCommitYaml.includes('node scripts/check-dead-functions.js'), true);
   assert.equal(preCommitYaml.includes('node scripts/check-release-manifest.js'), true);
 });
+
+test('resolve-ci-lint-scope.sh supports base mode, strips trailing CR in CRLF environments, and enforces LF in .gitattributes', () => {
+  const gitattributes = fs.readFileSync(path.join(REPO_ROOT, '.gitattributes'), 'utf8');
+  assert.match(gitattributes, /^\*\.sh text eol=lf$/m);
+
+  const scopeScriptPath = path.join(REPO_ROOT, 'scripts', 'resolve-ci-lint-scope.sh');
+  const scopeScriptBuf = fs.readFileSync(scopeScriptPath);
+  assert.equal(scopeScriptBuf.includes(0x0d), false, 'resolve-ci-lint-scope.sh must use LF line endings');
+
+  const workflowYaml = fs.readFileSync(WORKFLOW_PATH, 'utf8');
+  const winJobStart = workflowYaml.indexOf('windows-format-check:');
+  const pyJobStart = workflowYaml.indexOf('python-lint:');
+  const winJobBlock = workflowYaml.slice(winJobStart, pyJobStart);
+  const winDiffBaseScript = extractStepRunScript(winJobBlock, 'diff-base');
+
+  const runnerTemp = fs.mkdtempSync(path.join(os.tmpdir(), 'acv-wf-crlf-'));
+  const { tmpDir, git, baseSha } = initTempGitRepo('acv-wf-crlf-repo-', {
+    'docs/readme.txt': 'hello\n'
+  });
+
+  try {
+    fs.writeFileSync(path.join(tmpDir, 'docs/readme.txt'), 'updated\n', 'utf8');
+    git(['add', '.']);
+    git(['commit', '-m', 'update readme']);
+
+    const winOutputs = runWorkflowStep(winDiffBaseScript, tmpDir, baseSha, runnerTemp);
+    assert.equal(winOutputs.base_sha, baseSha);
+
+    const shell = resolveBashExecutable();
+    const posixScriptPath = scopeScriptPath.replace(/\\/g, '/');
+    for (const mode of ['base', 'js', 'python', 'rust']) {
+      const outputFile = path.join(runnerTemp, `github-output-${mode}.txt`);
+      fs.writeFileSync(outputFile, '', 'utf8');
+      execFileSync(shell, [posixScriptPath, `${mode}\r`], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 30000,
+        env: {
+          ...process.env,
+          EVENT_NAME: 'pull_request\r',
+          PR_BASE_REF: '\r',
+          PR_BASE_SHA: `${baseSha}\r`,
+          PR_HEAD_SHA: '\r',
+          PUSH_BEFORE_SHA: '\r',
+          GITHUB_OUTPUT: `${outputFile}\r`,
+          RUNNER_TEMP: `${runnerTemp}\r`
+        },
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      const rawOut = fs.readFileSync(outputFile, 'utf8');
+      assert.equal(rawOut.includes('\r'), false, `mode ${mode} output must not contain CR`);
+      const parsed = parseGithubOutputs(outputFile);
+      if (mode === 'base' || mode === 'js') {
+        assert.equal(parsed.base_sha, baseSha);
+      }
+      if (mode === 'js') {
+        assert.equal(parsed.locales_changed, 'false');
+      }
+      if (mode === 'python') {
+        assert.equal(parsed.has_files, 'false');
+      }
+      if (mode === 'rust') {
+        assert.equal(parsed.has_rs_files, 'false');
+        assert.equal(parsed.has_crate_changes, 'false');
+      }
+    }
+
+    const emptyTempOut = path.join(runnerTemp, 'github-output-empty-temp.txt');
+    fs.writeFileSync(emptyTempOut, '', 'utf8');
+    execFileSync(shell, [posixScriptPath, 'python\r'], {
+      cwd: tmpDir,
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 30000,
+      env: {
+        ...process.env,
+        EVENT_NAME: 'pull_request\r',
+        PR_BASE_REF: '\r',
+        PR_BASE_SHA: `${baseSha}\r`,
+        PR_HEAD_SHA: '\r',
+        PUSH_BEFORE_SHA: '\r',
+        GITHUB_OUTPUT: `${emptyTempOut}\r`,
+        RUNNER_TEMP: '\r'
+      },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    const parsedEmptyTemp = parseGithubOutputs(emptyTempOut);
+    assert.equal(parsedEmptyTemp.has_files, 'false');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(runnerTemp, { recursive: true, force: true });
+  }
+});

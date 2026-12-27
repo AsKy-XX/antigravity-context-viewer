@@ -133,24 +133,49 @@ function createExtensionController(vscodeApi, options = {}) {
 
   const lang = () => getVscodeLanguage(vscodeApi);
   const pendingTimeouts = new Set();
+  const controllerAbortController = new AbortController();
 
-  function scheduleTimeout(fn, ms) {
-    if (disposed) return null;
-    let id = null;
-    id = timers.setTimeout(() => {
-      pendingTimeouts.delete(id);
-      if (!disposed) fn();
-    }, ms);
-    if (id !== null && id !== undefined) {
-      pendingTimeouts.add(id);
-      if (typeof id.unref === 'function') id.unref();
+  function scheduleTimeout(fn, ms, onCancel = null) {
+    if (disposed) {
+      if (typeof onCancel === 'function') {
+        try { onCancel(); } catch { }
+      }
+      return null;
     }
-    return id;
+    const entry = {
+      id: null,
+      settled: false,
+      onCancel: typeof onCancel === 'function' ? onCancel : null
+    };
+    entry.id = timers.setTimeout(() => {
+      if (entry.settled) return;
+      entry.settled = true;
+      pendingTimeouts.delete(entry);
+      if (disposed) {
+        if (entry.onCancel) {
+          try { entry.onCancel(); } catch { }
+        }
+        return;
+      }
+      fn();
+    }, ms);
+    if (entry.id !== null && entry.id !== undefined) {
+      pendingTimeouts.add(entry);
+      if (typeof entry.id.unref === 'function') entry.id.unref();
+    }
+    return entry.id;
   }
 
   function clearAllTimeouts() {
-    for (const id of Array.from(pendingTimeouts)) {
-      try { timers.clearTimeout(id); } catch { }
+    for (const entry of Array.from(pendingTimeouts)) {
+      pendingTimeouts.delete(entry);
+      try { timers.clearTimeout(entry.id); } catch { }
+      if (!entry.settled) {
+        entry.settled = true;
+        if (entry.onCancel) {
+          try { entry.onCancel(); } catch { }
+        }
+      }
     }
     pendingTimeouts.clear();
   }
@@ -196,13 +221,29 @@ function createExtensionController(vscodeApi, options = {}) {
 
   const restartHost = async () => {
     const curLang = lang();
+    if (disposed) {
+      return { ok: false, supported: true, cancelled: true };
+    }
     if (typeof vscodeApi.commands?.executeCommand !== 'function') {
       return { ok: false, supported: false, error: t(curLang, 'account.reloadUnavailable') };
     }
     if (reloadDelayMs > 0) {
-      await new Promise(resolve => {
-        scheduleTimeout(resolve, reloadDelayMs);
+      const completed = await new Promise(resolve => {
+        let resolved = false;
+        const finish = (ok) => {
+          if (resolved) return;
+          resolved = true;
+          resolve(ok);
+        };
+        const scheduled = scheduleTimeout(() => finish(true), reloadDelayMs, () => finish(false));
+        if (scheduled === null) finish(false);
       });
+      if (!completed || disposed) {
+        return { ok: false, supported: true, cancelled: true };
+      }
+    }
+    if (disposed) {
+      return { ok: false, supported: true, cancelled: true };
     }
     try {
       await vscodeApi.commands.executeCommand('workbench.action.reloadWindow');
@@ -216,6 +257,7 @@ function createExtensionController(vscodeApi, options = {}) {
     }
   };
 
+  const ownsBridge = options.ownsBridge !== undefined ? options.ownsBridge === true : !options.bridge;
   const bridge = options.bridge || createIdeBridge({
     workspacePath: getWorkspacePath(vscodeApi),
     preferredHostKind: 'vscode',
@@ -641,13 +683,35 @@ function createExtensionController(vscodeApi, options = {}) {
       const cfg = readConfiguration(vscodeApi);
       const curLang = lang();
       const wsPath = getWorkspacePath(vscodeApi);
-      try {
-        const sessionsRes = await bridge.dispatch('/ide-sessions', {
-          workspacePath: wsPath,
-          strictWorkspaceIsolation: true,
-          sessionId: targetPinnedSessionId || undefined
-        });
-        if (disposed || runEpoch !== refreshMutationEpoch) return null;
+      const runSignal = controllerAbortController.signal;
+      const isRunStale = () => disposed || runSignal.aborted || runEpoch !== refreshMutationEpoch;
+      const toSingleLineDiag = (raw, fallback) => String(raw || fallback)
+        .split(/\r?\n/)[0]
+        .trim()
+        .slice(0, 200);
+      const applyDisconnectedStatusBar = () => {
+        if (cfg.showStatusBar) {
+          const sb = formatStatusBarState({ connected: false }, { ...cfg, lang: curLang });
+          commitStatusBar(sb, true);
+        } else {
+          commitStatusBar(null, false);
+        }
+      };
+
+      const applySessionsPayload = (sessionsRes) => {
+        if (sessionsRes && sessionsRes.ok === false) {
+          const errSummary = toSingleLineDiag(sessionsRes.error, 'Failed to load sessions');
+          lastSessionsPayload = {
+            connected: false,
+            sessions: [],
+            activeSessionId: null,
+            workspaceUnmatched: false,
+            noWorkspaceFolder: !wsPath,
+            error: errSummary
+          };
+          postSessionsToWebviews();
+          return { failed: true, connected: false };
+        }
         if (sessionsRes && Array.isArray(sessionsRes.sessions)) {
           lastSessionsPayload = {
             connected: Boolean(sessionsRes.connected),
@@ -658,11 +722,38 @@ function createExtensionController(vscodeApi, options = {}) {
             error: null
           };
           postSessionsToWebviews();
-        } else if (sessionsRes && sessionsRes.ok === false) {
-          const errSummary = String(sessionsRes.error || 'Failed to load sessions')
-            .split(/\r?\n/)[0]
-            .trim()
-            .slice(0, 200);
+          return { failed: false, connected: Boolean(sessionsRes.connected) };
+        }
+        return { failed: false, connected: Boolean(lastSessionsPayload.connected) };
+      };
+
+      if (typeof bridge.refreshSessionsAndSummary === 'function') {
+        try {
+          const combined = await bridge.refreshSessionsAndSummary({
+            workspacePath: wsPath,
+            strictWorkspaceIsolation: true,
+            sessionId: targetPinnedSessionId || undefined,
+            force
+          }, { signal: runSignal });
+          if (isRunStale() || combined?.aborted) return null;
+          const sessionsRes = combined?.sessionsResult || null;
+          const sessOutcome = applySessionsPayload(sessionsRes);
+          if (sessOutcome.failed) {
+            applyDisconnectedStatusBar();
+            return combined?.summary || null;
+          }
+          const summary = combined?.summary || { connected: false };
+          if (cfg.showStatusBar) {
+            const sb = formatStatusBarState(summary, { ...cfg, lang: curLang });
+            commitStatusBar(sb, true);
+          } else {
+            commitStatusBar(null, false);
+          }
+          return summary;
+        } catch (err) {
+          if (isRunStale() || err?.name === 'AbortError') return null;
+          const errSummary = toSingleLineDiag(err?.message || err, 'Connection failed');
+          logDiag(`refreshAll combined failed: ${errSummary}`);
           lastSessionsPayload = {
             connected: false,
             sessions: [],
@@ -672,14 +763,25 @@ function createExtensionController(vscodeApi, options = {}) {
             error: errSummary
           };
           postSessionsToWebviews();
+          applyDisconnectedStatusBar();
+          return null;
         }
+      }
+
+      let sessionsFailed = false;
+      try {
+        const sessionsRes = await bridge.dispatch('/ide-sessions', {
+          workspacePath: wsPath,
+          strictWorkspaceIsolation: true,
+          sessionId: targetPinnedSessionId || undefined
+        }, { signal: runSignal });
+        if (isRunStale() || sessionsRes?.aborted) return null;
+        const sessOutcome = applySessionsPayload(sessionsRes);
+        sessionsFailed = sessOutcome.failed;
       } catch (err) {
-        const errSummary = String(err?.message || err || 'Connection failed')
-          .split(/\r?\n/)[0]
-          .trim()
-          .slice(0, 200);
+        if (isRunStale() || err?.name === 'AbortError') return null;
+        const errSummary = toSingleLineDiag(err?.message || err, 'Connection failed');
         logDiag(`refreshAll /ide-sessions failed: ${errSummary}`);
-        if (disposed || runEpoch !== refreshMutationEpoch) return null;
         lastSessionsPayload = {
           connected: false,
           sessions: [],
@@ -689,6 +791,12 @@ function createExtensionController(vscodeApi, options = {}) {
           error: errSummary
         };
         postSessionsToWebviews();
+        sessionsFailed = true;
+      }
+
+      if (sessionsFailed) {
+        applyDisconnectedStatusBar();
+        return null;
       }
 
       try {
@@ -697,8 +805,8 @@ function createExtensionController(vscodeApi, options = {}) {
           strictWorkspaceIsolation: true,
           sessionId: targetPinnedSessionId || undefined,
           force
-        });
-        if (disposed || runEpoch !== refreshMutationEpoch) return null;
+        }, { signal: runSignal });
+        if (isRunStale() || summary?.aborted) return null;
         if (cfg.showStatusBar) {
           const sb = formatStatusBarState(summary, { ...cfg, lang: curLang });
           commitStatusBar(sb, true);
@@ -707,14 +815,9 @@ function createExtensionController(vscodeApi, options = {}) {
         }
         return summary;
       } catch (err) {
+        if (isRunStale() || err?.name === 'AbortError') return null;
         logDiag(`refreshAll /ide-status-summary failed: ${err?.message || err}`);
-        if (disposed || runEpoch !== refreshMutationEpoch) return null;
-        if (cfg.showStatusBar) {
-          const sb = formatStatusBarState({ connected: false }, { ...cfg, lang: curLang });
-          commitStatusBar(sb, true);
-        } else {
-          commitStatusBar(null, false);
-        }
+        applyDisconnectedStatusBar();
         return null;
       }
     };
@@ -1150,6 +1253,11 @@ function createExtensionController(vscodeApi, options = {}) {
   function dispose() {
     disposed = true;
     refreshMutationEpoch += 1;
+    try {
+      if (!controllerAbortController.signal.aborted) {
+        controllerAbortController.abort();
+      }
+    } catch { }
     pendingRefreshRequested = false;
     pendingRefreshForce = false;
     if (resolvePendingRefreshWaiter) {
@@ -1181,7 +1289,9 @@ function createExtensionController(vscodeApi, options = {}) {
     try { statusBarItem.dispose?.(); } catch { }
     try { editorPanel?.dispose?.(); } catch { }
     editorPanel = null;
-    try { bridge.dispose?.(); } catch { }
+    if (ownsBridge) {
+      try { bridge.dispose?.(); } catch { }
+    }
     try { outputChannel?.dispose?.(); } catch { }
   }
 
