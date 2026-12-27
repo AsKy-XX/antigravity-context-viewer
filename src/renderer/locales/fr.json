@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Les brouillons ou la session active ont changé pendant la confirmation. Nettoyage annulé ; veuillez prévisualiser à nouveau.",
   "cmdPalette.clearSessionBookmarks": "Effacer les signets de la session",
   "cmdPalette.bookmarkRemovedUndo": "Signet supprimé",
-  "cmdPalette.undoAction": "Annuler"
+  "cmdPalette.undoAction": "Annuler",
+  "profile.claimUnattributedBtn": "Récupérer l’historique antérieur non attribué ({count})",
+  "profile.claimUnattributedTitle": "Récupérer l’historique antérieur non attribué",
+  "profile.claimUnattributedDesc": "Attribue {count} entrées non attribuées ({tokens} jetons) à votre compte unique avec journal de restauration automatique.",
+  "profile.claimUnattributedConfirm": "Confirmer la récupération",
+  "profile.claimUnattributedDone": "{count} entrées antérieures récupérées ({tokens} jetons)",
+  "profile.claimUnattributedFail": "Impossible de récupérer l’historique antérieur"
 }

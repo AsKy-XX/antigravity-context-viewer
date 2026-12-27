@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "पुष्टि के दौरान ड्राफ़्ट या सक्रिय सत्र बदल गया। सफ़ाई रोकी गई; कृपया फिर से पूर्वावलोकन करें।",
   "cmdPalette.clearSessionBookmarks": "सत्र के बुकमार्क साफ़ करें",
   "cmdPalette.bookmarkRemovedUndo": "बुकमार्क हटाया गया",
-  "cmdPalette.undoAction": "पूर्ववत करें"
+  "cmdPalette.undoAction": "पूर्ववत करें",
+  "profile.claimUnattributedBtn": "अनिर्दिष्ट पुराना इतिहास पुनर्प्राप्त करें ({count})",
+  "profile.claimUnattributedTitle": "अनिर्दिष्ट पुराना इतिहास पुनर्प्राप्त करें",
+  "profile.claimUnattributedDesc": "स्वचालित रोलबैक लॉग के साथ आपके एकमात्र खाते में {count} अनिर्दिष्ट रिकॉर्ड ({tokens} टोकन) जोड़े जाएंगे।",
+  "profile.claimUnattributedConfirm": "पुनर्प्राप्ति की पुष्टि करें",
+  "profile.claimUnattributedDone": "{count} पुराने रिकॉर्ड सफलतापूर्वक पुनर्प्राप्त हुए ({tokens} टोकन)",
+  "profile.claimUnattributedFail": "पुराना इतिहास पुनर्प्राप्त नहीं किया जा सका"
 }

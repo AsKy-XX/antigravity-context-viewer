@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "تغيرت المسودات أو الجلسة النشطة أثناء التأكيد. تم إلغاء التنظيف؛ يرجى المعاينة مرة أخرى.",
   "cmdPalette.clearSessionBookmarks": "مسح إشارات الجلسة",
   "cmdPalette.bookmarkRemovedUndo": "تمت إزالة الإشارة المرجعية",
-  "cmdPalette.undoAction": "تراجع"
+  "cmdPalette.undoAction": "تراجع",
+  "profile.claimUnattributedBtn": "استعادة السجل المبكر غير المنسوب ({count})",
+  "profile.claimUnattributedTitle": "استعادة السجل المبكر غير المنسوب",
+  "profile.claimUnattributedDesc": "سيتم نسب {count} سجلاً غير منسوب ({tokens} رمز) إلى حسابك الوحيد مع حفظ سجل تراجع تلقائي.",
+  "profile.claimUnattributedConfirm": "تأكيد الاستعادة",
+  "profile.claimUnattributedDone": "تمت استعادة {count} سجلاً من السجل المبكر ({tokens} رمز)",
+  "profile.claimUnattributedFail": "تعذرت استعادة السجل المبكر، يرجى المحاولة لاحقاً"
 }

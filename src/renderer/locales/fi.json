@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Luonnokset tai aktiivinen istunto muuttuivat vahvistuksen aikana. Tyhjennys keskeytettiin; esikatsele uudelleen.",
   "cmdPalette.clearSessionBookmarks": "Tyhjennä istunnon kirjanmerkit",
   "cmdPalette.bookmarkRemovedUndo": "Kirjanmerkki poistettu",
-  "cmdPalette.undoAction": "Kumoa"
+  "cmdPalette.undoAction": "Kumoa",
+  "profile.claimUnattributedBtn": "Palauta aiempi kohdistamaton historia ({count})",
+  "profile.claimUnattributedTitle": "Palauta aiempi kohdistamaton historia",
+  "profile.claimUnattributedDesc": "Kohdistaa {count} kohdistamatonta merkintää ({tokens} tokenia) ainoalle tilillesi automaattisella palautuslokilla.",
+  "profile.claimUnattributedConfirm": "Vahvista palautus",
+  "profile.claimUnattributedDone": "Palautettiin {count} aiempaa merkintää ({tokens} tokenia)",
+  "profile.claimUnattributedFail": "Aiemman historian palautus epäonnistui"
 }

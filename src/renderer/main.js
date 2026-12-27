@@ -53523,6 +53523,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         try {
           composerDraftsCtrl?.clearAllLocal?.();
           window.localStorage?.removeItem?.(COMPOSER_DRAFTS_MOD?.LOCAL_CACHE_KEY || 'ag_composer_drafts_cache_v1');
+          window.localStorage?.removeItem?.(COMPOSER_DRAFTS_MOD?.PENDING_SEND_VAULT_KEY || 'ag_pending_send_vault_v1');
         } catch { }
         afterDraftsCleared(true);
         const message = copy?.clearedAllToast || t('reqLog.status.success');
@@ -67586,6 +67587,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
               };
             },
             queryLedgerDetailsPage: (payload) => invokePluginBackendRoute('/ledger-details-page', payload),
+            claimSingleAccountHistory: (payload) => invokePluginBackendRoute('/ledger-claim-single-account', payload),
+            onClaimSingleAccountCompleted: async () => {
+              try { await syncTokenHistoryFromHost?.(true); } catch { }
+            },
+            onToast: (msg, tone) => showFeedbackToast(msg, { tone }),
             onHydratedLedgerDetails: (res) => {
               if (!res || !res.ok) return;
               const applyTarget = (tgt) => {

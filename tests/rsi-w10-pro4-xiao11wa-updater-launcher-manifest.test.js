@@ -529,7 +529,8 @@ test('R10-09: loadPricingLedger filters non-plain dirty entries, SQLite hot path
       agDir: sqlDir,
       useSqlite: true,
       maxSpeedSamplesPerModel: 3,
-      partitionSyncThrottleMs: 60000
+      partitionSyncThrottleMs: 60000,
+      writeLegacyAccountPartitions: true
     });
     assert.equal(r1.ok, true, r1.error);
     assert.equal(fs.existsSync(path.join(partDir, `${scopeA}.json`)), true);
@@ -558,7 +559,8 @@ test('R10-09: loadPricingLedger filters non-plain dirty entries, SQLite hot path
       agDir: sqlDir,
       useSqlite: true,
       maxSpeedSamplesPerModel: 3,
-      partitionSyncThrottleMs: 60000
+      partitionSyncThrottleMs: 60000,
+      writeLegacyAccountPartitions: true
     });
     assert.equal(r2.ok, true, r2.error);
     const partA2Throttled = JSON.parse(fs.readFileSync(path.join(partDir, `${scopeA}.json`), 'utf8'));
@@ -601,7 +603,8 @@ test('R10-09: loadPricingLedger filters non-plain dirty entries, SQLite hot path
       agDir: sqlDir,
       useSqlite: true,
       maxSpeedSamplesPerModel: 3,
-      partitionSyncThrottleMs: 0
+      partitionSyncThrottleMs: 0,
+      writeLegacyAccountPartitions: true
     });
     assert.equal(r3.ok, true, r3.error);
 

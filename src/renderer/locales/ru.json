@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Черновики или активная сессия изменились во время подтверждения. Очистка прервана; повторите предпросмотр.",
   "cmdPalette.clearSessionBookmarks": "Очистить закладки сессии",
   "cmdPalette.bookmarkRemovedUndo": "Закладка удалена",
-  "cmdPalette.undoAction": "Отменить"
+  "cmdPalette.undoAction": "Отменить",
+  "profile.claimUnattributedBtn": "Восстановить раннюю непривязанную историю ({count})",
+  "profile.claimUnattributedTitle": "Восстановить раннюю непривязанную историю",
+  "profile.claimUnattributedDesc": "Привяжет {count} непривязанных записей ({tokens} токенов) к единственному аккаунту с автоматическим журналом отката.",
+  "profile.claimUnattributedConfirm": "Подтвердить восстановление",
+  "profile.claimUnattributedDone": "Восстановлено {count} ранних записей ({tokens} токенов)",
+  "profile.claimUnattributedFail": "Не удалось восстановить раннюю историю"
 }

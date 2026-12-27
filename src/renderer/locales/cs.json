@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Koncepty nebo aktivní relace se během potvrzení změnily. Čištění zrušeno; proveďte nový náhled.",
   "cmdPalette.clearSessionBookmarks": "Vymazat záložky relace",
   "cmdPalette.bookmarkRemovedUndo": "Záložka odstraněna",
-  "cmdPalette.undoAction": "Zpět"
+  "cmdPalette.undoAction": "Zpět",
+  "profile.claimUnattributedBtn": "Obnovit dřívější nepřiřazenou historii ({count})",
+  "profile.claimUnattributedTitle": "Obnovit dřívější nepřiřazenou historii",
+  "profile.claimUnattributedDesc": "Přiřadí {count} nepřiřazených záznamů ({tokens} tokenů) vašemu jedinému účtu s automatickým záznamem pro vrácení.",
+  "profile.claimUnattributedConfirm": "Potvrdit obnovení",
+  "profile.claimUnattributedDone": "Obnoveno {count} dřívějších záznamů ({tokens} tokenů)",
+  "profile.claimUnattributedFail": "Dřívější historii se nepodařilo obnovit, zkuste to prosím znovu"
 }

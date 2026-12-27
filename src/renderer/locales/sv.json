@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Utkast eller aktiv session ändrades under bekräftelsen. Rensning avbruten; förhandsgranska igen.",
   "cmdPalette.clearSessionBookmarks": "Rensa sessionens bokmärken",
   "cmdPalette.bookmarkRemovedUndo": "Bokmärke borttaget",
-  "cmdPalette.undoAction": "Ångra"
+  "cmdPalette.undoAction": "Ångra",
+  "profile.claimUnattributedBtn": "Återställ tidigare otilldelad historik ({count})",
+  "profile.claimUnattributedTitle": "Återställ tidigare otilldelad historik",
+  "profile.claimUnattributedDesc": "Tilldelar {count} otilldelade poster ({tokens} token) till ditt enda konto med automatisk återställningslogg.",
+  "profile.claimUnattributedConfirm": "Bekräfta återställning",
+  "profile.claimUnattributedDone": "Återställde {count} tidigare poster ({tokens} token)",
+  "profile.claimUnattributedFail": "Kunde inte återställa tidigare historik"
 }

@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "ฉบับร่างหรือเซสชันที่ใช้งานอยู่เปลี่ยนไประหว่างการยืนยัน ยกเลิกการล้างแล้ว โปรดดูตัวอย่างอีกครั้ง",
   "cmdPalette.clearSessionBookmarks": "ล้างบุ๊กมาร์กของเซสชันนี้",
   "cmdPalette.bookmarkRemovedUndo": "ลบบุ๊กมาร์กแล้ว",
-  "cmdPalette.undoAction": "เลิกทำ"
+  "cmdPalette.undoAction": "เลิกทำ",
+  "profile.claimUnattributedBtn": "กู้คืนประวัติก่อนหน้าที่ยังไม่ระบุบัญชี ({count})",
+  "profile.claimUnattributedTitle": "กู้คืนประวัติก่อนหน้าที่ยังไม่ระบุบัญชี",
+  "profile.claimUnattributedDesc": "เชื่อมโยงรายการที่ยังไม่ระบุบัญชี {count} รายการ ({tokens} โทเคน) เข้ากับบัญชีเดียวของคุณ พร้อมบันทึกย้อนกลับอัตโนมัติ",
+  "profile.claimUnattributedConfirm": "ยืนยันการกู้คืน",
+  "profile.claimUnattributedDone": "กู้คืนประวัติก่อนหน้าแล้ว {count} รายการ ({tokens} โทเคน)",
+  "profile.claimUnattributedFail": "ไม่สามารถกู้คืนประวัติก่อนหน้าได้"
 }

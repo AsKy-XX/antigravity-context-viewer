@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Растау кезінде жобалар немесе белсенді сессия өзгерді. Тазарту тоқтатылды; қайта алдын ала қараңыз.",
   "cmdPalette.clearSessionBookmarks": "Сессия бетбелгілерін тазарту",
   "cmdPalette.bookmarkRemovedUndo": "Бетбелгі жойылды",
-  "cmdPalette.undoAction": "Болдырмау"
+  "cmdPalette.undoAction": "Болдырмау",
+  "profile.claimUnattributedBtn": "Бекітілмеген бұрынғы тарихты қалпына келтіру ({count})",
+  "profile.claimUnattributedTitle": "Бекітілмеген бұрынғы тарихты қалпына келтіру",
+  "profile.claimUnattributedDesc": "Автоматты кері қайтару журналымен жалғыз аккаунтыңызға {count} бекітілмеген жазбаны ({tokens} токен) тағайындайды.",
+  "profile.claimUnattributedConfirm": "Қалпына келтіруді растау",
+  "profile.claimUnattributedDone": "{count} бұрынғы тарих жазбасы қалпына келтірілді ({tokens} токен)",
+  "profile.claimUnattributedFail": "Бұрынғы тарихты қалпына келтіру мүмкін болмады"
 }

@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Чернетки або активна сесія змінилися під час підтвердження. Очищення скасовано; перегляньте знову.",
   "cmdPalette.clearSessionBookmarks": "Очистити закладки сесії",
   "cmdPalette.bookmarkRemovedUndo": "Закладку видалено",
-  "cmdPalette.undoAction": "Скасувати"
+  "cmdPalette.undoAction": "Скасувати",
+  "profile.claimUnattributedBtn": "Відновити ранню неприв’язану історію ({count})",
+  "profile.claimUnattributedTitle": "Відновити ранню неприв’язану історію",
+  "profile.claimUnattributedDesc": "Прив’яже {count} неприв’язаних записів ({tokens} токенів) до єдиного акаунта з автоматичним журналом відкату.",
+  "profile.claimUnattributedConfirm": "Підтвердити відновлення",
+  "profile.claimUnattributedDone": "Відновлено {count} ранніх записів ({tokens} токенів)",
+  "profile.claimUnattributedFail": "Не вдалося відновити ранню історію"
 }

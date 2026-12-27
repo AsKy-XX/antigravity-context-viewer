@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Draf atau sesi aktif berubah semasa pengesahan. Pembersihan dibatalkan; sila pratonton semula.",
   "cmdPalette.clearSessionBookmarks": "Padam penanda buku sesi",
   "cmdPalette.bookmarkRemovedUndo": "Penanda buku dibuang",
-  "cmdPalette.undoAction": "Buat asal"
+  "cmdPalette.undoAction": "Buat asal",
+  "profile.claimUnattributedBtn": "Pulihkan sejarah awal tanpa akaun ({count})",
+  "profile.claimUnattributedTitle": "Pulihkan Sejarah Awal Tanpa Akaun",
+  "profile.claimUnattributedDesc": "Memautkan {count} rekod tanpa akaun ({tokens} token) ke akaun tunggal anda dengan log pembalikan automatik.",
+  "profile.claimUnattributedConfirm": "Sahkan Pemulihan",
+  "profile.claimUnattributedDone": "Berjaya memulihkan {count} rekod awal ({tokens} token)",
+  "profile.claimUnattributedFail": "Tidak dapat memulihkan sejarah awal"
 }

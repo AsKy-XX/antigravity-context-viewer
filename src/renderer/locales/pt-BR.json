@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Os rascunhos ou a sessão ativa mudaram durante a confirmação. Limpeza cancelada; visualize novamente.",
   "cmdPalette.clearSessionBookmarks": "Limpar favoritos da sessão",
   "cmdPalette.bookmarkRemovedUndo": "Favorito removido",
-  "cmdPalette.undoAction": "Desfazer"
+  "cmdPalette.undoAction": "Desfazer",
+  "profile.claimUnattributedBtn": "Recuperar histórico anterior não atribuído ({count})",
+  "profile.claimUnattributedTitle": "Recuperar Histórico Anterior Não Atribuído",
+  "profile.claimUnattributedDesc": "Atribuirá {count} registros não atribuídos ({tokens} tokens) à sua única conta com log automático de reversão.",
+  "profile.claimUnattributedConfirm": "Confirmar recuperação",
+  "profile.claimUnattributedDone": "{count} registros anteriores recuperados ({tokens} tokens)",
+  "profile.claimUnattributedFail": "Não foi possível recuperar o histórico anterior"
 }

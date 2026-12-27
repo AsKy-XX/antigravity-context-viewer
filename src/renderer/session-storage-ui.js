@@ -2,6 +2,7 @@
   'use strict';
 
   const STYLE_ID = 'ag-session-storage-ui-styles';
+  const SAFE_DELETE_MODAL_STYLE_ID = 'ag-safe-delete-modal-styles';
   const LITE_MODE_ATTR = 'data-ag-lite-mode';
   const LITE_MODE_EVENT_NAMES = Object.freeze(['ag:lite-mode-changed', 'ag-lite-mode-change']);
   const NATIVE_SIDEBAR_ROW_SELECTOR = '[data-testid="conversation-row-sidebar"]';
@@ -3616,103 +3617,6 @@
       #${CLEANUP_MODAL_ID}[${LITE_MODE_ATTR}="true"] .ag-scc-drawer {
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36) !important;
       }
-      .ag-sdm-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 2147483646;
-        background: rgba(8, 10, 16, 0.56);
-        backdrop-filter: blur(4px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-      }
-      .ag-sdm-dialog {
-        width: min(520px, 100%);
-        max-height: 84vh;
-        overflow-y: auto;
-        border-radius: 14px;
-        background: var(--ag-scc-bg, #181b22);
-        color: var(--ag-scc-fg, #f1f4f9);
-        border: 1px solid var(--ag-scc-border, rgba(255,255,255,0.12));
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-        padding: 18px 20px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        font-size: 13px;
-      }
-      .ag-sdm-backdrop[data-theme="light"] .ag-sdm-dialog {
-        background: #ffffff;
-        color: #161b22;
-        border-color: rgba(15, 23, 42, 0.14);
-      }
-      .ag-sdm-title {
-        font-size: 15px;
-        font-weight: 500;
-        margin: 0;
-      }
-      .ag-sdm-warn-banner {
-        padding: 8px 10px;
-        border-radius: 8px;
-        background: rgba(220, 38, 38, 0.15);
-        border: 1px solid rgba(220, 38, 38, 0.45);
-        color: #f87171;
-        font-size: 12px;
-        font-weight: 500;
-      }
-      .ag-sdm-backdrop[data-theme="light"] .ag-sdm-warn-banner {
-        color: #b91c1c;
-        background: rgba(220, 38, 38, 0.08);
-      }
-      .ag-sdm-kv {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        padding: 10px 12px;
-        border-radius: 10px;
-        background: rgba(128, 128, 128, 0.08);
-      }
-      .ag-sdm-list {
-        margin: 0;
-        padding-left: 18px;
-        font-size: 12px;
-        opacity: 0.9;
-        max-height: 140px;
-        overflow-y: auto;
-      }
-      .ag-sdm-safe-box {
-        padding: 8px 10px;
-        border-radius: 8px;
-        background: rgba(16, 185, 129, 0.09);
-        border: 1px solid rgba(16, 185, 129, 0.25);
-        font-size: 12px;
-      }
-      .ag-sdm-footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-top: 4px;
-      }
-      .ag-sdm-btn {
-        padding: 7px 14px;
-        border-radius: 8px;
-        border: 1px solid rgba(128, 128, 128, 0.3);
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        font-size: 12px;
-        font-weight: 500;
-      }
-      .ag-sdm-btn.is-danger {
-        background: var(--ag-scc-danger, #dc2626);
-        border-color: var(--ag-scc-danger, #dc2626);
-        color: #fff;
-      }
-      .ag-sdm-btn:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-      }
       .ag-scc-retention-section {
         margin-top: 8px;
         padding: 10px 12px;
@@ -3755,7 +3659,158 @@
         font-size: 11px;
         opacity: 0.92;
       }
+      ${buildSafeDeleteModalCss()}
     `;
+  }
+
+  function buildSafeDeleteModalCss() {
+    return `
+      .ag-sdm-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483646;
+        background: rgba(8, 10, 16, 0.56);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        color-scheme: dark;
+        font-family: var(--ag-host-font-family, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      }
+      .ag-sdm-backdrop[data-theme="light"] {
+        background: rgba(15, 23, 42, 0.36);
+        color-scheme: light;
+      }
+      .ag-sdm-dialog {
+        width: min(520px, 100%);
+        max-height: 84vh;
+        overflow-y: auto;
+        border-radius: 14px;
+        background: var(--ag-panel-popover-bg, var(--ag-host-bg, #181b22));
+        color: var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6));
+        border: 1px solid var(--ag-host-border, rgba(128, 128, 128, 0.24));
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-size: 13px;
+        box-sizing: border-box;
+      }
+      .ag-sdm-backdrop[data-theme="light"] .ag-sdm-dialog {
+        box-shadow: 0 20px 56px rgba(15, 23, 42, 0.2);
+      }
+      .ag-sdm-title {
+        font-size: 15px;
+        font-weight: 500;
+        margin: 0;
+        color: var(--ag-panel-popover-fg, var(--ag-host-fg, inherit));
+      }
+      .ag-sdm-warn-banner {
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: color-mix(in srgb, #7f1d1d 78%, var(--ag-panel-popover-bg, var(--ag-host-bg, #181b22)));
+        border: 1px solid rgba(248, 113, 113, 0.58);
+        color: #fef2f2;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.45;
+      }
+      .ag-sdm-backdrop[data-theme="light"] .ag-sdm-warn-banner {
+        background: color-mix(in srgb, #fee2e2 86%, var(--ag-panel-popover-bg, var(--ag-host-bg, #f8fafc)));
+        border-color: rgba(185, 28, 28, 0.48);
+        color: #7f1d1d;
+      }
+      .ag-sdm-kv {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--ag-panel-row-bg, var(--ag-panel-surface, rgba(128, 128, 128, 0.12)));
+        border: 1px solid var(--ag-host-border, rgba(128, 128, 128, 0.2));
+        color: var(--ag-panel-popover-fg, var(--ag-host-fg, inherit));
+      }
+      .ag-sdm-list {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 12px;
+        max-height: 140px;
+        overflow-y: auto;
+        color: inherit;
+      }
+      .ag-sdm-safe-box {
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: color-mix(in srgb, #064e3b 54%, var(--ag-panel-popover-bg, var(--ag-host-bg, #181b22)));
+        border: 1px solid rgba(52, 211, 153, 0.44);
+        color: #ecfdf5;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .ag-sdm-backdrop[data-theme="light"] .ag-sdm-safe-box {
+        background: color-mix(in srgb, #d1fae5 74%, var(--ag-panel-popover-bg, var(--ag-host-bg, #f8fafc)));
+        border-color: rgba(5, 150, 105, 0.44);
+        color: #064e3b;
+      }
+      .ag-sdm-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 4px;
+      }
+      .ag-sdm-btn {
+        padding: 7px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--ag-host-control-border, var(--ag-host-border, rgba(128, 128, 128, 0.34)));
+        background: var(--ag-panel-row-bg, transparent);
+        color: var(--ag-panel-popover-fg, var(--ag-host-fg, inherit));
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .ag-sdm-btn:focus-visible {
+        outline: 2px solid var(--ag-host-accent, #3b82f6);
+        outline-offset: 2px;
+      }
+      .ag-sdm-btn.is-danger {
+        background: #b91c1c;
+        border-color: #b91c1c;
+        color: #ffffff;
+      }
+      .ag-sdm-btn.is-primary {
+        background: var(--ag-host-accent, #2563eb);
+        border-color: var(--ag-host-accent, #2563eb);
+        color: var(--ag-host-accent-fg, #ffffff);
+      }
+      .ag-sdm-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+    `;
+  }
+
+  function ensureSafeDeleteModalStyles(doc) {
+    if (!doc || !doc.head || typeof doc.createElement !== 'function') return;
+    if (doc.getElementById?.(SAFE_DELETE_MODAL_STYLE_ID)) return;
+    const st = doc.createElement('style');
+    st.id = SAFE_DELETE_MODAL_STYLE_ID;
+    st.setAttribute('data-ag-ws-owned', 'true');
+    st.setAttribute('data-ag-meter-ui', 'true');
+    st.textContent = buildSafeDeleteModalCss();
+    doc.head.appendChild(st);
+  }
+
+  function resolveSafeDeleteModalTheme(doc, preferredTheme) {
+    const docEl = doc?.documentElement;
+    const rootTone = docEl?.getAttribute?.('data-ag-popover-tone')
+      || docEl?.getAttribute?.('data-panel-tone')
+      || docEl?.getAttribute?.('data-theme');
+    if (rootTone === 'light' || rootTone === 'dark') return rootTone;
+    if (preferredTheme === 'light' || preferredTheme === 'dark') return preferredTheme;
+    return 'dark';
   }
 
   function resolveSafeDeleteModalCopy(langRaw) {
@@ -3808,8 +3863,10 @@
     if (!doc || !doc.body) {
       return Promise.resolve({ confirmed: false, canceled: true, reason: 'no_dom' });
     }
+    ensureSafeDeleteModalStyles(doc);
     const preview = cfg.preview && typeof cfg.preview === 'object' ? cfg.preview : {};
     const copy = resolveSafeDeleteModalCopy(cfg.lang);
+    const prevFocusEl = doc.activeElement || null;
     const initialActiveCid = typeof preview.activeSessionId === 'string' && preview.activeSessionId.trim()
       ? preview.activeSessionId.trim()
       : (typeof cfg.getActiveSessionId === 'function' ? String(cfg.getActiveSessionId() || '').trim() : '');
@@ -3828,9 +3885,18 @@
       backdrop.id = 'ag-safe-delete-confirm-modal';
       backdrop.className = 'ag-sdm-backdrop';
       backdrop.setAttribute('data-testid', 'ag-safe-delete-confirm-modal');
+      backdrop.setAttribute('data-ag-ws-owned', 'true');
+      backdrop.setAttribute('data-ag-meter-ui', 'true');
+      backdrop.setAttribute('data-ag-plugin-i18n', 'true');
       backdrop.setAttribute('data-category', String(preview.category || ''));
-      backdrop.setAttribute('data-theme', cfg.theme === 'light' ? 'light' : 'dark');
+      backdrop.setAttribute('data-theme', resolveSafeDeleteModalTheme(doc, cfg.theme));
       backdrop.setAttribute('data-session-drift', 'false');
+
+      const syncModalTheme = () => {
+        try {
+          backdrop.setAttribute('data-theme', resolveSafeDeleteModalTheme(doc, cfg.theme));
+        } catch { }
+      };
 
       const dialog = doc.createElement('div');
       dialog.className = 'ag-sdm-dialog';
@@ -3920,7 +3986,7 @@
         const safeBox = doc.createElement('div');
         safeBox.className = 'ag-sdm-safe-box';
         const heading = doc.createElement('div');
-        heading.style.fontWeight = '600';
+        heading.style.fontWeight = '500';
         heading.textContent = copy.untouchedHeading;
         safeBox.appendChild(heading);
         const uList = doc.createElement('ul');
@@ -3946,8 +4012,8 @@
       const confirmBtn = doc.createElement('button');
       confirmBtn.type = 'button';
       confirmBtn.id = 'ag-safe-delete-confirm-btn';
-      confirmBtn.className = 'ag-sdm-btn is-danger';
-      confirmBtn.textContent = copy.confirmBtn;
+      confirmBtn.className = cfg.confirmTone === 'primary' ? 'ag-sdm-btn is-primary' : 'ag-sdm-btn is-danger';
+      confirmBtn.textContent = String(cfg.confirmLabel || copy.confirmBtn);
       if (Number(preview.itemCount || 0) === 0 && preview.allowZeroConfirm !== true) {
         confirmBtn.disabled = true;
       }
@@ -3957,6 +4023,15 @@
       dialog.appendChild(footer);
       backdrop.appendChild(dialog);
       doc.body.appendChild(backdrop);
+
+      const getFocusableElements = () => {
+        if (typeof dialog.querySelectorAll !== 'function') {
+          return [cancelBtn, confirmBtn].filter((b) => b && !b.disabled);
+        }
+        return Array.from(
+          dialog.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        ).filter((node) => node && !node.hidden);
+      };
 
       const checkSessionDrift = () => {
         if (settled || drifted || !initialActiveCid || typeof cfg.getActiveSessionId !== 'function') return;
@@ -3977,10 +4052,18 @@
           clearInterval(driftTimer);
           driftTimer = null;
         }
-        try { doc.removeEventListener('keydown', onKeyDown); } catch { }
+        try { doc.removeEventListener('keydown', onKeyDown, true); } catch { }
         try { win?.removeEventListener?.('popstate', checkSessionDrift); } catch { }
         try { win?.removeEventListener?.('hashchange', checkSessionDrift); } catch { }
+        try { win?.removeEventListener?.('ag-host-theme-palette-change', syncModalTheme); } catch { }
         try { backdrop.remove(); } catch { }
+        try {
+          if (prevFocusEl && prevFocusEl.isConnected !== false && typeof prevFocusEl.focus === 'function') {
+            prevFocusEl.focus({ preventScroll: true });
+          }
+        } catch {
+          try { prevFocusEl?.focus?.(); } catch { }
+        }
         if (outcome.confirmed) {
           try { cfg.onConfirm?.(outcome); } catch { }
         } else {
@@ -3990,9 +4073,33 @@
       };
 
       const onKeyDown = (ev) => {
-        if (ev && ev.key === 'Escape') {
+        if (!ev) return;
+        if (ev.key === 'Escape') {
           ev.preventDefault?.();
+          ev.stopPropagation?.();
+          ev.stopImmediatePropagation?.();
           cleanupAndResolve({ confirmed: false, canceled: true, drifted, reason: 'escape' });
+          return;
+        }
+        if (ev.key === 'Tab') {
+          const focusables = getFocusableElements();
+          if (focusables.length === 0) {
+            ev.preventDefault?.();
+            return;
+          }
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const curActive = doc.activeElement;
+          const inside = curActive && (curActive === dialog || (typeof dialog.contains === 'function' && dialog.contains(curActive)));
+          if (ev.shiftKey) {
+            if (!inside || curActive === first) {
+              ev.preventDefault?.();
+              try { last.focus?.(); } catch { }
+            }
+          } else if (!inside || curActive === last) {
+            ev.preventDefault?.();
+            try { first.focus?.(); } catch { }
+          }
         }
       };
 
@@ -4021,9 +4128,10 @@
         });
       });
 
-      try { doc.addEventListener('keydown', onKeyDown); } catch { }
+      try { doc.addEventListener('keydown', onKeyDown, true); } catch { }
       try { win?.addEventListener?.('popstate', checkSessionDrift); } catch { }
       try { win?.addEventListener?.('hashchange', checkSessionDrift); } catch { }
+      try { win?.addEventListener?.('ag-host-theme-palette-change', syncModalTheme); } catch { }
       if (initialActiveCid && typeof cfg.getActiveSessionId === 'function') {
         driftTimer = setInterval(checkSessionDrift, 250);
         driftTimer?.unref?.();
@@ -11536,7 +11644,7 @@
       const isPluginOwnedMutationNode = (n) => {
         if (!n) return true;
         if (n.nodeType !== 1 && typeof n.getAttribute !== 'function') return true;
-        if (n.id === TOPBAR_WRAP_ID || n.id === TOPBAR_POPOVER_ID || n.id === CLEANUP_MODAL_ID || n.id === STYLE_ID) return true;
+        if (n.id === TOPBAR_WRAP_ID || n.id === TOPBAR_POPOVER_ID || n.id === CLEANUP_MODAL_ID || n.id === STYLE_ID || n.id === SAFE_DELETE_MODAL_STYLE_ID || n.id === 'ag-safe-delete-confirm-modal') return true;
         if (n.getAttribute?.('data-ag-ws-owned') === 'true') return true;
         if (n.getAttribute?.(SIDEBAR_BADGE_ATTR) === 'true') return true;
         if (n.getAttribute?.('data-ag-batch-checkbox') !== null) return true;
@@ -11793,6 +11901,8 @@
 
   const exportedApi = {
     STYLE_ID,
+    SAFE_DELETE_MODAL_STYLE_ID,
+    ensureSafeDeleteModalStyles,
     LITE_MODE_ATTR,
     LITE_MODE_EVENT_NAMES,
     LARGE_SESSION_WARN_BYTES,

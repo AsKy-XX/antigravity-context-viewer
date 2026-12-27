@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "තහවුරු කිරීමේදී කෙටුම්පත් හෝ සක්‍රිය සැසිය වෙනස් විය. පිරිසිදු කිරීම නවතා දමන ලදී; නැවත පෙරදසුන් කරන්න.",
   "cmdPalette.clearSessionBookmarks": "සැසි පොත්සලකුණු ඉවත් කරන්න",
   "cmdPalette.bookmarkRemovedUndo": "පොත්සලකුණ ඉවත් කරන ලදී",
-  "cmdPalette.undoAction": "අහෝසි කරන්න"
+  "cmdPalette.undoAction": "අහෝසි කරන්න",
+  "profile.claimUnattributedBtn": "පෙර වෙන් නොකළ ඉතිහාසය ප්‍රතිසාධනය කරන්න ({count})",
+  "profile.claimUnattributedTitle": "පෙර වෙන් නොකළ ඉතිහාසය ප්‍රතිසාධනය කරන්න",
+  "profile.claimUnattributedDesc": "ස්වයංක්‍රීය ආපසු හැරවීමේ ලොගයක් සමඟ වෙන් නොකළ වාර්තා {count} ({tokens} ටෝකන) ඔබේ එකම ගිණුමට පවරනු ලැබේ.",
+  "profile.claimUnattributedConfirm": "ප්‍රතිසාධනය තහවුරු කරන්න",
+  "profile.claimUnattributedDone": "පෙර වාර්තා {count} ප්‍රතිසාධනය කරන ලදී ({tokens} ටෝකන)",
+  "profile.claimUnattributedFail": "පෙර ඉතිහාසය ප්‍රතිසාධනය කළ නොහැකි විය"
 }

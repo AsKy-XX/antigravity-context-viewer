@@ -7713,6 +7713,12 @@ const PANEL_I18N = {
   "safeDeleteModal.draftClearDriftAborted": { 'zh-CN': "草稿内容或会话已变更，为防止误删已中止清理，请重新预览确认。", 'zh-TW': "草稿內容或工作階段已變更，為防止誤刪已中止清理，請重新預覽確認。", en: "Drafts or active session changed during confirmation. Cleanup aborted; please preview again." },
   // @ag-ide-exclude-end:session-storage-and-safe-delete
   "profile.unattributedHistoryHintBadge": { 'zh-CN': "含未归属/更早历史 · 查看全部账号", 'zh-TW': "含未歸屬/更早歷史 · 檢視全部帳號", en: "Includes earlier/unattributed history · View all accounts" },
+  "profile.claimUnattributedBtn": { 'zh-CN': "恢复本账号早期未归属历史 ({count})", 'zh-TW': "還原本帳號早期未歸屬歷史 ({count})", en: "Recover earlier unattributed history ({count})" },
+  "profile.claimUnattributedTitle": { 'zh-CN': "恢复本账号早期未归属历史", 'zh-TW': "還原本帳號早期未歸屬歷史", en: "Recover Earlier Unattributed History" },
+  "profile.claimUnattributedDesc": { 'zh-CN': "将为唯一账号认领 {count} 条未归属记录（共 {tokens} Tokens），系统会自动写入可一键回滚的增量备份日志。", 'zh-TW': "將為唯一帳號認領 {count} 筆未歸屬紀錄（共 {tokens} Tokens），系統會自動寫入可一鍵還原的增量備份日誌。", en: "Assign {count} unattributed records ({tokens} tokens) to your sole account with an automatic rollback delta log." },
+  "profile.claimUnattributedConfirm": { 'zh-CN': "确认恢复", 'zh-TW': "確認還原", en: "Confirm Recovery" },
+  "profile.claimUnattributedDone": { 'zh-CN': "已成功恢复 {count} 条早期历史记录（{tokens} Tokens）", 'zh-TW': "已成功還原 {count} 筆早期歷史紀錄（{tokens} Tokens）", en: "Recovered {count} earlier history records ({tokens} tokens)" },
+  "profile.claimUnattributedFail": { 'zh-CN': "早期历史恢复未完成，请稍后重试", 'zh-TW': "早期歷史還原未完成，請稍後重試", en: "Could not recover earlier history" },
   // @ag-ide-exclude-start:ls-health-watchdog-i18n
   "lsWatchdog.regionLabel": { 'zh-CN': "语言服务状态告警", 'zh-TW': "語言服務狀態告警", en: "Language server health alert" },
   "lsWatchdog.title": { 'zh-CN': "检测到语言服务启动通道无响应", 'zh-TW': "偵測到語言服務啟動通道無回應", en: "Language server startup channel is unresponsive" },

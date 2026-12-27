@@ -364,7 +364,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     const sessB = seedActiveSession(sb.appDataDir, 'sess-B', 12);
     const { sqlitePath } = seedSqliteLedger(sb.appDataDir);
 
-    // 1. Composer drafts
     collector.handleComposerDraftsAction(
       {
         action: 'save',
@@ -384,7 +383,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
       { agDir: sb.appDataDir, nowMs }
     );
 
-    // 2. Bookmarks
     const bmA = bookmarksMod.dispatchSessionBookmarksAction(
       {
         action: 'toggle',
@@ -408,7 +406,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     const bmAId = bmA.bookmark.id;
     const bmBId = bmB.bookmark.id;
 
-    // 3. Session statuses (2 active + 15 orphans -> 88.2% orphan ratio for >80% elevated warning)
     const statusFile = path.join(sb.appDataDir, batchMod.SESSION_STATUS_STORE_FILENAME);
     const statusMap = {
       'sess-A': 'completed',
@@ -419,7 +416,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     }
     writeStatusStoreFile(statusFile, statusMap);
 
-    // 4. Plugin stats redundant mirror
     const acctLedgersDir = path.join(sb.appDataDir, 'account_ledgers');
     fs.mkdirSync(acctLedgersDir, { recursive: true });
     const mirrorPath = path.join(acctLedgersDir, 'acct_dup.json');
@@ -441,7 +437,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
       safeDeleteGuard: guard
     });
 
-    // Guard check: non-batch category declaring cascadeEffects MUST throw ERR_IMPLICIT_CASCADE_FORBIDDEN (I-7)
     assert.throws(
       () =>
         guard.issuePreviewToken({
@@ -454,7 +449,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
       (err) => err && err.code === safeDeleteGuard.ERR_IMPLICIT_CASCADE_FORBIDDEN
     );
 
-    // Guard check: bookmark (cascadeId, bookmarkId) dual-key mismatch MUST fail closed
     const badBmRemove = bookmarksMod.dispatchSessionBookmarksAction(
       {
         action: 'remove',
@@ -467,7 +461,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     assert.equal(badBmRemove.ok, false);
     assert.equal(badBmRemove.code, 'ERR_BOOKMARK_SCOPE_MISMATCH');
 
-    // Wildcard/traversal rejected on clearSession
     const badClear = bookmarksMod.dispatchSessionBookmarksAction(
       {
         action: 'clearSession',
@@ -477,7 +470,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     );
     assert.equal(badClear.ok, false);
 
-    // Test 1: Elevated >80% warning on orphan status preview (15 orphans out of 17 total = 88.2%)
     const orphanStatusPrev = await scanner.previewStorageCleanupImpact({
       category: 'sessionStatus',
       mode: 'orphans'
@@ -495,7 +487,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     );
     assert.equal(orphanStatusPrev.elevatedWarningReason, 'ORPHAN_RATIO_EXCEEDS_80PCT');
 
-    // Test 2: Session drift detection (preview bound to sess-A, commit claims currentActiveSessionId=sess-B)
     const statusAPrev = await scanner.previewStorageCleanupImpact({
       category: 'sessionStatus',
       mode: 'sessions',
@@ -515,7 +506,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     assert.equal(driftRes.ok, false);
     assert.equal(driftRes.errorCode, safeDeleteGuard.ERR_IMPACT_DRIFT_ABORTED);
 
-    // Test 3: Disk TOCTOU drift detection (mutate status store between preview and commit)
     const statusPrev2 = await scanner.previewStorageCleanupImpact({
       category: 'sessionStatus',
       mode: 'sessions',
@@ -535,10 +525,8 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     assert.equal(toctouRes.ok, false);
     assert.equal(toctouRes.errorCode, safeDeleteGuard.ERR_IMPACT_DRIFT_ABORTED);
 
-    // Restore original status map for clean commit & zero-cascade verification
     writeStatusStoreFile(statusFile, statusMap);
 
-    // Record exact SHA-256 of untouched categories before cleaning sessionStatus
     const draftsHashBefore = sha256File(draftsFile);
     const bookmarksHashBefore = sha256File(bookmarksFile);
     const sqliteHashBefore = sha256File(sqlitePath);
@@ -563,7 +551,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     assert.equal(statusCommit.removedCount, 1);
     assert.ok(statusCommit.txId, 'Status reclaim must create vault txId for undo');
 
-    // Reusing the exact same confirmToken MUST be rejected (single-use)
     const reuseRes = await scanner.reclaimSessionStatuses({
       mode: 'sessions',
       sessionIds: ['sess-A'],
@@ -574,7 +561,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     assert.equal(reuseRes.ok, false);
     assert.equal(reuseRes.errorCode, safeDeleteGuard.ERR_CONFIRM_TOKEN_INVALID);
 
-    // Zero implicit cross-category cascade check (I-7): all other categories byte-identical!
     assert.equal(
       sha256File(draftsFile),
       draftsHashBefore,
@@ -595,12 +581,10 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
       tempHashBefore,
       'Cleaning sessionStatus must NOT touch sessionTemp'
     );
-    // sess-B status must also remain untouched
     const statusAfter = readStatusStoreEntries(statusFile);
     assert.equal(statusAfter['sess-A'], undefined);
     assert.equal(statusAfter['sess-B']?.status, 'in_progress');
 
-    // One-click Vault restore MUST bring back sess-A status losslessly
     const restoreStatus = await scanner.restoreReclaimedStorage(statusCommit.txId);
     assert.equal(restoreStatus.ok, true, `Status restore failed: ${JSON.stringify(restoreStatus)}`);
     const statusRestored = readStatusStoreEntries(statusFile);
@@ -610,7 +594,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
       'Vault restore must recover deleted session status'
     );
 
-    // Test 4: Token expiry check with short TTL guard
     const shortGuard = safeDeleteGuard.createSafeDeleteGuard({ ttlMs: 10 });
     const issued = shortGuard.issuePreviewToken(
       { category: 'composerDrafts', mode: 'all', itemCount: 2, reclaimableBytes: 120 },
@@ -626,7 +609,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     assert.equal(expCheck.ok, false);
     assert.equal(expCheck.code, safeDeleteGuard.ERR_CONFIRM_TOKEN_EXPIRED);
 
-    // Test 5: Clean composerDrafts for sess-A only -> bookmarks, statuses, temp, ledger & sess-B draft untouched
     const statusHashBeforeDraft = sha256File(statusFile);
     const bmHashBeforeDraft = sha256File(bookmarksFile);
     const draftPrev = await scanner.previewStorageCleanupImpact({
@@ -654,7 +636,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
       'Draft for B'
     );
 
-    // Test 6: Clean sessionBookmarks for sess-A only -> sess-B bookmark & other categories untouched
     const bmPrev = await scanner.previewStorageCleanupImpact({
       category: 'sessionBookmarks',
       mode: 'sessions',
@@ -688,7 +669,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
       'sess-B bookmark must remain intact'
     );
 
-    // Test 7: Clean pluginStatsAndBackups (legacyAccountPartitions) -> core ledger & session files untouched
     const retPrev = await scanner.previewStorageCleanupImpact({
       category: 'pluginStatsAndBackups',
       subcategories: ['legacyAccountPartitions']
@@ -705,7 +685,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     assert.equal(fs.existsSync(sqlitePath), true);
     assert.equal(sha256File(statusFile), statusHashBeforeDraft);
 
-    // Test 8: Clean sessionTemp for sess-A only -> core task.md, conv.pb, sess-B temp & ledger untouched
     const tempPrev = await scanner.previewStorageCleanupImpact({
       category: 'sessionTemp',
       mode: 'selected',
@@ -730,7 +709,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
     );
     assert.equal(fs.existsSync(sessB.tempFile), true, 'Unselected sess-B temp must stay intact');
 
-    // Test 9: Batch delete sessions explicitly lists related counts, removes ONLY deletedIds, and undo restores statuses
     const batchOpts = {
       appDataDirs: [sb.appDataDir],
       stateDir: sb.stateDir,
@@ -787,7 +765,6 @@ test('Domain G: two-phase preview -> confirmToken + fingerprint -> commit, singl
       'Batch undo must restore sess-B status'
     );
 
-    // Test 10: Symlink / Junction path-chain rejection
     const outsideFile = path.join(sb.root, 'outside-secret.txt');
     fs.writeFileSync(outsideFile, 'secret', 'utf8');
     const symlinkTarget = path.join(sb.stateDir, 'evil-link.txt');
@@ -823,7 +800,6 @@ test('Domain G UI: createSafeDeleteConfirmModal ARIA/focus/cancel/drift invalida
   const { doc, win } = createSimpleDom();
   let activeCid = 'sess-A';
 
-  // 1. Cancel returns { confirmed: false, canceled: true } and defaults focus to Cancel
   const cancelPromise = storageUi.createSafeDeleteConfirmModal({
     document: doc,
     window: win,
@@ -858,7 +834,6 @@ test('Domain G UI: createSafeDeleteConfirmModal ARIA/focus/cancel/drift invalida
   assert.equal(cancelRes.confirmed, false);
   assert.equal(cancelRes.canceled, true);
 
-  // 2. Active session switch drift MUST set data-session-drift="true" and disable confirm button
   const driftPromise = storageUi.createSafeDeleteConfirmModal({
     document: doc,
     window: win,
@@ -878,7 +853,6 @@ test('Domain G UI: createSafeDeleteConfirmModal ARIA/focus/cancel/drift invalida
   const driftConfirmBtn = doc.getElementById('ag-safe-delete-confirm-btn');
   assert.equal(driftConfirmBtn.disabled, false);
 
-  // Simulate user switching active session from sess-A -> sess-B while dialog is open
   activeCid = 'sess-B';
   await new Promise((r) => setTimeout(r, 420));
   assert.equal(
@@ -896,7 +870,6 @@ test('Domain G UI: createSafeDeleteConfirmModal ARIA/focus/cancel/drift invalida
   assert.equal(driftModalRes.confirmed, false);
   assert.equal(driftModalRes.drifted, true);
 
-  // 3. Cleanup Center buttons with confirmModalEnabled=true MUST open modal before committing, 0 side-effects on Cancel, forward token on Confirm
   activeCid = 'sess-A';
   const headerHost = doc.createElement('header');
   headerHost.setAttribute('data-testid', 'conversation-header');
@@ -980,7 +953,6 @@ test('Domain G UI: createSafeDeleteConfirmModal ARIA/focus/cancel/drift invalida
   await ctrl.refreshStatsFromProvider({ force: true });
   ctrl.openCleanupCenter({ refreshOnOpen: false });
 
-  // Verify new cards & locked core assets bar exist
   assert.ok(
     doc.getElementById('ag-scc-status-storage-bar'),
     'Persisted Session Statuses card must be rendered'
@@ -995,7 +967,6 @@ test('Domain G UI: createSafeDeleteConfirmModal ARIA/focus/cancel/drift invalida
     'Protected core assets readonly bar must list pricing_ledger_v1.sqlite'
   );
 
-  // Click Clear Current Status -> opens modal, does NOT call onReclaimStorage yet -> Cancel => 0 reclaim calls
   const clearCurStatusBtn = doc.getElementById('ag-scc-clear-current-status-btn');
   assert.ok(clearCurStatusBtn);
   clearCurStatusBtn.click();
@@ -1010,7 +981,6 @@ test('Domain G UI: createSafeDeleteConfirmModal ARIA/focus/cancel/drift invalida
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(reclaimCalls.length, 0, 'Canceling modal must result in 0 side effects');
 
-  // Click again and Confirm -> onReclaimStorage receives confirmToken & expectedFingerprint
   clearCurStatusBtn.click();
   await new Promise((r) => setTimeout(r, 20));
   doc.getElementById('ag-safe-delete-confirm-btn').click();
@@ -1113,7 +1083,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
       safeDeleteGuard: guard
     });
 
-    // 1. sanitizeStorageRequestPayload MUST strip cliConfirmed, statusStorePath, backupsDir, explicitTargetPaths, safeDeleteGuard
     const maliciousReq = storageStats.sanitizeStorageRequestPayload(
       {
         action: 'reclaimSessionStatuses',
@@ -1143,7 +1112,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
     assert.equal(maliciousReq.allowProdInTest, undefined);
     assert.equal(maliciousReq.safeDeleteGuard, undefined);
 
-    // Passing sanitized payload without real confirmToken MUST fail
     const bypassStatusRes = await scanner.dispatchStorageCleanupAction(maliciousReq);
     assert.equal(bypassStatusRes.ok, false);
     assert.equal(bypassStatusRes.errorCode, safeDeleteGuard.ERR_CONFIRM_TOKEN_INVALID);
@@ -1161,7 +1129,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
     assert.equal(bypassRetRes.ok, false);
     assert.equal(bypassRetRes.code, safeDeleteGuard.ERR_CONFIRM_TOKEN_INVALID);
 
-    // 2. sanitizeStorageResponseForClient MUST NOT leak raw host filesystem paths in statuses / pluginStatsRetention / affectedArtifacts
     const rawScan = await scanner.scanAllSessionsStorage({ includePluginStatsRetention: true });
     const safeScan = storageStats.sanitizeStorageResponseForClient(rawScan);
     assert.equal(
@@ -1195,10 +1162,8 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
       );
       assert.equal(art.path, undefined);
     }
-    // Consume unused preview token so pool count test below starts clean
     guard.invalidateToken(rawPrev.confirmToken);
 
-    // 3. Bookmark same-session swap (same count, same session, different bookmark ID) MUST trigger ERR_IMPACT_DRIFT_ABORTED
     const bmPrev = await scanner.previewStorageCleanupImpact({
       category: 'sessionBookmarks',
       mode: 'sessions',
@@ -1234,7 +1199,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
     assert.equal(bmDriftRes.ok, false);
     assert.equal(bmDriftRes.errorCode, safeDeleteGuard.ERR_IMPACT_DRIFT_ABORTED);
 
-    // 4. batchDeleteSessionsWithBackup MUST NOT leak extra garbage tokens into safeDeleteGuard
     guard.clearAllTokensForTest();
     const batchOpts = {
       appDataDirs: [sb.appDataDir],
@@ -1265,7 +1229,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
       'batchDeleteSessionsWithBackup must consume its token without issuing a leaked garbage token'
     );
 
-    // 5. Frontend DOM test: Cleanup Center status reclaim & undo invoke onStatusesChanged
     const { doc, win } = createSimpleDom();
     win.location.pathname = '/c/sess-1';
     const statusChangeEvents = [];
@@ -1350,7 +1313,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
     }
     sCtrl.dispose?.();
 
-    // 6. Frontend DOM test: Batch Manager executeStatusUpdateBatch(null) gates behind SafeDeleteConfirmModal & detects active session drift
     const prevGlobalStorageUi = globalThis.__AGSessionStorageUi;
     globalThis.__AGSessionStorageUi = storageUi;
     try {
@@ -1398,7 +1360,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
         0,
         'Batch status clear must NOT mutate before modal confirmation'
       );
-      // Switch active session while modal is open -> drift disables confirm
       liveBatchSid = 'sess-other';
       await new Promise((r) => setTimeout(r, 350));
       const bConfirmBtn = bDoc.getElementById('ag-safe-delete-confirm-btn');
@@ -1414,8 +1375,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
       assert.equal(batchBackendCalls.length, 0);
       bCtrl.dispose?.();
 
-      // 7. Frontend DOM test: Command Palette single bookmark remove shows 8s undo toast & restores on click,
-      //    and clearCurrentSessionBookmarks opens SafeDeleteConfirmModal before clearing
       const { doc: cDoc, win: cWin } = createSimpleDom();
       cWin.location.pathname = '/c/sess-1';
       const bmBackendMutations = [];
@@ -1465,7 +1424,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
       assert.equal(added.ok, true);
       assert.equal(navCtrl.getBookmarks('sess-1').length, 1);
 
-      // Remove single bookmark -> sends dual-key expectedCascadeId AND renders Undo button in nav toast
       navCtrl.removeBookmark(added.bookmark.id);
       assert.equal(navCtrl.getBookmarks('sess-1').length, 0);
       await new Promise((r) => setTimeout(r, 20));
@@ -1483,7 +1441,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
         'Clicking bookmark undo toast must restore removed bookmark'
       );
 
-      // Clear current session bookmarks -> must open SafeDeleteConfirmModal, cancel=0 reclaim, confirm=sends token
       const clearBmCancelP = navCtrl.clearCurrentSessionBookmarks();
       await new Promise((r) => setTimeout(r, 20));
       assert.ok(
@@ -1509,7 +1466,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
       globalThis.__AGSessionStorageUi = prevGlobalStorageUi;
     }
 
-    // 8. Frontend DOM test: ui-feedback showFeedbackToast action button (used by single status clear & settings draft clear undo)
     const { doc: tDoc } = createSimpleDom();
     let undoInvoked = false;
     const toastEl = uiFeedback.showFeedbackToast('Status cleared', {
@@ -1529,8 +1485,6 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
     toastActionBtn.click();
     assert.equal(undoInvoked, true, 'Clicking feedback toast undo action must invoke callback');
 
-    // 9. Route confirmation-gate static contract: /ledger-claim-single-account requires BOTH confirmed===true && dryRun===false,
-    //    and main.js executeVaultClearComposerDrafts does NOT fall back to unbacked clearAllDrafts on drift/error
     const liveHostSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'live-host.js'), 'utf8');
     const meterMainSrc = fs.readFileSync(
       path.join(__dirname, '..', 'lib', 'meter-main.js'),
@@ -1547,29 +1501,11 @@ test('Adversarial Domain G security & UI coverage: sanitize bypass/path-leak blo
 });
 
 test('Defect 4A: cold slimmed snapshot keeps compact usageBilling & insights-and-views lazy pagination hydrates usageBilling and speedRecords across pages', async () => {
-  // 1. Verify compactTokenHistoryOutForSnapshot preserves compact { labels, calls, titles } shape and flags truncation
   const fullCalls = [];
   const fullSpeed = [];
   const baseTs = Date.UTC(2026, 11, 1, 10, 0, 0);
   for (let i = 0; i < 85; i += 1) {
-    fullCalls.push([
-      baseTs + i * 60000,
-      0, // scope label idx
-      1, // session label idx
-      2, // model label idx
-      3, // effort
-      4, // pool
-      1, // desktop
-      100,
-      200,
-      50,
-      0.002,
-      0,
-      2,
-      0,
-      42.5,
-      5
-    ]);
+    fullCalls.push([baseTs + i * 60000, 0, 1, 2, 3, 4, 1, 100, 200, 50, 0.002, 0, 2, 0, 42.5, 5]);
   }
   for (let i = 0; i < 65; i += 1) {
     fullSpeed.push({
@@ -1624,7 +1560,6 @@ test('Defect 4A: cold slimmed snapshot keeps compact usageBilling & insights-and
   assert.equal(slim._snapshotDetailsMeta?.usageBillingCount, 85);
   assert.equal(slim._snapshotDetailsMeta?.speedRecordsCount, 65);
 
-  // 2. Verify frontend paginator & insights-and-views controller auto-hydrate truncated cold snapshots across pages
   const pageRequests = [];
   const fetchPageStub = async (req) => {
     pageRequests.push(req);
@@ -1678,7 +1613,6 @@ test('Defect 4A: cold slimmed snapshot keeps compact usageBilling & insights-and
     onHydratedLedgerDetails: (ev) => hydratedEvents.push(ev)
   });
 
-  // Hydrate truncated usageBilling (85 calls / 30 per page -> 3 pages)
   const ubRes = await ctrl.hydrateDeferredDetails('usageBilling', { pageSize: 30 });
   assert.equal(ubRes.ok, true);
   assert.equal(
@@ -1700,7 +1634,6 @@ test('Defect 4A: cold slimmed snapshot keeps compact usageBilling & insights-and
     'deferred remains true while speedRecords is still truncated'
   );
 
-  // Hydrate truncated speedRecords (65 records / 30 per page -> 3 pages)
   const srRes = await ctrl.hydrateDeferredDetails('speedRecords', { pageSize: 30 });
   assert.equal(srRes.ok, true);
   assert.equal(
@@ -1720,7 +1653,6 @@ test('Defect 4A: cold slimmed snapshot keeps compact usageBilling & insights-and
   assert.ok(pageRequests.filter((r) => r.kind === 'speedRecords').length === 3);
   ctrl.destroy?.();
 
-  // 3. Verify backend queryLedgerDetailsPage bypasses a cold slimmed disk snapshot cache instead of returning truncated rows
   const sb = makeSandbox('acv-cold-page-');
   try {
     const ledgerJson = path.join(sb.appDataDir, 'pricing_ledger_v1.json');
@@ -1782,7 +1714,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
   const settingsUi = require('../src/renderer/context-settings-ui');
   const { doc, win } = createSimpleDom();
 
-  // Build minimal real Settings DOM subtree required by initContextSettingsUI for draft erase dialog
   const makeDialog = (id) => {
     const d = doc.createElement('dialog');
     d.id = id;
@@ -1865,7 +1796,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
   nsRoot.appendChild(eraseDialog);
   doc.body.appendChild(root);
 
-  // Provide getElementById on root (ShadowRoot-compatible interface used by byId)
   root.getElementById = (id) => root.querySelector(`#${id}`);
 
   let resolvePreview = null;
@@ -1891,7 +1821,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
       onAction: (actionName, payload) => actionCalls.push({ actionName, payload })
     });
 
-    // Step 1: Click #ag-ns-btn-clear-composer-drafts -> dialog opens, confirm disabled while loading
     clearDraftsBtn.click();
     assert.equal(previewCalls, 1);
     assert.equal(eraseDialog.open, true);
@@ -1902,7 +1831,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
     );
     assert.equal(eraseDialog.dataset.previewReady, 'false');
 
-    // Trusted click while still loading MUST NOT fire onAction
     eraseYesBtn.dispatchEvent({ type: 'click', target: eraseYesBtn, isTrusted: true });
     assert.equal(
       actionCalls.length,
@@ -1910,7 +1838,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
       'Cannot submit clearComposerDrafts before preview completes'
     );
 
-    // Step 2: Resolve live preview with confirmToken + fingerprint -> confirm becomes enabled & forwards token
     resolvePreview({
       ok: true,
       itemCount: 5,
@@ -1927,11 +1854,9 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
     assert.equal(eraseDialog.dataset.previewReady, 'true');
     assert.match(eraseText.textContent, /5/);
 
-    // Untrusted click must still be blocked
     eraseYesBtn.dispatchEvent({ type: 'click', target: eraseYesBtn, isTrusted: false });
     assert.equal(actionCalls.length, 0, 'Untrusted click must be rejected');
 
-    // Trusted click submits token payload and closes modal
     eraseYesBtn.dispatchEvent({ type: 'click', target: eraseYesBtn, isTrusted: true });
     assert.equal(eraseDialog.open, false);
     assert.equal(actionCalls.length, 1);
@@ -1942,7 +1867,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
       expectedFingerprint: 'fp_settings_live_1'
     });
 
-    // Step 3: Preview error / drift aborts cleanly — confirm stays disabled and never triggers onAction
     clearDraftsBtn.click();
     assert.equal(previewCalls, 2);
     assert.equal(eraseYesBtn.disabled, true);
@@ -1966,10 +1890,8 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
     globalThis.window = prevGlobalWindow;
   }
 
-  // Step 4: Execute real main.js executeVaultClearComposerDrafts & onClearSessionStatus handlers in isolated VM
   const mainSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'main.js'), 'utf8');
 
-  // Extract executeVaultClearComposerDrafts verbatim from src/renderer/main.js
   const vaultFnStart = mainSrc.indexOf('async function executeVaultClearComposerDrafts(payload)');
   assert.ok(vaultFnStart > 0, 'executeVaultClearComposerDrafts must exist in src/renderer/main.js');
   const vaultFnEnd = mainSrc.indexOf('async function openComposerDraftFolder()', vaultFnStart);
@@ -2010,7 +1932,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
   };
   vm.runInNewContext(`${vaultFnCode}\nthis.fn = executeVaultClearComposerDrafts;`, vaultCtx);
 
-  // 4a. Happy path: Vault reclaim succeeds -> clears local cache + emits 8000ms Undo toast -> clicking Undo invokes restore
   await vaultCtx.fn(actionCalls[0].payload);
   assert.equal(routeCalls.length, 1);
   assert.equal(routeCalls[0].route, '/session-storage-reclaim');
@@ -2029,7 +1950,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
     body: { action: 'restore', txId: 'tx_vault_settings_1' }
   });
 
-  // 4b. Drift / error path: aborts cleanly with error toast, NEVER bypasses Vault via clearAllDrafts
   nextVaultResp = { ok: false, errorCode: 'ERR_IMPACT_DRIFT_ABORTED' };
   await vaultCtx.fn({
     previewUsed: true,
@@ -2054,7 +1974,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
   );
   assert.equal(toasts[2].opts.tone, 'err');
 
-  // Step 5: Extract & execute real main.js onClearSessionStatus handler verbatim
   const clearStatusStart = mainSrc.indexOf('onClearSessionStatus: (sid) => {');
   assert.ok(clearStatusStart > 0, 'onClearSessionStatus must exist in src/renderer/main.js');
   const clearStatusEnd = mainSrc.indexOf('onExportSession:', clearStatusStart);
@@ -2092,7 +2011,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
   };
   vm.runInNewContext(`this.handlers = { ${clearStatusSnippet} };`, statusCtx);
 
-  // 5a. Clear existing status -> clears status, refreshes pill, emits 8s Undo toast -> Undo restores exact entry
   statusCtx.handlers.onClearSessionStatus('sess-a');
   assert.equal(statusMap.has('sess-a'), false);
   assert.equal(manualCleared[0], 'sess-a');
@@ -2104,7 +2022,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
   assert.equal(statusToasts[0].opts.actionLabel, 'safeDeleteModal.undoAction');
   assert.equal(typeof statusToasts[0].opts.onAction, 'function');
 
-  // Clicking Undo restores exact status, source & reason and re-syncs pill
   statusToasts[0].opts.onAction();
   assert.deepEqual(JSON.parse(JSON.stringify(statusMap.get('sess-a'))), {
     status: 'completed',
@@ -2113,7 +2030,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
   });
   assert.equal(pillSyncCount, 2);
 
-  // 5b. Clearing a session with NO prior status does NOT emit a misleading Undo toast
   statusCtx.handlers.onClearSessionStatus('sess-no-status');
   assert.equal(
     statusToasts.length,
@@ -2125,7 +2041,6 @@ test('Defect 4B: Settings #ag-ns-btn-clear-composer-drafts live preview modal (l
 test('Review hardening (Defect 4): paginator preserves truncated=true on maxPages cap, stale cache does not block deferred hydration, and host-settings.js + main.js forward onPreviewComposerDraftsClear without window.contextMeterAPI', async () => {
   const insightsMod = require('../src/renderer/insights-and-views');
 
-  // 1. When maxPages is reached before hasMore finishes, merge & applyHydrated MUST preserve truncated=true
   const cappedPaginator = insightsMod.createDeferredLedgerDetailsPaginator({
     pageSize: 10,
     maxPages: 2,
@@ -2189,7 +2104,6 @@ test('Review hardening (Defect 4): paginator preserves truncated=true on maxPage
   );
   assert.equal(payloadWithMeta._snapshotDetailsMeta.deferred, true);
 
-  // 1b. Stale non-deferred primary cache MUST NOT block hydration when fallbackPayload (fresh ledger) IS deferred
   const { doc, win } = createSimpleDom();
   let staleFallbackFetchCalls = 0;
   const staleHydratedEvents = [];
@@ -2245,7 +2159,6 @@ test('Review hardening (Defect 4): paginator preserves truncated=true on maxPage
   assert.equal(deferredFallbackLedger._snapshotDetailsMeta.usageBillingTruncated, false);
   staleCtrl.dispose?.();
 
-  // 2. Verify host-settings.js & main.js wire onPreviewComposerDraftsClear end-to-end (for CDP live-host mode where window.contextMeterAPI is absent)
   const hostSettingsSrc = fs.readFileSync(
     path.join(__dirname, '..', 'src', 'renderer', 'host-settings.js'),
     'utf8'

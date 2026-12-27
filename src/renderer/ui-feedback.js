@@ -1464,6 +1464,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-ls-alert-btn-pri
         toastEl.setAttribute('aria-live', 'polite');
         toastEl.setAttribute('data-ag-no-drag-surface', 'true');
         (docObj.body || docObj.documentElement)?.appendChild?.(toastEl);
+      } else {
+        applyPluginOverlayOwnershipAttrs(toastEl);
       }
       const { textEl, actionBtn } = ensureToastParts(docObj, toastEl);
       textEl.textContent = msg;

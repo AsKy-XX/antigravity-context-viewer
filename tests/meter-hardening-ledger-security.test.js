@@ -86,7 +86,6 @@ test('Domain A: accountSessions coalescing (198 fragments -> <=3), 2000 cap, acc
     baseTs + 197 * 10 * 60 * 1000 + 5 * 60 * 1000
   );
 
-  // Verify hard 2000-entry retention cap when intervals are far apart (>12h gap)
   const sparse = [];
   for (let i = 0; i < 2350; i += 1) {
     const startAtMs = baseTs + i * 24 * 60 * 60 * 1000;
@@ -107,7 +106,6 @@ test('Domain A: accountSessions coalescing (198 fragments -> <=3), 2000 cap, acc
     'Compacted accountSessions must enforce the 2000 entry hard cap'
   );
 
-  // Verify permanent accountHistoryBounds & irreversible accountTopology
   const store = {
     accounts: {
       'alpha@example.com': { email: 'alpha@example.com', accountScopeKey: scopeA, addedAt: baseTs },
@@ -133,7 +131,6 @@ test('Domain A: accountSessions coalescing (198 fragments -> <=3), 2000 cap, acc
   assert.ok(store.accountTopology.distinctRealEmails.length >= 2);
   assert.equal(store.accountHistoryBounds[scopeA].earliestVerifiedMs, baseTs - 86400000);
 
-  // Delete the second account and clear sessions — topology MUST stay irreversible and bounds preserved
   delete store.accounts['beta@example.com'];
   store.accountSessions = [];
   accountsMod.updateAccountHistoryBoundsAndTopology(store);
@@ -148,7 +145,6 @@ test('Domain A: accountSessions coalescing (198 fragments -> <=3), 2000 cap, acc
     'accountHistoryBounds must survive session truncation'
   );
 
-  // Single-account claim MUST be blocked because everHadMultipleAccounts is true
   const elig = collector.evaluateSingleAccountClaimEligibility({ store });
   assert.equal(elig.eligible, false);
   assert.ok(
@@ -164,7 +160,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
     const now = Date.UTC(2026, 3, 10, 12, 0, 0);
     const calls = [];
 
-    // 60 high-confidence Rank 3 (session_window_verified) records from older timestamps NOT covered by truncated accountSessions
     for (let i = 0; i < 60; i += 1) {
       calls.push({
         callId: `high-${i}`,
@@ -185,7 +180,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
       });
     }
 
-    // 80 lower-confidence Rank 2 records that lose attribution when truncated sessions don't cover them (triggers circuit breaker!)
     for (let i = 0; i < 80; i += 1) {
       calls.push({
         callId: `low-${i}`,
@@ -206,7 +200,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
       });
     }
 
-    // 15 unattributed records eligible for Strategy A single-account claim
     for (let i = 0; i < 15; i += 1) {
       calls.push({
         callId: `unattr-${i}`,
@@ -228,7 +221,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
 
     const sqlitePath = seedSqliteLedger(ws.ledgerPath, calls);
 
-    // Truncated accountSessions covering ONLY today (none of the historical calls)
     const truncatedSessions = [
       {
         email: 'solo@example.com',
@@ -240,7 +232,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
       }
     ];
 
-    // Step 1: Repair with 80 low-confidence records losing attribution (>5% & >=50) MUST trip mass-downgrade circuit breaker
     const trippedRes = await collector.repairAndMigrateAccountLedgerAsync({
       ledgerPath: ws.ledgerPath,
       agDir: ws.agDir,
@@ -255,7 +246,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
     assert.equal(trippedRes.code, 'ERR_MASS_DOWNGRADE_CIRCUIT_TRIPPED');
     assert.equal(trippedRes.circuitTripped, true);
 
-    // Verify 0 records were downgraded in SQLite when circuit tripped
     const dbCheck1 = new DatabaseSync(sqlitePath, { readOnly: true });
     try {
       const stillAttr = dbCheck1
@@ -266,7 +256,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
       dbCheck1.close();
     }
 
-    // Step 2: Explicitly allow mass downgrade — Rank >= 3 (high-0..59) MUST STILL BE PROTECTED (I-1)!
     const repairRes = await collector.repairAndMigrateAccountLedgerAsync({
       ledgerPath: ws.ledgerPath,
       agDir: ws.agDir,
@@ -284,7 +273,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
       'Repair must emit compressed gzip delta rollback log'
     );
     assert.ok(repairRes.deltaRollbackPath.endsWith('.jsonl.gz'));
-    // Must NOT have produced bloated full JSON backup by default in SQLite mode
     const filesInAg = fs.readdirSync(ws.agDir);
     assert.equal(
       filesInAg.some((f) => f.includes('.bak-pre-elv89-')),
@@ -308,7 +296,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
       dbCheck2.close();
     }
 
-    // Step 3: Strategy A pure single-account claim (dry-run -> commit -> gzip delta rollback)
     const soloStore = {
       activeEmail: 'solo@example.com',
       accounts: {
@@ -366,7 +353,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
       dbCheck3.close();
     }
 
-    // Rollback via gzip delta log — verify 100% lossless restoration to unattributed
     const rb = collector.rollbackLedgerRepairDelta(commitClaim.deltaRollbackPath, {
       ledgerPath: ws.ledgerPath
     });
@@ -397,7 +383,6 @@ test('Domain A & E: elv89-v5 Rank>=3 monotonic protection, 5%/50-record mass-dow
       dbCheck4.close();
     }
 
-    // Verify provisional timestamp recovery from authoritative transcript.jsonl first line
     const logsDir = path.join(ws.agDir, 'brain', 'cas-prov-1', '.system_generated', 'logs');
     fs.mkdirSync(logsDir, { recursive: true });
     const expectedMs = Date.UTC(2026, 1, 15, 9, 30, 0);
@@ -425,7 +410,6 @@ test('Domain B & D: SQLite v2 response_id dedup folding, unique index, token con
     const scopeA = accountsMod.buildAccountScopeKey('perf@example.com');
     const baseTs = Date.UTC(2026, 2, 1, 10, 0, 0);
 
-    // Seed initial clean ledger to initialize full real schema, then simulate Schema v1 with 50 duplicate (source, response_id) groups
     const bulkCalls = [];
     for (let i = 0; i < 4000; i += 1) {
       const dayOffset = i % 20;
@@ -448,7 +432,6 @@ test('Domain B & D: SQLite v2 response_id dedup folding, unique index, token con
     }
     const sqlitePath = seedSqliteLedger(ws.ledgerPath, bulkCalls);
 
-    // Downgrade to schema_version='1', drop unique index, and inject 50 duplicate (source, response_id) pairs (100 rows)
     const dbPrep = new DatabaseSync(sqlitePath);
     try {
       dbPrep.exec('DROP INDEX IF EXISTS idx_calls_source_response_uniq;');
@@ -531,7 +514,6 @@ test('Domain B & D: SQLite v2 response_id dedup folding, unique index, token con
       dbPrep.close();
     }
 
-    // Upgrade schema v1 -> v2 (must backfill response_id from payload AND fold all 50 duplicate pairs)
     const upgRes = meterStorage.upgradeSqliteLedgerSchemaV2Sync(ws.ledgerPath);
     assert.equal(upgRes.ok, true, `Schema v2 upgrade failed: ${JSON.stringify(upgRes)}`);
     assert.equal(
@@ -572,7 +554,6 @@ test('Domain B & D: SQLite v2 response_id dedup folding, unique index, token con
         'Folded duplicate must preserve aliasCascadeIds'
       );
 
-      // Partial unique index must reject raw duplicate insert
       assert.throws(
         () => {
           db.prepare(
@@ -586,7 +567,6 @@ test('Domain B & D: SQLite v2 response_id dedup folding, unique index, token con
         'Partial unique index idx_calls_source_response_uniq must enforce uniqueness'
       );
 
-      // Compare materialized daily_account_rollup vs direct SQL scan
       const t0 = performance.now();
       const rollup = meterStorage.queryDailyAccountRollupSync(ws.ledgerPath);
       const elapsedMs = performance.now() - t0;
@@ -612,7 +592,6 @@ test('Domain B & D: SQLite v2 response_id dedup folding, unique index, token con
       db.close();
     }
 
-    // Token conservation normalization (no double-counting reasoningTokens)
     const norm1 = meterStorage.normalizeCallTokenAccounting({
       inputTokens: 1000,
       cacheReadTokens: 2000,
@@ -626,7 +605,6 @@ test('Domain B & D: SQLite v2 response_id dedup folding, unique index, token con
       'total must obey input + cacheRead + output conservation without double-counting reasoningTokens'
     );
 
-    // I-6 archive_v2 monotonic regression guard
     const existingArchive = {
       archiveRevision: 5,
       dailyMap: {
@@ -655,19 +633,16 @@ test('Domain B & D: SQLite v2 response_id dedup folding, unique index, token con
       'Catastrophic dailyMap shrink must throw MONOTONIC_REGRESSION_BLOCKED'
     );
 
-    // Audit integrity & token conservation checks
     const audit = collector.auditLedgerIntegritySync({ agDir: ws.agDir, stateDir: ws.stateDir });
     assert.equal(audit.ok, true, `Audit should be healthy: ${JSON.stringify(audit)}`);
     assert.equal(audit.duplicateResponseIdGroups, 0);
     assert.equal(audit.tokenConservationMismatches, 0);
     assert.deepEqual(audit.plaintextCredentialLeaks, []);
 
-    // SQLite WAL maintenance
     const maint = meterStorage.runSqliteMaintenanceSync(ws.ledgerPath);
     assert.equal(maint.ok, true);
     assert.equal(maint.quickCheckOk, true);
 
-    // Hot snapshot slimming check (< 800KB)
     const hugeOut = {
       summary: { totalTokens: 999999 },
       recentRequestLogs: Array.from({ length: 3000 }, (_, i) => ({ id: i, text: 'x'.repeat(200) })),
@@ -705,7 +680,6 @@ test('Domain C: StorageRetentionManager 5 subcategories, 7-day grace, 12-version
     const oldSec = Math.floor((nowMs - 12 * 86400000) / 1000);
     const freshSec = Math.floor((nowMs - 2 * 86400000) / 1000);
 
-    // Core protected assets (MUST NEVER BE DELETED)
     const sqlitePath = seedSqliteLedger(ws.ledgerPath, [
       {
         callId: 'c1',
@@ -729,7 +703,6 @@ test('Domain C: StorageRetentionManager 5 subcategories, 7-day grace, 12-version
     fs.writeFileSync(coreConvFile, 'conv-data', 'utf8');
     fs.writeFileSync(coreBrainTask, '# Core Task', 'utf8');
 
-    // Red-line attack: assertNotProtectedCoreAsset MUST throw ERR_PROTECTED_ASSET_BLOCKED on all core assets
     for (const corePath of [
       sqlitePath,
       vaultFile,
@@ -745,21 +718,17 @@ test('Domain C: StorageRetentionManager 5 subcategories, 7-day grace, 12-version
       );
     }
 
-    // Subcategory 1: legacyAccountPartitions
     const oldAcctMirror = path.join(acctLedgersDir, 'acct_123.json');
     fs.writeFileSync(oldAcctMirror, '{"calls":{}}', 'utf8');
     fs.utimesSync(oldAcctMirror, oldSec, oldSec);
 
-    // Subcategory 2: migratedLegacyLedgerJson
     fs.writeFileSync(ws.ledgerPath, '{"version":1,"calls":{}}', 'utf8');
     fs.utimesSync(ws.ledgerPath, oldSec, oldSec);
 
-    // Subcategory 3: legacyRepairJsonBackups
     const legacyRepBak = path.join(ws.agDir, 'pricing_ledger_v1.json.bak-pre-elv89-old');
     fs.writeFileSync(legacyRepBak, '{}', 'utf8');
     fs.utimesSync(legacyRepBak, oldSec, oldSec);
 
-    // Subcategory 4: 12 host backup versions + 4 preinstall snapshots
     for (let v = 30; v <= 41; v += 1) {
       const p = path.join(backupsDir, `app-v2.${v}.0-base.asar`);
       fs.writeFileSync(p, `asar-${v}`.repeat(20), 'utf8');
@@ -776,7 +745,6 @@ test('Domain C: StorageRetentionManager 5 subcategories, 7-day grace, 12-version
       fs.utimesSync(p, t, t);
     }
 
-    // Subcategory 5: rebuildableCaches (one old, one fresh within 7-day grace)
     const oldCache = path.join(ws.agDir, 'token_history_snapshot_cache_v1.json');
     const freshCache = path.join(ws.stateDir, 'session_storage_stats_cache_v1.json');
     fs.writeFileSync(oldCache, '{"cached":true}', 'utf8');
@@ -784,7 +752,6 @@ test('Domain C: StorageRetentionManager 5 subcategories, 7-day grace, 12-version
     fs.writeFileSync(freshCache, '{"cached":true}', 'utf8');
     fs.utimesSync(freshCache, freshSec, freshSec);
 
-    // Respect 7-day grace period scan
     const graceScan = storageRetention.scanRetentionCandidates({
       agDir: ws.agDir,
       stateDir: ws.stateDir,
@@ -803,7 +770,6 @@ test('Domain C: StorageRetentionManager 5 subcategories, 7-day grace, 12-version
       'Fresh cache (<7d grace) must be skipped under respectGracePeriod'
     );
 
-    // Preview & execute all 5 subcategories with token verification
     const guard = safeDeleteGuard.createSafeDeleteGuard();
     const preview = storageRetention.previewRetentionCleanup(
       { subcategories: storageRetention.RETENTION_SUBCATEGORIES },
@@ -819,7 +785,6 @@ test('Domain C: StorageRetentionManager 5 subcategories, 7-day grace, 12-version
     assert.ok(preview.confirmToken && preview.fingerprint);
     assert.ok(preview.itemCount > 10);
 
-    // Unconfirmed execution MUST be rejected (fail-closed)
     const unconfirmedRes = storageRetention.executeRetentionCleanup(
       {
         subcategories: storageRetention.RETENTION_SUBCATEGORIES,
@@ -855,7 +820,6 @@ test('Domain C: StorageRetentionManager 5 subcategories, 7-day grace, 12-version
     assert.equal(execRes.ok, true, `Retention cleanup failed: ${JSON.stringify(execRes)}`);
     assert.ok(execRes.reclaimedBytes > 0);
 
-    // Latest 2 host versions (2.41.0 & 2.40.0), latest 2 preinstall snapshots (3 & 4), active enhance/*.orig.bak, and ALL core assets MUST survive
     assert.equal(
       fs.existsSync(path.join(backupsDir, 'app-v2.41.0-base.asar')),
       true,
@@ -908,7 +872,6 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
     const secretRefresh = '1//0gSUPER_SECRET_REFRESH_TOKEN_ABCDEFGHIJKLMNOP';
     const fakeJwt = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature_abcdef123456';
 
-    // Plant a legacy plaintext backup file to verify zero-wipe on save
     const legacyBak = path.join(ws.stateDir, 'accounts_v1.bak.json');
     fs.writeFileSync(
       legacyBak,
@@ -936,7 +899,6 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
     store.activeEmail = 'sec@example.com';
     mgr.saveStore(store);
 
-    // Verify encrypted vault exists and ZERO plaintext tokens exist in ANY disk file under stateDir
     const vaultPath = path.join(ws.stateDir, 'credentials_v1.vault');
     const stateJsonPath = path.join(ws.stateDir, 'accounts_state_v1.json');
     assert.equal(fs.existsSync(vaultPath), true, 'credentials_v1.vault must be written');
@@ -964,13 +926,11 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
       assert.equal(raw.includes(fakeJwt), false, `Plaintext JWT leaked in ${fileName}`);
     }
 
-    // Re-open with fresh manager instance and verify lossless credential decryption
     const mgr2 = accountsMod.createAccountsManager({ stateDir: ws.stateDir, agDir: ws.agDir });
     const reloaded = mgr2.loadStore();
     assert.equal(reloaded.accounts['sec@example.com'].credential.accessToken, secretAccess);
     assert.equal(reloaded.accounts['sec@example.com'].credential.refreshToken, secretRefresh);
 
-    // Fail-closed when OS/Electron encryption is unavailable (no silent plaintext fallback!)
     const wsNoEnc = makeTempWorkspace('acv-no-enc-');
     try {
       const mgrStrict = accountsMod.createAccountsManager({
@@ -989,7 +949,6 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
         'Must throw ERR_CREDENTIAL_ENCRYPTION_UNAVAILABLE instead of silently downgrading to plaintext'
       );
 
-      // Explicit allowPlaintextFallback opts in intentionally
       const mgrOptIn = accountsMod.createAccountsManager({
         stateDir: wsNoEnc.stateDir,
         agDir: wsNoEnc.agDir,
@@ -1001,7 +960,6 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
       rmSafe(wsNoEnc.root);
     }
 
-    // assertSafeWriteTarget MUST block test writes targeting real user ~/.gemini or %LOCALAPPDATA%\AntigravityContextMeter
     const realHome = os.homedir();
     const prodGeminiTarget = path.join(
       realHome,
@@ -1028,7 +986,6 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
       'assertSafeWriteTarget must throw ERR_TEST_PROD_LEAK_BLOCKED on real AntigravityContextMeter dir'
     );
 
-    // sanitizeSensitivePayload preserves accounting counters & confirmToken while scrubbing secrets
     const sanitized = storageGuard.sanitizeSensitivePayload({
       totalTokens: 12345,
       confirmToken: 'acv_del_safe_token',
@@ -1044,7 +1001,6 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
     assert.equal(sanitized.note.includes(fakeJwt), false);
     assert.equal(sanitized.credential.redacted, true);
 
-    // Ledger export redaction
     const jsonOut = ledgerExport.formatLedgerJson({
       ledger: { calls: { c1: { callId: 'c1', note: secretAccess, totalTokens: 100 } } }
     });
@@ -1054,7 +1010,6 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
       'formatLedgerJson must redact raw OAuth tokens'
     );
 
-    // Quota ledger path isolation respects explicit agDir
     const qRes = quotaLedger.exportQuotaLedgerJson({
       agDir: ws.agDir,
       stateDir: ws.stateDir,
@@ -1064,7 +1019,6 @@ test('Domain F: encrypted credential vault, zero plaintext on disk, fail-closed 
     const qParsed = JSON.parse(qRes);
     assert.equal(qParsed.accountScopeKey, accountsMod.buildAccountScopeKey('sec@example.com'));
 
-    // Native plugin installer multi-worktree isolation guard
     if (typeof nativeInstaller.assertSafePluginManifestTarget === 'function') {
       assert.throws(
         () =>
@@ -1179,7 +1133,6 @@ test('CLI integration: cli.js ledger audit/repair/claim-single-account & storage
 test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure preservation, account monotonic guard, token parity & rollup drift audit', () => {
   const ws = makeTempWorkspace('acv-adv-fixes-');
   try {
-    // 1. Symlink inside os.tmpdir() pointing into real ~/.gemini MUST still throw ERR_TEST_PROD_LEAK_BLOCKED
     const realHome = os.homedir();
     const escapedTarget = path.join(ws.root, 'temp-symlink-escape.sqlite');
     const prodRealTarget = path.join(
@@ -1198,8 +1151,6 @@ test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure
       'Symlink inside sandbox pointing to real ~/.gemini MUST be blocked'
     );
 
-    // 2. Vault decryption failure on loadStore MUST NEVER cause subsequent saveStore to wipe credentials_v1.vault;
-    //    AND fresh manager loading valid vault without credential changes must NOT re-encrypt vault on metadata save.
     let wrapCalls = 0;
     let shouldFailUnwrap = false;
     const mockVaultCrypto = {
@@ -1236,7 +1187,6 @@ test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure
     mgrInit.saveStore(st0);
     assert.equal(wrapCalls, 1, 'Initial save must encrypt vault once');
 
-    // Fresh manager loading valid vault and saving metadata-only update must NOT re-wrap/re-encrypt vault
     const mgrWarm = accountsMod.createAccountsManager({
       stateDir: ws.stateDir,
       agDir: ws.agDir,
@@ -1252,7 +1202,6 @@ test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure
       'Metadata-only save after clean loadStore must NOT re-encrypt unchanged credentials'
     );
 
-    // Simulate OS keychain/DPAPI temporarily unavailable during loadStore -> subsequent saveStore MUST preserve vault!
     shouldFailUnwrap = true;
     const mgrLocked = accountsMod.createAccountsManager({
       stateDir: ws.stateDir,
@@ -1265,7 +1214,6 @@ test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure
     stLocked.activeEmail = 'b@example.com';
     mgrLocked.saveStore(stLocked);
 
-    // Re-enable decryption -> original secrets MUST still be 100% intact!
     shouldFailUnwrap = false;
     const mgrRecovered = accountsMod.createAccountsManager({
       stateDir: ws.stateDir,
@@ -1279,14 +1227,12 @@ test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure
       'Vault MUST NOT be wiped when prior load failed decryption'
     );
 
-    // 3. Monotonic regression guard on accounts_state: wiping >=2 accounts to {} without deletedAccounts tombstones throws MONOTONIC_REGRESSION_BLOCKED
     assert.throws(
       () => mgrRecovered.saveStore({ ...stRecovered, accounts: {}, deletedAccounts: {} }),
       (err) => err && err.code === 'MONOTONIC_REGRESSION_BLOCKED',
       'Accidental full wipe of multi-account store without tombstones must be blocked'
     );
 
-    // 4. Token accounting parity between meter-storage.normalizeCallTokenAccounting and meter-quota-ledger.getCallTokenBreakdown
     const sampleCalls = [
       { uncachedInput: 1200, cacheCreationTokens: 200, cached: 500, output: 150 },
       { input: 300, cacheWriteInputTokens: 100, cache_read_tokens: 400, output_tokens: 80 },
@@ -1302,7 +1248,6 @@ test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure
       assert.equal(a.total, b.tot);
     }
 
-    // 5. auditLedgerIntegritySync detects daily_account_rollup drift vs calls table
     const sqPath = seedSqliteLedger(ws.ledgerPath, [
       {
         callId: 'roll-1',
@@ -1326,7 +1271,6 @@ test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure
     assert.equal(cleanAudit.rollupParityOk, true);
     assert.equal(cleanAudit.rollupTotalTokens, 1700);
 
-    // Corrupt rollup table artificially and confirm audit detects drift
     const DatabaseSync = meterStorage.resolveSqliteDatabaseSync();
     const db = new DatabaseSync(sqPath);
     try {
@@ -1342,7 +1286,6 @@ test('Adversarial hardening fixes: symlink sandbox escape, vault decrypt-failure
     assert.equal(driftedAudit.rollupParityOk, false);
     assert.ok(driftedAudit.issues.some((i) => i.startsWith('rollup_parity_mismatch:')));
 
-    // 6. Custom backupsDir wholesale deletion must be rejected by assertNotProtectedCoreAsset
     const customBackupsDir = path.join(ws.root, 'custom-backups-root');
     assert.throws(
       () =>
@@ -1375,16 +1318,13 @@ test('Defect 1: junction/symlink managed root is allowed while any descendant sy
     const outsideSecret = path.join(outsideDir, 'precious.txt');
     fs.writeFileSync(outsideSecret, 'DO_NOT_DELETE', 'utf8');
 
-    // Mount linkedAgDir -> realAgDir as an NTFS junction (Windows) or dir symlink (POSIX)
     fs.symlinkSync(realAgDir, linkedAgDir, process.platform === 'win32' ? 'junction' : 'dir');
 
-    // Plant a legitimate file and an escaping child symlink/junction inside realAgDir
     const legitMirror = path.join(realAgDir, 'account_ledgers', 'acct_old.json');
     fs.writeFileSync(legitMirror, '{"calls":{}}', 'utf8');
     const evilChildLink = path.join(realAgDir, 'evil-escape');
     fs.symlinkSync(outsideDir, evilChildLink, process.platform === 'win32' ? 'junction' : 'dir');
 
-    // (a) Legitimate target under symlinked/junctioned managed root MUST pass sync & async checks
     const okSync = safeDeleteGuard.verifyPathChainNoSymlinkSync(
       linkedAgDir,
       path.join(linkedAgDir, 'account_ledgers', 'acct_old.json'),
@@ -1408,7 +1348,6 @@ test('Defect 1: junction/symlink managed root is allowed while any descendant sy
       `Expected junctioned root async check to pass: ${JSON.stringify(okAsync)}`
     );
 
-    // Canonical real target path under logical junctioned root must also pass
     const okCanonical = safeDeleteGuard.verifyPathChainNoSymlinkSync(linkedAgDir, legitMirror, {
       requireRootExist: true
     });
@@ -1418,7 +1357,6 @@ test('Defect 1: junction/symlink managed root is allowed while any descendant sy
       `Canonical target under junction root should pass: ${JSON.stringify(okCanonical)}`
     );
 
-    // (b) Child symlink/junction escaping outside realRoot MUST be strictly blocked (sync & async)
     const badSync = safeDeleteGuard.verifyPathChainNoSymlinkSync(
       linkedAgDir,
       path.join(linkedAgDir, 'evil-escape', 'precious.txt'),
@@ -1436,7 +1374,6 @@ test('Defect 1: junction/symlink managed root is allowed while any descendant sy
     assert.equal(badAsync.ok, false);
     assert.equal(badAsync.code, safeDeleteGuard.ERR_SYMLINK_BLOCKED);
 
-    // (c) End-to-end StorageRetentionManager cleanup under junctioned agDir root
     const linkedLedgerJson = path.join(linkedAgDir, 'pricing_ledger_v1.json');
     seedSqliteLedger(linkedLedgerJson, [
       {
@@ -1479,7 +1416,6 @@ test('Defect 1: junction/symlink managed root is allowed while any descendant sy
       'Outside file behind child symlink must never be touched'
     );
 
-    // (d) End-to-end Vault status reclaim & restore when session_status_v1.json sits directly under junctioned agDir
     fs.writeFileSync(path.join(realAgDir, 'conversations', 'sess-j1.pb'), 'conv-data', 'utf8');
     const statusFile = path.join(linkedAgDir, 'session_status_v1.json');
     fs.writeFileSync(
@@ -1555,7 +1491,6 @@ test('Defect 2: StorageRetentionManager handles real backup layout (backups/snap
       fs.utimesSync(p, sec, sec);
     };
 
-    // 1. Real preinstall snapshots inside backups/snapshots/ (4 files -> keep latest 2, expire oldest 2)
     const snapFiles = [
       { name: 'app-2.38.0-preinstall-2026-12-01-aaaa1111.asar', ageDays: 25 },
       { name: 'app-2.39.0-preinstall-2026-12-08-bbbb2222.asar', ageDays: 18 },
@@ -1568,7 +1503,6 @@ test('Defect 2: StorageRetentionManager handles real backup layout (backups/snap
       setAgeDays(fp, s.ageDays);
     }
 
-    // 2. Active *.orig.bak in BOTH backups/context-unlock/enhance AND stateDir/enhance (MUST NEVER BE DELETED)
     const unlockOrigBak = path.join(unlockEnhanceDir, 'antigravity.exe.orig.bak');
     const unlockSupersededTmp = path.join(unlockEnhanceDir, 'antigravity.exe.orig.bak.tmp');
     const stateOrigBak = path.join(stateEnhanceDir, 'main.js.orig.bak');
@@ -1579,7 +1513,6 @@ test('Defect 2: StorageRetentionManager handles real backup layout (backups/snap
     setAgeDays(unlockSupersededTmp, 30);
     setAgeDays(stateOrigBak, 30);
 
-    // 3. Stale backups/private-before-* (>14d -> expired) vs recent backups/private-before-* (<=14d -> protected)
     const stalePrivateDir = path.join(backupsDir, 'private-before-20261201');
     const freshPrivateDir = path.join(backupsDir, 'private-before-20261222');
     fs.mkdirSync(stalePrivateDir, { recursive: true });
@@ -1593,7 +1526,6 @@ test('Defect 2: StorageRetentionManager handles real backup layout (backups/snap
     setAgeDays(freshInner, 4);
     setAgeDays(freshPrivateDir, 4);
 
-    // Scan and verify roots + classification
     const scan = storageRetention.scanRetentionCandidates({
       agDir: ws.agDir,
       stateDir: ws.stateDir,
@@ -1658,7 +1590,6 @@ test('Defect 2: StorageRetentionManager handles real backup layout (backups/snap
       'private-before-* within 14 days must remain protected'
     );
 
-    // Active *.orig.bak in both enhance locations MUST appear as locked protected core assets
     const protectedSet = new Set(scan.protectedPaths.map((p) => path.resolve(p)));
     assert.equal(protectedSet.has(path.resolve(unlockOrigBak)), true);
     assert.equal(protectedSet.has(path.resolve(stateOrigBak)), true);
@@ -1670,7 +1601,6 @@ test('Defect 2: StorageRetentionManager handles real backup layout (backups/snap
       (err) => err && err.code === safeDeleteGuard.ERR_PROTECTED_ASSET_BLOCKED
     );
 
-    // Execute preview -> commit and verify disk end-state
     const guard = safeDeleteGuard.createSafeDeleteGuard();
     const prev = storageRetention.previewRetentionCleanup(
       { subcategories: ['expiredHostBackups'] },
@@ -1729,7 +1659,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
     const otherForeignScope = accountsMod.buildAccountScopeKey('other.foreign@not-real.invalid');
     const nowMs = Date.UTC(2026, 11, 20, 12, 0, 0);
 
-    // Write single real account state store
     const accountsState = {
       version: 2,
       activeEmail: realEmail,
@@ -1760,7 +1689,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
       'utf8'
     );
 
-    // Seed SQLite ledger: 2 already-attributed recent calls + 10 historical unattributed (present as session_window_verified in bak-pre-elv89) + 6 older unattributed
     const calls = [];
     const bakCalls = {};
     for (let i = 0; i < 2; i += 1) {
@@ -1809,7 +1737,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
         accountAttributionEvidence: 'host_user_status_window'
       };
     }
-    // Include one backup record belonging to a DIFFERENT scope — must NOT be trusted as verified for realScope
     bakCalls['older-0'] = {
       callId: 'older-0',
       source: 'desktop',
@@ -1838,11 +1765,9 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
     }
     const sqlitePath = seedSqliteLedger(ws.ledgerPath, calls);
 
-    // Write pre-migration reference backup (bak-pre-elv89)
     const refBackupPath = path.join(ws.agDir, 'pricing_ledger_v1.json.bak-pre-elv89-v4');
     fs.writeFileSync(refBackupPath, JSON.stringify({ version: '1.0.0', calls: bakCalls }), 'utf8');
 
-    // Inject quota table rows for real account + known synthetic test scopes + custom scope
     const db = new DatabaseSync(sqlitePath);
     try {
       const insSlot = db.prepare(`
@@ -1867,13 +1792,11 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
         insSnap.run(sk, nowMs);
         insCur.run(sk, nowMs);
       }
-      // Also test that an unattributed/unknown scope that has NO calls isn't auto-pruned unless explicitly requested
       insSlot.run(otherForeignScope, nowMs);
     } finally {
       db.close();
     }
 
-    // 1. Before pruning, I-2 MUST block single-account claim
     const blockedBefore = collector.evaluateSingleAccountClaimEligibility({
       agDir: ws.agDir,
       stateDir: ws.stateDir
@@ -1885,7 +1808,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
       )
     );
 
-    // 2. Attempting to prune real account scope key MUST fail-closed with ERR_REAL_ACCOUNT_PRUNE_BLOCKED
     const blockedRealPrune = collector.pruneQuotaLedgerTestPollution({
       agDir: ws.agDir,
       stateDir: ws.stateDir,
@@ -1895,7 +1817,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
     assert.equal(blockedRealPrune.ok, false);
     assert.equal(blockedRealPrune.code, 'ERR_REAL_ACCOUNT_PRUNE_BLOCKED');
 
-    // 3. Dry-run by default: identifies known @example.com test scopes, leaves unknown foreign scopes untouched, mutates 0 rows
     const dryPrune = collector.pruneQuotaLedgerTestPollution({
       agDir: ws.agDir,
       stateDir: ws.stateDir
@@ -1910,7 +1831,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
     assert.ok(dryPrune.unmatchedForeignScopeKeys.includes(customSyntheticScope));
     assert.equal(dryPrune.deltaRollbackPath, null);
 
-    // 4. Execute via CLI: first prune known @example.com scopes, verify gzip rollback backup & lossless restore
     const cliPath = path.join(__dirname, '..', 'cli.js');
     const runCli = (args) =>
       spawnSync(process.execPath, [cliPath, ...args], {
@@ -1945,7 +1865,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
     assert.equal(pruneKnownJson.rowCounts.total, 6);
     assert.ok(pruneKnownJson.deltaRollbackPath && fs.existsSync(pruneKnownJson.deltaRollbackPath));
 
-    // Rollback the pruned quota pollution rows via ledger rollback and confirm full restoration
     const cliRollbackQuota = runCli([
       'ledger',
       'rollback',
@@ -1965,7 +1884,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
     assert.equal(rbQuotaJson.ok, true);
     assert.equal(rbQuotaJson.restoredCount, 6);
 
-    // Now prune all synthetic scopes (both known @example.com and caller-verified foreign hashes) cleanly
     const cliPruneAll = runCli([
       'ledger',
       'prune-test-pollution',
@@ -1987,7 +1905,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
     assert.equal(pruneAllJson.ok, true);
     assert.equal(pruneAllJson.rowCounts.total, 10);
 
-    // Real account rows MUST remain 100% intact across all 3 quota tables
     const dbVerifyReal = new DatabaseSync(sqlitePath, { readOnly: true });
     try {
       for (const tbl of ['quota_slot_ledger', 'quota_boundary_snapshots', 'quota_ledger_cursors']) {
@@ -2002,7 +1919,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
       dbVerifyReal.close();
     }
 
-    // 5. Strategy A recovery via CLI with --reference-backup: 10 restored as session_window_verified, 6 as single_account_inferred
     const cliClaimDry = runCli([
       'ledger',
       'claim-single-account',
@@ -2080,7 +1996,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
       dbCheckClaim.close();
     }
 
-    // Rollback Strategy A claim losslessly
     const rbClaim = collector.rollbackLedgerRepairDelta(claimCommitJson.deltaRollbackPath, {
       ledgerPath: ws.ledgerPath
     });
@@ -2094,7 +2009,6 @@ test('Defect 3: ledger prune-test-pollution (dry-run default, protects real acco
 test('Review hardening: junctioned agDir orphan discovery & batch discovery, canonical protected-path bypass defense, empty stale private-before dir, selective test-email pruning, I-2 bounds/calls/snapshots checks, and zero-write claim dry-run', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'acv-review-hardening-'));
   try {
-    // 1. Junctioned agDir orphan discovery + orphan cleanup + child brain/ symlink defense + batch discovery
     const realAgDir = path.join(root, 'real-appdata');
     const homeDir = path.join(root, 'home');
     const geminiDir = path.join(homeDir, '.gemini');
@@ -2115,7 +2029,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
     );
     fs.symlinkSync(realAgDir, linkedAgDir, process.platform === 'win32' ? 'junction' : 'dir');
 
-    // Seed live + orphan session statuses under junctioned agDir
     fs.writeFileSync(
       path.join(realAgDir, 'session_status_v1.json'),
       JSON.stringify({
@@ -2137,7 +2050,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
       persistThrottleMs: 0
     });
 
-    // Orphan preview on junctioned agDir MUST succeed reliably (not fail with SYMLINK_APP_ROOT)
     const orphanPrev = await scanner.previewStorageCleanupImpact({
       category: 'sessionStatus',
       mode: 'orphans'
@@ -2169,7 +2081,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
       'Orphan session status must be removed'
     );
 
-    // Child symlink under junctioned agDir (e.g. brain/ -> outside) MUST still fail closed
     const realAgDirBadBrain = path.join(root, 'real-appdata-bad-brain');
     const linkedBadAgDir = path.join(root, 'linked-bad-ag');
     const outsideDir = path.join(root, 'outside-evil');
@@ -2201,7 +2112,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
       'Child brain/ symlink under junctioned agDir MUST be blocked'
     );
 
-    // Batch discovery recognizes junctioned ~/.gemini/antigravity root
     const sessionBatch = require('../lib/meter-session-batch');
     const discoveredBatchDirs = sessionBatch.resolveBatchAppDataDirs({
       wslHomes: [homeDir],
@@ -2215,7 +2125,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
       `Batch auto-discovery must include junctioned agDir root, got ${JSON.stringify(discoveredBatchDirs)}`
     );
 
-    // 2. Canonical protected-path bypass defense across junctioned backupsDir + empty stale private-before-* dir + junctioned enhanceDir
     const realBackupsDir = path.join(root, 'real-backups');
     const linkedBackupsDir = path.join(root, 'linked-backups');
     const realEnhDir = path.join(root, 'real-enhance-target');
@@ -2247,7 +2156,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
       enhanceDir: linkedEnhDir,
       nowMs
     });
-    // Canonical path of kept snapshot MUST be rejected even though scan ran against linkedBackupsDir
     assert.throws(
       () =>
         safeDeleteGuard.assertNotProtectedCoreAsset(keepSnapReal, {
@@ -2257,14 +2165,12 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
       (err) => err && err.code === safeDeleteGuard.ERR_PROTECTED_ASSET_BLOCKED,
       'Canonical realpath of protected host backup under junctioned backupsDir must be blocked'
     );
-    // Active enhance/*.orig.bak inside junctioned enhanceDir MUST be protected
     assert.ok(
       scan.protectedPaths.some(
         (p) => path.resolve(p).toLowerCase() === path.resolve(activeEnhReal).toLowerCase()
       ),
       'Active *.orig.bak under junctioned enhanceDir must remain protected'
     );
-    // Empty stale private-before-* dir (>14d) MUST count as >= 1 item and be cleanly deleted
     const emptyPrev = storageRetention.previewRetentionCleanup(
       { subcategories: ['expiredHostBackups'], nowMs },
       {
@@ -2307,15 +2213,11 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
     assert.equal(fs.existsSync(keepSnapReal), true);
     assert.equal(fs.existsSync(activeEnhReal), true);
 
-    // 3. Collector Defect 3 hardening:
-    //    (a) pruneQuotaLedgerTestPollution with explicit scopeKeys + testEmails MUST NOT widen to unrelated built-in emails
-    //    (b) evaluateSingleAccountClaimEligibility blocks on foreign accountHistoryBounds, quota_boundary_snapshots, and calls
-    //    (c) claimSingleAccountUnattributedHistory({ dryRun: true }) writes ZERO .lock file
     const ws = makeTempWorkspace('acv-review-d3-');
     try {
       const realEmail = 'sole.owner@corp.example.org';
       const realScope = accountsMod.buildAccountScopeKey(realEmail);
-      const aliceScope = accountsMod.buildAccountScopeKey('alice@example.com'); // built-in synthetic
+      const aliceScope = accountsMod.buildAccountScopeKey('alice@example.com');
       const customEmail = 'custom.one@example.test';
       const customEmailScope = accountsMod.buildAccountScopeKey(customEmail);
       const customExplicitScope = 'acct_deadbeef00001111';
@@ -2377,7 +2279,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
         db.close();
       }
 
-      // (a) Passing BOTH scopeKeys and testEmails must prune ONLY those two, NOT unrelated built-in alice@example.com
       const selectiveDry = collector.pruneQuotaLedgerTestPollution({
         agDir: ws.agDir,
         stateDir: ws.stateDir,
@@ -2393,7 +2294,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
       );
       assert.ok(selectiveDry.unmatchedForeignScopeKeys.includes(aliceScope));
 
-      // Clear all synthetic rows so we can test I-2 checks & zero-write dryRun
       const cleanAll = collector.pruneQuotaLedgerTestPollution({
         agDir: ws.agDir,
         stateDir: ws.stateDir,
@@ -2402,7 +2302,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
       });
       assert.equal(cleanAll.ok, true);
 
-      // (c) claimSingleAccountUnattributedHistory({ dryRun: true }) MUST NOT create a .lock file on disk
       const lockPath = `${ws.ledgerPath}.lock`;
       if (fs.existsSync(lockPath)) fs.unlinkSync(lockPath);
       const dryClaim = collector.claimSingleAccountUnattributedHistory({
@@ -2418,7 +2317,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
         'claimSingleAccountUnattributedHistory dry-run must not write .lock file'
       );
 
-      // (b1) I-2 blocks when accountHistoryBounds contains a foreign account
       const boundsBlocked = collector.evaluateSingleAccountClaimEligibility({
         agDir: ws.agDir,
         stateDir: ws.stateDir,
@@ -2439,7 +2337,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
         )
       );
 
-      // (b2) I-2 blocks when quota_boundary_snapshots alone contains a foreign account
       const dbSnap = new DatabaseSync(sqlitePath);
       try {
         dbSnap
@@ -2466,7 +2363,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
         )
       );
 
-      // Remove foreign snapshot and test (b3) calls table containing foreign attributed account
       const dbCalls = new DatabaseSync(sqlitePath);
       try {
         dbCalls
@@ -2502,7 +2398,6 @@ test('Review hardening: junctioned agDir orphan discovery & batch discovery, can
 });
 
 test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC response_id extraction, legacy v1.1.82 self-heal, forceUnattributed before_account_tracking claim & slimmed accounts_state_v1.json', () => {
-  // --- Real-Data Bug 2: extractCanonicalResponseId recognizes bare Base64URL Google RPC IDs & rejects synthetic/UUID/hex/step keys ---
   const realRpcIds = [
     'PdQga5rdId31z7sPsr-QwAY',
     'UNQga-DYOcuy694PqKq10AQ',
@@ -2527,7 +2422,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
       `Expected bare Base64URL RPC ID ${rpcId} to be extracted even without metadata`
     );
   }
-  // Explicit legacy prefixed formats continue to work
   assert.equal(meterStorage.extractCanonicalResponseId('desktop:resp:abc123', {}), 'abc123');
   assert.equal(meterStorage.extractCanonicalResponseId('resp_abc123456', {}), 'resp_abc123456');
   assert.equal(meterStorage.extractCanonicalResponseId('msg_01XYZ98765', {}), 'msg_01XYZ98765');
@@ -2540,21 +2434,20 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
     'explicit-resp-1'
   );
 
-  // Negative cases MUST return null
   const nonRpcKeys = [
-    ['550e8400-e29b-41d4-a716-446655440000', {}], // UUID
-    ['1234567890123456789012', {}], // pure digits
-    ['0123456789abcdef01234567', {}], // pure lowercase hex
-    ['A1b2C3d4E5f6A1b2C3d4E5f6', {}], // mixed-case pure hex
-    ['PdQga5rdId31z7sPsr-QwAY#0', { callId: 'PdQga5rdId31z7sPsr-QwAY#0' }], // step suffix
-    ['cas-1234567890abcdef#1@2', { callId: 'cas-1234567890abcdef#1@2' }], // step + occ suffix
-    ['cli:session:PdQga5rdId31z7sPsr-QwAY', {}], // colon-delimited synthetic
-    ['pipe|PdQga5rdId31z7sPsr-QwAY', {}], // pipe-delimited synthetic
-    ['test_real_desktop_response_001', {}], // lowercase synthetic
-    ['ALL_UPPERCASE_SYNTHETIC_123', {}], // uppercase synthetic
-    ['call_AbCdEfGh1234567890', {}], // synthetic prefix
-    ['shortAb12', {}], // < 18 chars
-    ['PdQga5rdId31z7sPsr-QwAY', { cascadeId: 'PdQga5rdId31z7sPsr-QwAY' }] // equals cascadeId
+    ['550e8400-e29b-41d4-a716-446655440000', {}],
+    ['1234567890123456789012', {}],
+    ['0123456789abcdef01234567', {}],
+    ['A1b2C3d4E5f6A1b2C3d4E5f6', {}],
+    ['PdQga5rdId31z7sPsr-QwAY#0', { callId: 'PdQga5rdId31z7sPsr-QwAY#0' }],
+    ['cas-1234567890abcdef#1@2', { callId: 'cas-1234567890abcdef#1@2' }],
+    ['cli:session:PdQga5rdId31z7sPsr-QwAY', {}],
+    ['pipe|PdQga5rdId31z7sPsr-QwAY', {}],
+    ['test_real_desktop_response_001', {}],
+    ['ALL_UPPERCASE_SYNTHETIC_123', {}],
+    ['call_AbCdEfGh1234567890', {}],
+    ['shortAb12', {}],
+    ['PdQga5rdId31z7sPsr-QwAY', { cascadeId: 'PdQga5rdId31z7sPsr-QwAY' }]
   ];
   for (const [k, obj] of nonRpcKeys) {
     assert.equal(
@@ -2570,7 +2463,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
     const ownerScope = accountsMod.buildAccountScopeKey(ownerEmail);
     const baseTs = Date.UTC(2026, 11, 10, 8, 0, 0);
 
-    // Seed initial v2 DB
     const sqlitePath = seedSqliteLedger(ws.ledgerPath, [
       {
         callId: 'PdQga5rdId31z7sPsr-QwAY',
@@ -2591,7 +2483,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
       }
     ]);
 
-    // --- Real-Data Bug 1: EXPLAIN QUERY PLAN must use idx_calls_source_response_uniq ---
     const dbPlan = new DatabaseSync(sqlitePath, { readOnly: true });
     try {
       const plan1 = dbPlan
@@ -2616,7 +2507,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
       dbPlan.close();
     }
 
-    // --- Real-Data Bug 3: legacy v1.1.82 overwrites schema_version='1' & inserts 336 rows without updating rollup or response_id ---
     const dbLegacy = new DatabaseSync(sqlitePath);
     try {
       const insRaw = dbLegacy.prepare(`
@@ -2625,7 +2515,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       dbLegacy.exec('BEGIN IMMEDIATE');
-      // 334 unique Base64URL RPC rows with NULL response_id
       for (let i = 0; i < 334; i += 1) {
         const suffix = String(i).padStart(4, '0');
         const rpcKey = `UNQga-DYOcuy694PqK${suffix}Q`;
@@ -2660,7 +2549,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
           pay
         );
       }
-      // 2 duplicate rows whose NULL response_id resolves to the same Base64URL RPC ID (tests DROP INDEX before re-backfill!)
       const dupRpcId = 'Y9Qga4G5LpnJ4t4P_pGZ4Qs';
       insRaw.run(
         dupRpcId,
@@ -2718,7 +2606,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
           costUSD: 0.002
         })
       );
-      // Simulate legacy v1.1.82 overwriting schema_version back to '1' while leaving v2_dedup_applied='1' & rollup_ready='1'
       dbLegacy
         .prepare("INSERT OR REPLACE INTO ledger_meta (key, value) VALUES ('schema_version', '1')")
         .run();
@@ -2737,7 +2624,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
       'Before self-heal, legacy v1.1.82 writes must surface rollup_parity_mismatch'
     );
 
-    // Upgrade must self-heal schema_version='1' -> '2', backfill all 336 Base64URL response_ids, fold the duplicate pair, and rebuild rollup
     const healRes = meterStorage.upgradeSqliteLedgerSchemaV2Sync(ws.ledgerPath);
     assert.equal(healRes.ok, true, `Self-heal upgrade failed: ${JSON.stringify(healRes)}`);
     assert.equal(
@@ -2763,7 +2649,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
     assert.equal(healedAudit.duplicateResponseIdGroups, 0);
     assert.equal(healedAudit.nullResponseIdCount, 0);
 
-    // Also test existing v2 DB missing v2_response_id_backfill_ver marker triggers backfill even if schema_version === '2'
     const dbMissingMarker = new DatabaseSync(sqlitePath);
     try {
       dbMissingMarker
@@ -2809,12 +2694,10 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
     );
     assert.equal(markerHeal.backfilledResponseIds, 1);
 
-    // Subsequent call must be idempotent no-op
     const noopRes = meterStorage.upgradeSqliteLedgerSchemaV2Sync(ws.ledgerPath);
     assert.equal(noopRes.ok, true);
     assert.equal(noopRes.migrated, false);
 
-    // --- Real-Data Bug 4A: claimSingleAccountUnattributedHistory claims legacy forceUnattributed=true for auto-unattributed reasons ---
     const claimUpsert = meterStorage.upsertSqliteLedgerCallsSync(ws.ledgerPath, {
       upserts: [
         {
@@ -2920,7 +2803,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
             costUSD: 0.001
           }
         },
-        // Must STILL be skipped:
         {
           key: 'skip-explicit-unattr',
           value: {
@@ -3052,7 +2934,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
     );
     assert.equal(claimRes.skippedIdeCount, 1, 'IDE source row must stay skipped');
 
-    // Verify claimed rows cleared forceUnattributed and rollup parity remains 100% clean
     const afterClaimAudit = collector.auditLedgerIntegritySync({
       agDir: ws.agDir,
       stateDir: ws.stateDir
@@ -3064,7 +2945,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
     );
     assert.equal(afterClaimAudit.rollupParityOk, true);
 
-    // Verify lossless rollback restores original forceUnattributed=true and unattributedReason
     const rbRes = collector.rollbackLedgerRepairDelta(claimRes.deltaRollbackPath, {
       ledgerPath: ws.ledgerPath
     });
@@ -3085,7 +2965,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
       dbRb.close();
     }
 
-    // --- Real-Data Bug 4B: slimmed accounts_state_v1.json (< 30 KB), quota_intervals_v1.json side file & backward-compatible loadStore ---
     const heavyIntervals = [];
     for (let i = 0; i < 60; i += 1) {
       const sMs = baseTs + i * 30 * 60 * 1000;
@@ -3135,7 +3014,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
           '同一账号其余设备并发使用、平台按比例取整、滚动恢复及采样延迟均会导致账面百分比变化与本机 Token 消耗不成严格线性关系。'
       });
     }
-    // Seed a realistic >100 KB legacy inline accounts_v1.json (60 quotaIntervals + full multi-pool buildModelQuotaSnapshot + 20 diagnostics)
     const meterCore = require('../lib/meter-core');
     const realisticModels = [
       'gemini-2.5-pro',
@@ -3301,12 +3179,12 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
     );
     const parsedState = JSON.parse(stateRawText);
     assert.equal(
-      Object.prototype.hasOwnProperty.call(parsedState, 'quotaIntervals'),
+      Object.hasOwn(parsedState, 'quotaIntervals'),
       false,
       'accounts_state_v1.json must omit quotaIntervals'
     );
     assert.equal(
-      Object.prototype.hasOwnProperty.call(parsedState.accounts[ownerEmail], 'quotaSnapshot'),
+      Object.hasOwn(parsedState.accounts[ownerEmail], 'quotaSnapshot'),
       false,
       'accounts_state_v1.json must offload bulky quotaSnapshot to side file'
     );
@@ -3315,7 +3193,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
       'accounts_state_v1.json must cap persisted lastDiagnostics to <= 10'
     );
 
-    // Fresh manager must reload all 60 intervals AND full 5-pool quotaSnapshot losslessly from quota_intervals_v1.json
     const mgr2 = accountsMod.createAccountsManager({ stateDir: ws.stateDir, agDir: ws.agDir });
     const reloaded = mgr2.loadStore();
     assert.equal(
@@ -3334,7 +3211,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
       'Hydrated quotaSnapshot must preserve groupedModels'
     );
 
-    // Protect quota_intervals_v1.json under SafeDeleteGuard red-line rules
     assert.throws(
       () => safeDeleteGuard.assertNotProtectedCoreAsset(sideFile),
       (err) => err && err.code === safeDeleteGuard.ERR_PROTECTED_ASSET_BLOCKED
@@ -3345,7 +3221,6 @@ test('Real-Data Bugs 1-4: partial index EXPLAIN QUERY PLAN, Base64URL Google RPC
 });
 
 test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedgerMigratedSync, stale v1 rollup guard, NULL-source dedup, RPC ID edge cases, Strategy A claim persistence on re-ingestion & quota_intervals_v1.json recovery/merge/cache safety', () => {
-  // 1. extractCanonicalResponseId edge cases (transcript 3-letter/leading-punct/single-case vs delimited human synthetic keys)
   assert.equal(
     meterStorage.extractCanonicalResponseId('cli-a5rdId31z7sPsr-QwAY', {
       callId: 'cli-a5rdId31z7sPsr-QwAY',
@@ -3396,7 +3271,6 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
     const sessStart = Date.UTC(2026, 11, 16, 0, 0, 0);
     const oldCallTs = Date.UTC(2026, 10, 25, 12, 0, 0);
 
-    // 2. ensureSqliteLedgerMigratedSync self-heals legacy v1.1.82-downgraded DB + NULL-source dedup + stale v1 rollup guard
     const sqlitePath = seedSqliteLedger(ws.ledgerPath, [
       {
         callId: 'PdQga5rdId31z7sPsr-QwAY',
@@ -3498,7 +3372,6 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
     assert.equal(postAudit.totalCalls, 2);
     assert.equal(postAudit.nullResponseIdCount, 0);
 
-    // 3. No ghost calls=0 negative rollup row when updating a row whose rollup bucket was absent
     const dbClearRollup = new DatabaseSync(sqlitePath);
     try {
       dbClearRollup.exec('DELETE FROM daily_account_rollup');
@@ -3545,7 +3418,6 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
     }
     meterStorage.rebuildDailyAccountRollupSync(ws.ledgerPath);
 
-    // 4. Strategy A claimed single_account_inferred survives subsequent recordModelCalls transcript enrichment, but still clears on cross_switch_boundary
     const soloStore = {
       activeAccountEmail: emailA,
       accounts: { [emailA]: { email: emailA, accountScopeKey: scopeA } },
@@ -3656,7 +3528,6 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
     );
     assert.equal(afterConflict.unattributedReason, 'cross_switch_boundary');
 
-    // 5. quota_intervals_v1.json: corrupt backup recovery, on-disk hash diff, legacy 60->40 non-truncation, overview cache invalidation, retention protection & leak audit
     const mgrA = accountsMod.createAccountsManager({ stateDir: ws.stateDir, agDir: ws.agDir });
     const stA = mgrA.loadStore();
     stA.activeAccountEmail = emailA;
@@ -3675,9 +3546,8 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
       endAtMs: sessStart + i * 1000 + 500
     }));
     mgrA.saveStore(stA);
-    mgrA.saveStore(stA); // ensure .bak.json exists
+    mgrA.saveStore(stA);
 
-    // 5a. Overview cache invalidates when quota_intervals_v1.json changes externally
     const ovBefore = mgrA.getOverviewState();
     assert.equal(ovBefore.accounts[0].quotaSnapshot.pools[0].remainingFraction, 0.8);
     const sidePath = path.join(ws.stateDir, accountsMod.QUOTA_INTERVALS_FILENAME);
@@ -3693,7 +3563,6 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
       'getOverviewState must invalidate when quota_intervals_v1.json updates'
     );
 
-    // 5b. Legacy accounts_v1.json update adopts newer snapshot without truncating 60 intervals to 40
     const legPath = path.join(ws.stateDir, 'accounts_v1.json');
     const wait2 = Date.now() + 30;
     while (Date.now() < wait2) {}
@@ -3713,7 +3582,6 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
     );
     assert.equal(loadedMerged.accounts[emailA].quotaSnapshot.pools[0].remainingFraction, 0.65);
 
-    // 5c. Corrupt accounts_state_v1.json backup recovery preserves quotaSnapshot across reloads
     const mgrSaveBack = accountsMod.createAccountsManager({
       stateDir: ws.stateDir,
       agDir: ws.agDir
@@ -3741,7 +3609,6 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
       'Second reload after corrupt recovery must still hydrate quotaSnapshot'
     );
 
-    // 5d. On-disk hash diff persists inline quotaSnapshot when side file had empty quotaSnapshotsByEmail
     const stDirHash = path.join(ws.root, 'hash-diff-state');
     fs.mkdirSync(stDirHash, { recursive: true });
     fs.writeFileSync(
@@ -3776,7 +3643,6 @@ test('Review hardening (Real-Data Bugs 1-4): auto self-heal on ensureSqliteLedge
       'Inline snapshot must be persisted into side file even when side file existed with empty snapshots'
     );
 
-    // 5e. StorageRetentionManager protectedCoreAssets & auditLedgerIntegritySync OAuth leak scan include quota_intervals_v1.json
     const retScan = storageRetention.scanRetentionCandidates({
       agDir: ws.agDir,
       stateDir: ws.stateDir
@@ -3813,7 +3679,6 @@ test(
       const tsNov25 = Date.UTC(2026, 10, 25, 14, 0, 0);
       const tsNov26 = Date.UTC(2026, 10, 26, 9, 0, 0);
 
-      // 1. Unit checks for scoreCallRecordCompleteness and mergeDuplicateResponseIdCallRecords
       const authTranscriptRec = {
         callId: 'e0cd1eb1-1111-4111-8111-111111111111#1136',
         cascadeId: 'e0cd1eb1-1111-4111-8111-111111111111',
@@ -3859,7 +3724,6 @@ test(
         'Authoritative transcript record must outscore provisional record even when provisional carries attribution'
       );
 
-      // Merging provisional dup (later timestamp, provisional: true, higher tokens, attribution) into authoritative transcript primary
       const mergedAuthFirst = meterStorage.mergeDuplicateResponseIdCallRecords(
         authTranscriptRec,
         provDupRec
@@ -3908,7 +3772,6 @@ test(
       assert.equal(mergedAuthFirst.costUSD, 0.025);
       assert.deepEqual(mergedAuthFirst.aliasCascadeIds, ['prov-cas-001']);
 
-      // Even when transcript primary omits status and provisional dup has provisional: true (getCallCompletenessRank 0 vs 1 trap)
       const noStatusTranscript = { ...authTranscriptRec };
       delete noStatusTranscript.status;
       const mergedNoStatus = meterStorage.mergeDuplicateResponseIdCallRecords(
@@ -3920,7 +3783,6 @@ test(
       assert.equal(mergedNoStatus.timestamp, tsNov25);
       assert.equal(mergedNoStatus.provisional, undefined);
 
-      // Reverse merge (e.g., live provisional arrived before transcript upsert): authoritative transcript upgrades provisional date
       const mergedProvFirst = meterStorage.mergeDuplicateResponseIdCallRecords(
         provDupRec,
         authTranscriptRec
@@ -3932,7 +3794,6 @@ test(
       assert.equal(mergedProvFirst.timestamp, tsNov25);
       assert.deepEqual(mergedProvFirst.aliasCascadeIds, ['e0cd1eb1-1111-4111-8111-111111111111']);
 
-      // Stale streaming duplicate must NOT overwrite final record tokens
       const staleStreamMerged = meterStorage.mergeDuplicateResponseIdCallRecords(
         authTranscriptRec,
         {
@@ -3947,14 +3808,12 @@ test(
       assert.equal(staleStreamMerged.totalTokens, 3300);
       assert.deepEqual(staleStreamMerged.aliasCascadeIds, ['stale-stream-cas']);
 
-      // Malformed transcript record with empty date must not erase fallback date from duplicate
       const emptyDateMerged = meterStorage.mergeDuplicateResponseIdCallRecords(
         { ...authTranscriptRec, date: '' },
         provDupRec
       );
       assert.equal(emptyDateMerged.date, '2026-11-26');
 
-      // Review-hardening regressions: provisional record WITHOUT provisional:true (only dateSource:'provisional') vs legacy no-status transcript
       const provDateSourceOnly = {
         callId: '2SkGa5bBLr6ug8UPg4HwqQ4',
         cascadeId: 'prov-ds-only',
@@ -4002,7 +3861,6 @@ test(
       assert.equal(mergedNoStatusHighTok.date, '2026-11-25');
       assert.equal(mergedNoStatusHighTok.dateSource, 'transcript');
 
-      // Different component split with later provisional timestamp must NEVER create phantom tokens or break conservation
       const provDiffSplit = {
         ...provDateSourceOnly,
         inputTokens: 90000,
@@ -4025,7 +3883,6 @@ test(
         mergedNoPhantom.totalTokens
       );
 
-      // Asymmetric cacheWrite vs fuller cacheRead snapshot must purge stale cacheCreationInputTokens and preserve conservation
       const mergedAsymCache = meterStorage.mergeDuplicateResponseIdCallRecords(
         {
           callId: 'asym#1',
@@ -4076,7 +3933,6 @@ test(
         mergedAsymCache.totalTokens
       );
 
-      // Equal-timestamp partial vs fuller snapshot with differing input/cache split must adopt fuller snapshot atomically
       const mergedEqTsDiffSplit = meterStorage.mergeDuplicateResponseIdCallRecords(
         {
           callId: 'eqa#42',
@@ -4117,7 +3973,6 @@ test(
       assert.equal(mergedEqTsDiffSplit.totalTokens, 286009);
       assert.equal(mergedEqTsDiffSplit.costUSD, 0.48);
 
-      // Reverse merge: provisional primary with stale timestamp/updatedAt/createdAt/timestampMs vs transcript with created_at only
       const mergedRevPurge = meterStorage.mergeDuplicateResponseIdCallRecords(
         {
           ...provDateSourceOnly,
@@ -4174,7 +4029,6 @@ test(
       assert.equal(mergedRevPurge.dateIsProvisional, false);
       assert.equal(mergedRevPurge.stepIndex, 1136);
 
-      // 2. Seed SQLite DB with exact real-data edge cases + 1,600 duplicate groups across 11,600+ rows
       const sqlitePath = seedSqliteLedger(ws.ledgerPath, [
         {
           callId: 'seed-init-0',
@@ -4210,7 +4064,6 @@ test(
           "INSERT OR REPLACE INTO ledger_meta (key, value) VALUES ('schema_version', '1');"
         );
 
-        // Verify EXPLAIN QUERY PLAN uses idx_calls_source_response_tmp when idx_calls_source_response_uniq is absent
         dbSeed.exec(`
         CREATE INDEX IF NOT EXISTS idx_calls_source_response_tmp
           ON calls(source, response_id)
@@ -4235,7 +4088,6 @@ test(
       `);
 
         dbSeed.exec('BEGIN IMMEDIATE');
-        // 2a. Exact real-data transcript vs provisional pair (bare key '2SkGa...' sorts BEFORE 'e0cd...#1136'!)
         const realRespId = '2SkGa5bBLr6ug8UPg4HwqQ4';
         const realAuthKey = 'e0cd1eb1-1111-4111-8111-111111111111#1136';
         ins.run(
@@ -4269,7 +4121,6 @@ test(
             costUSD: 0.25
           })
         );
-        // Provisional bare RPC row with NULL response_id (must be backfilled then folded under transcript row)
         ins.run(
           realRespId,
           null,
@@ -4301,7 +4152,6 @@ test(
           })
         );
 
-        // 2b. Streaming-partial vs complete same-response_id transcript pair (same date, same stepIndex, same timestamp; partial key sorts lexicographically FIRST)
         const streamPairRespId = 'sikGa5co97SDxQ_3_aTICg';
         ins.run(
           'a0000000-0000-4000-8000-000000000001#42',
@@ -4366,7 +4216,6 @@ test(
           })
         );
 
-        // 2c. Streaming-partial structured key vs complete bare key (both transcript, same timestamp) -> complete snapshot must win without shrinking
         const streamBareRespId = '7kQga5co97SDxQ_3_bTICg';
         ins.run(
           'e1111111-1111-4111-8111-111111111111#99',
@@ -4428,7 +4277,6 @@ test(
           })
         );
 
-        // 2d. Equal-score & equal-tokens transcript tie-break: structured key 'f222...#77' must beat lexicographically earlier bare key '1AbC...'
         const tieRespId = '1AbCdEfGhIjKlMnOpQrStU';
         const tieStructKey = 'f2222222-2222-4222-8222-222222222222#77';
         ins.run(
@@ -4491,7 +4339,6 @@ test(
           })
         );
 
-        // 2e. 3-row duplicate group mixing streaming transcript + final transcript + attributed provisional bare row
         const triRespId = '3TrIgA5co97SDxQ_3_cTICg';
         ins.run(
           'a3333333-3333-4333-8333-333333333333#55',
@@ -4580,7 +4427,6 @@ test(
           })
         );
 
-        // 2f. Duplicate 'ide' pair sharing response_id with a 'desktop' row must keep source='ide' intact without UNIQUE crash
         const ideSharedRespId = '4IdEsHaReD97SDxQ_3_dTI';
         ins.run(
           'ide-dup-a#1',
@@ -4673,7 +4519,6 @@ test(
           })
         );
 
-        // 2g. Scale stress: 10,000 bulk unique rows + 1,600 duplicate bare RPC provisional rows (11,600+ rows total)
         for (let i = 0; i < TOTAL_UNIQUE_BULK; i += 1) {
           const idxStr = String(i).padStart(5, '0');
           const rpcId = `2BkGa5xYzAbCdEf${idxStr}Q`;
@@ -4748,7 +4593,6 @@ test(
         }
         dbSeed.exec('COMMIT');
 
-        // Re-verify EXPLAIN QUERY PLAN on the POPULATED 11,600+ row table BOTH before and after ANALYZE (sqlite_stat1)
         dbSeed.exec(`
         CREATE INDEX IF NOT EXISTS idx_calls_source_response_tmp
           ON calls(source, response_id)
@@ -4782,7 +4626,6 @@ test(
         dbSeed.close();
       }
 
-      // Run upgradeSqliteLedgerSchemaV2Sync and measure wall time (< 2000ms for 1,606 duplicate groups across 11,614 rows)
       const t0 = performance.now();
       const upgRes = meterStorage.upgradeSqliteLedgerSchemaV2Sync(ws.ledgerPath);
       const elapsedMs = performance.now() - t0;
@@ -4806,7 +4649,6 @@ test(
 
       const dbCheck = new DatabaseSync(sqlitePath, { readOnly: true });
       try {
-        // Zero temporary index left behind; partial unique index present
         const tmpIdx = dbCheck
           .prepare(
             "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_calls_source_response_tmp'"
@@ -4828,7 +4670,6 @@ test(
           'Partial unique index idx_calls_source_response_uniq must exist'
         );
 
-        // Exact real-data transcript vs provisional pair assertions
         const realRow = dbCheck
           .prepare(
             "SELECT call_key, date, timestamp, payload FROM calls WHERE response_id = '2SkGa5bBLr6ug8UPg4HwqQ4'"
@@ -4863,7 +4704,6 @@ test(
           .get();
         assert.equal(bareRemoved, undefined, 'Duplicate provisional bare row must be deleted');
 
-        // Streaming-partial vs complete same-response_id transcript pairs
         for (const respId of ['sikGa5co97SDxQ_3_aTICg', '7kQga5co97SDxQ_3_bTICg']) {
           const sRows = dbCheck
             .prepare('SELECT call_key, payload FROM calls WHERE response_id = ?')
@@ -4881,7 +4721,6 @@ test(
           assert.equal(sPayload.dateSource, 'transcript');
         }
 
-        // Equal-score & equal-tokens structured key tie-break assertion
         const tieRow = dbCheck
           .prepare(
             "SELECT call_key, payload FROM calls WHERE response_id = '1AbCdEfGhIjKlMnOpQrStU'"
@@ -4894,7 +4733,6 @@ test(
         );
         assert.deepEqual(JSON.parse(tieRow.payload).aliasCascadeIds, ['bare-tie-cas']);
 
-        // 3-row group assertions (streaming transcript + final transcript + attributed provisional)
         const triRow = dbCheck
           .prepare(
             "SELECT call_key, date, account_scope_key, payload FROM calls WHERE response_id = '3TrIgA5co97SDxQ_3_cTICg'"
@@ -4922,7 +4760,6 @@ test(
           'tri-prov-cas'
         ]);
 
-        // Shared response_id across 'ide' and 'desktop' assertions
         const ideRows = dbCheck
           .prepare(
             "SELECT call_key, source, payload FROM calls WHERE response_id = '4IdEsHaReD97SDxQ_3_dTI' ORDER BY source ASC"
@@ -4942,7 +4779,6 @@ test(
         );
         assert.equal(JSON.parse(ideRows[1].payload).totalTokens, 1150);
 
-        // Zero provisional 2026-11-26 rows survive anywhere in calls or daily_account_rollup
         const nov26Calls = dbCheck
           .prepare("SELECT COUNT(*) AS n FROM calls WHERE date = '2026-11-26'")
           .get().n;
@@ -4976,7 +4812,6 @@ test(
       assert.equal(audit.rollupParityOk, true);
       assert.equal(audit.tokenConservationMismatches, 0);
 
-      // 3. writeSqliteLedgerAllSync canonical winner parity when provisional bare key iterates BEFORE transcript structured key
       const wsWrite = makeTempWorkspace('acv-round4-write-all-');
       try {
         const writeRes = meterStorage.writeSqliteLedgerAllSync(wsWrite.ledgerPath, {
@@ -5007,7 +4842,6 @@ test(
         rmSafe(wsWrite.root);
       }
 
-      // 4. Failure-injection under outer transaction: idx_calls_source_response_tmp MUST be cleaned up by finally even on mid-loop abort
       const wsFail = makeTempWorkspace('acv-round4-fail-inj-');
       try {
         const failSqlitePath = seedSqliteLedger(wsFail.ledgerPath, [authTranscriptRec]);
@@ -5036,7 +4870,6 @@ test(
               'gemini-2.5-pro',
               JSON.stringify(provDateSourceOnly)
             );
-          // Inject a mid-loop failure during DELETE inside an outer caller transaction
           dbFail.exec(`
           CREATE TEMP TRIGGER trg_inject_dedup_abort
           BEFORE DELETE ON calls
@@ -5176,15 +5009,14 @@ test('Round 5 regression: read-path filters persisted (cascadeId, date) and alia
       }
     ]);
 
-    const persistedTotal = 3500 + 6000 + 800 + 500 + 1000; // 11800
+    const persistedTotal = 3500 + 6000 + 800 + 500 + 1000;
     const genuineOnlyArchiveTok = 2200;
     const genuineMultiDayExtraTok = 900;
     const genuineCrossSourceCliTok = 700;
     const expectedGenuineUnpersistedTok =
-      genuineOnlyArchiveTok + genuineMultiDayExtraTok + genuineCrossSourceCliTok; // 3800
-    const expectedGenuineUnpersistedSteps = 2 + 1 + 1; // 4
+      genuineOnlyArchiveTok + genuineMultiDayExtraTok + genuineCrossSourceCliTok;
+    const expectedGenuineUnpersistedSteps = 2 + 1 + 1;
 
-    // Pre-seed token_usage_archive_v2.json with stale persisted unpersistedBySource entries + inflated dailyMapBySource (>=4 days to exercise assertMonotonicArchiveWrite)
     const archivePathV2 = path.join(ws.agDir, 'token_usage_archive_v2.json');
     fs.writeFileSync(
       archivePathV2,
@@ -5307,7 +5139,6 @@ test('Round 5 regression: read-path filters persisted (cascadeId, date) and alia
       includeWsl: false
     };
 
-    // FIRST call MUST return zero double-counting for cidA, cidAlias, cidAliasMixed, cidMultiDay@2026-12-10, and cidCli
     const hist1 = await collector.collectTokenHistoryAsync(collectOpts);
     assert.equal(
       hist1.accountingInvariants?.ok,
@@ -5337,7 +5168,6 @@ test('Round 5 regression: read-path filters persisted (cascadeId, date) and alia
     assert.equal(hist1.dailyMap['2026-12-12']?.total, genuineOnlyArchiveTok);
     assert.equal(hist1.dailyMap['2026-12-13']?.total, genuineMultiDayExtraTok);
 
-    // Verify archive_v2.json write-back succeeded cleanly past assertMonotonicArchiveWrite and pruned stale entries on disk
     const diskV2 = JSON.parse(fs.readFileSync(archivePathV2, 'utf8'));
     assert.equal(
       diskV2.archiveRevision,
@@ -5389,14 +5219,12 @@ test('Round 5 regression: read-path filters persisted (cascadeId, date) and alia
       'Monotonic dailyMapBySource.all must preserve previous days without regression'
     );
 
-    // SECOND call MUST remain strictly idempotent (higher dailyMapBySource.all on disk must NOT reinflate totals)
     const hist2 = await collector.collectTokenHistoryAsync(collectOpts);
     assert.equal(hist2.accountingInvariants?.ok, true);
     assert.equal(hist2.summary.grandTotalTokens, persistedTotal + expectedGenuineUnpersistedTok);
     assert.equal(hist2.usageByAccount[scopeA]?.totalTokens, persistedTotal);
     assert.equal(hist2.unattributedUsage?.totalTokens, expectedGenuineUnpersistedTok);
 
-    // 100%-persisted sandbox parity check: when every archive unpersisted entry is already in SQLite, unattributedUsage drops to 0 on FIRST call
     const wsClean = makeTempWorkspace('acv-round5-zero-unattr-');
     const cliClean = path.join(wsClean.root, '.gemini', 'cli');
     fs.mkdirSync(cliClean, { recursive: true });
@@ -5489,7 +5317,6 @@ test('Round 5 regression: read-path filters persisted (cascadeId, date) and alia
 test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersisted keys, avoids legacyBaselineMigrated double-counting, prevents readOnly archiveSig poisoning, and preserves aliasCascadeIds across call merges', async () => {
   const scopeA = accountsMod.buildAccountScopeKey('round5-edge@example.com');
 
-  // 1. Mixed-case duplicate keys + 0-token & prototype garbage keys in archive_v2 unpersistedBySource must take max (not sum) and prune cleanly
   {
     const ws = makeTempWorkspace('acv-round5-dedup-keys-');
     const cliDir = path.join(ws.root, '.gemini', 'cli');
@@ -5515,7 +5342,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
         }
       ]);
       const archivePathV2 = path.join(ws.agDir, 'token_usage_archive_v2.json');
-      // Inject a literal "__proto__" key alongside "constructor" in the serialized JSON on disk
       const rawV2Json = JSON.stringify(
         {
           version: '2.0.0',
@@ -5590,16 +5416,12 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
       );
       assert.equal(diskV2.unpersistedBySource.desktop['cas-dup']['2026-12-12']?.total, 1200);
       assert.equal(diskV2.unpersistedBySource.desktop['cas-dup']['2026-12-13']?.total, 600);
-      assert.equal(
-        Object.prototype.hasOwnProperty.call(diskV2.unpersistedBySource.desktop, 'constructor'),
-        false
-      );
+      assert.equal(Object.hasOwn(diskV2.unpersistedBySource.desktop, 'constructor'), false);
     } finally {
       rmSafe(ws.root);
     }
   }
 
-  // 2. legacyBaselineMigrated !== true combined with unpersistedBySource + legacy v1 archive must not double-freeze preservedUnpersistedDaily
   {
     const ws = makeTempWorkspace('acv-round5-legacy-mig-');
     const cliDir = path.join(ws.root, '.gemini', 'cli');
@@ -5719,7 +5541,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
     }
   }
 
-  // 3. readOnly=true must not mutate disk or poison _lastArchiveSig; subsequent production-style write (without options.agDir) must clean stale liveSet & non-canonical entries once and stay idempotent
   {
     const ws = makeTempWorkspace('acv-round5-readonly-');
     const cliDir = path.join(ws.root, '.gemini', 'antigravity-cli');
@@ -5846,7 +5667,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
     }
   }
 
-  // 4. recordModelCallsLockedAsync / mergeSameCallRecords must preserve & union aliasCascadeIds regardless of whether incoming or base wins token usage
   {
     const ws = makeTempWorkspace('acv-round5-merge-alias-');
     const cliDir = path.join(ws.root, '.gemini', 'cli');
@@ -5874,7 +5694,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
           costUSD: 0.01
         }
       ]);
-      // Merge incoming with LOWER tokens (takeIncUsage=false) carrying a second aliasCascadeId
       await collector.recordModelCallsLockedAsync(
         [
           {
@@ -5897,7 +5716,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
         { agDir: ws.agDir, stateDir: ws.stateDir }
       );
 
-      // Merge incoming with HIGHER tokens (takeIncUsage=true) without aliasCascadeIds
       await collector.recordModelCallsLockedAsync(
         [
           {
@@ -5978,7 +5796,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
     }
   }
 
-  // 5. Fine-grained unpersistedStepKeys preserves unpersisted step 2 alongside persisted steps 0 & 1, and prunes cleanly once step 2 is persisted
   {
     const ws = makeTempWorkspace('acv-round6-fine-grained-steps-');
     const cliDir = path.join(ws.root, '.gemini', 'cli');
@@ -6090,7 +5907,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
         ['s:2']
       );
 
-      // Persist step 2 into SQLite -> fine-grained unpersisted entry must now prune cleanly with 0 double-counting
       await collector.recordModelCallsLockedAsync(
         [
           {
@@ -6130,7 +5946,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
     }
   }
 
-  // 6. Edge-case hardening: legacy + fine-grained mixed-case merge must not mislabel legacy totals, whitespace/boolean stepIndex must not coerce to s:0, and k:<callId> + aliasCascadeIds fine-grained keys prune cleanly
   {
     const ws = makeTempWorkspace('acv-round6-edge-cases-');
     const cliDir = path.join(ws.root, '.gemini', 'cli');
@@ -6283,7 +6098,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
 
       const h1 = await collector.collectTokenHistoryAsync(edgeOpts);
       assert.equal(h1.accountingInvariants?.ok, true);
-      // Persisted: 600 + 1000 + 900 = 2500; Unpersisted: 1000 (legacy mix) + 250 (s:0) + 400 (k:callid-unp-2) + 350 (alias s:2) = 2000; Grand = 4500
       assert.equal(
         h1.summary.grandTotalTokens,
         4500,
@@ -6309,7 +6123,6 @@ test('Round 5 hardening: dedupes mixed-case/zero-token/prototype archive unpersi
         ['s:2']
       );
 
-      // Persist legacy cidMix step 0, callid-unp-2 (without stepIndex), and alias step 2 -> all three must prune cleanly with 0 double-counting while cidBadStep s:0 stays preserved
       await collector.recordModelCallsLockedAsync(
         [
           {

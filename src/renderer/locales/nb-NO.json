@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Utkast eller aktiv økt endret seg under bekreftelse. Opprydding avbrutt; forhåndsvis på nytt.",
   "cmdPalette.clearSessionBookmarks": "Tøm øktens bokmerker",
   "cmdPalette.bookmarkRemovedUndo": "Bokmerke fjernet",
-  "cmdPalette.undoAction": "Angre"
+  "cmdPalette.undoAction": "Angre",
+  "profile.claimUnattributedBtn": "Gjenopprett tidligere utilordnet historikk ({count})",
+  "profile.claimUnattributedTitle": "Gjenopprett tidligere utilordnet historikk",
+  "profile.claimUnattributedDesc": "Tilordner {count} utilordnede oppføringer ({tokens} tokens) til din eneste konto med automatisk tilbakerullingslogg.",
+  "profile.claimUnattributedConfirm": "Bekreft gjenoppretting",
+  "profile.claimUnattributedDone": "Gjenopprettet {count} tidligere oppføringer ({tokens} tokens)",
+  "profile.claimUnattributedFail": "Kunne ikke gjenopprette tidligere historikk"
 }

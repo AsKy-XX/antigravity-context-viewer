@@ -34,20 +34,17 @@ test(
       fs.mkdirSync(junctionParent, { recursive: true });
       fs.mkdirSync(stateDir, { recursive: true });
 
-      // Mount junctioned agDir root mirroring real Windows host layout
       fs.symlinkSync(realAgDir, linkedAgDir, process.platform === 'win32' ? 'junction' : 'dir');
 
       const ledgerJsonPath = path.join(linkedAgDir, 'pricing_ledger_v1.json');
       const sqlitePath = meterStorage.getPricingLedgerSqlitePath(ledgerJsonPath);
 
-      // 1. Encrypted OAuth credential vault check (0 plaintext secrets on disk)
       const secretAccess = 'ya29.a0AVvZVsp_KPI_67K_SECRET_ACCESS_TOKEN_XYZ987654321';
       const secretRefresh = '1//0gKPI_67K_SECRET_REFRESH_TOKEN_ZYX1234567890';
       const realEmail = 'kpi.owner@real-org.io';
       const soleScopeKey = accountsMod.buildAccountScopeKey(realEmail);
-      const baseTs = Date.UTC(2026, 10, 16, 8, 0, 0); // 2026-11-16 (32 days span -> 2026-12-17)
+      const baseTs = Date.UTC(2026, 10, 16, 8, 0, 0);
 
-      // 200 fragmented accountSessions (10-min chunks) -> must compact to <= 3 intervals
       const fragments = [];
       for (let i = 0; i < 200; i += 1) {
         const startAtMs = baseTs + 25 * 86400000 + i * 10 * 60 * 1000;
@@ -83,7 +80,6 @@ test(
       store.accountSessions = compactedSessions;
       mgr.saveStore(store);
 
-      // Verify 0 plaintext OAuth secrets anywhere in stateDir or agDir
       for (const dirToScan of [stateDir, realAgDir]) {
         for (const name of fs.readdirSync(dirToScan)) {
           const fp = path.join(dirToScan, name);
@@ -103,7 +99,6 @@ test(
         }
       }
 
-      // 2. Seed realistic 67,000-row SQLite Schema v1 fixture (32 days, 50 duplicate response_id pairs, mix of NULL response_id)
       const initSeed = meterStorage.writeSqliteLedgerAllSync(ledgerJsonPath, {
         version: 1,
         updatedAt: new Date().toISOString(),
@@ -167,7 +162,6 @@ test(
           const source = i % 7 === 0 ? 'cli' : 'desktop';
           const model = MODELS[i % MODELS.length];
           const isUnattr = i % 5 === 0;
-          // 10% lower-confidence attributed rows so mass-downgrade circuit breaker can be exercised at 67k scale
           const isLowConf = !isUnattr && i % 9 === 0;
           const scopeVal = isUnattr ? null : soleScopeKey;
           const confVal = isUnattr
@@ -176,7 +170,7 @@ test(
               ? 'repaired_session_window'
               : 'session_window_verified';
           const respId = `resp-u-${i}`;
-          const colRespId = i % 3 === 0 ? null : respId; // simulate legacy NULL response_id column backfill
+          const colRespId = i % 3 === 0 ? null : respId;
           const inputTokens = 300 + (i % 100);
           const cacheReadTokens = 500 + (i % 200);
           const outputTokens = 100 + (i % 50);
@@ -198,7 +192,6 @@ test(
           );
         }
 
-        // 50 duplicate (source, response_id) pairs (100 rows total, with NULL column to test backfill + fold)
         for (let g = 0; g < DUP_PAIRS; g += 1) {
           const respId = `resp-dup67k-${String(g).padStart(3, '0')}`;
           const dateStr = dayStrings[g % 32];
@@ -238,7 +231,6 @@ test(
         dbSeed.close();
       }
 
-      // 3. Schema v2 upgrade: folds all 50 duplicate response_id pairs -> 0 duplicates, populates daily_account_rollup
       const upgRes = meterStorage.upgradeSqliteLedgerSchemaV2Sync(ledgerJsonPath);
       assert.equal(
         upgRes.ok,
@@ -278,11 +270,10 @@ test(
           .get().n;
         assert.equal(nullRespLeft, 0, 'KPI Gate: NULL response_id columns must be 100% backfilled');
 
-        // 4. KPI Gate: daily_account_rollup query < 10ms (measure warm query latency on 67k-backed materialized rollup)
         const rollupStmt = dbAfterV2.prepare(
           'SELECT date, account_scope_key, source, model_key, calls, total_tokens, cost_usd FROM daily_account_rollup ORDER BY date ASC'
         );
-        rollupStmt.all(); // warm statement/page cache
+        rollupStmt.all();
         const qStart = performance.now();
         const rollupRows = rollupStmt.all();
         const rollupQueryMs = performance.now() - qStart;
@@ -292,7 +283,6 @@ test(
           `KPI Gate: daily_account_rollup query MUST be < 10ms on 67k fixture, took ${rollupQueryMs.toFixed(2)}ms`
         );
 
-        // Also verify end-to-end queryDailyAccountRollupSync wrapper (warm)
         meterStorage.queryDailyAccountRollupSync(ledgerJsonPath);
         const apiStart = performance.now();
         const apiRollup = meterStorage.queryDailyAccountRollupSync(ledgerJsonPath);
@@ -303,7 +293,6 @@ test(
           `queryDailyAccountRollupSync wrapper should stay fast, took ${apiElapsedMs.toFixed(2)}ms`
         );
 
-        // 5. KPI Gate: I-3 conservation delta === 0 across all 66,950 folded calls (usageByAccount + unattributed === total)
         let sumAll = 0;
         let sumAttributed = 0;
         let sumUnattributed = 0;
@@ -333,7 +322,6 @@ test(
         dbAfterV2.close();
       }
 
-      // Audit integrity across the full 67k database
       const audit = collector.auditLedgerIntegritySync({ agDir: linkedAgDir, stateDir });
       assert.equal(audit.ok, true, `67k audit failed: ${JSON.stringify(audit)}`);
       assert.equal(audit.duplicateResponseIdGroups, 0);
@@ -341,7 +329,6 @@ test(
       assert.equal(audit.rollupParityOk, true);
       assert.deepEqual(audit.plaintextCredentialLeaks, []);
 
-      // 6. KPI Gate: Slimmed disk snapshot < 800KB even with 67k-scale heavy arrays
       const heavyOut = {
         revision: 'rev-67k',
         summary: { grandTotalTokens: 70000000, totalConversations: 400 },
@@ -417,7 +404,6 @@ test(
       assert.equal(slimOut._snapshotDetailsMeta?.deferred, true);
       assert.equal(slimOut._snapshotDetailsMeta?.usageBillingCount, 67000);
 
-      // 7. KPI Gate: Mass-downgrade circuit breaker trips at >5% / 50 records on 67k scale without mutating DB
       const trippedRes = collector.repairAndMigrateAccountLedger({
         ledgerPath: ledgerJsonPath,
         agDir: linkedAgDir,
@@ -432,7 +418,6 @@ test(
       assert.equal(trippedRes.code, 'ERR_MASS_DOWNGRADE_CIRCUIT_TRIPPED');
       assert.equal(trippedRes.circuitTripped, true);
 
-      // 8. Junctioned agDir root works end-to-end with StorageRetentionManager while blocking child symlink escape
       const mirrorPath = path.join(realAgDir, 'account_ledgers', 'acct_legacy.json');
       fs.writeFileSync(mirrorPath, '{"calls":{}}', 'utf8');
       const guard = safeDeleteGuard.createSafeDeleteGuard();
@@ -476,7 +461,6 @@ test(
       const ownerScope = accountsMod.buildAccountScopeKey('scale37k@prod-example.io');
       const baseTs = Date.UTC(2026, 10, 20, 8, 0, 0);
 
-      // Seed initial schema
       const initRes = meterStorage.writeSqliteLedgerAllSync(ledgerJsonPath, {
         version: 1,
         updatedAt: new Date().toISOString(),
@@ -495,7 +479,6 @@ test(
         );
       }
 
-      // Populate 68,600 desktop rows mirroring real production DB cardinality (where idx_calls_source scan would stall >130s)
       const dbSeed = new DatabaseSync(sqlitePath);
       const batchUpserts = new Array(BATCH_UPSERT_COUNT);
       try {
@@ -567,7 +550,6 @@ test(
         }
         dbSeed.exec('COMMIT');
 
-        // Verify EXPLAIN QUERY PLAN uses partial unique index idx_calls_source_response_uniq (never idx_calls_source!)
         const plan = dbSeed
           .prepare(`EXPLAIN QUERY PLAN ${meterStorage.SQL_SELECT_CALL_BY_SOURCE_RESPONSE}`)
           .all('desktop', 'PdQga5rdId000001sPsr-Qw');
@@ -585,7 +567,6 @@ test(
         dbSeed.close();
       }
 
-      // Rebuild rollup baseline before measuring the 37,477-row batch upsert
       const rbInit = meterStorage.rebuildDailyAccountRollupSync(ledgerJsonPath);
       assert.equal(rbInit.ok, true);
 
@@ -604,7 +585,6 @@ test(
         `Real-Data Bug 1 Gate: 37,477-row upsertSqliteLedgerCallsSync on 68,600-row DB MUST complete in < 5000ms, took ${elapsedMs.toFixed(1)}ms`
       );
 
-      // Verify 100% rollup parity and zero residual unattributed rollup buckets
       const dbCheck = new DatabaseSync(sqlitePath, { readOnly: true });
       try {
         const unattrRollupRows = dbCheck

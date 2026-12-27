@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Entwürfe oder aktive Sitzung haben sich geändert. Bereinigung abgebrochen; bitte erneut prüfen.",
   "cmdPalette.clearSessionBookmarks": "Sitzungs-Lesezeichen löschen",
   "cmdPalette.bookmarkRemovedUndo": "Lesezeichen entfernt",
-  "cmdPalette.undoAction": "Rückgängig"
+  "cmdPalette.undoAction": "Rückgängig",
+  "profile.claimUnattributedBtn": "Früheren nicht zugeordneten Verlauf wiederherstellen ({count})",
+  "profile.claimUnattributedTitle": "Früheren nicht zugeordneten Verlauf wiederherstellen",
+  "profile.claimUnattributedDesc": "Ordnet {count} nicht zugeordnete Einträge ({tokens} Tokens) Ihrem einzigen Konto mit automatischem Rollback-Protokoll zu.",
+  "profile.claimUnattributedConfirm": "Wiederherstellung bestätigen",
+  "profile.claimUnattributedDone": "{count} frühere Verlaufseinträge wiederhergestellt ({tokens} Tokens)",
+  "profile.claimUnattributedFail": "Früherer Verlauf konnte nicht wiederhergestellt werden"
 }

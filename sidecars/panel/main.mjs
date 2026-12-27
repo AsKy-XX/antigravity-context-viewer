@@ -138,7 +138,8 @@ export const SIDECAR_READ_ONLY_INVOKE_ROUTES = new Set([
   '/config-backup-snapshots',
   '/config-sync-status',
   '/gemini-reset-status',
-  '/ls-health-alert-state'
+  '/ls-health-alert-state',
+  '/ledger-details-page'
 ]);
 export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/scan',
@@ -165,7 +166,10 @@ export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/open-external',
   '/session-batch-action',
   '/session-storage-stats',
+  '/session-storage-preview-impact',
   '/session-storage-reclaim',
+  '/ledger-details-page',
+  '/ledger-claim-single-account',
   '/session-search-query',
   '/session-tags-action',
   '/session-bookmarks-action',

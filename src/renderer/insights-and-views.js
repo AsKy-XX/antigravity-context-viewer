@@ -8171,6 +8171,110 @@
       usageBilling: null,
       recentModelUsage: null
     };
+    const claimProbeState = {
+      sig: '',
+      inFlight: false,
+      result: null
+    };
+
+    function resolveClaimSingleAccountInvoker() {
+      if (typeof deps.claimSingleAccountHistory === 'function') {
+        return deps.claimSingleAccountHistory;
+      }
+      if (typeof win?.contextMeterAPI?.claimSingleAccountHistory === 'function') {
+        return (payload) => win.contextMeterAPI.claimSingleAccountHistory(payload);
+      }
+      if (typeof win?.__AGContextMeterHostTransport?.invoke === 'function') {
+        return (payload) => win.__AGContextMeterHostTransport.invoke('/ledger-claim-single-account', payload);
+      }
+      return null;
+    }
+
+    function formatClaimLocaleText(curLang, key, vars, fallbackEn) {
+      const trFn = (typeof globalThis !== 'undefined' && typeof globalThis.__AG_T_FOR_LANG__ === 'function')
+        ? globalThis.__AG_T_FOR_LANG__
+        : null;
+      let text = trFn ? trFn(curLang, key, vars) : '';
+      if (!text || text === key) {
+        text = String(fallbackEn || key);
+        if (vars && typeof vars === 'object') {
+          text = text.replace(/\{(\w+)\}/g, (_m, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : ''));
+        }
+      }
+      return text;
+    }
+
+    async function handleSingleAccountClaimClick(curLang, probeRes) {
+      const invoker = resolveClaimSingleAccountInvoker();
+      if (!invoker || !probeRes || !probeRes.eligible || !(Number(probeRes.totalClaimableCount) > 0)) return;
+      const count = Math.max(0, Number(probeRes.totalClaimableCount) || 0);
+      const tokensFmt = formatTokens(Number(probeRes.totalClaimableTokens) || 0);
+      const titleText = formatClaimLocaleText(curLang, 'profile.claimUnattributedTitle', null, 'Recover Earlier Unattributed History');
+      const descText = formatClaimLocaleText(
+        curLang,
+        'profile.claimUnattributedDesc',
+        { count, tokens: tokensFmt },
+        `Assign ${count} unattributed records (${tokensFmt} tokens) to your sole account with a full rollback log.`
+      );
+      const confirmLabel = formatClaimLocaleText(curLang, 'profile.claimUnattributedConfirm', null, 'Confirm Recovery');
+      const createConfirmModal = win?.__AGSessionStorageUi?.createSafeDeleteConfirmModal
+        || globalThis?.__AGSessionStorageUi?.createSafeDeleteConfirmModal;
+      let confirmed = false;
+      if (typeof createConfirmModal === 'function') {
+        const modalRes = await createConfirmModal({
+          document: doc,
+          window: win,
+          lang: curLang,
+          theme: resolvePageLightTheme() ? 'light' : 'dark',
+          title: titleText,
+          confirmLabel,
+          confirmTone: 'primary',
+          preview: {
+            category: 'pluginStatsAndBackups',
+            itemCount: count,
+            reclaimableBytes: 0,
+            reversible: true,
+            undoWindowHint: descText,
+            untouchedGuarantees: [
+              'pricing_ledger_v1.sqlite & pricing_ledger_v1.cold-archive.sqlite',
+              'token_history_archive_v2.json'
+            ]
+          }
+        });
+        confirmed = Boolean(modalRes && modalRes.confirmed === true);
+      } else if (typeof win?.confirm === 'function') {
+        confirmed = Boolean(win.confirm(`${titleText}\n\n${descText}`));
+      }
+      if (!confirmed) return;
+      try {
+        const commitRes = await invoker({ confirmed: true, dryRun: false });
+        if (commitRes && commitRes.ok) {
+          claimProbeState.sig = '';
+          claimProbeState.result = null;
+          const doneMsg = formatClaimLocaleText(
+            curLang,
+            'profile.claimUnattributedDone',
+            { count: Number(commitRes.totalClaimableCount || count), tokens: formatTokens(Number(commitRes.totalClaimableTokens || probeRes.totalClaimableTokens || 0)) },
+            `Recovered ${Number(commitRes.totalClaimableCount || count)} records.`
+          );
+          try { deps.onToast?.(doneMsg, 'ok'); } catch { }
+          try {
+            if (typeof deps.onClaimSingleAccountCompleted === 'function') {
+              await deps.onClaimSingleAccountCompleted(commitRes);
+            } else if (typeof deps.onRefreshData === 'function') {
+              await deps.onRefreshData();
+            }
+          } catch { }
+          renderFullPage();
+        } else {
+          const failMsg = formatClaimLocaleText(curLang, 'profile.claimUnattributedFail', null, 'History recovery could not be completed');
+          try { deps.onToast?.(commitRes?.error || failMsg, 'err'); } catch { }
+        }
+      } catch {
+        const failMsg = formatClaimLocaleText(curLang, 'profile.claimUnattributedFail', null, 'History recovery could not be completed');
+        try { deps.onToast?.(failMsg, 'err'); } catch { }
+      }
+    }
 
     function maybeHydrateDeferredDetails(kind, sourcePayload, opts = {}) {
       if (disposed) return Promise.resolve({ ok: false, skipped: true });
@@ -10973,8 +11077,36 @@
           insightsAccountScope !== 'all'
           && (Number(unattrSum.totalTokens || 0) > 0 || unattrSum.hasEarlierGlobalHistory)
         );
+        const claimInvoker = showUnattributedHint ? resolveClaimSingleAccountInvoker() : null;
+        const claimSig = showUnattributedHint
+          ? `${insightsAccountScope}:${Number(unattrSum.totalTokens || 0)}:${String(ledger.globalFirstUseDate || '')}`
+          : '';
+        if (showUnattributedHint && claimInvoker && claimProbeState.sig !== claimSig && !claimProbeState.inFlight) {
+          claimProbeState.sig = claimSig;
+          claimProbeState.inFlight = true;
+          Promise.resolve(claimInvoker({ dryRun: true }))
+            .then((probeRes) => {
+              if (disposed || claimProbeState.sig !== claimSig) return;
+              claimProbeState.result = probeRes && typeof probeRes === 'object' ? probeRes : null;
+              if (probeRes && probeRes.ok && probeRes.eligible === true && Number(probeRes.totalClaimableCount || 0) > 0) {
+                renderFullPage();
+              }
+            })
+            .catch(() => { })
+            .finally(() => {
+              if (claimProbeState.sig === claimSig) claimProbeState.inFlight = false;
+            });
+        }
+        const claimProbeReady = Boolean(
+          showUnattributedHint
+          && claimProbeState.sig === claimSig
+          && claimProbeState.result
+          && claimProbeState.result.ok === true
+          && claimProbeState.result.eligible === true
+          && Number(claimProbeState.result.totalClaimableCount || 0) > 0
+        );
         const nextScopeSig = shouldShowScope
-          ? `${insightsAccountScope}::${showUnattributedHint ? `${unattrSum.totalTokens || 0}:${ledger.globalFirstUseDate || ''}` : '0'}::${entries.map(([k, l]) => `${k}=${l}`).join('|')}`
+          ? `${insightsAccountScope}::${showUnattributedHint ? `${unattrSum.totalTokens || 0}:${ledger.globalFirstUseDate || ''}` : '0'}::${claimProbeReady ? Number(claimProbeState.result.totalClaimableCount || 0) : 0}::${entries.map(([k, l]) => `${k}=${l}`).join('|')}`
           : 'hidden';
         if (shellState.lastScopeSig !== nextScopeSig) {
           shellState.lastScopeSig = nextScopeSig;
@@ -11005,17 +11137,16 @@
               hintBtn.type = 'button';
               hintBtn.className = 'ag-ci-unattributed-hint-badge';
               hintBtn.setAttribute('data-ag-ci-unattributed-hint', '1');
-              const trFn = (typeof globalThis !== 'undefined' && typeof globalThis.__AG_T_FOR_LANG__ === 'function')
-                ? globalThis.__AG_T_FOR_LANG__
-                : null;
               const curLang = st.lang || 'zh-CN';
-              const trLabel = trFn ? trFn(curLang, 'profile.unattributedHistoryHintBadge') : '';
-              const badgeText = (trLabel && trLabel !== 'profile.unattributedHistoryHintBadge')
-                ? trLabel
-                : (curLang.startsWith('zh') ? '含未归属/更早历史 · 查看全部账号' : 'Includes earlier/unattributed history · View all accounts');
+              const badgeText = formatClaimLocaleText(
+                curLang,
+                'profile.unattributedHistoryHintBadge',
+                null,
+                'Includes earlier/unattributed history · View all accounts'
+              );
               hintBtn.textContent = badgeText;
               hintBtn.title = badgeText;
-              hintBtn.style.cssText = 'margin-left:8px;padding:3px 9px;border-radius:999px;font-size:11px;line-height:1.3;cursor:pointer;border:1px solid var(--ag-border-subtle,rgba(128,128,128,0.28));background:var(--ag-surface-subtle,rgba(128,128,128,0.1));color:var(--ag-text-secondary,inherit);';
+              hintBtn.style.cssText = 'margin-left:8px;padding:3px 9px;border-radius:999px;font-size:11px;line-height:1.3;cursor:pointer;border:1px solid var(--ag-host-border,rgba(128,128,128,0.28));background:var(--ag-panel-surface,rgba(128,128,128,0.1));color:var(--ag-host-fg-secondary,var(--ag-host-fg,inherit));';
               hintBtn.addEventListener('click', () => {
                 insightsAccountScope = 'all';
                 sessionPage = 1;
@@ -11023,6 +11154,26 @@
                 renderFullPage();
               });
               shellState.scopeSlot.appendChild(hintBtn);
+              if (claimProbeReady) {
+                const claimBtn = doc.createElement('button');
+                claimBtn.type = 'button';
+                claimBtn.className = 'ag-ci-unattributed-claim-btn';
+                claimBtn.setAttribute('data-ag-ci-claim-history', '1');
+                const claimLabel = formatClaimLocaleText(
+                  curLang,
+                  'profile.claimUnattributedBtn',
+                  { count: Number(claimProbeState.result.totalClaimableCount || 0) },
+                  `Recover ${Number(claimProbeState.result.totalClaimableCount || 0)} records`
+                );
+                claimBtn.textContent = claimLabel;
+                claimBtn.title = claimLabel;
+                claimBtn.style.cssText = 'margin-left:6px;padding:3px 9px;border-radius:999px;font-size:11px;line-height:1.3;cursor:pointer;border:1px solid var(--ag-host-accent-border,var(--ag-host-border,rgba(59,130,246,0.45)));background:var(--ag-host-accent-soft-bg,var(--ag-panel-surface,rgba(59,130,246,0.14)));color:var(--ag-host-accent-on-soft,var(--ag-host-fg,inherit));';
+                const snapshotProbe = claimProbeState.result;
+                claimBtn.addEventListener('click', () => {
+                  void handleSingleAccountClaimClick(curLang, snapshotProbe);
+                });
+                shellState.scopeSlot.appendChild(claimBtn);
+              }
             }
           } else {
             shellState.scopeSlot.hidden = true;

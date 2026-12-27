@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Le bozze o la sessione attiva sono cambiate durante la conferma. Pulizia annullata; riprova l'anteprima.",
   "cmdPalette.clearSessionBookmarks": "Cancella i segnalibri della sessione",
   "cmdPalette.bookmarkRemovedUndo": "Segnalibro rimosso",
-  "cmdPalette.undoAction": "Annulla"
+  "cmdPalette.undoAction": "Annulla",
+  "profile.claimUnattributedBtn": "Recupera cronologia precedente non attribuita ({count})",
+  "profile.claimUnattributedTitle": "Recupera cronologia precedente non attribuita",
+  "profile.claimUnattributedDesc": "Assegna {count} voci non attribuite ({tokens} token) al tuo unico account con registro automatico di ripristino.",
+  "profile.claimUnattributedConfirm": "Conferma recupero",
+  "profile.claimUnattributedDone": "Recuperate {count} voci precedenti ({tokens} token)",
+  "profile.claimUnattributedFail": "Impossibile recuperare la cronologia precedente"
 }

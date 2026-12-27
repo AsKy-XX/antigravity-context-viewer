@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Ciornele sau sesiunea activă s-au modificat în timpul confirmării. Curățarea a fost anulată; previzualizați din nou.",
   "cmdPalette.clearSessionBookmarks": "Șterge marcajele sesiunii",
   "cmdPalette.bookmarkRemovedUndo": "Marcaj eliminat",
-  "cmdPalette.undoAction": "Anulează"
+  "cmdPalette.undoAction": "Anulează",
+  "profile.claimUnattributedBtn": "Recuperează istoricul anterior neatribuit ({count})",
+  "profile.claimUnattributedTitle": "Recuperează istoricul anterior neatribuit",
+  "profile.claimUnattributedDesc": "Va atribui {count} înregistrări neatribuite ({tokens} tokeni) singurului tău cont, cu jurnal automat de revenire.",
+  "profile.claimUnattributedConfirm": "Confirmă recuperarea",
+  "profile.claimUnattributedDone": "Au fost recuperate {count} înregistrări anterioare ({tokens} tokeni)",
+  "profile.claimUnattributedFail": "Nu s-a putut recupera istoricul anterior"
 }

@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Onay sırasında taslaklar veya etkin oturum değişti. Temizleme iptal edildi; lütfen yeniden önizleyin.",
   "cmdPalette.clearSessionBookmarks": "Oturum yer imlerini temizle",
   "cmdPalette.bookmarkRemovedUndo": "Yer imi kaldırıldı",
-  "cmdPalette.undoAction": "Geri al"
+  "cmdPalette.undoAction": "Geri al",
+  "profile.claimUnattributedBtn": "Atanmamış eski geçmişi kurtar ({count})",
+  "profile.claimUnattributedTitle": "Atanmamış Eski Geçmişi Kurtar",
+  "profile.claimUnattributedDesc": "Otomatik geri alma günlüğü ile tek hesabınıza {count} atanmamış kayıt ({tokens} jeton) atanacaktır.",
+  "profile.claimUnattributedConfirm": "Kurtarmayı Onayla",
+  "profile.claimUnattributedDone": "{count} eski geçmiş kaydı kurtarıldı ({tokens} jeton)",
+  "profile.claimUnattributedFail": "Eski geçmiş kurtarılamadı"
 }

@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Los borradores o la sesión activa cambiaron durante la confirmación. Limpieza cancelada; vuelve a previsualizar.",
   "cmdPalette.clearSessionBookmarks": "Borrar marcadores de la sesión",
   "cmdPalette.bookmarkRemovedUndo": "Marcador eliminado",
-  "cmdPalette.undoAction": "Deshacer"
+  "cmdPalette.undoAction": "Deshacer",
+  "profile.claimUnattributedBtn": "Recuperar historial anterior sin atribuir ({count})",
+  "profile.claimUnattributedTitle": "Recuperar historial anterior sin atribuir",
+  "profile.claimUnattributedDesc": "Asignará {count} registros sin atribuir ({tokens} tokens) a tu única cuenta con un registro automático de reversión.",
+  "profile.claimUnattributedConfirm": "Confirmar recuperación",
+  "profile.claimUnattributedDone": "Se recuperaron {count} registros anteriores ({tokens} tokens)",
+  "profile.claimUnattributedFail": "No se pudo recuperar el historial anterior"
 }

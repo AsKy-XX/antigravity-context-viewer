@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "確認中に下書きまたはアクティブセッションが変更されました。処理を中止しました。再度プレビューしてください。",
   "cmdPalette.clearSessionBookmarks": "このセッションのブックマークを消去",
   "cmdPalette.bookmarkRemovedUndo": "ブックマークを削除しました",
-  "cmdPalette.undoAction": "元に戻す"
+  "cmdPalette.undoAction": "元に戻す",
+  "profile.claimUnattributedBtn": "未帰属の過去履歴を復元 ({count})",
+  "profile.claimUnattributedTitle": "未帰属の過去履歴を復元",
+  "profile.claimUnattributedDesc": "単一アカウントに {count} 件の未帰属レコード（{tokens} トークン）を関連付け、ロールバック用差分ログを自動保存します。",
+  "profile.claimUnattributedConfirm": "復元を実行",
+  "profile.claimUnattributedDone": "{count} 件の過去履歴を復元しました（{tokens} トークン）",
+  "profile.claimUnattributedFail": "過去履歴の復元を完了できませんでした"
 }

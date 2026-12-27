@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Bản nháp hoặc phiên hiện tại đã thay đổi khi xác nhận. Đã hủy dọn dẹp; vui lòng xem trước lại.",
   "cmdPalette.clearSessionBookmarks": "Xóa dấu trang của phiên",
   "cmdPalette.bookmarkRemovedUndo": "Đã xóa dấu trang",
-  "cmdPalette.undoAction": "Hoàn tác"
+  "cmdPalette.undoAction": "Hoàn tác",
+  "profile.claimUnattributedBtn": "Khôi phục lịch sử trước đó chưa gán ({count})",
+  "profile.claimUnattributedTitle": "Khôi phục lịch sử trước đó chưa gán",
+  "profile.claimUnattributedDesc": "Gán {count} bản ghi chưa gán ({tokens} token) cho tài khoản duy nhất của bạn kèm nhật ký hoàn tác tự động.",
+  "profile.claimUnattributedConfirm": "Xác nhận khôi phục",
+  "profile.claimUnattributedDone": "Đã khôi phục {count} bản ghi trước đó ({tokens} token)",
+  "profile.claimUnattributedFail": "Không thể khôi phục lịch sử trước đó"
 }

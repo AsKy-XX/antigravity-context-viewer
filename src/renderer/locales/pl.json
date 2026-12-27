@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Szkice lub aktywna sesja zmieniły się podczas potwierdzania. Czyszczenie przerwane; wyświetl podgląd ponownie.",
   "cmdPalette.clearSessionBookmarks": "Wyczyść zakładki sesji",
   "cmdPalette.bookmarkRemovedUndo": "Usunięto zakładkę",
-  "cmdPalette.undoAction": "Cofnij"
+  "cmdPalette.undoAction": "Cofnij",
+  "profile.claimUnattributedBtn": "Odzyskaj wcześniejszą nieprzypisaną historię ({count})",
+  "profile.claimUnattributedTitle": "Odzyskaj wcześniejszą nieprzypisaną historię",
+  "profile.claimUnattributedDesc": "Przypisze {count} nieprzypisanych wpisów ({tokens} tokenów) do Twojego jedynego konta z automatycznym dziennikiem cofania.",
+  "profile.claimUnattributedConfirm": "Potwierdź odzyskiwanie",
+  "profile.claimUnattributedDone": "Odzyskano {count} wcześniejszych wpisów ({tokens} tokenów)",
+  "profile.claimUnattributedFail": "Nie udało się odzyskać wcześniejszej historii"
 }

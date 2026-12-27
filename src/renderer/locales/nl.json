@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "Concepten of actieve sessie zijn gewijzigd tijdens bevestiging. Opruiming afgebroken; bekijk opnieuw.",
   "cmdPalette.clearSessionBookmarks": "Sessiebladwijzers wissen",
   "cmdPalette.bookmarkRemovedUndo": "Bladwijzer verwijderd",
-  "cmdPalette.undoAction": "Ongedaan maken"
+  "cmdPalette.undoAction": "Ongedaan maken",
+  "profile.claimUnattributedBtn": "Eerdere niet-toegewezen geschiedenis herstellen ({count})",
+  "profile.claimUnattributedTitle": "Eerdere niet-toegewezen geschiedenis herstellen",
+  "profile.claimUnattributedDesc": "Wijst {count} niet-toegewezen vermeldingen ({tokens} tokens) toe aan uw enige account met automatisch herstellogboek.",
+  "profile.claimUnattributedConfirm": "Herstel bevestigen",
+  "profile.claimUnattributedDone": "{count} eerdere vermeldingen hersteld ({tokens} tokens)",
+  "profile.claimUnattributedFail": "Kon eerdere geschiedenis niet herstellen"
 }

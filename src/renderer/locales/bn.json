@@ -8843,5 +8843,11 @@
   "safeDeleteModal.draftClearDriftAborted": "নিশ্চিতকরণের সময় খসড়া বা সক্রিয় সেশন পরিবর্তিত হয়েছে। পরিষ্কার বাতিল করা হয়েছে; অনুগ্রহ করে আবার প্রিভিউ করুন।",
   "cmdPalette.clearSessionBookmarks": "সেশনের বুকমার্ক মুছুন",
   "cmdPalette.bookmarkRemovedUndo": "বুকমার্ক সরানো হয়েছে",
-  "cmdPalette.undoAction": "পূর্বাবস্থায় ফেরান"
+  "cmdPalette.undoAction": "পূর্বাবস্থায় ফেরান",
+  "profile.claimUnattributedBtn": "পূর্ববর্তী অনির্ধারিত ইতিহাস পুনরুদ্ধার করুন ({count})",
+  "profile.claimUnattributedTitle": "পূর্ববর্তী অনির্ধারিত ইতিহাস পুনরুদ্ধার",
+  "profile.claimUnattributedDesc": "স্বয়ংক্রিয় রোলব্যাক লগ সহ আপনার একমাত্র অ্যাকাউন্টে {count}টি অনির্ধারিত রেকর্ড ({tokens} টোকেন) যুক্ত করা হবে।",
+  "profile.claimUnattributedConfirm": "পুনরুদ্ধার নিশ্চিত করুন",
+  "profile.claimUnattributedDone": "পূর্ববর্তী ইতিহাসের {count}টি রেকর্ড পুনরুদ্ধার হয়েছে ({tokens} টোকেন)",
+  "profile.claimUnattributedFail": "পূর্ববর্তী ইতিহাস পুনরুদ্ধার করা যায়নি, পরে আবার চেষ্টা করুন"
 }
