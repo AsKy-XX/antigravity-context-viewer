@@ -2273,9 +2273,21 @@
       pointer-events: none !important;
     }
 
+    [${SIDEBAR_COMMUNITY_ROW_ATTR}="true"] {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      flex: 0 0 auto !important;
+    }
+
+    .ag-sidebar-community-nav-btn,
     #${SIDEBAR_COMMUNITY_BTN_ID} {
+      position: relative !important;
       display: flex !important;
       flex-direction: row !important;
+      flex: 0 0 auto !important;
       align-items: center !important;
       justify-content: flex-start !important;
       width: 100% !important;
@@ -2294,32 +2306,39 @@
       -webkit-app-region: no-drag !important;
       app-region: no-drag !important;
     }
+    .ag-sidebar-community-nav-btn[data-ag-cl-theme="light"],
     #${SIDEBAR_COMMUNITY_BTN_ID}[data-ag-cl-theme="light"] {
       --ag-cl-nav-fallback-inactive: #3f3f46;
       --ag-cl-nav-fallback-active: #0a0a0c;
       --ag-cl-nav-fallback-active-bg: rgba(10, 10, 12, 0.08);
       --ag-cl-nav-fallback-hover-bg: rgba(10, 10, 12, 0.045);
     }
+    .ag-sidebar-community-nav-btn[data-ag-cl-theme="dark"],
     #${SIDEBAR_COMMUNITY_BTN_ID}[data-ag-cl-theme="dark"] {
       --ag-cl-nav-fallback-inactive: #a1a1aa;
       --ag-cl-nav-fallback-active: #f4f4f5;
       --ag-cl-nav-fallback-active-bg: rgba(255, 255, 255, 0.09);
       --ag-cl-nav-fallback-hover-bg: rgba(255, 255, 255, 0.055);
     }
+    .ag-sidebar-community-nav-btn:hover,
     #${SIDEBAR_COMMUNITY_BTN_ID}:hover {
       background: var(--ag-cl-nav-hover-bg, var(--sidebar-muted, var(--ag-cl-nav-fallback-hover-bg, rgba(128, 128, 128, 0.10)))) !important;
       color: var(--ag-cl-nav-active-color, var(--foreground, var(--ag-cl-nav-fallback-active, inherit))) !important;
     }
+    .ag-sidebar-community-nav-btn:focus-visible,
     #${SIDEBAR_COMMUNITY_BTN_ID}:focus-visible {
       outline: 1px solid var(--ag-cl-nav-active-color, rgba(128, 128, 128, 0.45)) !important;
       outline-offset: -1px !important;
     }
+    .ag-sidebar-community-nav-btn[data-active="true"],
+    .ag-sidebar-community-nav-btn[aria-current="page"],
     #${SIDEBAR_COMMUNITY_BTN_ID}[data-active="true"],
     #${SIDEBAR_COMMUNITY_BTN_ID}[aria-current="page"] {
       background: var(--ag-cl-nav-active-bg, var(--sidebar-secondary, var(--secondary, var(--ag-cl-nav-fallback-active-bg, rgba(128, 128, 128, 0.16))))) !important;
       color: var(--ag-cl-nav-active-color, var(--foreground, var(--ag-cl-nav-fallback-active, inherit))) !important;
       opacity: 1 !important;
     }
+    .ag-sidebar-community-nav-btn .ag-sidebar-community-icon-wrap,
     #${SIDEBAR_COMMUNITY_BTN_ID} .ag-sidebar-community-icon-wrap {
       display: inline-flex !important;
       align-items: center !important;
@@ -2329,12 +2348,14 @@
       padding: 0 !important;
       pointer-events: none !important;
     }
+    .ag-sidebar-community-nav-btn .ag-sidebar-community-icon,
     #${SIDEBAR_COMMUNITY_BTN_ID} .ag-sidebar-community-icon {
       display: block !important;
       flex: 0 0 auto !important;
       margin: 0 !important;
       pointer-events: none !important;
     }
+    .ag-sidebar-community-nav-btn .ag-sidebar-community-label,
     #${SIDEBAR_COMMUNITY_BTN_ID} .ag-sidebar-community-label {
       flex: 0 1 auto !important;
       min-width: 0 !important;
@@ -5138,6 +5159,13 @@
     return /\b(bg-sidebar-secondary|bg-sidebar-accent|bg-accent|is-active|active|selected)\b/.test(String(btn.className || ''));
   }
 
+  function sanitizeCommunityRowClass(rawClass) {
+    return String(rawClass || '')
+      .replace(/\b(flex-row|flex-row-reverse|inline-flex|inline-grid)\b/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function sanitizeNavClass(refBtn) {
     return String(refBtn?.className || '')
       .replace(/\b(bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-card|bg-background|border|border-border|shadow|text-foreground|text-secondary-foreground|text-muted-foreground|text-white|text-black|is-active|active|selected|font-semibold|font-bold|justify-center|text-center|ag-sidebar-insights-nav-btn|ag-sidebar-community-nav-btn|ag-i18n-skip-editor-instance)\b/g, '')
@@ -5231,77 +5259,158 @@
     };
     const refBtn = pickReferenceBtn();
 
-    if (insightsRow && insightsRow.parentElement) {
+    const viewRef = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+    const readComputed = (el) => {
+      if (!el || typeof viewRef?.getComputedStyle !== 'function') return null;
+      try { return viewRef.getComputedStyle(el); } catch { return null; }
+    };
+    const isSidebarRootBoundary = (el) => {
+      if (!el || el === doc || el === doc?.body || el === doc?.documentElement) return true;
+      const tag = String(el.tagName || '').toUpperCase();
+      if (tag === 'ASIDE' || tag === 'NAV') return true;
+      const tid = String(el.getAttribute?.('data-testid') || '').toLowerCase();
+      if (tid === 'left-sidebar' || tid === 'sidebar-navigation-items') return true;
+      const cls = String(el.className || '');
+      if (/\bbg-sidebar\b/.test(cls)) return true;
+      return false;
+    };
+    const isVerticalListEl = (el) => {
+      if (!el || el === doc?.body || el === doc?.documentElement) return false;
+      const tid = String(el.getAttribute?.('data-testid') || '').toLowerCase();
+      if (tid === 'sidebar-navigation-items') return true;
+      const cls = String(el.className || '');
+      if (/\b(flex-col|nav-list)\b/.test(cls)) return true;
+      if (el.style?.flexDirection === 'column' || el.style?.flexDirection === 'column-reverse') return true;
+      const cs = readComputed(el);
+      if (cs && String(cs.display || '').includes('flex') && (cs.flexDirection === 'column' || cs.flexDirection === 'column-reverse')) {
+        return true;
+      }
+      return false;
+    };
+    const isHorizontalRowEl = (el) => {
+      if (!el || isSidebarRootBoundary(el)) return false;
+      if (isVerticalListEl(el)) return false;
+      const cls = String(el.className || '');
+      if (/\b(flex-row|flex-row-reverse|items-center|nav-row)\b/.test(cls) && !/\bflex-col\b/.test(cls)) return true;
+      if (el.style?.flexDirection === 'row' || el.style?.flexDirection === 'row-reverse') return true;
+      const cs = readComputed(el);
+      if (cs && String(cs.display || '').includes('flex') && (cs.flexDirection === 'row' || cs.flexDirection === 'row-reverse')) {
+        return true;
+      }
+      return false;
+    };
+    const officialBtns = [pluginsBtn, automationsBtn, newChatBtn, pluginItemBtn].filter(Boolean);
+    const countOfficialIn = (containerEl, extraList = officialBtns) => extraList.filter((b) => (
+      typeof containerEl.contains === 'function' ? containerEl.contains(b) : b.parentElement === containerEl
+    )).length;
+    const promoteToVerticalParent = (targetNode, isBefore, rowKind, btnKind, refTargetBtn) => {
+      const directParent = targetNode.parentElement;
+      if (!directParent) return null;
+      let useRowWrapper = false;
+      let parent = directParent;
+      let referenceRow = targetNode;
+      let insertBefore = isBefore ? targetNode : (targetNode.nextSibling || null);
+
+      let rowCandidate = directParent;
+      let hops = 0;
+      while (
+        rowCandidate
+        && hops < 3
+        && !isSidebarRootBoundary(rowCandidate)
+        && !isVerticalListEl(rowCandidate)
+      ) {
+        const listCandidate = rowCandidate.parentElement;
+        if (!listCandidate || listCandidate === doc?.body || listCandidate === doc?.documentElement) break;
+        const rowOfficialCount = countOfficialIn(rowCandidate);
+        if (rowOfficialCount > 1) break;
+        const grandContainsAll = officialBtns.length >= 2 && officialBtns.every((b) => (
+          typeof listCandidate.contains === 'function' ? listCandidate.contains(b) : b.parentElement?.parentElement === listCandidate
+        ));
+        const listIsVertical = isVerticalListEl(listCandidate);
+        const rowIsHorizontal = isHorizontalRowEl(rowCandidate);
+        const listHasOtherOfficial = countOfficialIn(listCandidate) >= 2;
+        const insightsWrappedSibling = Boolean(
+          targetNode === insightsBtn
+          && officialBtns.length >= 1
+          && !officialBtns.some((b) => b.parentElement === rowCandidate)
+          && officialBtns.some((b) => (typeof listCandidate.contains === 'function' ? listCandidate.contains(b) : false))
+        );
+        if (
+          (rowOfficialCount === 1 && grandContainsAll)
+          || insightsWrappedSibling
+          || rowIsHorizontal
+          || (listIsVertical && rowOfficialCount <= 1)
+        ) {
+          useRowWrapper = true;
+          parent = listCandidate;
+          referenceRow = rowCandidate;
+          insertBefore = isBefore ? rowCandidate : (rowCandidate.nextSibling || null);
+          if (listIsVertical || listHasOtherOfficial || isSidebarRootBoundary(listCandidate)) {
+            break;
+          }
+          rowCandidate = listCandidate;
+          hops += 1;
+          continue;
+        }
+        rowCandidate = listCandidate;
+        hops += 1;
+      }
+
       return {
-        parent: insightsRow.parentElement,
-        insertBefore: insightsRow.nextSibling || null,
-        useRowWrapper: true,
-        referenceRow: insightsRow,
-        referenceBtn: refBtn || insightsBtn,
-        sidebarContainer: resolveSidebarContainer(insightsRow, doc),
-        anchorKind: 'after-insights-row'
+        parent,
+        insertBefore,
+        useRowWrapper,
+        referenceRow,
+        referenceBtn: refBtn || refTargetBtn,
+        sidebarContainer: resolveSidebarContainer(useRowWrapper ? referenceRow : targetNode, doc),
+        anchorKind: useRowWrapper ? rowKind : btnKind
       };
-    }
-    if (insightsBtn && insightsBtn.parentElement) {
-      const directParent = insightsBtn.parentElement;
-      const grandParent = directParent.parentElement;
-      const allSiblings = [pluginsBtn, automationsBtn, newChatBtn, pluginItemBtn].filter(Boolean);
-      const isRowWrapped = Boolean(
-        grandParent
-        && allSiblings.length >= 1
-        && !allSiblings.some((b) => b.parentElement === directParent)
-        && allSiblings.some((b) => grandParent.contains?.(b))
-      );
-      if (isRowWrapped) {
+    };
+
+    if (insightsRow && insightsRow.parentElement) {
+      if (!isHorizontalRowEl(insightsRow.parentElement)) {
         return {
-          parent: grandParent,
-          insertBefore: directParent.nextSibling || null,
+          parent: insightsRow.parentElement,
+          insertBefore: insightsRow.nextSibling || null,
           useRowWrapper: true,
-          referenceRow: directParent,
+          referenceRow: insightsRow,
           referenceBtn: refBtn || insightsBtn,
-          sidebarContainer: resolveSidebarContainer(directParent, doc),
-          anchorKind: 'after-insights-wrapped'
+          sidebarContainer: resolveSidebarContainer(insightsRow, doc),
+          anchorKind: 'after-insights-row'
         };
       }
-      return {
-        parent: directParent,
-        insertBefore: insightsBtn.nextSibling || null,
-        useRowWrapper: false,
-        referenceRow: insightsBtn,
-        referenceBtn: refBtn || insightsBtn,
-        sidebarContainer: resolveSidebarContainer(insightsBtn, doc),
-        anchorKind: 'after-insights-btn'
-      };
+      const promotedRowAnchor = promoteToVerticalParent(
+        insightsRow,
+        false,
+        'after-insights-row',
+        'after-insights-row',
+        insightsBtn
+      );
+      if (promotedRowAnchor) {
+        promotedRowAnchor.useRowWrapper = true;
+        return promotedRowAnchor;
+      }
+    }
+    if (insightsBtn && insightsBtn.parentElement) {
+      return promoteToVerticalParent(
+        insightsBtn,
+        false,
+        'after-insights-wrapped',
+        'after-insights-btn',
+        insightsBtn
+      );
     }
 
     const fallbackTarget = pluginsBtn || automationsBtn || newChatBtn || pluginItemBtn;
     if (!fallbackTarget || !fallbackTarget.parentElement) return null;
     const isBeforePluginItem = fallbackTarget === pluginItemBtn && !pluginsBtn && !automationsBtn && !newChatBtn;
-    const directParent = fallbackTarget.parentElement;
-    const grandParent = directParent.parentElement;
-    const officialBtns = [pluginsBtn, automationsBtn, newChatBtn, pluginItemBtn].filter(Boolean);
-    const directMatches = officialBtns.filter((b) => b.parentElement === directParent).length;
-    const grandContainsAll = grandParent && officialBtns.length >= 2 && officialBtns.every((b) => grandParent.contains?.(b));
-    if (directMatches === 1 && grandContainsAll) {
-      return {
-        parent: grandParent,
-        insertBefore: isBeforePluginItem ? directParent : (directParent.nextSibling || null),
-        useRowWrapper: true,
-        referenceRow: directParent,
-        referenceBtn: refBtn || fallbackTarget,
-        sidebarContainer: resolveSidebarContainer(directParent, doc),
-        anchorKind: isBeforePluginItem ? 'before-plugin-item-row' : 'after-official-row'
-      };
-    }
-    return {
-      parent: directParent,
-      insertBefore: isBeforePluginItem ? fallbackTarget : (fallbackTarget.nextSibling || null),
-      useRowWrapper: false,
-      referenceRow: fallbackTarget,
-      referenceBtn: refBtn || fallbackTarget,
-      sidebarContainer: resolveSidebarContainer(fallbackTarget, doc),
-      anchorKind: isBeforePluginItem ? 'before-plugin-item' : 'after-official-btn'
-    };
+    return promoteToVerticalParent(
+      fallbackTarget,
+      isBeforePluginItem,
+      isBeforePluginItem ? 'before-plugin-item-row' : 'after-official-row',
+      isBeforePluginItem ? 'before-plugin-item' : 'after-official-btn',
+      fallbackTarget
+    );
   }
 
   function computeFallbackMainRect(doc, win, sidebarContainer) {
@@ -8482,13 +8591,25 @@
     const handledLiteEvents = typeof WeakSet === 'function' ? new WeakSet() : null;
     const composingInputs = typeof WeakSet === 'function' ? new WeakSet() : null;
     let focusRestoreDepth = 0;
+    const SIDEBAR_COMMUNITY_CTRL_OWNER_ATTR = 'data-ag-cl-ctrl-owner';
     let activeSingletonToken = null;
-    const isSupersededInstance = () => Boolean(
-      activeSingletonToken
-      && doc
-      && doc.__agCommunityLoungeActiveCtrl
-      && doc.__agCommunityLoungeActiveCtrl !== activeSingletonToken
-    );
+    const isSupersededInstance = () => {
+      if (!activeSingletonToken || !doc) return false;
+      if (doc.__agCommunityLoungeActiveCtrl && doc.__agCommunityLoungeActiveCtrl !== activeSingletonToken) {
+        return true;
+      }
+      const domOwner = doc.documentElement?.getAttribute?.(SIDEBAR_COMMUNITY_CTRL_OWNER_ATTR) || '';
+      if (domOwner && domOwner !== controllerInstanceId) {
+        return true;
+      }
+      return false;
+    };
+    const onCrossWorldSupersede = () => {
+      if (disposed) return;
+      if (isSupersededInstance()) {
+        destroy();
+      }
+    };
     let isInternalMount = false;
     let segDisposers = [];
     let persistentSegDisposers = [];
@@ -15676,8 +15797,7 @@
     const onSidebarInsightsMounted = () => {
       if (disposed || isInternalMount || !sidebarEntryVisible) return;
       if (isSupersededInstance()) { destroy(); return; }
-      const liveBtn = doc.getElementById?.(SIDEBAR_COMMUNITY_BTN_ID) || null;
-      if (!sidebarBtnEl || sidebarBtnEl.isConnected === false || !liveBtn || liveBtn.isConnected === false) {
+      if (!isCommunitySidebarPositionHealthy()) {
         scheduleSidebarMountHeal();
       }
     };
@@ -15836,13 +15956,7 @@
         sidebarObserver = new Obs(() => {
           if (disposed || isInternalMount) return;
           if (isSupersededInstance()) { destroy(); return; }
-          if (
-            sidebarBtnEl
-            && sidebarBtnEl.isConnected !== false
-            && boundSidebarContainer
-            && boundSidebarContainer.isConnected !== false
-            && boundSidebarContainer.contains?.(sidebarBtnEl)
-          ) {
+          if (isCommunitySidebarPositionHealthy()) {
             return;
           }
           if (!boundSidebarContainer || boundSidebarContainer.isConnected === false) {
@@ -15853,7 +15967,12 @@
           }
           scheduleSidebarMountHeal();
         });
-        sidebarObserver.observe(boundSidebarContainer, { childList: true, subtree: true });
+        sidebarObserver.observe(boundSidebarContainer, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['id', 'data-ag-sidebar-community', SIDEBAR_COMMUNITY_ROW_ATTR, 'data-ag-sidebar-insights', 'data-ag-sidebar-insights-row']
+        });
         let ancestor = boundSidebarContainer.parentElement || null;
         let ancestorDepth = 0;
         while (ancestor && ancestor !== boundSidebarContainer && ancestorDepth < 16) {
@@ -15866,11 +15985,8 @@
         }
       }
       const isSidebarBtnMounted = Boolean(
-        sidebarBtnEl
-        && sidebarBtnEl.isConnected !== false
-        && boundSidebarContainer
-        && boundSidebarContainer.isConnected !== false
-        && boundSidebarContainer.contains?.(sidebarBtnEl)
+        isTrueOuterSidebarRoot(boundSidebarContainer)
+        && isCommunitySidebarPositionHealthy()
       );
       if (isSidebarBtnMounted && sidebarObserver) {
         if (bodyAnchorObserver) {
@@ -15884,13 +16000,7 @@
         bodyAnchorObserver = new Obs(() => {
           if (disposed || isInternalMount) return;
           if (isSupersededInstance()) { destroy(); return; }
-          if (
-            sidebarBtnEl
-            && sidebarBtnEl.isConnected !== false
-            && boundSidebarContainer
-            && boundSidebarContainer.isConnected !== false
-            && boundSidebarContainer.contains?.(sidebarBtnEl)
-          ) {
+          if (isTrueOuterSidebarRoot(boundSidebarContainer) && isCommunitySidebarPositionHealthy()) {
             try { bodyAnchorObserver?.disconnect?.(); } catch { }
             bodyAnchorObserver = null;
             return;
@@ -15905,6 +16015,117 @@
         });
         bodyAnchorObserver.observe(bodyTarget, { childList: true, subtree: true });
       }
+    }
+
+    function isTrueOuterSidebarRoot(el) {
+      if (!el || el.isConnected === false) return false;
+      const tag = String(el.tagName || '').toUpperCase();
+      const tid = String(el.getAttribute?.('data-testid') || '').toLowerCase();
+      const cls = String(el.className || '');
+      return tag === 'ASIDE' || tid === 'left-sidebar' || /\bbg-sidebar\b/.test(cls);
+    }
+
+    function collectAllSidebarCommunityButtons() {
+      const nodes = [];
+      const seen = new Set();
+      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-community-floating-card, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal';
+      const pushUnique = (n) => {
+        if (!n || seen.has(n)) return;
+        if (n.getAttribute?.('data-ag-cl-retired') === '1') return;
+        if (typeof n.closest === 'function' && n.closest(overlayExcludeSelector)) return;
+        seen.add(n);
+        nodes.push(n);
+      };
+      try {
+        if (typeof doc?.querySelectorAll === 'function') {
+          for (const n of Array.from(doc.querySelectorAll(`#${SIDEBAR_COMMUNITY_BTN_ID}, [id="${SIDEBAR_COMMUNITY_BTN_ID}"], [data-ag-sidebar-community="true"], .ag-sidebar-community-nav-btn`) || [])) {
+            pushUnique(n);
+          }
+          for (const inner of Array.from(doc.querySelectorAll('.ag-sidebar-community-icon, .ag-sidebar-community-label') || [])) {
+            if (typeof inner.closest === 'function' && inner.closest(overlayExcludeSelector)) continue;
+            const hostBtn = typeof inner.closest === 'function'
+              ? inner.closest('button, a, [role="button"]')
+              : null;
+            if (hostBtn) pushUnique(hostBtn);
+          }
+        }
+      } catch { }
+      try {
+        const byId = doc?.getElementById?.(SIDEBAR_COMMUNITY_BTN_ID);
+        if (byId) pushUnique(byId);
+      } catch { }
+      return nodes;
+    }
+
+    function isCommunityBtnTrappedHorizontally(mountNode, btnEl) {
+      const checkEl = mountNode || btnEl;
+      const parentEl = checkEl?.parentElement;
+      if (!parentEl) return false;
+      const isWrappedOwnRow = Boolean(mountNode && mountNode !== btnEl && mountNode.getAttribute?.(SIDEBAR_COMMUNITY_ROW_ATTR) === 'true');
+      const parentCls = String(parentEl.className || '');
+      const parentIsRow = Boolean(
+        parentEl.style?.flexDirection === 'row'
+        || parentEl.style?.flexDirection === 'row-reverse'
+        || (/\b(flex-row|flex-row-reverse|nav-row)\b/.test(parentCls) && !/\bflex-col\b/.test(parentCls))
+      );
+      let parentComputedRow = false;
+      if (!parentIsRow && typeof win?.getComputedStyle === 'function') {
+        try {
+          const pcs = win.getComputedStyle(parentEl);
+          parentComputedRow = Boolean(pcs && String(pcs.display || '').includes('flex') && (pcs.flexDirection === 'row' || pcs.flexDirection === 'row-reverse'));
+        } catch { }
+      }
+      if (parentIsRow || parentComputedRow) return true;
+      if (!isWrappedOwnRow && btnEl && typeof btnEl.getBoundingClientRect === 'function') {
+        try {
+          const br = btnEl.getBoundingClientRect();
+          if (br && br.width > 0 && br.height > 0) {
+            for (const sib of Array.from(parentEl.children || [])) {
+              if (!sib || sib === btnEl || typeof sib.getBoundingClientRect !== 'function') continue;
+              const sr = sib.getBoundingClientRect();
+              if (sr && sr.width > 0 && sr.height > 0 && Math.abs(sr.top - br.top) < 6 && Math.abs(sr.left - br.left) >= 12) return true;
+            }
+          }
+        } catch { }
+      }
+      return false;
+    }
+
+    function isCommunitySidebarPositionHealthy() {
+      if (!sidebarBtnEl || sidebarBtnEl.isConnected === false) return false;
+      if (sidebarBtnEl.id !== SIDEBAR_COMMUNITY_BTN_ID) return false;
+      if (sidebarBtnEl.getAttribute?.('data-ag-sidebar-community') !== 'true') return false;
+      if (!boundSidebarContainer || boundSidebarContainer.isConnected === false || !boundSidebarContainer.contains?.(sidebarBtnEl)) {
+        return false;
+      }
+      const allBtns = collectAllSidebarCommunityButtons();
+      if (allBtns.length !== 1 || allBtns[0] !== sidebarBtnEl) return false;
+      const hasRowWrap = Boolean(
+        sidebarRowEl
+        && sidebarRowEl !== sidebarBtnEl
+        && sidebarRowEl.isConnected !== false
+        && sidebarRowEl.getAttribute?.(SIDEBAR_COMMUNITY_ROW_ATTR) === 'true'
+        && sidebarBtnEl.parentElement === sidebarRowEl
+      );
+      const mountNode = hasRowWrap ? sidebarRowEl : sidebarBtnEl;
+      const mountParent = mountNode.parentElement;
+      if (!mountParent) return false;
+      if (isCommunityBtnTrappedHorizontally(mountNode, sidebarBtnEl)) return false;
+      const insightsRow = doc.querySelector?.('[data-ag-sidebar-insights-row="true"]') || null;
+      const insightsBtn = doc.getElementById?.('ag-sidebar-insights-btn') || doc.querySelector?.('[data-ag-sidebar-insights="true"]') || null;
+      if (insightsRow && insightsRow.isConnected !== false && insightsRow.parentElement) {
+        if (mountParent !== insightsRow.parentElement || insightsRow.nextSibling !== mountNode) return false;
+      } else if (insightsBtn && insightsBtn.isConnected !== false && insightsBtn.parentElement) {
+        const insightsParent = insightsBtn.parentElement;
+        if (mountParent === insightsParent) {
+          if (insightsBtn.nextSibling !== mountNode) return false;
+        } else if (mountParent === insightsParent.parentElement) {
+          if (insightsParent.nextSibling !== mountNode) return false;
+        } else {
+          return false;
+        }
+      }
+      return true;
     }
 
     function retireLegacySidebarCommunityNode(btn, row) {
@@ -15930,15 +16151,26 @@
 
     function dedupeSidebarNodes(keepBtn, keepRow) {
       if (!doc || typeof doc.querySelectorAll !== 'function') return;
-      for (const n of Array.from(doc.querySelectorAll(`#${SIDEBAR_COMMUNITY_BTN_ID}, [data-ag-sidebar-community="true"]`) || [])) {
+      for (const n of collectAllSidebarCommunityButtons()) {
         if (n === keepBtn) continue;
         const p = n.parentElement;
         const rowWrap = p && p !== keepRow && p.getAttribute?.(SIDEBAR_COMMUNITY_ROW_ATTR) === 'true' ? p : null;
-
-        if (n.getAttribute?.('data-ag-cl-managed') !== 'v119' && n.isConnected !== false) {
+        const isStrippedHydrationClone = Boolean(
+          n.getAttribute?.('data-ag-cl-managed') !== 'v119'
+          && n.getAttribute?.('data-ag-sidebar-community') !== 'true'
+          && (
+            n.classList?.contains?.('ag-sidebar-community-nav-btn')
+            || n.querySelector?.('.ag-sidebar-community-icon, .ag-sidebar-community-label')
+          )
+        );
+        if (n.getAttribute?.('data-ag-cl-managed') !== 'v119' && !isStrippedHydrationClone && n.isConnected !== false) {
           retireLegacySidebarCommunityNode(n, rowWrap);
           continue;
         }
+        try { n.id = ''; } catch { }
+        try { n.removeAttribute?.('id'); } catch { }
+        try { n.removeAttribute?.('data-ag-sidebar-community'); } catch { }
+        try { n.classList?.remove?.('ag-sidebar-community-nav-btn'); } catch { }
         try { n.remove(); } catch { }
         if (rowWrap && !rowWrap.children?.length) {
           try { rowWrap.remove(); } catch { }
@@ -16067,6 +16299,17 @@
             bindSidebarBtnOwnership(sidebarBtnEl);
           }
         } else {
+          if (sidebarBtnEl.id !== SIDEBAR_COMMUNITY_BTN_ID) sidebarBtnEl.id = SIDEBAR_COMMUNITY_BTN_ID;
+          if (sidebarBtnEl.getAttribute?.('data-ag-sidebar-community') !== 'true') {
+            sidebarBtnEl.setAttribute('data-ag-sidebar-community', 'true');
+          }
+          if (sidebarBtnEl.getAttribute?.('data-ag-cl-managed') !== 'v119') {
+            sidebarBtnEl.setAttribute('data-ag-cl-managed', 'v119');
+          }
+          const desiredBtnCls = baseCls
+            ? `${baseCls} ag-sidebar-community-nav-btn ag-i18n-skip-editor-instance`
+            : 'ag-sidebar-community-nav-btn ag-i18n-skip-editor-instance';
+          if (sidebarBtnEl.className !== desiredBtnCls) sidebarBtnEl.className = desiredBtnCls;
           const lbl = sidebarBtnEl.querySelector?.('.ag-sidebar-community-label');
           const nextNavText = tx('communityLounge.navLabel');
           if (lbl && lbl.textContent !== nextNavText) lbl.textContent = nextNavText;
@@ -16078,12 +16321,14 @@
           if (!sidebarRowEl || sidebarRowEl === sidebarBtnEl) {
             sidebarRowEl = doc.createElement('div');
             sidebarRowEl.setAttribute(SIDEBAR_COMMUNITY_ROW_ATTR, 'true');
+          } else if (sidebarRowEl.getAttribute?.(SIDEBAR_COMMUNITY_ROW_ATTR) !== 'true') {
+            sidebarRowEl.setAttribute(SIDEBAR_COMMUNITY_ROW_ATTR, 'true');
           }
           sidebarRowEl.setAttribute('data-ag-ws-owned', 'true');
           sidebarRowEl.setAttribute('data-ag-meter-ui', 'true');
           sidebarRowEl.setAttribute('data-ag-plugin-i18n', 'true');
-          const rowCls = String(anchor.referenceRow?.className || '').trim();
-          if (rowCls && sidebarRowEl.className !== rowCls) sidebarRowEl.className = rowCls;
+          const rowCls = sanitizeCommunityRowClass(anchor.referenceRow?.className);
+          if (sidebarRowEl.className !== rowCls) sidebarRowEl.className = rowCls;
           if (sidebarBtnEl.parentElement !== sidebarRowEl) sidebarRowEl.appendChild(sidebarBtnEl);
           mountNode = sidebarRowEl;
         } else {
@@ -16136,6 +16381,7 @@
     }
 
     function destroy() {
+      const supersededByNewer = isSupersededInstance();
       disposed = true;
       requestSeq += 1;
       activeThreadSelectionEpoch += 1;
@@ -16151,6 +16397,10 @@
       if (activeSingletonToken && doc && doc.__agCommunityLoungeActiveCtrl === activeSingletonToken) {
         try { doc.__agCommunityLoungeActiveCtrl = null; } catch { }
       }
+      if (doc?.documentElement?.getAttribute?.(SIDEBAR_COMMUNITY_CTRL_OWNER_ATTR) === controllerInstanceId) {
+        try { doc.documentElement.removeAttribute(SIDEBAR_COMMUNITY_CTRL_OWNER_ATTR); } catch { }
+      }
+      try { doc?.removeEventListener?.('ag-context-meter:cross-world-supersede', onCrossWorldSupersede); } catch { }
       cancelProgressiveThreadRender();
       cancelProgressiveCommentRender();
       threadCardCache.clear();
@@ -16219,9 +16469,19 @@
         boundClickBtnEl = null;
       }
       adoptedExistingBtn = false;
-      try { (sidebarRowEl || sidebarBtnEl)?.remove?.(); } catch { }
-      try { sidebarBtnEl?.remove?.(); } catch { }
-      dedupeSidebarNodes(null, null);
+      if (!supersededByNewer) {
+        try { (sidebarRowEl || sidebarBtnEl)?.remove?.(); } catch { }
+        try { sidebarBtnEl?.remove?.(); } catch { }
+        dedupeSidebarNodes(null, null);
+      } else if (sidebarBtnEl && sidebarBtnEl.getAttribute?.('data-ag-cl-owner') === controllerInstanceId) {
+        const ownRow = (sidebarRowEl && sidebarRowEl !== sidebarBtnEl && sidebarRowEl.getAttribute?.(SIDEBAR_COMMUNITY_ROW_ATTR) === 'true')
+          ? sidebarRowEl
+          : null;
+        try { sidebarBtnEl.remove?.(); } catch { }
+        if (ownRow && (!ownRow.children || ownRow.children.length === 0)) {
+          try { ownRow.remove?.(); } catch { }
+        }
+      }
       try { pageShell?.detailResizeObserver?.disconnect?.(); } catch { }
       try { pageEl?.remove?.(); } catch { }
       try { floatingEl?.remove?.(); } catch { }
@@ -16242,6 +16502,8 @@
       } catch { }
       activeSingletonToken = { destroy };
       try { doc.__agCommunityLoungeActiveCtrl = activeSingletonToken; } catch { }
+      try { doc.documentElement?.setAttribute?.(SIDEBAR_COMMUNITY_CTRL_OWNER_ATTR, controllerInstanceId); } catch { }
+      try { doc.addEventListener?.('ag-context-meter:cross-world-supersede', onCrossWorldSupersede); } catch { }
     }
 
     return {

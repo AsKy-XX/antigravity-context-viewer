@@ -57,7 +57,7 @@ test('1. 静态契约：侧边栏上下文汇总锚点排除会话行与自定�
     assert.match(code, /#\$\{SIDEBAR_INSIGHTS_BTN_ID\}\s*\{\s*position:\s*relative\s*!important;/, `${label} 必须为侧边栏入口按钮强制 position: relative !important`);
     assert.match(code, /absolute\|fixed\|inset-0\|top-0\|left-0\|right-0\|bottom-0\|justify-center/, `${label} sanitizeSidebarBtnClass 必须剥离定位与居中类`);
     assert.match(code, /const isExcludedNonNavNode\s*=/, `${label} findSidebarInsightsAnchor 必须使用 isExcludedNonNavNode 过滤非导航节点`);
-    assert.match(code, /\^\(customizations\?\|自定义扩展\|自定义\|自訂擴展\|自訂\)\$/, `${label} customizationsNode 回退文本匹配必须带起止锚点`);
+    assert.match(code, /\^\((?:plugins\?\|插件\|外掛\|)?customizations\?\|自定义扩展\|自定义\|自訂擴展\|自訂\)\$/, `${label} customizationsNode 回退文本匹配必须带起止锚点`);
     assert.match(code, /\^\(projects\?\|项目\|项目列表\|專案\|專案列表\)\$/, `${label} projectsNode 回退文本匹配必须带起止锚点`);
     assert.match(code, /const trappedInConversationRow\s*=/, `${label} syncMount 必须检测按钮是否误陷入会话行`);
     assert.match(code, /const anchorStaleForPlugins\s*=/, `${label} syncMount 必须在 plugins-button 晚到时跳出快速返回`);

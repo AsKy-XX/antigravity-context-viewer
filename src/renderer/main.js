@@ -22315,11 +22315,56 @@
     const wantCommunity = Boolean(sidebarCommunityEntryEnabled) && isPluginGateModuleAllowed('community-lounge');
     if (!wantInsights && !wantCommunity) return false;
 
+    const countSidebarLabels = (selector) => {
+      if (typeof document.querySelectorAll !== 'function') return 0;
+      let count = 0;
+      for (const node of Array.from(document.querySelectorAll(selector) || [])) {
+        if (node.closest?.('#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-community-floating-card, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, [data-ag-cl-retired="1"], [data-ag-si-retired="1"]')) {
+          continue;
+        }
+        count += 1;
+      }
+      return count;
+    };
+    const readNonZeroRect = (node) => {
+      if (!node || typeof node.getBoundingClientRect !== 'function') return null;
+      try {
+        const r = node.getBoundingClientRect();
+        if (r && Number.isFinite(r.top) && Number.isFinite(r.bottom) && r.width > 0 && r.height > 0) return r;
+      } catch { }
+      return null;
+    };
+    const isSharingRowWithSibling = (btn) => {
+      const btnRect = readNonZeroRect(btn);
+      const parentEl = btn?.parentElement;
+      if (!btnRect || !parentEl) return false;
+      for (const sib of Array.from(parentEl.children || [])) {
+        if (!sib || sib === btn) continue;
+        const sibRect = readNonZeroRect(sib);
+        if (sibRect && Math.abs(sibRect.top - btnRect.top) < 6 && Math.abs(sibRect.left - btnRect.left) >= 12) return true;
+      }
+      return false;
+    };
+
     const insightsBtn = wantInsights ? document.getElementById('ag-sidebar-insights-btn') : null;
     const communityBtn = wantCommunity ? document.getElementById('ag-sidebar-community-btn') : null;
-    const insightsOk = !wantInsights || Boolean(insightsBtn && insightsBtn.isConnected !== false);
-    const communityOk = !wantCommunity || Boolean(communityBtn && communityBtn.isConnected !== false);
-    if (insightsOk && communityOk) return false;
+    const duplicateInsights = wantInsights && countSidebarLabels('.ag-sidebar-insights-label') > 1;
+    const duplicateCommunity = wantCommunity && countSidebarLabels('.ag-sidebar-community-label') > 1;
+    const insightsSqueezed = Boolean(wantInsights && insightsBtn && isSharingRowWithSibling(insightsBtn));
+    const communitySqueezed = Boolean(wantCommunity && communityBtn && isSharingRowWithSibling(communityBtn));
+
+    let orderInvalid = false;
+    if (wantInsights && wantCommunity && insightsBtn && communityBtn) {
+      const insightsRect = readNonZeroRect(insightsBtn);
+      const communityRect = readNonZeroRect(communityBtn);
+      if (insightsRect && communityRect && communityRect.top < insightsRect.bottom - 2) {
+        orderInvalid = true;
+      }
+    }
+
+    const insightsOk = !wantInsights || Boolean(insightsBtn && insightsBtn.isConnected !== false && !duplicateInsights && !insightsSqueezed);
+    const communityOk = !wantCommunity || Boolean(communityBtn && communityBtn.isConnected !== false && !duplicateCommunity && !communitySqueezed);
+    if (insightsOk && communityOk && !orderInvalid) return false;
 
     const hostAnchor = (typeof document.querySelector === 'function'
       ? document.querySelector('#ag-sidebar-insights-btn, [data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"], [data-testid="plugin-sidebar-item"]')
@@ -22327,15 +22372,20 @@
       || (typeof window !== 'undefined' && typeof window.AGInsightsAndViews?.findSidebarInsightsAnchor === 'function'
         ? window.AGInsightsAndViews.findSidebarInsightsAnchor(document)
         : null);
-    if (!hostAnchor) return false;
+    if (!hostAnchor && !duplicateInsights && !duplicateCommunity) return false;
 
-    if (!insightsOk || !communityOk) {
+    if (!insightsOk || !communityOk || orderInvalid) {
       if (typeof syncInsightsAndOrchestratorViews === 'function') {
         syncInsightsAndOrchestratorViews();
       }
       if (wantCommunity) {
         const afterCommunityBtn = document.getElementById('ag-sidebar-community-btn');
-        if (!afterCommunityBtn || afterCommunityBtn.isConnected === false) {
+        const afterInsightsBtn = wantInsights ? document.getElementById('ag-sidebar-insights-btn') : null;
+        const afterInsRect = readNonZeroRect(afterInsightsBtn);
+        const afterComRect = readNonZeroRect(afterCommunityBtn);
+        const stillInvalidOrder = Boolean(afterInsRect && afterComRect && afterComRect.top < afterInsRect.bottom - 2);
+        const stillDupCommunity = countSidebarLabels('.ag-sidebar-community-label') > 1;
+        if (!afterCommunityBtn || afterCommunityBtn.isConnected === false || stillDupCommunity || stillInvalidOrder || isSharingRowWithSibling(afterCommunityBtn)) {
           if (typeof syncCommunityLounge === 'function') {
             syncCommunityLounge(currentPanelLanguage || 'zh-CN');
           }
@@ -42030,6 +42080,9 @@
       if (opts?.isInitialBoot && inheritedHotReloadState) {
         applyInheritedHotReloadState(inheritedHotReloadState);
         inheritedHotReloadState = null;
+      }
+      if (!state.disposed) {
+        try { ensureSidebarCustomNavEntriesMounted(); } catch { }
       }
     });
     startupRestorePromise = reqPromise;
@@ -84105,6 +84158,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   let autoSwitchWaitingIdle = false;
   let autoSwitchDebounceTimer = null;
   let lastIdleDomSweepAtMs = 0;
+  let lastTickSidebarNavHealAtMs = 0;
   let maybeCheckSilentHangInTick = null;
   let lastSidebarOptimisticContextKey = '';
   function tick() {
@@ -84123,6 +84177,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const isTypingBurstActive = lastTypingAt > 0 && (nowPerfTick - lastTypingAt) >= 0 && (nowPerfTick - lastTypingAt) < 450;
     if (!isTypingBurstActive && !menuBarThemeSwitch?.host?.isConnected) {
       try { ensureMenuBarThemeSwitch(); } catch { }
+    }
+    if (!isTypingBurstActive) {
+      const tickNowSidebarMs = Date.now();
+      if ((tickNowSidebarMs - lastTickSidebarNavHealAtMs) >= 3000) {
+        lastTickSidebarNavHealAtMs = tickNowSidebarMs;
+        try { ensureSidebarCustomNavEntriesMounted(); } catch { }
+      }
     }
     if (!isTypingBurstActive && autoSwitchWaitingIdle && !hasActiveCompactionOrGeneration() && !quotaInFlightPromise) {
       autoSwitchWaitingIdle = false;
@@ -86946,7 +87007,9 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     const btn = typeof document?.getElementById === 'function' ? document.getElementById('ag-sidebar-community-btn') : null;
     if (!btn || btn.isConnected === false) {
       try { syncCommunityLounge(currentPanelLanguage || 'zh-CN'); } catch { }
+      return;
     }
+    try { ensureSidebarCustomNavEntriesMounted(); } catch { }
   };
   const onWindowFocusSidebarHeal = () => {
     if (state.disposed || state.pluginSuspended || !rendererSidebarModulesReady) return;
@@ -86969,6 +87032,21 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       window.addEventListener('beforeunload', onSessionStatusPageUnloadFlush);
       activeDisposers.add(() => window?.removeEventListener?.('beforeunload', onSessionStatusPageUnloadFlush));
     }
+    try { ensureSidebarCustomNavEntriesMounted(); } catch { }
+    const coldStartSidebarHealTimers = [];
+    for (const delayMs of [120, 400, 1000, 2400, 5000]) {
+      const tid = setTimeout(() => {
+        if (state.disposed || state.pluginSuspended) return;
+        try { ensureSidebarCustomNavEntriesMounted(); } catch { }
+      }, delayMs);
+      coldStartSidebarHealTimers.push(tid);
+    }
+    activeDisposers.add(() => {
+      while (coldStartSidebarHealTimers.length) {
+        const tid = coldStartSidebarHealTimers.pop();
+        try { clearTimeout(tid); } catch { }
+      }
+    });
     if (typeof document?.addEventListener === 'function') {
       document.addEventListener('visibilitychange', onDocVisibilitySettingsRestore);
       activeDisposers.add(() => document?.removeEventListener?.('visibilitychange', onDocVisibilitySettingsRestore));
