@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.12 (2026-12-27)</b> · 修复请求异常中断 6 处检测盲区与状态误判, 新增主进程去重多通道提醒、失焦系统原生通知、统一 Top-Layer 四极性高对比双横幅告警栈与纯枚举 Webhook session_error 事件; 新增默认关闭的 Fail-Closed 只读安全自动重试, 配备跨步数固定预算防循环、429 与配额耗尽熔断及草稿/附件/取消状态保护 (#613 / #612) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.13 (2026-12-27)</b> · 移除个人用量主页顶部重复的个人统计面板, 恢复原版四周期卡片与热力图居于第一屏, 并在原版顶栏原生集成极简分享按钮与四材质分享弹窗. 修复 Antigravity 2.43.1 及原生插件模式下左侧栏社区讨论入口偶发漏挂问题, 补齐新版侧栏按钮识别与事件自愈联动. 统一 AGY-Context 原生插件 Sidecar 面板及渲染层下拉框为圆角主题弹出菜单, 支持完整键盘交互与深浅双极性 4.5:1 高对比度 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

@@ -1,50 +1,60 @@
-# v1.2.12
+# v1.2.13
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.12_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.12_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.12_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.12.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.13_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.13_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.13_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.13.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复请求异常中断 6 处检测盲区与状态误判**. 补齐 `currentError.text` 缺失提取、`CORTEX_STEP_TYPE_ERROR_MESSAGE` 步骤采集、`buildLastStepSignature` 结构化签名判定、`RUNNING -> IDLE` 同总步数原地落错缓存刷新、`quotaZeroEvidence` 避免拦截显式 5xx/EOF、后台退出沿探针、Send RPC 立即失败回调、跨轮次陈旧错误隔离, 以及 `evaluateSessionRuntimeStatus` 中重试状态优先判定 (`#613` / `#612`, 感谢 @Leon40818).
-- **新增主进程去重多通道提醒、统一 Top-Layer 高对比双横幅告警栈与纯枚举 Webhook 事件**. 新增主进程单例 `SessionRecoveryCoordinator` 统一协调多窗口告警去重、Provider 级熔断与失焦 OS 原生通知 (点击聚焦并跳转目标会话) 及任务栏闪烁提醒; 升级 `ui-feedback.js` 统一 Top-Layer 双横幅告警栈并完整绑定四极性高对比 `colors.js` 配色令牌, 与 Language Server 看门狗横幅分序排布避免遮挡; 新增仅传纯枚举字段、不外泄正文与账号明文的 Webhook `session_error` 事件 (`#613`).
-- **新增默认 Opt-In 关闭的 Fail-Closed 只读安全自动重试与状态保护**. 默认关闭、按需开启, 仅对可恢复瞬时错误且本轮未触发任何写入/命令/未知工具 (严格只读白名单与未截断核验) 的活跃会话生效; 配备跨步数固定重试预算防循环、`429` 限流与配额耗尽即刻熔断、4.5 秒可取消倒计时、分屏窗格原子核验, 并完整保护草稿输入、输入框附件、语音录制与用户主动取消状态, 继续优化 (`#613`).
+- **恢复个人用量主页首屏正位并原生集成顶栏分享按钮**. 移除个人用量主页默认子页顶部重复挂载的新统计大面板, 让原版四周期卡片与多视角热力图回到第一屏正位. 在原版顶栏刷新与返回按钮之间原生集成样式统一的极简分享按钮, 支持全部 32 语种本地化文案、按热力图周期映射统计窗口、单独触发时自动注入弹窗样式表, 并在退出个人主页时同步清理分享弹窗.
+- **修复 Antigravity 2.43.1 与原生插件模式下左栏社区讨论偶发漏挂问题**. 补齐 `insights-and-views.js` 与 `community-lounge.js` 对新版侧栏中文/繁中/英文文案 (`新建对话`、`自动化`、`插件`) 及 `[data-testid="plugin-sidebar-item"]` 锚点的识别回退, 放宽 `main.js` 的 `ensureSidebarCustomNavEntriesMounted()` 锚点放行判定, 新增 `ag-sidebar-insights-mounted` 挂载联动事件与窗口切回前台自愈补挂, 保障开启状态下稳定紧贴上下文汇总正下方挂载.
+- **统一 AGY-Context 原生插件 Sidecar 面板与渲染层下拉框 UI**. 在 `sidecars/panel/sidecar-ui.js` 与 `sidecar-ui.css` 封装自定义圆角主题下拉增强器, 视觉隐藏原生 `<select>` 代理并保持 `.value`、表单读取、预设切换、多语言选项翻译与端点预览 100% 双向同步, 支持完整键盘导航、点击外部/切换页签自动收起、近底自动向上翻转与深浅双极性 `>= 4.5:1` 高对比度. 同步升级渲染层请求重放抽屉、命令面板项目筛选与请求台账筛选下拉框, 继续优化.
 
 ### 致谢
 
-- 感谢 @Leon40818 贡献 `#613` / `#612` 请求异常中断检测修复、多通道提醒与安全自动重试方案.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1212-en">
+<details id="v1213-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.12_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.12_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.12_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.12.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.13_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.13_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.13_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.13.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fixed 6 Request-Error Detection Gaps and Status Misclassifications**. Resolved missing `currentError.text` extraction, missed `CORTEX_STEP_TYPE_ERROR_MESSAGE` steps, constant-length structured `buildLastStepSignature` collisions, stale cache reuse on `RUNNING -> IDLE` same-step failures, `quotaZeroEvidence` overriding explicit 5xx/EOF errors, missing background exit-edge probes, immediate Send RPC failure callbacks, cross-turn stale error leaks, and `retrying` priority inversion in `evaluateSessionRuntimeStatus` (`#613` / `#612`, thanks to @Leon40818).
-- **Added Main-Process Deduplicated Multi-Channel Alerts, Unified Top-Layer Dual-Banner Stack, and Enum-Only Webhook Events**. Introduced main-process singleton `SessionRecoveryCoordinator` for multi-window alert deduplication, provider-level circuit breaking, unfocused OS native notifications (clicking focuses and jumps to the target session), and taskbar flash alerts; upgraded `ui-feedback.js` to a unified Top-Layer four-polarity high-contrast dual-banner alert stack wired to `colors.js` tokens and ordered cleanly alongside Language Server watchdog banners; added enum-only `session_error` Webhook events that emit no prompt text or account identifiers (`#613`).
-- **Added Opt-In (Default-Off) Fail-Closed Read-Only Safe Auto-Retry and State Protection**. Disabled by default and strictly Fail-Closed on opt-in: triggers only for recoverable transient errors on active sessions whose current turn executed zero write/command/unknown tools (read-only allowlist with non-truncated verification), backed by fixed cross-step retry budgets to prevent loops, immediate circuit breaking on `429` rate limits and quota exhaustion, a 4.5s cancellable countdown, split-pane atomic target checks, and full protection for composer drafts, attachments, voice input, and explicit user cancellations, with continued optimizations (`#613`).
+- **Restored Personal Stats First-Screen Layout with Integrated Topbar Share Button**. Removed the duplicate top activity block from the default Personal Stats subtab so the original four-period KPI cards and multi-view heatmap remain on the first screen. Added a native topbar Share button styled with `.ag-ph-btn` across all 32 locales, mapping the active heatmap range to the share snapshot window, auto-injecting modal styles on standalone opens, and cleaning up open share modals when closing Personal Stats.
+- **Fixed Intermittent Missing Community Sidebar Entry on Antigravity 2.43.1 and Native Plugin Mode**. Extended sidebar anchor discovery in `insights-and-views.js` and `community-lounge.js` to match Antigravity 2.43.1+ multilingual labels and `[data-testid="plugin-sidebar-item"]`, relaxed `ensureSidebarCustomNavEntriesMounted()` anchor gating in `main.js`, and added `ag-sidebar-insights-mounted` event wiring plus focus/visibility self-healing so the Community entry stays reliably mounted below Context Summary whenever enabled.
+- **Unified Rounded Themed Dropdowns Across AGY-Context Sidecar Panel and Renderer Surfaces**. Added a custom themed rounded dropdown enhancer in `sidecars/panel/sidecar-ui.js` and `sidecar-ui.css` that hides native `<select>` proxies while keeping `.value`, form serialization, preset restoration, i18n option updates, and endpoint previews synchronized, with full keyboard navigation, automatic upward flipping near viewport edges, and `>= 4.5:1` contrast in both dark and light themes. Upgraded remaining bare selects in the request replay drawer, command palette project filter, and requests table filter bar, with continued optimizations.
 
 ### Credits
 
-- Thanks to @Leon40818 for contributing `#613` / `#612` covering request-error detection fixes, multi-channel alerting, and safe auto-retry.
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.13 - 2026-12-27
+
+### 简体中文
+- 移除个人用量主页顶部重复的新统计大面板, 恢复原版四周期卡片与多视角热力图在第一屏正位展示, 并在原版顶栏原生集成极简分享按钮, 支持 32 语种文案、自动注入弹窗样式表与四材质导出弹窗.
+- 修复 Antigravity 2.43.1 与原生插件模式下左栏社区讨论入口偶发漏挂问题, 补齐新版侧栏按钮文案与 `[data-testid="plugin-sidebar-item"]` 锚点识别、放宽 `ensureSidebarCustomNavEntriesMounted()` 放行条件并新增 `ag-sidebar-insights-mounted` 自愈联动.
+- 统一 `AGY-Context` 原生插件 Sidecar 面板及渲染层请求重放抽屉、命令面板和请求台账下拉框为圆角主题弹出菜单, 保留原生代理双向同步并支持完整键盘交互、近底翻转与深浅双极性 `>= 4.5:1` 高对比度, 继续优化.
+
+### English
+- Removed the duplicate top activity block on Personal Stats to restore the original four-period cards and heatmap on the first screen, and integrated a concise topbar Share button with 32-locale copy, auto-injected modal styles, and four-finish export support.
+- Fixed intermittent missing Community sidebar entries on Antigravity 2.43.1 and native plugin mode by adding multilingual label and `[data-testid="plugin-sidebar-item"]` anchor matching, relaxing `ensureSidebarCustomNavEntriesMounted()`, and wiring `ag-sidebar-insights-mounted` self-healing.
+- Upgraded native selects in the `AGY-Context` Sidecar panel plus renderer replay drawer, command palette, and requests table to rounded themed dropdowns with native-proxy sync, keyboard navigation, upward flipping, and `>= 4.5:1` dark/light contrast, with continued optimizations.
 
 ## v1.2.12 - 2026-12-27
 
