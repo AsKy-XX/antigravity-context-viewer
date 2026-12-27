@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.6 (2026-12-27)</b> · 存储清理中心 v2 三页签重构与侧栏原生归档箱对齐 (#601 / #600, 感谢 @Leon40818), 整合会话空间分析、重媒体明细抽屉、可逆隔离箱管理与侧栏 O(1) 零回流归档同步, 并补强隔离箱单次状态化确认令牌 (previewEmptyVault / agcap_v2_)、活跃与置顶及归档会话零误伤围栏、brain 根目录与符号链接链全异步非阻塞校验、护盾单行锁定、四极性 ≥ 4.5:1 高对比度与 IDE 轻量构建体积控制 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.7 (2026-12-27)</b> · 安全跨项目会话改属与侧栏右键四段原生菜单融合 (#605 / #602, 感谢 @Leon40818), 支持预检分轨 (Lane A/B1/B2)、PREPARED 事务日志与子代理及产物目录无损迁移、一键撤销回滚、最近对话与完整列表菜单一致性及原生对齐; 加固宿主表结构漂移与热态流式会话 Fail-Closed 保护、跨进程双锁防撕裂、UUID 与符号链接链路径围栏、macOS 大小写不敏感系统目录禁区、AutoGuard G-08 相对路径写围栏及四极性 ≥ 4.5:1 主题对比度; 同步落地窗口右缘提问导航胶囊与悬浮概览卡垂直避让停靠 (#604 / #603, 感谢 @Leon40818) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

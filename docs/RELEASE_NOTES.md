@@ -1,52 +1,62 @@
-# v1.2.6
+# v1.2.7
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.6_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.6_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.6_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.6.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.7_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.7_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.7_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.7.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **存储清理中心 v2 三页签重构与侧栏原生归档箱对齐 (`#601` / `#600`, 感谢 @Leon40818)**. 全新三页签工作台整合会话空间分析、重媒体明细抽屉与可逆隔离箱管理, 补齐 32 语种界面文案; 左侧栏原生归档箱入口支持自动抬升挂载、零弹窗原生归档视图双向切换与 `O(1)` 零回流增量同步.
-- **隔离箱单次状态化确认令牌与零误伤围栏 (`#601`)**. 清空隔离箱引入 `previewEmptyVault` 与 `agcap_v2_` 单次状态化确认令牌, 严格限定仅清理已删除的隔离项, 为活跃、置顶与归档会话建立零误伤保护围栏, 阻断误清与重放风险.
-- **brain 根目录与符号链接链全异步非阻塞防护 (`#601`)**. 将 `brain` 根目录边界核验与符号链接链解析迁移至全异步非阻塞流式管道, 同步加固近 7 天保护护盾单行锁定与后端强制校验, 消除大目录扫描对主线程的卡顿影响.
-- **四极性高对比度校准与 IDE 轻量构建体积控制 (`#601`)**. 统一校准原生深色、原生浅色与自定义主题四极性 `>= 4.5:1` WCAG AA 对比度表现, 并收敛 IDE 扩展打包依赖与产物边界以稳定控制轻量构建体积, 继续优化.
+- **安全跨项目会话改属与侧栏右键四段原生菜单融合 (`#605` / `#602`, 感谢 @Leon40818)**. 新增 Session Rehome 跨项目会话改属能力, 支持预检分轨 (Lane A / B1 / B2)、`PREPARED` 事务日志与子代理及产物目录无损迁移、一键撤销回滚与统计索引联动; 将侧栏右键升级为四段原生菜单融合并统一最近对话与完整列表右键菜单一致性及原生视觉对齐.
+- **跨项目改属事务与写围栏安全加固 (`#605`)**. 补强宿主表结构漂移与流式热态会话 Fail-Closed 保护、跨进程双锁互斥 (与存储隔离箱协同防撕裂)、UUID 与符号链接链路径围栏、macOS 系统目录大小写不敏感禁区与 AutoGuard G-08 写工具相对路径围栏扩展, 并将迁移选择控件升级为主题化无障碍下拉框且校准四极性 `>= 4.5:1` 对比度.
+- **窗口右缘提问导航胶囊与悬浮概览卡垂直避让停靠 (`#604` / `#603`, 感谢 @Leon40818)**. 当右上角悬浮圆角概览卡片向下延伸越过中线时, 右缘提问导航胶囊优先停靠在卡片下方并保持贴紧窗口右缘; 下方空间不足或遇到通高侧栏时自动回退横向避让, 书签抽屉维持独立安全右距并随卡片高度自适应重算, 继续优化.
 
 ### 致谢
 
-- 感谢 @Leon40818 贡献存储清理中心 v2 三页签重构、重媒体明细抽屉、可逆隔离箱与侧栏原生归档箱对齐 (`#601` / `#600`).
+- 感谢 @Leon40818 贡献安全跨项目会话改属与侧栏右键四段原生菜单融合 (`#605` / `#602`), 以及窗口右缘提问导航胶囊垂直避让停靠修复 (`#604` / `#603`).
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v126-en">
+<details id="v127-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.6_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.6_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.6_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.6.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.7_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.7_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.7_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.7.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Storage Cleanup Center v2 Three-Tab Redesign & Native Sidebar Archive Box Alignment (`#601` / `#600`, thanks to @Leon40818)**. Rebuilt the cleanup workspace into three tabs uniting session storage analytics, a heavy media breakdown drawer, and reversible quarantine vault management across all 32 locales, while aligning the native sidebar archive box with zero-modal view switching and `O(1)` reflow-free incremental sync.
-- **One-Shot Stateful Vault Confirmation Tokens & Zero-Collateral Fences (`#601`)**. Added `previewEmptyVault` and `agcap_v2_` single-use stateful confirmation tokens for emptying the vault, strictly scoping permanent cleanup to deleted quarantined items and enforcing zero-collateral protection fences around active, pinned, and archived sessions.
-- **Async Non-Blocking Brain Root & Symlink Guards with Shield Enforcement (`#601`)**. Hardened `brain` root boundary and symlink chain resolution on an async non-blocking pipeline, alongside single-row shield locking and backend validation to keep large storage scans responsive.
-- **Four-Polarity High-Contrast Calibration & IDE Bundle Budget Control (`#601`)**. Calibrated four-polarity `>= 4.5:1` WCAG AA contrast across native dark, native light, and custom themes while tightening IDE lightweight build size budgets, with continued optimizations.
+- **Safe Cross-Project Session Rehome & Four-Segment Native Sidebar Context Menu Fusion (`#605` / `#602`, thanks to @Leon40818)**. Added safe cross-project session rehoming with preflight lane routing (Lane A / B1 / B2), `PREPARED` transaction logs, lossless subagent and artifact directory migration, one-click undo rollback, and analytics/index sync; upgraded sidebar context menus to a four-segment native fusion with recent-vs-full list menu parity and native visual alignment.
+- **Rehome Transaction & Write-Fence Security Hardening (`#605`)**. Added Fail-Closed guards for host schema drift and live-streaming sessions, cross-process dual-lock exclusion coordinated with the storage quarantine vault to prevent state tearing, UUID and symlink chain path fences, case-insensitive macOS system root exclusions, AutoGuard G-08 relative write-tool path fence expansion, and themed accessible dropdowns with four-polarity `>= 4.5:1` contrast calibration.
+- **Right-Edge Question Navigation Capsule Vertical Docking Below Floating Overview Cards (`#604` / `#603`, thanks to @Leon40818)**. Docked the right-edge question navigation capsule vertically below floating overview cards when they extend past the viewport midline while staying flush with the window right edge, automatically falling back to horizontal avoidance when vertical space is tight or a full-height pane is open, with independent bookmark drawer clearance and dynamic card-height resizing, with continued optimizations.
 
 ### Credits
 
-- Thanks to @Leon40818 for contributing the Storage Cleanup Center v2 three-tab redesign, heavy media drawer, reversible quarantine vault, and native sidebar archive box alignment (`#601` / `#600`).
+- Thanks to @Leon40818 for contributing safe cross-project Session Rehome and four-segment native sidebar context menu fusion (`#605` / `#602`), and right-edge question navigation capsule vertical overview docking (`#604` / `#603`).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.7 - 2026-12-27
+
+### 简体中文
+- 新增安全跨项目会话改属 (Session Rehome) 与侧栏右键四段原生菜单融合, 支持预检分轨 (Lane A / B1 / B2)、`PREPARED` 事务日志与子代理及产物目录无损迁移、一键撤销回滚, 并统一最近对话与完整列表右键菜单一致性及原生视觉对齐 (`#605` / `#602`, 感谢 @Leon40818).
+- 加固跨项目改属事务与写围栏安全, 覆盖宿主表结构漂移与流式热态会话 Fail-Closed 保护、与存储隔离箱协同防撕裂的跨进程双锁互斥、UUID 与符号链接链路径围栏、macOS 系统目录大小写不敏感禁区与 AutoGuard G-08 写工具相对路径围栏扩展, 以及主题化无障碍下拉框与四极性 `>= 4.5:1` 对比度校准 (`#605`).
+- 优化窗口右缘提问导航胶囊布局, 在右上角悬浮概览卡片越过中线时优先下方垂直避让停靠并保持紧贴右缘, 空间不足时自动回退横向避让且保障书签抽屉独立安全右距, 继续优化 (`#604` / `#603`, 感谢 @Leon40818).
+
+### English
+- Added safe cross-project Session Rehome and four-segment native sidebar context menu fusion with preflight lane routing (Lane A / B1 / B2), `PREPARED` transaction logs, lossless subagent and artifact directory migration, one-click undo rollback, and recent-vs-full list menu parity with native visual alignment (`#605` / `#602`, thanks to @Leon40818).
+- Hardened rehome transaction and write-fence security with Fail-Closed guards for host schema drift and live-streaming sessions, cross-process dual-lock exclusion coordinated with the storage quarantine vault, UUID and symlink chain path fences, case-insensitive macOS system root exclusions, AutoGuard G-08 relative write-tool path fence expansion, and themed accessible dropdowns calibrated to four-polarity `>= 4.5:1` contrast (`#605`).
+- Docked the right-edge question navigation capsule vertically below floating overview cards when they cross the viewport midline while remaining flush with the window right edge, with automatic horizontal fallback and independent bookmark drawer clearance, with continued optimizations (`#604` / `#603`, thanks to @Leon40818).
 
 ## v1.2.6 - 2026-12-27
 
