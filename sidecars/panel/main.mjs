@@ -771,6 +771,7 @@ export function createDynamicHostLivenessWatcher({
   now = () => Date.now(),
   probe = null,
   onEndpointSwitch = null,
+  onSleepResume = null,
   onHostGone = null,
   autoStart = false
 } = {}) {
@@ -834,7 +835,11 @@ export function createDynamicHostLivenessWatcher({
     try {
       const currentNow = Number(now());
       if (lastCheckAt > 0 && currentNow - lastCheckAt > safeIntervalMs * sleepJumpFactor) {
+        const jumpMs = currentNow - lastCheckAt;
         misses = 0;
+        if (typeof onSleepResume === 'function') {
+          try { Promise.resolve(onSleepResume({ jumpMs, nowMs: currentNow })).catch(() => { }); } catch { }
+        }
       }
       lastCheckAt = currentNow;
 
@@ -975,6 +980,7 @@ export function createHostLivenessWatcher({
   sleepJumpFactor = 3,
   now = () => Date.now(),
   probe = null,
+  onSleepResume = null,
   onHostGone = null,
   autoStart = false
 } = {}) {
@@ -1014,7 +1020,11 @@ export function createHostLivenessWatcher({
     try {
       const currentNow = Number(now());
       if (lastCheckAt > 0 && currentNow - lastCheckAt > safeIntervalMs * sleepJumpFactor) {
+        const jumpMs = currentNow - lastCheckAt;
         misses = 0;
+        if (typeof onSleepResume === 'function') {
+          try { Promise.resolve(onSleepResume({ jumpMs, nowMs: currentNow })).catch(() => { }); } catch { }
+        }
       }
       lastCheckAt = currentNow;
       let alive = false;
@@ -3596,6 +3606,18 @@ export async function bootNativeSidecarRuntime(options = {}) {
       }
     };
 
+    const handleSleepResume = () => {
+      if (shuttingDown || isBootCancelled()) return;
+      try { embeddedHost?.cdpBridgeMgr?.clearDirectProbeCache?.(); } catch { }
+      if (runtimeState.mountMode === 'dual') {
+        if (pollBusy) {
+          rescheduleDualPollAfterBusy = true;
+        } else {
+          void runDualModePollCycle();
+        }
+      }
+    };
+
     if ((!isTestMode || options.enableHostLivenessForTest === true) && parseHostLsEndpoint(ownedLsAddress)) {
       hostLivenessWatcher = createHostLivenessWatcher({
         lsAddress: ownedLsAddress,
@@ -3604,6 +3626,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
         ...(options.hostLivenessProbeTimeoutMs ? { probeTimeoutMs: options.hostLivenessProbeTimeoutMs } : {}),
         ...(typeof options.hostLivenessProbe === 'function' ? { probe: options.hostLivenessProbe } : {}),
         autoStart: true,
+        onSleepResume: handleSleepResume,
         onHostGone: handleHostGone
       });
     } else if (
@@ -3625,6 +3648,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
         ...(typeof options.onDynamicLsEndpointSwitch === 'function' ? { onEndpointSwitch: options.onDynamicLsEndpointSwitch } : {}),
         hasActiveCdpWorkbench: () => Boolean(runtimeState.cdpConnected && runtimeState.totalWindowCount > 0),
         autoStart: true,
+        onSleepResume: handleSleepResume,
         onHostGone: handleHostGone
       });
     }
