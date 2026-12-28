@@ -176,6 +176,7 @@ function buildSourceCatalog() {
     ['right-pane-session.js', 'RIGHT_PANE_SESSION_I18N', 'rightPaneSession'],
     ['request-replay-drawer.js', 'REPLAY_DRAWER_I18N', 'requestReplay'],
     ['session-export.js', 'SESSION_EXPORT_I18N', 'sessionExport'],
+    ['usage-report-studio.js', 'USAGE_REPORT_I18N', 'usageReport'],
     ['context-menu-hub.js', 'CONTEXT_MENU_I18N', 'contextMenuHub'],
     ['aux-file-tabs.js', 'AUX_FILE_TABS_I18N', 'auxFileTabs'],
     ['composer-drafts.js', 'COMPOSER_DRAFTS_I18N', 'composerDrafts'],

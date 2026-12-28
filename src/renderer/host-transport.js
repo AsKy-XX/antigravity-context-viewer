@@ -116,6 +116,9 @@ const HOST_TRANSPORT_ROUTE_CAPABILITY_MAP = {
   '/predict-next-prompt': 'nextPrompt',
   '/export-session-meta': 'exportSession',
   '/export-session': 'exportSession',
+  '/usage-report-action': 'exportSession',
+  '/ledger-claim-single-account': 'tokenHistory',
+  '/ledger-rollback-last-claim': 'tokenHistory',
   '/reveal-local-file': 'revealLocalFile',
   '/open-local-file': 'openLocalFile',
   '/probe-local-html': 'openLocalFile',
@@ -459,7 +462,15 @@ function isHostTransportReadOnlyRequest(routePath, body = {}, opts = {}) {
   if (o.singleFlight === false || o.bypassSingleFlight === true || o.noDedup === true) {
     return false;
   }
-  if (typeof o.method === 'string' && o.method.trim() && o.method.trim().toUpperCase() !== 'GET' && !HOST_TRANSPORT_READONLY_ROUTES.has(cleanRoute)) {
+  const methodUpper = typeof o.method === 'string' && o.method.trim() ? o.method.trim().toUpperCase() : '';
+  if (
+    cleanRoute === '/usage-report-action'
+    && (!methodUpper || methodUpper === 'GET' || methodUpper === 'POST')
+    && body && typeof body === 'object' && body.action === 'build'
+  ) {
+    return true;
+  }
+  if (methodUpper && methodUpper !== 'GET' && !HOST_TRANSPORT_READONLY_ROUTES.has(cleanRoute)) {
     return false;
   }
   if (body && typeof body === 'object' && !Array.isArray(body)) {

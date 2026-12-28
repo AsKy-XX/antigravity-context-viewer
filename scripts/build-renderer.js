@@ -41,6 +41,7 @@ const IDE_EXCLUDED_RENDERER_MODULES = new Set([
   'plan-page-redesign.js',
   'model-speed-compare.js',
   'activity-dashboard.js',
+  'usage-report-studio.js',
   'insights-and-views.js',
   'community-lounge.js',
   'quota-activity.js',
@@ -952,6 +953,7 @@ function buildRenderer(options = {}) {
   const usageBillingCenter = readOptionalRendererModule('usage-billing-center.js');
   if (!isIdeTarget && !usageBillingCenter) throw new Error('Missing usage-billing-center.js');
   const activityDashboard = readOptionalRendererModule('activity-dashboard.js');
+  const usageReportStudio = readOptionalRendererModule('usage-report-studio.js');
   const insightsAndViews = readOptionalRendererModule('insights-and-views.js');
   const communityLounge = readOptionalRendererModule('community-lounge.js');
   const turnBranch = readOptionalRendererModule('turn-branch.js');
@@ -1118,7 +1120,7 @@ function buildRenderer(options = {}) {
     .replace('  /* @INSERT_DAILY_USAGE_COMPARE_MODULE */', () => dailyUsageCompare)
     .replace('  /* @INSERT_ORB_POSITIONING_MODULE */', () => orbPositioning)
     .replace('  /* @INSERT_MODEL_SPEED_COMPARE_MODULE */', () => modelSpeedCompare)
-    .replace('  /* @INSERT_INSIGHTS_AND_VIEWS_MODULE */', () => [activityDashboard, insightsAndViews, communityLounge].filter(Boolean).join('\n\n'))
+    .replace('  /* @INSERT_INSIGHTS_AND_VIEWS_MODULE */', () => [activityDashboard, usageReportStudio, insightsAndViews, communityLounge].filter(Boolean).join('\n\n'))
     .replace('  /* @INSERT_TURN_BRANCH_MODULE */', () => turnBranch)
     .replace('  /* @INSERT_RIGHT_PANE_SESSION_MODULE */', () => rightPaneSession)
     .replace('  /* @INSERT_FULL_SESSION_PANEL_MODULE */', () => fullSessionPanel)

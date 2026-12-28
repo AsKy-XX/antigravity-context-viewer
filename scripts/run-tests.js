@@ -91,6 +91,7 @@ const TEST_FILES = [
   'tests/meter-ui-lead-03-06-07.test.js',
   'tests/meter-integration-wiring.test.js',
   'tests/meter-insights-and-profile.test.js',
+  'tests/meter-usage-report-security.test.js',
   'tests/meter-issue228-unattributed-model.test.js',
   'tests/meter-motion-polish.test.js',
   'tests/meter-theme-switch-browser.test.js',
