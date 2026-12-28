@@ -571,10 +571,11 @@ test('W71 P1-2 & P1-3: Session-scoped alerts target only offending window, rende
   assert.equal(meterMain.getActiveLsHealthAlertState({ wcId: 202 }), null);
 
   const rendererMainSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/main.js'), 'utf8');
+  const rendererWatchdogSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/ls-watchdog.js'), 'utf8');
   assert.match(rendererMainSrc, /SILENT_HANG_WAKE_GAP_MS/);
   assert.match(rendererMainSrc, /readMonoNowMs/);
   assert.match(rendererMainSrc, /streamProgressSig/);
-  assert.match(rendererMainSrc, /initialProbeDone/);
+  assert.match(rendererWatchdogSrc, /initialProbeDone/);
 
   meterMain.resetLsWatchdogStateForTest();
   let rebindCalls = 0;
