@@ -30891,6 +30891,7 @@
       for (const turn of tl.turns) {
         if (!turn) continue;
         const tCalls = Array.isArray(turn.calls) ? turn.calls.filter(c => c && c.agentRole !== 'subagent') : [];
+        const tSubCalls = Array.isArray(turn.calls) ? turn.calls.filter(c => c && c.agentRole === 'subagent') : [];
         if (tCalls.length > 0) {
           validTurns.push({
             turnKey: `turn-${turn.turnIndex ?? turn.stepIndex ?? validTurns.length}`,
@@ -30901,7 +30902,8 @@
             compactionRecord: turn.compactionRecord || null,
             timestamp: turn.timestamp || null,
             preview: String(turn.preview || ''),
-            calls: tCalls
+            calls: tCalls,
+            ...(tSubCalls.length > 0 ? { subagentCalls: tSubCalls } : {})
           });
         }
       }
@@ -32415,6 +32417,12 @@
       singlePill.textContent = t('turnHover.singleReq');
       scopeEl.appendChild(singlePill);
     }
+    if (d.isTurnAggregate && d.subagentSummary && d.subagentSummary.childCount > 0) {
+      const subPill = document.createElement('span');
+      subPill.className = 'ag-tfh-pill ag-tfh-subagent-pill';
+      subPill.textContent = `+${d.subagentSummary.childCount} ${t('session.kpi.subagents')}`;
+      scopeEl.appendChild(subPill);
+    }
     hdr.appendChild(scopeEl);
     if (d.isMultiCall) {
       const swBtn = document.createElement('button');
@@ -32473,6 +32481,25 @@
       qGrid.appendChild(qc);
     }
     card.appendChild(qGrid);
+
+    if (d.isTurnAggregate && d.subagentSummary) {
+      const ss = d.subagentSummary;
+      const rollupParts = [];
+      rollupParts.push(ss.childCount > 0 ? `${t('session.kpi.subagents')} ×${ss.childCount}` : t('session.kpi.subagents'));
+      if (ss.waitingForSubagents) {
+        rollupParts.push(t('turnHover.stPendingSync'));
+      } else if (ss.subagentTokens > 0) {
+        rollupParts.push(
+          ss.subSharePct != null
+            ? `${formatReqCompactTokens(ss.subagentTokens)} (${ss.subSharePct}%)`
+            : formatReqCompactTokens(ss.subagentTokens)
+        );
+      }
+      const rollupEl = document.createElement('div');
+      rollupEl.className = 'ag-tfh-sub ag-tfh-subagent-rollup';
+      rollupEl.textContent = isolateRtlNumericSegments(rollupParts.join(' · '));
+      card.appendChild(rollupEl);
+    }
 
     const mGrid = document.createElement('div');
     mGrid.className = 'ag-tfh-metrics';
@@ -33173,7 +33200,8 @@
           )
         );
         const hasMountedCompactingSpin = Boolean(tb.querySelector?.('.ag-cm-turn-compacting-row'));
-        const turnFooterSig = `${sidKey}|${turnKey}|${turnCalls.length}|${String(lastCall.callId || '')}|${String(lastCall.status || '')}|${Number(lastCall.totalTokens || 0)}|${Number(lastCall.outputTokens || 0)}|${Number(lastCall.cacheReadTokens ?? lastCall.cacheTokens ?? 0)}|${String(lastCall.model || lastCall.modelLabel || '')}|${requestedScope}|${currentPanelLanguage}|${speedDisplayMode}|${tbWidthForSig}|${footerOpts?.isLatestTurn ? 1 : 0}|${String(footerOpts?.prevTurnObj?.turnKey || '')}|${perTurnQuotaStatsEnabled ? 1 : 0}|${Number(state.quotaRefreshSeq || 0)}|${footerOpts?.fromClick ? 1 : 0}|${wantCompactingSpinForSig ? 1 : 0}`;
+        const turnSubCallsForSig = Array.isArray(turnObj.subagentCalls) ? turnObj.subagentCalls.length : 0;
+        const turnFooterSig = `${sidKey}|${turnKey}|${turnCalls.length}|${turnSubCallsForSig}|${String(lastCall.callId || '')}|${String(lastCall.status || '')}|${Number(lastCall.totalTokens || 0)}|${Number(lastCall.outputTokens || 0)}|${Number(lastCall.cacheReadTokens ?? lastCall.cacheTokens ?? 0)}|${String(lastCall.model || lastCall.modelLabel || '')}|${requestedScope}|${currentPanelLanguage}|${speedDisplayMode}|${tbWidthForSig}|${footerOpts?.isLatestTurn ? 1 : 0}|${String(footerOpts?.prevTurnObj?.turnKey || '')}|${perTurnQuotaStatsEnabled ? 1 : 0}|${Number(state.quotaRefreshSeq || 0)}|${footerOpts?.fromClick ? 1 : 0}|${wantCompactingSpinForSig ? 1 : 0}`;
         if (
           existingBadgeForNorm
           && existingBadgeForNorm.__agInstanceId === turnFooterInstanceId
@@ -33537,6 +33565,59 @@
         } else if (badge.title !== nextTitle) {
           badge.title = nextTitle;
         }
+        const subCallsForHover = Array.isArray(turnObj.subagentCalls) ? turnObj.subagentCalls : [];
+        const rollupFromObs = curQuotaObs?.subagentRollup && typeof curQuotaObs.subagentRollup === 'object'
+          ? curQuotaObs.subagentRollup
+          : null;
+        let subagentSummary = null;
+        if (rollupFromObs || subCallsForHover.length > 0) {
+          const subCidSet = new Set(Array.isArray(rollupFromObs?.childSessionIds) ? rollupFromObs.childSessionIds : []);
+          let subTokFromCalls = 0;
+          let subCostSum = 0;
+          let allSubPriced = subCallsForHover.length > 0;
+          for (const sc of subCallsForHover) {
+            const subKey = String(sc?.cascadeId || sc?.subagentCascadeId || sc?.callId || '').trim();
+            if (subKey) subCidSet.add(subKey);
+            const tok = Math.max(0, Number(sc?.inputTokens || 0))
+              + Math.max(0, Number(sc?.cacheReadTokens ?? sc?.cacheTokens ?? 0))
+              + Math.max(0, Number(sc?.cacheCreationInputTokens || 0))
+              + Math.max(0, Number(sc?.outputTokens || 0));
+            subTokFromCalls += tok;
+            if (sc?.isPriced !== false && sc?.costUSD != null && Number.isFinite(Number(sc.costUSD)) && Number(sc.costUSD) >= 0) {
+              subCostSum += Number(sc.costUSD);
+            } else if (tok > 0) {
+              allSubPriced = false;
+            }
+          }
+          let mainCostSum = 0;
+          let allMainPriced = turnCalls.length > 0;
+          for (const mc of turnCalls) {
+            const mTok = Math.max(0, Number(mc?.inputTokens || 0))
+              + Math.max(0, Number(mc?.cacheReadTokens ?? mc?.cacheTokens ?? 0))
+              + Math.max(0, Number(mc?.cacheCreationInputTokens || 0))
+              + Math.max(0, Number(mc?.outputTokens || 0));
+            if (mc?.isPriced !== false && mc?.costUSD != null && Number.isFinite(Number(mc.costUSD)) && Number(mc.costUSD) >= 0) {
+              mainCostSum += Number(mc.costUSD);
+            } else if (mTok > 0) {
+              allMainPriced = false;
+            }
+          }
+          const childCount = Math.max(Number(rollupFromObs?.childCount || 0), subCidSet.size);
+          const subagentTokens = Math.max(subTokFromCalls, Number(rollupFromObs?.subagentTokens || 0));
+          const waitingForSubagents = rollupFromObs?.waitingForSubagents === true;
+          let subSharePct = null;
+          if (allMainPriced && allSubPriced && (mainCostSum + subCostSum) > 0 && subCostSum > 0) {
+            subSharePct = Math.round((subCostSum / (mainCostSum + subCostSum)) * 100);
+          } else {
+            const mainTokensForShare = Math.max(0, Number(cs.totalInput || 0) + Number(cs.output || 0));
+            if ((mainTokensForShare + subagentTokens) > 0 && subagentTokens > 0) {
+              subSharePct = Math.round((subagentTokens / (mainTokensForShare + subagentTokens)) * 100);
+            }
+          }
+          if (childCount > 0 || waitingForSubagents || subagentTokens > 0) {
+            subagentSummary = { childCount, waitingForSubagents, subagentTokens, subSharePct };
+          }
+        }
         badge.__hoverCardData = {
           scopeLabel,
           isTurnAggregate,
@@ -33556,6 +33637,7 @@
           speedAnomalyHint,
           q5: extractTurnQuotaWindowView(curQuotaObs?.windows?.['5h'], '5H'),
           q7: extractTurnQuotaWindowView(curQuotaObs?.windows?.weekly, '7D'),
+          subagentSummary,
           prev: prevHoverSnap,
           tipAction
         };
@@ -65464,7 +65546,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         (!routeId || cid === String(state.route || '').trim())
         && (state.turnState?.streaming || state.sessionCalls?.at(-1)?.status === 'streaming' || scanRunning)
       );
-      const isActiveRun = Boolean(state.livePendingRequest?.cascadeId === cid || streamActive);
+      const backendWaitingSubagents = Array.isArray(state.scan?.taskQuotaSnapshots)
+        && state.scan.taskQuotaSnapshots.some(s => (
+          s
+          && s.taskStatus === 'running'
+          && s.subagentRollup?.waitingForSubagents === true
+          && (!s.sessionId || String(s.sessionId) === cid)
+        ));
+      const isActiveRun = Boolean(state.livePendingRequest?.cascadeId === cid || streamActive || backendWaitingSubagents);
       const currentTaskId = activeTaskQuotaIdByRoute.get(cid) || null;
       const rawModelId = state.latest?.model || state.selectedModelId || null;
       const resolvedPoolKey = resolveRendererTaskPoolKey(rawModelId);
@@ -65620,13 +65709,44 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           obs = cachedEstOrReconciled;
         } else if (estLookupKey && typeof tq.createEstimatedTurnQuotaObservation === 'function') {
           const callsList = Array.isArray(turnObj.calls) ? turnObj.calls : [];
-          const turnTokens = callsList.reduce((sum, c) => (
+          const subCallsList = Array.isArray(turnObj.subagentCalls) ? turnObj.subagentCalls : [];
+          const allTurnCalls = subCallsList.length > 0 ? [...callsList, ...subCallsList] : callsList;
+          const sumCallsTokens = (list) => list.reduce((sum, c) => (
             sum
             + Math.max(0, Number(c?.inputTokens || 0))
             + Math.max(0, Number(c?.cacheReadTokens ?? c?.cacheTokens ?? 0))
             + Math.max(0, Number(c?.cacheCreationInputTokens || 0))
             + Math.max(0, Number(c?.outputTokens || 0))
           ), 0);
+          const turnTokens = sumCallsTokens(allTurnCalls);
+          const subagentTokens = sumCallsTokens(subCallsList);
+          let allCallsPriced = allTurnCalls.length > 0;
+          let sumTurnCostUSD = 0;
+          let sumSubCostUSD = 0;
+          const subagentIds = new Set();
+          for (const c of allTurnCalls) {
+            const cTok = sumCallsTokens([c]);
+            const hasCost = c?.isPriced !== false && c?.costUSD != null && Number.isFinite(Number(c.costUSD)) && Number(c.costUSD) >= 0;
+            if (hasCost) {
+              sumTurnCostUSD += Number(c.costUSD);
+            } else if (cTok > 0) {
+              allCallsPriced = false;
+            }
+          }
+          let allSubPriced = subCallsList.length > 0;
+          for (const sc of subCallsList) {
+            const subKey = String(sc?.cascadeId || sc?.subagentCascadeId || sc?.callId || '').trim();
+            if (subKey) subagentIds.add(subKey);
+            const scTok = sumCallsTokens([sc]);
+            const hasCost = sc?.isPriced !== false && sc?.costUSD != null && Number.isFinite(Number(sc.costUSD)) && Number(sc.costUSD) >= 0;
+            if (hasCost) {
+              sumSubCostUSD += Number(sc.costUSD);
+            } else if (scTok > 0) {
+              allSubPriced = false;
+            }
+          }
+          const turnCostUSD = (allCallsPriced && sumTurnCostUSD > 0) ? Number(sumTurnCostUSD.toFixed(6)) : null;
+          const subagentCostUSD = (allSubPriced && sumSubCostUSD > 0) ? Number(sumSubCostUSD.toFixed(6)) : null;
           const acctKey = quotaState?.accountScopeKey || null;
           const rawModel = callsList[callsList.length - 1]?.model || state.latest?.model || null;
           const pKey = resolveRendererTaskPoolKey(rawModel) || 'shared_gemini_main';
@@ -65638,6 +65758,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
               poolKey: pKey,
               modelIds: rawModel ? [rawModel] : [],
               turnTokens,
+              ...(turnCostUSD !== null ? { turnCostUSD } : {}),
+              ...(subagentIds.size > 0 ? {
+                subagentCount: subagentIds.size,
+                subagentTokens,
+                ...(subagentCostUSD !== null ? { subagentCostUSD } : {})
+              } : {}),
               startedAtMs: Number(turnObj.startedAtMs || callsList[0]?.timestampMs || nowMs),
               endedAtMs: Number(turnObj.endedAtMs || callsList[callsList.length - 1]?.timestampMs || nowMs),
               calibrationStore: rendererQuotaCalibrationStore,
