@@ -29828,7 +29828,6 @@
           return res.hydrated;
         }
       } catch {
-        // Fall back to renderer-side hydration when host IPC hydration is unavailable.
       }
     }
 
