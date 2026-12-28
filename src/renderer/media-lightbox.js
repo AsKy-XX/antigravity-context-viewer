@@ -6127,7 +6127,7 @@
                   if (toolbars.size > 0) {
                     const affectedPanel = previewOwner(target);
                     if (affectedPanel && toolbars.has(affectedPanel)) {
-                      syncPreview(affectedPanel);
+                      pendingPanelSet.add(affectedPanel);
                     }
                   }
                   if (galleries.size > 0 && target.closest?.(ASSISTANT)) {

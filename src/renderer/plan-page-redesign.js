@@ -4742,6 +4742,7 @@
   function isPlanBadgeMountedAndVisible(badgeEl, docRef, winRef, skipComputed = false) {
     if (!badgeEl || badgeEl.isConnected === false) return false;
     if (!badgeEl.parentElement && !badgeEl.parentNode) return false;
+    const chain = [];
     let cur = badgeEl;
     let hops = 0;
     while (cur && hops < 24) {
@@ -4755,12 +4756,7 @@
       }
       if (cur.style && (cur.style.display === 'none' || cur.style.visibility === 'hidden')) return false;
       if (cur.classList && (cur.classList.contains?.('is-hidden') || cur.classList.contains?.('hidden'))) return false;
-      if (!skipComputed && typeof winRef?.getComputedStyle === 'function' && cur.nodeType !== 11 && cur !== docRef) {
-        try {
-          const cs = winRef.getComputedStyle(cur);
-          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
-        } catch { }
-      }
+      chain.push(cur);
       if (docRef && (cur === docRef || cur === docRef.body || cur === docRef.documentElement)) break;
       let next = cur.parentElement || cur.parentNode || null;
       if (next === cur) next = null;
@@ -4771,6 +4767,24 @@
       }
       cur = next;
       hops += 1;
+    }
+    const isQuietNow = typeof __agIsViewSwitchQuiet === 'function'
+      ? __agIsViewSwitchQuiet()
+      : (Date.now() < (Number(globalThis.__AG_VIEW_SWITCH_QUIET_UNTIL__) || 0));
+    if (skipComputed || isQuietNow) return true;
+    if (typeof badgeEl.checkVisibility === 'function') {
+      try {
+        return Boolean(badgeEl.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true }));
+      } catch { }
+    }
+    if (typeof winRef?.getComputedStyle === 'function') {
+      for (const node of chain) {
+        if (node.nodeType === 11 || node === docRef) continue;
+        try {
+          const cs = winRef.getComputedStyle(node);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+        } catch { }
+      }
     }
     return true;
   }
@@ -5305,7 +5319,7 @@
       for (const r of roots) {
         ensurePlanRedesignStyles(r, doc);
       }
-      if (doc.head) ensurePlanRedesignStyles(doc.head, doc);
+      // ShadowRoot copies already contain plan redesign styles; skip 61KB 0-match copy in document.head
     }
 
     function setPrefs(nextPrefs, opts = {}) {
@@ -5773,7 +5787,17 @@
         ? rootNode
         : (doc.body || doc.documentElement);
       if (mountHost && typeof mountHost.appendChild === 'function') {
-        ensurePlanRedesignStyles(mountHost === doc.body ? doc.head : mountHost, doc);
+        if (mountHost !== doc.body) {
+          ensurePlanRedesignStyles(mountHost, doc);
+        } else {
+          const _prHead = doc.getElementById?.(PLAN_REDESIGN_STYLE_ID);
+          if (_prHead) _prHead.disabled = false;
+          else {
+            const _prSt = ensurePlanRedesignStyles(doc.head, doc);
+            if (_prSt) _prSt.setAttribute?.('data-ag-lazy-gate', 'plan');
+          }
+          if (typeof __agSetHeadStyleGate === 'function') __agSetHeadStyleGate('plan', true, doc);
+        }
         mountHost.appendChild(box);
       }
       activeWheelContainer = box;

@@ -826,35 +826,59 @@
     } catch (e) {}
     return { found: false, enabled: false, locale: '' };
   }
+  var nativeI18nCache = { at: 0, value: null, valid: false };
+  var NATIVE_I18N_CACHE_TTL_MS = 3000;
+  function invalidateNativeI18nCache() {
+    nativeI18nCache.valid = false;
+    nativeI18nCache.at = 0;
+  }
   function detectNativeHostI18n() {
+    var nowMs = Date.now ? Date.now() : (+new Date());
+    if (nativeI18nCache.valid && (nowMs - nativeI18nCache.at) < NATIVE_I18N_CACHE_TTL_MS) {
+      return nativeI18nCache.value;
+    }
+    var detected = null;
     var el = doc && doc.documentElement;
     if (el && el.getAttribute) {
       var natAttr = String(el.getAttribute('data-ag-native-i18n') || '').trim();
-      if (natAttr) return natAttr;
+      if (natAttr) detected = natAttr;
     }
-    try {
-      if (doc && typeof doc.querySelector === 'function' && doc.querySelector('[data-testid="auto-locale-butter-bar"]')) {
-        return 'auto-locale';
-      }
-    } catch (e) {}
-    var fiberState = readNativeI18nProviderState();
-    if (fiberState.found) {
-      return fiberState.enabled === true ? fiberState.locale : null;
+    if (!detected) {
+      try {
+        if (doc && typeof doc.querySelector === 'function' && doc.querySelector('[data-testid="auto-locale-butter-bar"]')) {
+          detected = 'auto-locale';
+        }
+      } catch (e) {}
     }
-    try {
-      var ci18n = root && root.chrome && root.chrome.i18n;
-      if (ci18n && ci18n.__agNativeHostI18n === true) {
-        var uiLang = typeof ci18n.getUILanguage === 'function'
-          ? String(ci18n.getUILanguage() || '').trim()
-          : '';
-        return uiLang || 'native-chrome-i18n';
+    if (!detected) {
+      var fiberState = readNativeI18nProviderState();
+      if (fiberState.found) {
+        detected = fiberState.enabled === true ? fiberState.locale : null;
+        nativeI18nCache.value = detected;
+        nativeI18nCache.at = nowMs;
+        nativeI18nCache.valid = true;
+        return detected;
       }
-    } catch (e) {}
-    if (el && el.getAttribute && (!el.hasAttribute || !el.hasAttribute('data-ag-prism-lang-owned'))) {
+    }
+    if (!detected) {
+      try {
+        var ci18n = root && root.chrome && root.chrome.i18n;
+        if (ci18n && ci18n.__agNativeHostI18n === true) {
+          var uiLang = typeof ci18n.getUILanguage === 'function'
+            ? String(ci18n.getUILanguage() || '').trim()
+            : '';
+          detected = uiLang || 'native-chrome-i18n';
+        }
+      } catch (e) {}
+    }
+    if (!detected && el && el.getAttribute && (!el.hasAttribute || !el.hasAttribute('data-ag-prism-lang-owned'))) {
       var htmlLang = String(el.getAttribute('lang') || el.lang || '').trim();
-      if (htmlLang && !/^en(?:$|[-_])/i.test(htmlLang)) return htmlLang;
+      if (htmlLang && !/^en(?:$|[-_])/i.test(htmlLang)) detected = htmlLang;
     }
-    return null;
+    nativeI18nCache.value = detected;
+    nativeI18nCache.at = nowMs;
+    nativeI18nCache.valid = true;
+    return detected;
   }
   function isNativeHostI18nActive() {
     var cfg = (root && root.__AGY_I18N_CONFIG__) || I18N_CONFIG;
@@ -1976,13 +2000,31 @@
     }
     if (scanId && el._agyScanId === scanId) return;
     if (budget) {
-      if (budget.remaining <= 0 || budget.skipNode === el) return;
-      if (isHeavyTranslatedDialog(el)) return;
-      var subCount = typeof el.childElementCount === 'number'
-        ? el.childElementCount
-        : (el.children ? el.children.length : 0);
-      if (subCount > 12) return;
-      budget.remaining--;
+      if (budget.mode === 'flush') {
+        if (budget.remaining <= 0 || (budget.deadlineMs && budget.getNow() >= budget.deadlineMs)) {
+          if (budget.overflow) {
+            if (budget.overflowSet) {
+              if (!budget.overflowSet.has(el)) {
+                budget.overflow.push(el);
+                budget.overflowSet.add(el);
+              }
+            } else {
+              budget.overflow.push(el);
+            }
+          }
+          budget.exhausted = true;
+          return;
+        }
+        budget.remaining--;
+      } else {
+        if (budget.remaining <= 0 || budget.skipNode === el) return;
+        if (isHeavyTranslatedDialog(el)) return;
+        var subCount = typeof el.childElementCount === 'number'
+          ? el.childElementCount
+          : (el.children ? el.children.length : 0);
+        if (subCount > 12) return;
+        budget.remaining--;
+      }
     }
     var ignoreState = ancestorState === undefined
       ? inspectIgnoreState(el)
@@ -2327,6 +2369,7 @@
   }
 
   function reloadRuntimeState(nextData, nextConfig) {
+    invalidateNativeI18nCache();
     if (nextConfig && typeof nextConfig === 'object') {
       I18N_CONFIG = nextConfig;
       if (root) {
@@ -2444,6 +2487,15 @@
     var batchSet = typeof Set !== 'undefined' ? new Set(batch) : null;
     var flushScanId = ++currentScanId;
     var processed = 0;
+    var flushBudget = {
+      mode: 'flush',
+      remaining: 140,
+      deadlineMs: startMs + 6,
+      getNow: getNow,
+      overflow: pendingNodes,
+      overflowSet: pendingNodeSet,
+      exhausted: false
+    };
     disconnectObserver();
     try {
       for (var i = 0; i < batch.length; i++) {
@@ -2454,7 +2506,7 @@
         if (node.nodeType === 1) {
           if (node._agyScanId === flushScanId) continue;
           if (batchSet && isAncestorInBatchSet(node, batchSet)) continue;
-          translateElement(node, flushScanId);
+          translateElement(node, flushScanId, undefined, flushBudget);
           if (node.getAttribute && node.getAttribute('role') === 'dialog') {
             node._agyDialogTranslatedAt = Date.now ? Date.now() : (+new Date());
           }
@@ -2465,7 +2517,7 @@
           }
           translateTextNode(node);
         }
-        if (processed >= 1 && i + 1 < batch.length && (getNow() - startMs) >= 6) {
+        if (flushBudget.exhausted || (processed >= 1 && i + 1 < batch.length && (getNow() - startMs) >= 6)) {
           break;
         }
       }

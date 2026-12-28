@@ -249,7 +249,10 @@
   function isDomNodeRenderable(node) {
     if (!node || node.hidden || node.isConnected === false) return false;
     if (node.style?.display === 'none' || node.style?.visibility === 'hidden') return false;
-    if (typeof node.getBoundingClientRect === 'function') {
+    const _orbQuiet = typeof __agIsViewSwitchQuiet === 'function'
+      ? __agIsViewSwitchQuiet()
+      : (Date.now() < (Number(globalThis.__AG_VIEW_SWITCH_QUIET_UNTIL__) || 0));
+    if (!_orbQuiet && typeof node.getBoundingClientRect === 'function') {
       const r = node.getBoundingClientRect();
       if (r && (r.width <= 0 || r.height <= 0)) return false;
     }

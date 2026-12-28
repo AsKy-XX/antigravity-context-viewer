@@ -7337,6 +7337,7 @@
     let lastAppliedTheme = '';
     let themeInPlaceCount = 0;
     let lastTopSig = '';
+    let lastTopStructSig = '';
     let lastBottomSig = '';
     let cachedHostBodyFont = null;
     let lastContextModel = null;
@@ -8287,16 +8288,22 @@
 
     function ensureStyle() {
       if (!doc || !doc.head) return;
+      const _meterHostEl = doc.getElementById?.('ag-context-meter');
+      const _needCompactCss = Boolean(doc.getElementById?.(COMPACT_ROOT_ID) || _meterHostEl?.getAttribute?.('data-mode') === 'compact' || _meterHostEl?.getAttribute?.('data-display-mode') === 'compact');
       let st = doc.getElementById?.(COMPACT_STYLE_ID);
       if (st) {
         if (st.textContent !== COMPACT_PANE_CSS) st.textContent = COMPACT_PANE_CSS;
+        st.setAttribute('data-ag-lazy-gate', 'compact');
+        st.disabled = !_needCompactCss;
         return;
       }
       st = doc.createElement('style');
       st.id = COMPACT_STYLE_ID;
       st.setAttribute('data-ag-ws-owned', 'true');
+      st.setAttribute('data-ag-lazy-gate', 'compact');
       st.textContent = COMPACT_PANE_CSS;
       doc.head.appendChild(st);
+      try { st.disabled = !_needCompactCss; } catch { }
     }
 
     function disconnectObserver() {
@@ -8963,7 +8970,7 @@
         ctxModel?.forecast?.estimatedTurnsLeft,
         ctxModel?.forecast?.isNearCompaction ? 1 : 0,
         ctxModel?.forecast?.isNearWindowHardCap ? 1 : 0,
-        ctxModel?.cacheWarmth?.active ? `${ctxModel.cacheWarmth.state}:${ctxModel.cacheWarmth.mmss}:${ctxModel.cacheWarmth.warnRewarmPenalty ? 1 : 0}` : 'cw:0',
+        ctxModel?.cacheWarmth?.active ? `${ctxModel.cacheWarmth.state}:${ctxModel.cacheWarmth.warnRewarmPenalty ? 1 : 0}` : 'cw:0',
         rSig,
         dSig,
         invSig,
@@ -8980,7 +8987,7 @@
         (() => {
           const kx = ctxModel?.kernelXray;
           if (!kx) return 'kx:0';
-          return `kx:${kx.isRunning ? 1 : 0}:${kx.activeLayerCode || ''}:${Math.round((kx.elapsedMs || 0) / 100)}:${kx.atomicSteps?.length || 0}:${kx.contextCache?.cacheHitPct ?? ''}:${kx.safetyAudit?.totalSafetyMs || 0}`;
+          return `kx:${kx.isRunning ? 1 : 0}:${kx.activeLayerCode || ''}:${kx.atomicSteps?.length || 0}:${kx.contextCache?.cacheHitPct ?? ''}:${kx.safetyAudit?.totalSafetyMs || 0}`;
         })(),
         (() => {
           const vs = fileViewerCtrl.getState();
@@ -8988,6 +8995,160 @@
           return `fv:1:${vs.itemId}:${vs.status}:${vs.errorCode}:${vs.revealStatus}:${vs.data?.truncated ? 1 : 0}`;
         })()
       ].join('||');
+    }
+
+    function buildTopStructSig(ctxModel) {
+      const rStruct = (ctxModel?.rows || []).map(r => `${r.key}:${r.barWidthPct > 0 ? 1 : 0}:${r.children?.length ? 1 : 0}:${r.count > 0 ? 1 : 0}`).join('|');
+      const dSig = (ctxModel?.deferredItems || []).map(d => `${d.key}:${d.tokens}`).join('|');
+      const invSig = (ctxModel?.inventoryLists || []).map(it => `${it.key}:${it.count}:${expandedInvKeys.has(it.key) ? 1 : 0}:${expandedInvFullKeys.has(it.key) ? 1 : 0}`).join('|');
+      const ac = ctxModel?.controls?.autoCompact || null;
+      const acSig = ac ? `${ac.enabled ? 1 : 0}:${ac.threshold ?? ''}:${ac.busy ? 1 : 0}` : '';
+      const kx = ctxModel?.kernelXray || null;
+      const hasKx = Boolean(resolveKernelXrayApi() && kx && (kx.hasAnyData || kx.isRunning));
+      return [
+        ctxModel?.sessionId || '',
+        ctxModel?.lang || '',
+        ctxModel?.theme || '',
+        ctxModel?.usedSource || '',
+        ctxModel?.limitTokens ?? '',
+        ctxModel?.forecast?.hasCompactionLine ? 1 : 0,
+        ctxModel?.forecast?.compactionLineSource || '',
+        ctxModel?.forecast?.estimatedTurnsLeft ?? '',
+        ctxModel?.ballastSummary?.heavyWarn ? (ctxModel.ballastSummary.heavyBadgeText || '1') : '0',
+        ctxModel?.cacheWarmth?.active ? 1 : 0,
+        hasKx ? `kx:${kx.isRunning ? 1 : 0}:${kx.activeLayerCode || ''}:${kx.atomicSteps?.length || 0}` : 'kx:0',
+        rStruct,
+        dSig,
+        invSig,
+        acSig,
+        contextCollapsed ? 1 : 0,
+        acMenuOpen ? 1 : 0,
+        acCustomEditing ? 1 : 0,
+        kernelXrayExpanded ? 1 : 0,
+        expandedKeys.size,
+        fileViewerCtrl.getState() ? 'fv:1' : 'fv:0'
+      ].join('||');
+    }
+
+    function syncTopTimersInPlace(ctxModel, lang) {
+      if (!rootEl || !rootEl.isConnected) return;
+      const kx = ctxModel?.kernelXray;
+      const kxApi = resolveKernelXrayApi();
+      if (kx && kx.isRunning && kxApi) {
+        const timerNode = rootEl.querySelector?.('[data-testid="ag-compact-kernel-xray-timer"]');
+        if (timerNode) setTextIfChanged(timerNode, kxApi.formatDurCompact(kx.elapsedMs));
+      }
+      if (ctxModel?.cacheWarmth?.active) {
+        const cw = ctxModel.cacheWarmth;
+        const chipNode = rootEl.querySelector?.('[data-testid="ag-compact-cache-warmth"]');
+        if (chipNode) {
+          const nextCls = `ag-cp-chip ag-cp-cache-chip is-${cw.state}${cw.warnRewarmPenalty ? ' is-rewarm-warn' : ''}`;
+          if (chipNode.className !== nextCls) chipNode.className = nextCls;
+          setAttrIfChanged(chipNode, 'data-cache-state', cw.state);
+          setTextIfChanged(chipNode, cw.text);
+          if (chipNode.title !== cw.tooltip) chipNode.title = cw.tooltip;
+        }
+      }
+    }
+
+    function patchExistingTopInPlace(partTopEl, ctxModel, lang, copy) {
+      if (!partTopEl || !ctxModel) return false;
+      const fc = ctxModel.forecast;
+      const pctNode = partTopEl.querySelector?.('[data-testid="ag-compact-used-pct"]');
+      const ratioNode = partTopEl.querySelector?.('[data-testid="ag-compact-used-ratio"]');
+      if (!pctNode || !ratioNode) return false;
+
+      const pctText = ctxModel.usedPct !== null
+        ? `${copy.usedPrefix} ${formatPctDisplay(ctxModel.usedPct, { lang, usedTokens: ctxModel.usedTokens, limitTokens: ctxModel.limitTokens })}`
+        : `${copy.usedPrefix} ${copy.unknown}`;
+      const usedStr = formatTokensDisplay(ctxModel.usedTokens, lang);
+      const limitStr = formatTokensDisplay(ctxModel.limitTokens, lang);
+      setTextIfChanged(pctNode, pctText);
+      setTextIfChanged(ratioNode, `${usedStr} / ${limitStr}`);
+
+      const usageRow = pctNode.closest?.('.ag-cp-usage') || partTopEl.querySelector?.('.ag-cp-usage');
+      if (usageRow) {
+        const usageToneCls = fc.isNearWindowHardCap ? ' is-bad' : (fc.isNearCompaction ? ' is-warn' : '');
+        const nextCls = `ag-cp-usage${usageToneCls}`;
+        if (usageRow.className !== nextCls) usageRow.className = nextCls;
+        const bsTip = ctxModel.ballastSummary?.active && ctxModel.ballastSummary.tooltip ? ctxModel.ballastSummary.tooltip : '';
+        if (usageRow.title !== bsTip) usageRow.title = bsTip;
+      }
+
+      const barWrap = partTopEl.querySelector?.('[data-testid="ag-compact-bar-wrap"]');
+      if (barWrap) {
+        const barTips = [
+          ctxModel.ballastSummary?.active ? ctxModel.ballastSummary.tooltip : '',
+          ctxModel.cacheWarmth?.active ? ctxModel.cacheWarmth.tooltip : ''
+        ].filter(Boolean).join('\n');
+        if (barWrap.title !== barTips) barWrap.title = barTips;
+        const bar = barWrap.querySelector?.('.ag-cp-bar');
+        if (bar) setAttrIfChanged(bar, 'aria-label', `${pctText} ${usedStr} / ${limitStr}`);
+      }
+
+      for (const row of (ctxModel.rows || [])) {
+        if (row.barWidthPct > 0) {
+          const seg = partTopEl.querySelector?.(`.ag-cp-seg[data-cp-seg-key="${row.key}"]`);
+          if (seg) {
+            const nextW = `${Math.max(0.4, row.barWidthPct).toFixed(2)}%`;
+            if (seg.style.width !== nextW) seg.style.width = nextW;
+            const segTitle = `${row.label}: ${formatTokensDisplay(row.tokens, lang)} (${formatPctDisplay(row.pctOfDenom, { lang })})`;
+            if (seg.title !== segTitle) seg.title = segTitle;
+          }
+        }
+        const rEl = partTopEl.querySelector?.(`[data-cp-row-key="${row.key}"]`);
+        if (rEl) {
+          const numEl = rEl.querySelector?.('.ag-cp-num');
+          const pEl = rEl.querySelector?.('.ag-cp-pct');
+          if (numEl) setTextIfChanged(numEl, formatTokensDisplay(row.tokens, lang));
+          if (pEl) setTextIfChanged(pEl, formatPctDisplay(row.pctOfDenom, { lang, dashWhenMissing: true }));
+        }
+      }
+
+      if (fc.hasCompactionLine && fc.compactionLinePctOfWindow !== null) {
+        const cline = partTopEl.querySelector?.('[data-testid="ag-compact-compaction-line"]');
+        if (cline) {
+          const nextL = `${Math.min(99, Math.max(1, fc.compactionLinePctOfWindow)).toFixed(1)}%`;
+          if (cline.style.left !== nextL) cline.style.left = nextL;
+        }
+        const clineRow = partTopEl.querySelector?.('[data-testid="ag-compact-compaction-caption"]');
+        if (clineRow?.firstElementChild) {
+          const lineValStr = formatTokensDisplay(fc.compactionLineTokens, lang);
+          const tpl = fc.compactionLineSource === 'host' ? copy.compactionLineHost : copy.compactionLineObs;
+          setTextIfChanged(clineRow.firstElementChild, `▲ ${fmtTpl(tpl, { val: lineValStr })}`);
+        }
+      }
+
+      const distRow = partTopEl.querySelector?.('[data-testid="ag-compact-distance-row"]');
+      if (distRow) {
+        const nextDistCls = `ag-cp-row is-meta${fc.isNearCompaction ? ' is-warn' : ''}`;
+        if (distRow.className !== nextDistCls) distRow.className = nextDistCls;
+        const dNum = distRow.querySelector?.('.ag-cp-num');
+        const dPct = distRow.querySelector?.('.ag-cp-pct');
+        if (dNum) setTextIfChanged(dNum, fc.hasCompactionLine ? formatTokensDisplay(fc.distanceToCompactionTokens, lang, { dashWhenMissing: true }) : '—');
+        if (dPct) setTextIfChanged(dPct, fc.hasCompactionLine ? formatPctDisplay(fc.distanceToCompactionPctOfWindow, { lang, dashWhenMissing: true }) : '—');
+      }
+
+      const availRow = partTopEl.querySelector?.('[data-testid="ag-compact-available-row"]');
+      if (availRow) {
+        const aNum = availRow.querySelector?.('.ag-cp-num');
+        const aPct = availRow.querySelector?.('.ag-cp-pct');
+        if (aNum) setTextIfChanged(aNum, formatTokensDisplay(fc.windowRemainingTokens, lang, { dashWhenMissing: true }));
+        if (aPct) setTextIfChanged(aPct, formatPctDisplay(fc.windowRemainingPct, { lang, dashWhenMissing: true }));
+      }
+
+      const kxSnap = ctxModel?.kernelXray || null;
+      if (kxSnap) {
+        const sumEl = partTopEl.querySelector?.('.ag-cp-kx-summary');
+        if (sumEl) {
+          const topbarKxSummary = formatCompactTopbarKernelSummary(kxSnap, ctxModel?.cacheMetrics || null, lang);
+          setTextIfChanged(sumEl, topbarKxSummary.text);
+          const nextTip = topbarKxSummary.tooltip || topbarKxSummary.text;
+          if (sumEl.title !== nextTip) sumEl.title = nextTip;
+        }
+      }
+      syncTopTimersInPlace(ctxModel, lang);
+      return true;
     }
 
     function buildBottomRenderSig(ctxModel, qModel, paneWidth = 0) {
@@ -9336,6 +9497,7 @@
         if (!isNativeSlotsSnapshotUnchanged(mountedScrollEl)) {
           syncOverviewNativeSlots(mountedScrollEl);
         }
+        syncTopTimersInPlace(ctxModel, lang);
         syncCooldownTickTimer(qModel);
         syncCacheWarmthTickTimer(ctxModel);
         return { mounted: true, rendered: false, skipped: true, reason: 'equiv_signature' };
@@ -9490,7 +9652,22 @@
         && existingPartTop.parentElement === rootEl
         && existingPartBottom.parentElement === rootEl
       );
-      const shouldBuildTop = Boolean(!focusedInExistingTop && (!canIncrementalSwap || topSig !== lastTopSig));
+      const topStructSig = buildTopStructSig(ctxModel);
+      const canPatchExistingTopInPlace = Boolean(
+        canIncrementalSwap
+        && !focusedInExistingTop
+        && !contextCollapsed
+        && expandedKeys.size === 0
+        && !kernelXrayExpanded
+        && !acMenuOpen
+        && !acCustomEditing
+        && topStructSig === lastTopStructSig
+      );
+      let shouldBuildTop = Boolean(!focusedInExistingTop && (!canIncrementalSwap || topSig !== lastTopSig));
+      if (shouldBuildTop && canPatchExistingTopInPlace && patchExistingTopInPlace(existingPartTop, ctxModel, lang, copy)) {
+        shouldBuildTop = false;
+      }
+      const hadExistingKxDrawer = Boolean(existingPartTop?.querySelector?.('[data-testid="ag-compact-kernel-xray-drawer"]'));
       const shouldBuildBottom = Boolean(!canIncrementalSwap || bottomSig !== lastBottomSig);
       const preserveCtxBottomBodyInPlace = Boolean(
         focusedInExistingCtxControls
@@ -9501,6 +9678,7 @@
       );
 
       lastTopSig = topSig;
+      lastTopStructSig = topStructSig;
       lastBottomSig = bottomSig;
       lastRenderSig = sig;
       lastSessionEquivSig = preEquivSig;
@@ -9508,7 +9686,7 @@
       lastAppliedTheme = theme;
       pendingData = null;
       pendingHiddenSync = false;
-      domRebuildCount += 1;
+      if (shouldBuildTop || shouldBuildBottom) domRebuildCount += 1;
 
       const mk = (tag, cls, txt) => {
         const el = doc.createElement(tag);
@@ -9693,7 +9871,11 @@
 
         kxWrap.appendChild(kxBtn);
         if (kernelXrayExpanded) {
-          kxWrap.appendChild(buildKxDrawerEl(kxSnap));
+          const builtDrawer = buildKxDrawerEl(kxSnap);
+          if (hadExistingKxDrawer && builtDrawer?.style) {
+            builtDrawer.style.animation = 'none';
+          }
+          kxWrap.appendChild(builtDrawer);
         }
         partTop.appendChild(kxWrap);
       }
@@ -9898,7 +10080,8 @@
           expandedKeys.add(row.key);
           rEl.setAttribute('aria-expanded', 'true');
           if (!findDirectDetailEl(li)) {
-            li.appendChild(buildRowDetailEl(row));
+            const liveRow = (lastContextModel?.rows || []).find((r) => r && r.key === row.key) || row;
+            li.appendChild(buildRowDetailEl(liveRow));
           }
           applyHighlightKey(pinnedKey);
         }
@@ -11853,9 +12036,23 @@
     return pickRightmostToggleButton(visibleButtons);
   }
 
+  const _overviewToggleBtnCache = typeof WeakMap === 'function' ? new WeakMap() : null;
   function findOverviewToggleButton(doc) {
     if (!doc || typeof doc.querySelectorAll !== 'function') return null;
-    const candidates = Array.from(doc.querySelectorAll('button, [role="button"]'));
+    const _ovNow = Date.now();
+    if (_overviewToggleBtnCache) {
+      const _cached = _overviewToggleBtnCache.get(doc);
+      if (_cached && _cached.btn && (_ovNow - _cached.at) < 1500) {
+        const _cb = _cached.btn;
+        if (_cb.isConnected !== false && !_cb.hidden && _cb.getAttribute?.('aria-hidden') !== 'true') {
+          return _cb;
+        }
+      }
+    }
+    let candidates = Array.from(doc.querySelectorAll('button[aria-label], button[title], button[data-testid], button[data-overview-panel-toggle], [role="button"][aria-label], [role="button"][title], [role="button"][data-testid], [role="button"][data-overview-panel-toggle]'));
+    if (candidates.length === 0) {
+      candidates = Array.from(doc.querySelectorAll('button, [role="button"]'));
+    }
     const visibleButtons = [];
     for (const btn of candidates) {
       if (!btn || btn.id === OVERVIEW_MODE_TOGGLE_ID) continue;
@@ -11868,17 +12065,20 @@
         btn.getAttribute?.('data-overview-panel-toggle') || ''
       ].join(' ');
       if (!/切换概览面板|切換概覽面板|toggle overview|overview panel|overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle/i.test(meta)) continue;
-      if (btn.hidden || btn.getAttribute?.('aria-hidden') === 'true' || !isVisibleElement(btn)) continue;
+      if (btn.hidden || btn.getAttribute?.('aria-hidden') === 'true' || btn.closest?.('[hidden]')) continue;
       if (typeof btn.getBoundingClientRect === 'function') {
         const r = btn.getBoundingClientRect();
         if (r.width === 0 && r.height === 0) continue;
         if (r.left < 220 && r.width > 0) continue;
-      }
+      } else if (!isVisibleElement(btn)) continue;
       if (btn.parentElement) visibleButtons.push(btn);
     }
-    if (visibleButtons.length === 0) return null;
-    if (visibleButtons.length === 1) return visibleButtons[0];
-    return selectPreferredOverviewToggleButton(doc, visibleButtons);
+    const _ovRes = visibleButtons.length === 0 ? null : (visibleButtons.length === 1 ? visibleButtons[0] : selectPreferredOverviewToggleButton(doc, visibleButtons));
+    if (_overviewToggleBtnCache) {
+      if (_ovRes) _overviewToggleBtnCache.set(doc, { btn: _ovRes, at: _ovNow });
+      else _overviewToggleBtnCache.delete(doc);
+    }
+    return _ovRes;
   }
 
   function isWindowControlNode(el) {
@@ -13932,6 +14132,7 @@
       } else if (st.textContent !== COMPACT_PANE_CSS) {
         st.textContent = COMPACT_PANE_CSS;
       }
+      st.disabled = false;
     }
 
     let hasHostDivider = false;

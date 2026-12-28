@@ -5474,6 +5474,17 @@
 
     function ensureStyles() {
       if (!doc || !doc.head || typeof doc.createElement !== 'function') return;
+      if (typeof __agMountSplitHeadStyle === 'function') {
+        __agMountSplitHeadStyle(
+          doc,
+          STYLE_ID,
+          buildSessionStorageCss(),
+          /data-ag-session-storage-badge|ag-topbar-storage-wrap|ag-topbar-storage-pill|ag-topbar-storage-text|ag-topbar-storage-popover/,
+          'storage',
+          { 'data-ag-ws-owned': 'true' }
+        );
+        return;
+      }
       if (doc.getElementById?.(STYLE_ID)) return;
       const st = doc.createElement('style');
       st.id = STYLE_ID;
@@ -6330,6 +6341,8 @@
       if (topbarPopover.getAttribute('data-open') !== 'true') {
         popoverReturnFocusEl = (doc?.activeElement && doc.activeElement !== doc.body) ? doc.activeElement : topbarPill;
       }
+      try { __agSetHeadStyleGate('storage', true, doc); } catch { }
+      topbarPopover.hidden = false;
       const coords = positionTopbarPopover();
       topbarPopover.setAttribute('data-open', 'true');
       topbarPill?.setAttribute?.('aria-expanded', 'true');
@@ -6342,7 +6355,11 @@
       clearPopoverHoverTimer();
       const wasOpen = topbarPopover?.getAttribute?.('data-open') === 'true';
       topbarPopover?.removeAttribute?.('data-open');
+      if (topbarPopover) topbarPopover.hidden = true;
       topbarPill?.setAttribute?.('aria-expanded', 'false');
+      if (!(modalRoot && modalRoot.isConnected !== false)) {
+        try { __agSetHeadStyleGate('storage', false, doc); } catch { }
+      }
       if (!isAnyOverlaySurfaceOpen()) {
         detachLiteModeAttrObserver();
       }
@@ -6463,6 +6480,7 @@
 
         topbarPopover = doc.createElement('div');
         topbarPopover.id = TOPBAR_POPOVER_ID;
+        topbarPopover.hidden = true;
         topbarPopover.setAttribute('role', 'region');
         markStoragePluginOwnedNode(topbarPopover);
 
@@ -6528,7 +6546,7 @@
       if (textSpan && textSpan.textContent !== sizeText) textSpan.textContent = sizeText;
 
       buildPopoverContent(topbarPopover, sessStats, copy, { allowDraftQuickClear });
-      positionTopbarPopover();
+      if (topbarPopover.getAttribute('data-open') === 'true') positionTopbarPopover();
       topbarWrap._lastPillSig = pillSig;
       if (sessionChanged && modalRoot && modalRoot.isConnected !== false) {
         renderCleanupModalContents();
@@ -11263,6 +11281,7 @@
     function openCleanupCenter(openOpts = {}) {
       if (!doc || !doc.body || disposed) return null;
       ensureStyles();
+      try { __agSetHeadStyleGate('storage', true, doc); } catch { }
 
       const alreadyOpen = Boolean(modalRoot && modalRoot.isConnected !== false);
       if (!alreadyOpen) {
@@ -11411,6 +11430,9 @@
       modalRoot = null;
       modalRefs = null;
       searchComposing = false;
+      if (topbarPopover?.getAttribute?.('data-open') !== 'true') {
+        try { __agSetHeadStyleGate('storage', false, doc); } catch { }
+      }
       try { doc?.getElementById?.(CLEANUP_MODAL_ID)?.remove?.(); } catch { }
       if (!isAnyOverlaySurfaceOpen()) {
         detachLiteModeAttrObserver();

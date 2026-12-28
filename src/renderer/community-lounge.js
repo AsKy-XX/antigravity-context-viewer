@@ -5130,6 +5130,17 @@
 
   function ensureStyleInjected(doc) {
     if (!doc || !doc.head) return;
+    if (typeof __agMountSplitHeadStyle === 'function') {
+      __agMountSplitHeadStyle(
+        doc,
+        COMMUNITY_STYLE_ID,
+        COMMUNITY_LOUNGE_CSS,
+        /data-ag-sidebar-community|ag-sidebar-community/,
+        'community',
+        { 'data-ag-ws-owned': 'true', 'data-ag-meter-ui': 'true', 'data-ag-plugin-i18n': 'true' }
+      );
+      return;
+    }
     const existing = doc.getElementById?.(COMMUNITY_STYLE_ID);
     if (existing) {
       if (existing.textContent !== COMMUNITY_LOUNGE_CSS) existing.textContent = COMMUNITY_LOUNGE_CSS;
@@ -15508,6 +15519,7 @@
       if (viewState.floatingOpen) closeFloatingCard({ restoreFocus: false });
       closeSiblingFullPages();
       ensureStyleInjected(doc);
+      try { __agSetHeadStyleGate('community', true, doc); } catch { }
       const pg = ensureFullPageEl();
       if (!pg) return { active: false };
       if (!viewState.fullPageOpen) {
@@ -15538,6 +15550,7 @@
       closeOpenDropdown();
       teardownHiddenTickerTracks('fullpage');
       if (!viewState.fullPageOpen) {
+        if (!viewState.floatingOpen) { try { __agSetHeadStyleGate('community', false, doc); } catch { } }
         if (pageEl) {
           pageEl.hidden = true;
           pageEl.setAttribute('data-cl-paused', 'true');
@@ -15583,6 +15596,7 @@
         floatingReturnFocusEl = opts?.triggerEl || prevReturnFocus || sidebarBtnEl || null;
       }
       if (typeof opts.collapsed === 'boolean') viewState.floatingCollapsed = opts.collapsed;
+      try { __agSetHeadStyleGate('community', true, doc); } catch { }
       viewState.floatingOpen = true;
       if (storeState.paused) fc.setAttribute('data-cl-paused', 'true');
       else fc.removeAttribute('data-cl-paused');
@@ -15599,6 +15613,7 @@
       closeOpenDropdown();
       const wasOpen = viewState.floatingOpen;
       viewState.floatingOpen = false;
+      if (!viewState.fullPageOpen) { try { __agSetHeadStyleGate('community', false, doc); } catch { } }
       clearFloatingCardShell();
       teardownHiddenTickerTracks('floating');
       if (floatingEl) {
@@ -16057,10 +16072,14 @@
       return nodes;
     }
 
+    const _communityTrapCache = typeof WeakMap === 'function' ? new WeakMap() : null;
     function isCommunityBtnTrappedHorizontally(mountNode, btnEl) {
       const checkEl = mountNode || btnEl;
       const parentEl = checkEl?.parentElement;
       if (!parentEl) return false;
+      const isQuietNow = typeof __agIsViewSwitchQuiet === 'function'
+        ? __agIsViewSwitchQuiet()
+        : (Date.now() < (Number(globalThis.__AG_VIEW_SWITCH_QUIET_UNTIL__) || 0));
       const isWrappedOwnRow = Boolean(mountNode && mountNode !== btnEl && mountNode.getAttribute?.(SIDEBAR_COMMUNITY_ROW_ATTR) === 'true');
       const parentCls = String(parentEl.className || '');
       const parentIsRow = Boolean(
@@ -16068,29 +16087,47 @@
         || parentEl.style?.flexDirection === 'row-reverse'
         || (/\b(flex-row|flex-row-reverse|nav-row)\b/.test(parentCls) && !/\bflex-col\b/.test(parentCls))
       );
+      if (isQuietNow && isWrappedOwnRow) return parentIsRow;
+      if (parentIsRow) return true;
+      const _trapNow = Date.now();
+      const _trapSig = `${parentCls}|${parentEl.childElementCount || 0}|${isWrappedOwnRow ? 1 : 0}|${Math.round(Number(win?.innerWidth || 0))}`;
+      if (_communityTrapCache) {
+        const _tc = _communityTrapCache.get(parentEl);
+        if (_tc && _tc.sig === _trapSig && (_trapNow - _tc.at) < 500) {
+          return _tc.val;
+        }
+      }
       let parentComputedRow = false;
-      if (!parentIsRow && typeof win?.getComputedStyle === 'function') {
+      if (!parentIsRow && typeof win?.getComputedStyle === 'function' && !isQuietNow) {
         try {
           const pcs = win.getComputedStyle(parentEl);
           parentComputedRow = Boolean(pcs && String(pcs.display || '').includes('flex') && (pcs.flexDirection === 'row' || pcs.flexDirection === 'row-reverse'));
         } catch { }
       }
-      if (parentIsRow || parentComputedRow) return true;
-      if (!isWrappedOwnRow && btnEl && typeof btnEl.getBoundingClientRect === 'function') {
+      let trapped = Boolean(parentIsRow || parentComputedRow);
+      if (!trapped && !isWrappedOwnRow && !isQuietNow && btnEl && typeof btnEl.getBoundingClientRect === 'function') {
         try {
           const br = btnEl.getBoundingClientRect();
           if (br && br.width > 0 && br.height > 0) {
             for (const sib of Array.from(parentEl.children || [])) {
               if (!sib || sib === btnEl || typeof sib.getBoundingClientRect !== 'function') continue;
               const sr = sib.getBoundingClientRect();
-              if (sr && sr.width > 0 && sr.height > 0 && Math.abs(sr.top - br.top) < 6 && Math.abs(sr.left - br.left) >= 12) return true;
+              if (sr && sr.width > 0 && sr.height > 0 && Math.abs(sr.top - br.top) < 6 && Math.abs(sr.left - br.left) >= 12) {
+                trapped = true;
+                break;
+              }
             }
           }
         } catch { }
       }
-      return false;
+      if (_communityTrapCache && !isQuietNow) {
+        _communityTrapCache.set(parentEl, { sig: _trapSig, at: _trapNow, val: trapped });
+      }
+      return trapped;
     }
 
+    let _lastHealthyCommunityAt = 0;
+    let _lastHealthyCommunityParent = null;
     function isCommunitySidebarPositionHealthy() {
       if (!sidebarBtnEl || sidebarBtnEl.isConnected === false) return false;
       if (sidebarBtnEl.id !== SIDEBAR_COMMUNITY_BTN_ID) return false;
@@ -16098,18 +16135,27 @@
       if (!boundSidebarContainer || boundSidebarContainer.isConnected === false || !boundSidebarContainer.contains?.(sidebarBtnEl)) {
         return false;
       }
-      const allBtns = collectAllSidebarCommunityButtons();
-      if (allBtns.length !== 1 || allBtns[0] !== sidebarBtnEl) return false;
-      const hasRowWrap = Boolean(
+      const hasRowWrapFast = Boolean(
         sidebarRowEl
         && sidebarRowEl !== sidebarBtnEl
         && sidebarRowEl.isConnected !== false
         && sidebarRowEl.getAttribute?.(SIDEBAR_COMMUNITY_ROW_ATTR) === 'true'
         && sidebarBtnEl.parentElement === sidebarRowEl
       );
-      const mountNode = hasRowWrap ? sidebarRowEl : sidebarBtnEl;
-      const mountParent = mountNode.parentElement;
-      if (!mountParent) return false;
+      const mountNodeFast = hasRowWrapFast ? sidebarRowEl : sidebarBtnEl;
+      const mountParentFast = mountNodeFast.parentElement;
+      if (!mountParentFast) return false;
+      const nowHealthMs = Date.now();
+      if (
+        _lastHealthyCommunityParent === mountParentFast
+        && (nowHealthMs - _lastHealthyCommunityAt) < 2500
+      ) {
+        return true;
+      }
+      const allBtns = collectAllSidebarCommunityButtons();
+      if (allBtns.length !== 1 || allBtns[0] !== sidebarBtnEl) return false;
+      const mountNode = mountNodeFast;
+      const mountParent = mountParentFast;
       if (isCommunityBtnTrappedHorizontally(mountNode, sidebarBtnEl)) return false;
       const insightsRow = doc.querySelector?.('[data-ag-sidebar-insights-row="true"]') || null;
       const insightsBtn = doc.getElementById?.('ag-sidebar-insights-btn') || doc.querySelector?.('[data-ag-sidebar-insights="true"]') || null;
@@ -16125,6 +16171,8 @@
           return false;
         }
       }
+      _lastHealthyCommunityParent = mountParent;
+      _lastHealthyCommunityAt = nowHealthMs;
       return true;
     }
 
