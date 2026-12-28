@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   REPO_ROOT,
   createAntigravityHostFixtureHtml,
@@ -1329,7 +1330,26 @@ export async function runFullUiAudit({ windowMode = 'normal' } = {}) {
   }
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
+const isAuditDirectRun = (() => {
+  if (!process.argv[1]) return false;
+  const norm = (rawPath) => {
+    const abs = path.resolve(String(rawPath || ''));
+    let real = abs;
+    try {
+      real = (typeof fs.realpathSync.native === 'function' ? fs.realpathSync.native : fs.realpathSync)(abs);
+    } catch {
+      real = abs;
+    }
+    return process.platform === 'win32' ? real.replace(/^\\\\\?\\/, '').toLowerCase() : real;
+  };
+  try {
+    return norm(fileURLToPath(import.meta.url)) === norm(process.argv[1]);
+  } catch {
+    return false;
+  }
+})();
+
+if (isAuditDirectRun) {
   const mode = process.argv.includes('--maximized') ? 'maximized' : 'normal';
   const outPath = process.argv.find(a => a.startsWith('--out='))?.slice(6);
   const res = await runFullUiAudit({ windowMode: mode });

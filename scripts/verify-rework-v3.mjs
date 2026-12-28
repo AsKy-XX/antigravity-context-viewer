@@ -2273,7 +2273,26 @@ async function main() {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
+const isVerifyDirectRun = (() => {
+  if (!process.argv[1]) return false;
+  const norm = (rawPath) => {
+    const abs = path.resolve(String(rawPath || ''));
+    let real = abs;
+    try {
+      real = (typeof fs.realpathSync.native === 'function' ? fs.realpathSync.native : fs.realpathSync)(abs);
+    } catch {
+      real = abs;
+    }
+    return process.platform === 'win32' ? real.replace(/^\\\\\?\\/, '').toLowerCase() : real;
+  };
+  try {
+    return norm(__filename) === norm(process.argv[1]);
+  } catch {
+    return false;
+  }
+})();
+
+if (isVerifyDirectRun) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);

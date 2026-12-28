@@ -7557,7 +7557,10 @@ module.exports = {
 
 if (require.main === module) {
   main().catch(error => {
-    console.error('执行失败:', error.message);
+    const errCode = error && typeof error.code === 'string' ? error.code.trim() : '';
+    const errMsg = error && error.message !== undefined ? String(error.message) : String(error || '');
+    const prefix = errCode && !errMsg.includes(errCode) ? `执行失败 [${errCode}]:` : '执行失败:';
+    console.error(prefix, errMsg);
     process.exitCode = 1;
   });
 }
