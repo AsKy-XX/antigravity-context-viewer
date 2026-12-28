@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.19 (2026-12-28)</b> · Fixed Storage Cleanup Center truncation and hidden scrollbars (PR #618 / #617) by moving status/retention cards into Tab 3 and decoupling Tab 2 body scroll from fixed footer for single-scrollbar zero-occlusion layouts; split .ag-scc-retention-checkbox to preserve row selection contracts; hardened sidebar rescue single-column mounting, wrapper penetration, root-boundary guards, and dedupe safety. Thanks @Leon40818 · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.20 (2026-12-28)</b> · Subagent parent quota rollup &amp; cost-weighted apportionment (PR #624/#621); 4-pane split request replay &amp; context hydration (PR #629); indexed SQLite ledger paging &amp; OTLP high-water cursor (PR #628); AutoGuard/SSRF hardening &amp; deterministic CI (PR #627/#630); session-switch quiet window perf (PR #631) plus custom HTTP headers, Settings filter/search &amp; NTFS Junction fixes (#619-#626). Thanks @creep-crow @AsKy-XX @awasllll0317 · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
