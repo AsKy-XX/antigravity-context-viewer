@@ -85869,6 +85869,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       return;
     }
     if (id !== prevRoute || layoutChanged || paneCountChanged) {
+      if (id !== prevRoute) {
+        try { lsWatchdogCtrl?.noteRouteNavigation?.(id); } catch { }
+      }
       invalidateHostLayoutSignature();
       marketplaceRecheckForced = true;
       scheduleMarkHostTopRightControlWrappers(60);
@@ -91204,12 +91207,14 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         titleSilentStalled: typeof t === 'function' ? t('lsWatchdog.titleSilentStalled') : 'Current chat appears stalled',
         titleBackgroundStalled: typeof t === 'function' ? t('lsWatchdog.titleBackgroundStalled') : 'A background chat appears stalled',
         titleFleetStalled: typeof t === 'function' ? t('lsWatchdog.titleFleetStalled') : '{count} concurrent chats appear stalled',
+        titleTrajectoryLoadStalled: typeof t === 'function' ? t('lsWatchdog.titleTrajectoryLoadStalled') : 'Chat history failed to load (language server stalled)',
         descStartTimeout: typeof t === 'function' ? t('lsWatchdog.descStartTimeout') : 'New chat or subagent startup timed out. Auto-restart was skipped to protect active chats; click to hot-restart the language server without closing the app.',
         descExecutorStalled: typeof t === 'function' ? t('lsWatchdog.descExecutorStalled') : 'Executor did not process the previous input; this chat may be stalled. Click to hot-restart the language server without closing the app.',
         descRpcUnresponsive: typeof t === 'function' ? t('lsWatchdog.descRpcUnresponsive') : 'Language server did not respond to consecutive health probes. Click to hot-restart the language server without closing the app.',
         descSilentStalled: typeof t === 'function' ? t('lsWatchdog.descSilentStalled') : 'The current turn has made no progress with no active command running. Click to hot-restart the language server without closing the app.',
         descBackgroundStalled: typeof t === 'function' ? t('lsWatchdog.descBackgroundStalled') : 'A background chat has made no progress with no active child command running and may be silently stalled. Click to hot-restart the language server without closing the app.',
         descFleetStalled: typeof t === 'function' ? t('lsWatchdog.descFleetStalled') : '{count} running chats have made no progress and the language server executor may be blocked or deadlocked. Click to hot-restart the language server without closing the app.',
+        descTrajectoryLoadStalled: typeof t === 'function' ? t('lsWatchdog.descTrajectoryLoadStalled') : 'Opening this conversation timed out while the language server trajectory loader is unresponsive. Click to hot-restart the language server without closing the app; drafts and pending sends are protected.',
         btnRestart: typeof t === 'function' ? t('lsWatchdog.btnRestart') : 'Hot Restart Server',
         restarting: typeof t === 'function' ? t('lsWatchdog.restarting') : 'Restarting...',
         restartOk: typeof t === 'function' ? t('lsWatchdog.restartOk') : 'Language server restarted. Retry sending or start a new chat.',
@@ -91332,8 +91337,42 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       const SILENT_HANG_PROBE_COOLDOWN_MS = 15000;
       const SILENT_HANG_WAKE_GAP_MS = 15000;
       const SEND_SLA_THRESHOLD_MS = 25000;
+      const TRAJECTORY_LOAD_STALL_THRESHOLD_MS = 12000;
       const FLEET_BG_STALL_THRESHOLD_MS = 45000;
       const readMonoNowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 0);
+
+      const detectHostChatRouteLoadingState = (docObj) => {
+        if (!docObj || typeof docObj.querySelectorAll !== 'function') {
+          return { hasLoadingSpinner: false, hasChatContent: false };
+        }
+        const isPluginOwned = (el) => Boolean(
+          el?.closest?.('[data-ag-plugin-overlay], #ag-meter-root, #ag-top-alert-stack, #ag-cmdk-nav-root, #ag-full-session-panel-host, #ag-usage-report-studio-host')
+        );
+        const isHostChrome = (el) => Boolean(
+          el?.closest?.('aside, nav, header, form, [contenteditable="true"], [role="navigation"], [role="toolbar"]')
+        );
+        let hasLoadingSpinner = false;
+        try {
+          const spinners = docObj.querySelectorAll('.animate-spin, [role="progressbar"]');
+          for (let i = 0; i < spinners.length && i < 24; i += 1) {
+            const sp = spinners[i];
+            if (!sp || sp.hidden || isPluginOwned(sp) || isHostChrome(sp)) continue;
+            hasLoadingSpinner = true;
+            break;
+          }
+        } catch { }
+        let hasChatContent = false;
+        try {
+          const msgs = docObj.querySelectorAll('[data-testid*="turn"], [data-testid*="message"], [data-message-id], article, main .prose, main pre');
+          for (let i = 0; i < msgs.length && i < 16; i += 1) {
+            const m = msgs[i];
+            if (!m || m.hidden || isPluginOwned(m) || isHostChrome(m)) continue;
+            hasChatContent = true;
+            break;
+          }
+        } catch { }
+        return { hasLoadingSpinner, hasChatContent };
+      };
 
       if (typeof createLsWatchdogController === 'function') {
         lsWatchdogCtrl = createLsWatchdogController({
@@ -91351,6 +91390,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             probeCooldownMs: SILENT_HANG_PROBE_COOLDOWN_MS,
             wakeGapMs: SILENT_HANG_WAKE_GAP_MS,
             sendSlaMs: SEND_SLA_THRESHOLD_MS,
+            trajectoryLoadStallMs: TRAJECTORY_LOAD_STALL_THRESHOLD_MS,
             fleetBgStallMs: FLEET_BG_STALL_THRESHOLD_MS
           }
         });
@@ -91400,6 +91440,15 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         const progressSig = scanHydrated
           ? `${stepCount ?? ''}|${scanMatchesRoute ? (state.scan?.generatorCount ?? '') : ''}|${scanMatchesRoute ? (state.scan?.latestCallId ?? '') : ''}|${stepSig}|${streamProgressSig}|${state.sessionCalls?.length ?? 0}|${latestCall?.callId || ''}|${latestCall?.outputTokens ?? ''}|${latestCall?.status || ''}|${state.latest?.actual ?? ''}`
           : '';
+        const routeScanReady = Boolean(
+          normCid && (
+            (scanMatchesRoute && Number(state.latest?.actual || 0) > 0)
+            || (state.turnState && sameRouteId(state.turnState.cascadeId || state.turnState.conversationId || '', normCid) && (Number(state.turnState.stepCount || 0) > 0 || Number(state.turnState.streamBytes || 0) > 0))
+          )
+        );
+        const routeLoadUi = (normCid && !routeScanReady)
+          ? detectHostChatRouteLoadingState(typeof document !== 'undefined' ? document : null)
+          : { hasLoadingSpinner: false, hasChatContent: routeScanReady };
         lsWatchdogCtrl.tick({
           activeRouteId: cid,
           isCompacting: Boolean(state.compacting),
@@ -91410,6 +91459,10 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           stepCount,
           stepSig,
           progressSig,
+          routeScanReady,
+          routeLoadingSpinner: routeLoadUi.hasLoadingSpinner,
+          routeHasContent: routeLoadUi.hasChatContent,
+          documentHidden: Boolean(typeof document !== 'undefined' && document.hidden),
           livePendingRequest: state.livePendingRequest || null,
           hostLive,
           workspacePath: scanMatchesRoute ? (state.scan?.workspacePath || '') : ''
@@ -91534,7 +91587,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             !hasMainPush
             && res
             && res.ok !== false
-            && (res.state === 'ls_rpc_unresponsive' || res.state === 'silent_turn_stalled' || res.state === 'fleet_sessions_stalled' || res.state === 'executor_input_stalled' || res.state === 'background_session_stalled')
+            && (res.state === 'ls_rpc_unresponsive' || res.state === 'silent_turn_stalled' || res.state === 'fleet_sessions_stalled' || res.state === 'executor_input_stalled' || res.state === 'background_session_stalled' || res.state === 'trajectory_load_stalled')
           ) {
             try {
               globalThis.__AG_METER_HANDLE_LS_ALERT__?.({

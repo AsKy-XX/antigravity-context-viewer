@@ -15,6 +15,8 @@ const {
     probeCooldownMs: 15000,
     wakeGapMs: 15000,
     sendSlaMs: 25000,
+    trajectoryLoadStallMs: 12000,
+    trajectoryLoadProbeCooldownMs: 15000,
     fleetBgStallMs: 45000,
     fleetBgProbeCooldownMs: 30000,
     dismissSuppressMs: 120000,
@@ -367,6 +369,7 @@ const {
     let ws1006LastProbeAt = 0;
     let lastKnownCascadeIds = [];
     let pendingStartCascade = null;
+    let pendingRouteLoad = null;
     let lastTickWallMs = 0;
     let lastTickMonoMs = 0;
     let probeInFlight = false;
@@ -426,6 +429,9 @@ const {
       const rawKind = String(payload?.kind || '');
       if (rawKind === 'ls_rpc_unresponsive') {
         return 'ls_rpc_unresponsive';
+      }
+      if (rawKind === 'trajectory_load_stalled') {
+        return 'trajectory_load_stalled';
       }
       const count = Number.isFinite(Number(payload?.stalledCount)) && Number(payload.stalledCount) > 0
         ? Math.floor(Number(payload.stalledCount))
@@ -739,6 +745,26 @@ const {
       }
     }
 
+    function noteRouteNavigation(rawCascadeId = '', opts = {}) {
+      const cid = normalizeCascadeId(rawCascadeId);
+      const now = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : nowFn();
+      if (!cid) {
+        pendingRouteLoad = null;
+        return null;
+      }
+      if (pendingRouteLoad && pendingRouteLoad.cascadeId === cid) {
+        return pendingRouteLoad;
+      }
+      pendingRouteLoad = {
+        cascadeId: cid,
+        startedAtMs: now,
+        lastProbeAt: 0,
+        resolved: false,
+        alerted: false
+      };
+      return pendingRouteLoad;
+    }
+
     function resetAll() {
       stateEpoch += 1;
       cascadeTracks.clear();
@@ -748,6 +774,7 @@ const {
       ws1006Timestamps = [];
       ws1006LastProbeAt = 0;
       pendingStartCascade = null;
+      pendingRouteLoad = null;
       lastFleetProbeAt = 0;
     }
 
@@ -765,6 +792,10 @@ const {
       if (pendingStartCascade) {
         pendingStartCascade.startedAtMs = now;
         pendingStartCascade.lastProbeAt = 0;
+      }
+      if (pendingRouteLoad && !pendingRouteLoad.resolved) {
+        pendingRouteLoad.startedAtMs = now;
+        pendingRouteLoad.lastProbeAt = 0;
       }
       for (const entry of pendingSendSlaByCascade.values()) {
         entry.sentAtMs = now;
@@ -1156,6 +1187,88 @@ const {
 
       syncHostLiveBackgroundTracks(hostLive, activeCid, now);
 
+      // Historical conversation cold-load stall detection (detects LS CascadeManager.LoadTrajectory deadlock)
+      if (!activeCid || isCompacting || pendingStartCascade) {
+        if (!activeCid) pendingRouteLoad = null;
+      } else {
+        const hasLoadSignals = snapshot.routeLoadingSpinner !== undefined
+          || snapshot.routeHasContent !== undefined
+          || snapshot.routeScanReady !== undefined;
+        if (hasLoadSignals) {
+          const isRouteLoaded = Boolean(
+            snapshot.routeHasContent === true
+            || (snapshot.routeScanReady === true && snapshot.routeLoadingSpinner !== true)
+          );
+          const isDocHidden = snapshot.documentHidden === true;
+          if (!pendingRouteLoad || pendingRouteLoad.cascadeId !== activeCid) {
+            pendingRouteLoad = {
+              cascadeId: activeCid,
+              startedAtMs: now,
+              lastProbeAt: 0,
+              resolved: isRouteLoaded,
+              alerted: false
+            };
+          } else if (isRouteLoaded) {
+            const wasAlerted = pendingRouteLoad.alerted === true;
+            pendingRouteLoad.resolved = true;
+            pendingRouteLoad.alerted = false;
+            if (wasAlerted) {
+              try {
+                onAlert({
+                  cleared: true,
+                  kind: 'trajectory_load_stalled',
+                  reason: 'trajectory_load_recovered',
+                  cascadeId: activeCid
+                });
+              } catch { }
+            }
+          }
+          const shouldWatchLoad = Boolean(
+            pendingRouteLoad
+            && !pendingRouteLoad.resolved
+            && !isDocHidden
+            && (snapshot.routeLoadingSpinner === true || snapshot.routeHasContent === false)
+          );
+          if (shouldWatchLoad) {
+            const loadStalledMs = now - pendingRouteLoad.startedAtMs;
+            const loadCooldownReady = pendingRouteLoad.lastProbeAt === 0
+              || (now - pendingRouteLoad.lastProbeAt) >= cfg.trajectoryLoadProbeCooldownMs;
+            if (loadStalledMs >= cfg.trajectoryLoadStallMs && !probeInFlight && loadCooldownReady) {
+              pendingRouteLoad.lastProbeAt = now;
+              const targetLoadCid = activeCid;
+              launchProbe({
+                probeMode: 'trajectory_load',
+                cascadeId: targetLoadCid,
+                stalledMs: loadStalledMs,
+                expectedRunning: false
+              }, (res) => {
+                const curLoad = pendingRouteLoad && pendingRouteLoad.cascadeId === targetLoadCid
+                  ? pendingRouteLoad
+                  : null;
+                if (res.state === 'healthy') {
+                  if (curLoad && (res.notFound === true || res.inMemory === true)) {
+                    curLoad.resolved = true;
+                  }
+                  return;
+                }
+                if (res.state === 'trajectory_load_stalled' || res.state === 'ls_rpc_unresponsive') {
+                  if (curLoad) curLoad.alerted = true;
+                  emitAlertRespectingDismiss({
+                    kind: res.state,
+                    cascadeId: targetLoadCid,
+                    stalledMs: loadStalledMs,
+                    scope: res.scope || 'trajectory_loader',
+                    detectedAt: nowFn(),
+                    cleared: false
+                  });
+                }
+              });
+              return { action: 'probed_trajectory_load', cascadeId: activeCid, stalledMs: loadStalledMs };
+            }
+          }
+        }
+      }
+
       if (activeCid && isCompacting) {
         cascadeTracks.delete(activeCid);
       } else if (activeCid && !isCompacting) {
@@ -1473,6 +1586,7 @@ const {
         cascadeTrackCount: cascadeTracks.size,
         cascadeTracks: Array.from(cascadeTracks.values()).map((e) => ({ ...e })),
         pendingStartCascade: pendingStartCascade ? { ...pendingStartCascade } : null,
+        pendingRouteLoad: pendingRouteLoad ? { ...pendingRouteLoad } : null,
         pendingSendSlaCount: pendingSendSlaByCascade.size,
         pendingSendSla: Array.from(pendingSendSlaByCascade.values()).map((e) => ({ ...e })),
         wsInFlightCount: wsInFlightByKey.size,
@@ -1487,6 +1601,7 @@ const {
 
     return {
       tick,
+      noteRouteNavigation,
       noteStartCascadeBegin,
       noteStartCascadeSettled,
       noteSendBegin,

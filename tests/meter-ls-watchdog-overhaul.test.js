@@ -4255,3 +4255,213 @@ test('RescueVaultAndSafety: severity-tiered cooldown preemption, 5m alert TTL, 2
   assert.equal(alertEl.getAttribute('data-kind'), 'executor_input_stalled');
   assert.equal(alertEl.querySelector('.ag-ls-alert-title')?.textContent, 'EXECUTOR_STALLED_TITLE');
 });
+
+test('TrajectoryLoadStall: probeMode=trajectory_load confirms cold-load deadlock with 0 WMI captures, honors inMem/404/fallback, and renderer auto-recovers banner', async () => {
+  meterMain.resetLsWatchdogStateForTest();
+  const origin = 'http://127.0.0.1:43199';
+  const cidDeadlock = '72d3762a-8eb4-4612-a6dd-21a782d715c9';
+  const cidInMem = 'ace884b7-e6f6-4dbf-a812-7fc7f2f4c16d';
+  const cidNotFound = '00000000-0000-4000-8000-000000000000';
+  let wmiCaptureCalls = 0;
+  const captureFn = async () => {
+    wmiCaptureCalls += 1;
+    return { childCount: 0, processes: [] };
+  };
+
+  // 1. In-memory conversation returns healthy (zero false positives) with 0 WMI captures
+  const inMemRes = await meterMain.checkLanguageServerHealthAndSilentHang(
+    origin,
+    { probeMode: 'trajectory_load', cascadeId: cidInMem, stalledMs: 18000 },
+    {
+      emitAlert: false,
+      _captureSnapshot: captureFn,
+      _callRpc: async (method) => {
+        if (method === 'GetWorkingDirectories') return {};
+        if (method === 'GetAllCascadeTrajectories') {
+          return {
+            trajectorySummaries: {
+              [cidInMem]: { status: 'CASCADE_RUN_STATUS_IDLE', stepCount: 200 }
+            }
+          };
+        }
+        throw new Error(`unexpected method ${method}`);
+      }
+    }
+  );
+  assert.equal(inMemRes.state, 'healthy');
+  assert.equal(inMemRes.inMemory, true);
+  assert.equal(wmiCaptureCalls, 0);
+
+  // 2. Non-existent conversation returns healthy (notFound=true) with 0 WMI captures
+  const notFoundRes = await meterMain.checkLanguageServerHealthAndSilentHang(
+    origin,
+    { probeMode: 'trajectory_load', cascadeId: cidNotFound, stalledMs: 18000 },
+    {
+      emitAlert: false,
+      _captureSnapshot: captureFn,
+      _callRpc: async (method) => {
+        if (method === 'GetWorkingDirectories') return {};
+        if (method === 'GetAllCascadeTrajectories') return { trajectorySummaries: {} };
+        if (method === 'GetConversationMetadata')
+          throw new Error('not_found: trajectory not found');
+        throw new Error(`unexpected method ${method}`);
+      }
+    }
+  );
+  assert.equal(notFoundRes.state, 'healthy');
+  assert.equal(notFoundRes.notFound, true);
+  assert.equal(wmiCaptureCalls, 0);
+
+  // 3. Cold-load deadlock: base RPC & GetAllCascadeTrajectories succeed, GetConversationMetadata times out -> trajectory_load_stalled
+  const alertsEmitted = [];
+  const fakeWc = {
+    id: 77,
+    isDestroyed: () => false,
+    mainFrame: { url: `${origin}/` },
+    getURL: () => `${origin}/`,
+    send: (_ch, p) => alertsEmitted.push(p)
+  };
+  // First emit a lower-severity executor_input_stalled alert (severity=1) so we verify severity=3 cooldown preemption
+  const lowAlert = meterMain.handleRendererConsoleForLsWatchdog(
+    fakeWc,
+    'Executor has not processed the previous input yet',
+    { level: 3, frame: fakeWc.mainFrame, now: 1000000, captureSnapshot: false }
+  );
+  assert.equal(lowAlert?.kind, 'executor_input_stalled');
+  const deadlockRes = await meterMain.checkLanguageServerHealthAndSilentHang(
+    origin,
+    { probeMode: 'trajectory_load', cascadeId: cidDeadlock, stalledMs: 15000 },
+    {
+      wc: fakeWc,
+      now: 1001000,
+      emitAlert: true,
+      _captureSnapshot: captureFn,
+      _callRpc: async (method) => {
+        if (method === 'GetWorkingDirectories') return {};
+        if (method === 'GetAllCascadeTrajectories') {
+          return {
+            trajectorySummaries: {
+              [cidInMem]: { status: 'CASCADE_RUN_STATUS_IDLE', stepCount: 200 }
+            }
+          };
+        }
+        if (method === 'GetConversationMetadata') {
+          throw new Error('The operation was aborted due to timeout');
+        }
+        throw new Error(`unexpected method ${method}`);
+      }
+    }
+  );
+  assert.equal(deadlockRes.state, 'trajectory_load_stalled');
+  assert.equal(deadlockRes.stalled, true);
+  assert.equal(deadlockRes.scope, 'trajectory_loader');
+  assert.equal(wmiCaptureCalls, 0);
+  const activeAlert = meterMain.getActiveLsHealthAlertState({ now: 1001500 });
+  assert.equal(activeAlert?.kind, 'trajectory_load_stalled');
+
+  // 4. Older LS without GetConversationMetadata falls back to GetCascadeTrajectory(verbosity=0)
+  const fallbackMethods = [];
+  const fallbackRes = await meterMain.checkLanguageServerHealthAndSilentHang(
+    origin,
+    { probeMode: 'trajectory_load', cascadeId: cidDeadlock, stalledMs: 15000 },
+    {
+      emitAlert: false,
+      _captureSnapshot: captureFn,
+      _callRpc: async (method, body) => {
+        fallbackMethods.push({ method, body });
+        if (method === 'GetWorkingDirectories') return {};
+        if (method === 'GetAllCascadeTrajectories') return { trajectorySummaries: {} };
+        if (method === 'GetConversationMetadata') throw new Error('HTTP 404: 404 page not found');
+        if (method === 'GetCascadeTrajectory')
+          throw new Error('The operation was aborted due to timeout');
+        throw new Error(`unexpected method ${method}`);
+      }
+    }
+  );
+  assert.equal(fallbackRes.state, 'trajectory_load_stalled');
+  assert.ok(
+    fallbackMethods.some(
+      (m) => m.method === 'GetCascadeTrajectory' && m.body?.trajectoryVerbosity === 0
+    )
+  );
+  assert.equal(wmiCaptureCalls, 0);
+
+  // 5. Renderer state machine: detects prolonged spinner -> probes trajectory_load -> emits alert -> auto-clears on content load
+  let clock = 500000;
+  const rendererAlerts = [];
+  const rendererProbes = [];
+  const ctrl = lsWatchdog.createLsWatchdogController({
+    now: () => clock,
+    monoNow: () => clock,
+    checkLsHealth: async (payload) => {
+      rendererProbes.push(payload);
+      return {
+        ok: true,
+        state: 'trajectory_load_stalled',
+        cascadeId: payload.cascadeId,
+        scope: 'trajectory_loader'
+      };
+    },
+    onAlert: (p) => rendererAlerts.push(p),
+    config: { trajectoryLoadStallMs: 12000, trajectoryLoadProbeCooldownMs: 15000 }
+  });
+
+  ctrl.noteRouteNavigation(cidDeadlock, { nowMs: clock });
+  // Hidden tab must not probe
+  clock += 14000;
+  const hiddenTick = ctrl.tick({
+    activeRouteId: cidDeadlock,
+    routeLoadingSpinner: true,
+    routeHasContent: false,
+    routeScanReady: false,
+    documentHidden: true
+  });
+  assert.equal(hiddenTick.action, 'idle');
+  assert.equal(rendererProbes.length, 0);
+
+  // Visible tab with spinner after >= 12s triggers trajectory_load probe and emits alert
+  const probeTick = ctrl.tick({
+    activeRouteId: cidDeadlock,
+    routeLoadingSpinner: true,
+    routeHasContent: false,
+    routeScanReady: false,
+    documentHidden: false
+  });
+  assert.equal(probeTick.action, 'probed_trajectory_load');
+  await ctrl.flushActiveProbeForTest();
+  assert.equal(rendererProbes.length, 1);
+  assert.equal(rendererProbes[0].probeMode, 'trajectory_load');
+  assert.equal(rendererAlerts.length, 1);
+  assert.equal(rendererAlerts[0].kind, 'trajectory_load_stalled');
+
+  // Once content actually loads, pendingRouteLoad resolves and emits cleared=true automatically
+  clock += 2000;
+  ctrl.tick({
+    activeRouteId: cidDeadlock,
+    routeLoadingSpinner: false,
+    routeHasContent: true,
+    routeScanReady: true,
+    documentHidden: false
+  });
+  assert.equal(rendererAlerts.length, 2);
+  assert.equal(rendererAlerts[1].cleared, true);
+  assert.equal(rendererAlerts[1].reason, 'trajectory_load_recovered');
+
+  // 6. UI banner rendering & 32-locale parity for trajectory_load_stalled
+  const localeDir = path.join(ROOT, 'src', 'renderer', 'locales');
+  const localeFiles = fs.readdirSync(localeDir).filter((f) => f.endsWith('.json'));
+  assert.equal(localeFiles.length, 29);
+  for (const lf of localeFiles) {
+    const dict = JSON.parse(fs.readFileSync(path.join(localeDir, lf), 'utf8'));
+    assert.ok(
+      typeof dict['lsWatchdog.titleTrajectoryLoadStalled'] === 'string' &&
+        dict['lsWatchdog.titleTrajectoryLoadStalled'].trim().length > 0,
+      `missing titleTrajectoryLoadStalled in ${lf}`
+    );
+    assert.ok(
+      typeof dict['lsWatchdog.descTrajectoryLoadStalled'] === 'string' &&
+        dict['lsWatchdog.descTrajectoryLoadStalled'].trim().length > 0,
+      `missing descTrajectoryLoadStalled in ${lf}`
+    );
+  }
+});
