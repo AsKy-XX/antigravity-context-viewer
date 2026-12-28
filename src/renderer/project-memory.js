@@ -1251,7 +1251,7 @@ function createProjectMemory(deps) {
     }
     return false;
   };
-  const observer = new MutationObserver(records => {
+  const handleProjectMemoryMutations = (records) => {
     if (disposed || frame || !records || records.length === 0) return;
     const activeEl = document.activeElement;
     const activeEditable = activeEl && activeEl.nodeType === 1 && (activeEl.isContentEditable === true || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT') ? activeEl : null;
@@ -1355,10 +1355,18 @@ function createProjectMemory(deps) {
     if (shouldSchedule) {
       schedule();
     }
-  });
+  };
   document.addEventListener('ag-conversation-environment', mountEnvironment);
   refreshCachedConvViews(true);
-  observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'data-cascade-id'] });
+  let observer = null;
+  const sharedBusPm = (document.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+  if (sharedBusPm && sharedBusPm.doc === document && sharedBusPm.bodyAttrDomBus && typeof sharedBusPm.bodyAttrDomBus.subscribe === 'function') {
+    const unsubPm = sharedBusPm.bodyAttrDomBus.subscribe(handleProjectMemoryMutations);
+    observer = { disconnect: unsubPm };
+  } else if (typeof MutationObserver === 'function') {
+    observer = new MutationObserver(handleProjectMemoryMutations);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'data-cascade-id'] });
+  }
 
   document.getElementById(PROJECT_MEMORY_STYLE_ID)?.remove();
   const style = el('style');

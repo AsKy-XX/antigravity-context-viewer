@@ -333,10 +333,87 @@
       return winObj.__AGSharedDomBus;
     }
     const MutObs = winObj.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
-    const makeChannel = (getTarget, obsOpts) => {
+    const channels = [];
+    let hiddenDisconnected = Boolean(doc.hidden);
+    const INLINE_EDIT_TAGS = new Set(['SPAN', 'P', 'BR', 'B', 'I', 'EM', 'STRONG', 'CODE', 'FONT', 'U', 'S']);
+    const isPureEditorInlineNode = (n) => {
+      if (!n) return true;
+      if (n.nodeType === 3) return true;
+      if (n.nodeType !== 1) return false;
+      const tag = String(n.tagName || '').toUpperCase();
+      if (!INLINE_EDIT_TAGS.has(tag)) return false;
+      if (
+        n.getAttribute?.('data-testid')
+        || n.getAttribute?.('data-attachment-id')
+        || n.getAttribute?.('role')
+        || n.getAttribute?.('data-lexical-decorator')
+      ) {
+        return false;
+      }
+      if (n.childElementCount > 0 && typeof n.querySelector === 'function') {
+        if (n.querySelector('img, button, [role], [data-testid], [data-attachment-id], [data-lexical-decorator]')) {
+          return false;
+        }
+      }
+      return true;
+    };
+    const isPureEditorTextEditBatch = (muts) => {
+      if (!Array.isArray(muts) || muts.length === 0) return false;
+      for (let i = 0; i < muts.length; i += 1) {
+        const m = muts[i];
+        if (!m || m.type !== 'childList') return false;
+        const tgt = m.target;
+        const tgtEl = tgt && tgt.nodeType === 3 ? tgt.parentElement : tgt;
+        if (!tgtEl || tgtEl.nodeType !== 1) return false;
+        const inEditor = tgtEl.isContentEditable === true
+          || tgtEl.getAttribute?.('contenteditable') === 'true'
+          || Boolean(tgtEl.closest?.('[contenteditable="true"]'));
+        if (!inEditor) return false;
+        const added = m.addedNodes;
+        if (added && added.length) {
+          for (let j = 0; j < added.length; j += 1) {
+            if (!isPureEditorInlineNode(added[j])) return false;
+          }
+        }
+        const removed = m.removedNodes;
+        if (removed && removed.length) {
+          for (let j = 0; j < removed.length; j += 1) {
+            if (!isPureEditorInlineNode(removed[j])) return false;
+          }
+        }
+      }
+      return true;
+    };
+    const makeChannel = (getTarget, obsOpts, channelOpts) => {
+      const pauseWhenHidden = Boolean(channelOpts && channelOpts.pauseWhenHidden);
+      const debounceMs = Number(channelOpts && channelOpts.debounceMs) || 0;
+      const ignorePureEditorTextEdits = Boolean(channelOpts && channelOpts.ignorePureEditorTextEdits);
       const subs = new Set();
       let mo = null;
       let curKey = null;
+      let debounceTimer = null;
+      let bufferedMuts = [];
+      const flushBuffered = () => {
+        debounceTimer = null;
+        if (bufferedMuts.length === 0) return;
+        const batch = bufferedMuts;
+        bufferedMuts = [];
+        for (const fn of Array.from(subs)) {
+          try { fn(batch); } catch { }
+        }
+      };
+      const disconnectMo = () => {
+        if (debounceTimer) {
+          try { clearTimeout(debounceTimer); } catch { }
+          debounceTimer = null;
+        }
+        bufferedMuts = [];
+        if (mo) {
+          try { mo.disconnect(); } catch { }
+          mo = null;
+        }
+        curKey = null;
+      };
       const resolveTargets = () => {
         const raw = getTarget();
         const list = Array.isArray(raw) ? raw : [raw];
@@ -349,6 +426,10 @@
       };
       const ensure = () => {
         if (!MutObs || subs.size === 0) return;
+        if (pauseWhenHidden && (hiddenDisconnected || doc.hidden)) {
+          disconnectMo();
+          return;
+        }
         const targets = resolveTargets();
         if (targets.length === 0) return;
         const nextKey = targets.length === 1 ? targets[0] : targets;
@@ -359,6 +440,18 @@
         if (mo) { try { mo.disconnect(); } catch { } mo = null; }
         curKey = nextKey;
         mo = new MutObs((muts) => {
+          if (ignorePureEditorTextEdits && isPureEditorTextEditBatch(muts)) {
+            return;
+          }
+          if (debounceMs > 0) {
+            if (Array.isArray(muts) && muts.length > 0 && bufferedMuts.length < 256) {
+              for (let i = 0; i < muts.length && bufferedMuts.length < 256; i += 1) bufferedMuts.push(muts[i]);
+            }
+            if (!debounceTimer) {
+              debounceTimer = setTimeout(flushBuffered, debounceMs);
+            }
+            return;
+          }
           for (const fn of Array.from(subs)) {
             try { fn(muts); } catch { }
           }
@@ -367,24 +460,37 @@
           try { mo.observe(targets[i], obsOpts); } catch { }
         }
       };
-      return {
+      const ch = {
         subscribe(fn) {
           if (typeof fn !== 'function') return () => { };
           subs.add(fn);
           ensure();
           return () => {
             subs.delete(fn);
-            if (subs.size === 0 && mo) {
-              try { mo.disconnect(); } catch { }
-              mo = null;
-              curKey = null;
-            }
+            if (subs.size === 0) disconnectMo();
           };
         },
         rebind: ensure,
-        getSubscriberCount: () => subs.size
+        suspend: disconnectMo,
+        isObserving: () => Boolean(mo),
+        getSubscriberCount: () => subs.size,
+        pauseWhenHidden
       };
+      channels.push(ch);
+      return ch;
     };
+    const syncVisibility = () => {
+      const nowHidden = Boolean(doc.hidden);
+      if (nowHidden === hiddenDisconnected) return;
+      hiddenDisconnected = nowHidden;
+      for (let i = 0; i < channels.length; i += 1) {
+        const ch = channels[i];
+        if (!ch.pauseWhenHidden) continue;
+        if (nowHidden) ch.suspend();
+        else ch.rebind();
+      }
+    };
+    try { doc.addEventListener?.('visibilitychange', syncVisibility, { passive: true }); } catch { }
     const bus = {
       busVersion: SHARED_DOM_BUS_VERSION,
       doc,
@@ -393,12 +499,55 @@
         {
           attributes: true,
           attributeFilter: ['data-theme', 'data-agy-theme', 'data-color-scheme', 'data-mode', 'class', 'data-ag-popover-tone', 'data-ag-lite-mode']
-        }
+        },
+        { pauseWhenHidden: false }
       ),
-      sidebarDomBus: makeChannel(() => doc.querySelector?.('[data-testid="left-sidebar"]') || doc.body, { childList: true, subtree: true }),
-      portalMenuBus: makeChannel(() => doc.body, { childList: true, subtree: false })
+      sidebarDomBus: makeChannel(() => doc.querySelector?.('[data-testid="left-sidebar"]') || doc.body, { childList: true, subtree: true }, { pauseWhenHidden: true }),
+      portalMenuBus: makeChannel(() => doc.body, { childList: true, subtree: false }, { pauseWhenHidden: true }),
+      bodyDomBus: makeChannel(() => doc.body || doc.documentElement, { childList: true, subtree: true }, { pauseWhenHidden: true, ignorePureEditorTextEdits: true }),
+      bodyAttrDomBus: makeChannel(
+        () => doc.body || doc.documentElement,
+        {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: [
+            'data-pinned',
+            'data-focused',
+            'data-active',
+            'data-cascade-id',
+            'aria-label',
+            'data-uri',
+            'data-file-path',
+            'data-local-path',
+            'title',
+            'href',
+            'data-side-panel-open',
+            'data-aux-pane-open',
+            'data-side-panel-strip',
+            'data-side-panel-body',
+            'data-side-panel-focus-scope',
+            'data-aux-pane-focus-scope',
+            'data-ag-cs-overview-shell',
+            'data-split-overlaid',
+            'data-ag-aux-hidden-closed',
+            'data-display-mode',
+            'data-om-session-chat-hidden',
+            'data-side-panel-maximized',
+            'hidden',
+            'style',
+            'class'
+          ]
+        },
+        { pauseWhenHidden: true }
+      ),
+      streamBodyDomBus: makeChannel(() => doc.body || doc.documentElement, { childList: true, subtree: true }, { pauseWhenHidden: true, debounceMs: 120 }),
+      syncVisibility
     };
-    try { winObj.__AGSharedDomBus = bus; } catch { }
+    try {
+      winObj.__AGSharedDomBus = bus;
+      winObj.__AGHostDomMutationBus = bus;
+    } catch { }
     return bus;
   }
 
@@ -5248,7 +5397,7 @@
         background: color-mix(in srgb, var(--foreground, #f4f4f5) 16%, var(--sidebar, var(--ag-host-bg, #18181b)));
         color: var(--foreground, #f4f4f5);
         font-size: 8px;
-        font-weight: 600;
+        font-weight: 500;
         line-height: 1;
         font-variant-numeric: tabular-nums;
         box-shadow: 0 0 0 1px var(--sidebar, var(--ag-host-bg, #18181b));
@@ -14932,6 +15081,7 @@
     isInsideChatStreamSubtree,
     isWindowMinimizedOffscreen,
     buildSidebarRecentCss,
+    ensureSharedDomBus,
     createSidebarRecentController
   };
 

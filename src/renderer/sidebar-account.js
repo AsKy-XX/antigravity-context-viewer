@@ -6940,11 +6940,18 @@ ${sharedTierBadgeCss}
     const sr = node.attachShadow({ mode: 'open' });
     if (!sr) return false;
     const sharedCss = buildStyles();
-    const stEl = document.createElement('style');
-    stEl.textContent = sharedCss;
+    const adoptSbCss = (targetSr) => {
+      if (typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function'
+        && globalThis.__AGAdoptSharedShadowCss(targetSr, 'ag-sidebar-account-v1', sharedCss)) {
+        return;
+      }
+      const stNode = document.createElement('style');
+      stNode.textContent = sharedCss;
+      targetSr.appendChild(stNode);
+    };
     const wrap = document.createElement('div');
     wrap.innerHTML = buildTriggerMarkup();
-    sr.appendChild(stEl);
+    adoptSbCss(sr);
     while (wrap.firstChild) sr.appendChild(wrap.firstChild);
 
     const existingPortal = document.getElementById?.(POPOVER_HOST_ID);
@@ -6965,11 +6972,9 @@ ${sharedTierBadgeCss}
     const popSr = typeof popHost.attachShadow === 'function' ? popHost.attachShadow({ mode: 'open' }) : null;
     const delegatedRoots = [];
     if (popSr) {
-      const popSt = document.createElement('style');
-      popSt.textContent = sharedCss;
       const popWrap = document.createElement('div');
       popWrap.innerHTML = buildPopoverMarkup();
-      popSr.appendChild(popSt);
+      adoptSbCss(popSr);
       while (popWrap.firstChild) popSr.appendChild(popWrap.firstChild);
       if (document.body) {
         try { document.body.appendChild(popHost); } catch { }
@@ -6992,11 +6997,9 @@ ${sharedTierBadgeCss}
     qPortalHost.style.cssText = `position:fixed;top:0;left:0;width:0;height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible;pointer-events:none;z-index:${POPOVER_Z_INDEX};`;
     const qPortalSr = typeof qPortalHost.attachShadow === 'function' ? qPortalHost.attachShadow({ mode: 'open' }) : null;
     if (qPortalSr) {
-      const qSt = document.createElement('style');
-      qSt.textContent = sharedCss;
       const qWrap = document.createElement('div');
       qWrap.innerHTML = buildQuotaPortalMarkup();
-      qPortalSr.appendChild(qSt);
+      adoptSbCss(qPortalSr);
       while (qWrap.firstChild) qPortalSr.appendChild(qWrap.firstChild);
       if (document.body) {
         try { document.body.appendChild(qPortalHost); } catch { }
@@ -7327,9 +7330,6 @@ ${sharedTierBadgeCss}
         window.addEventListener('ag-host-theme-palette-change', themePaletteChangeHandler);
         window.addEventListener('ag-host-theme-config-updated', themePaletteChangeHandler);
       }
-      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-        document.addEventListener('ag-host-theme-palette-change', themePaletteChangeHandler);
-      }
     }
     if (!liteModeHandler) {
       liteModeHandler = (ev) => {
@@ -7659,9 +7659,6 @@ ${sharedTierBadgeCss}
       if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
         try { window.removeEventListener('ag-host-theme-palette-change', themePaletteChangeHandler); } catch { }
         try { window.removeEventListener('ag-host-theme-config-updated', themePaletteChangeHandler); } catch { }
-      }
-      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
-        try { document.removeEventListener('ag-host-theme-palette-change', themePaletteChangeHandler); } catch { }
       }
       themePaletteChangeHandler = null;
     }

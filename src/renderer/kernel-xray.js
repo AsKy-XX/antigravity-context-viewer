@@ -2126,6 +2126,9 @@
       if (observer && observing) {
         try { observer.disconnect(); } catch { }
       }
+      if (observer && typeof observer.observe !== 'function') {
+        observer = null;
+      }
       observing = false;
     };
 
@@ -2157,62 +2160,64 @@
       }, Number(opts.debounceMs) > 0 ? Number(opts.debounceMs) : 120);
     };
 
+    const handleKernelXrayMutations = (mutations) => {
+      if (!shouldObserve()) {
+        disconnectObserver();
+        return;
+      }
+      const cached = chatBadgeSyncCache.get(doc) || null;
+      const hasValidCache = Boolean(
+        cached
+        && !cached.idleCleared
+        && Array.isArray(cached.entries)
+        && cached.entries.length > 0
+        && cached.entries.every((entry) => isValidCachedBadgeEntry(entry, cached.scopeRoot))
+      );
+      const isIdleCached = Boolean(cached && cached.idleCleared);
+      const nowMs = readNowMs();
+      const activeCooldownMs = Number.isFinite(Number(cached?.emptyScanCooldownMs))
+        ? Number(cached.emptyScanCooldownMs)
+        : defaultCooldownMs;
+      const inNegativeCooldown = Boolean(
+        cached
+        && !cached.idleCleared
+        && Array.isArray(cached.entries)
+        && cached.entries.length === 0
+        && Number(cached.emptyScanAt) > 0
+        && (nowMs - cached.emptyScanAt) < activeCooldownMs
+      );
+      for (const m of mutations || []) {
+        const tgt = m?.target;
+        if (tgt && (isInsidePluginOwnedTree(tgt) || isNonChatUiRegion(tgt))) continue;
+        if (!hasValidCache && isStreamingContentMutation(m)) continue;
+        if (hasValidCache) {
+          if (!mutationTouchesRunningTarget(m, cached.entries)) continue;
+          scheduleSync(false);
+          break;
+        }
+        if (isIdleCached) {
+          if (!mutationTouchesRunningTarget(m, null)) continue;
+          const curSnap = getSnapshotFn();
+          if (!curSnap || !curSnap.isRunning || !curSnap.chatMicroBadgeText) continue;
+          scheduleSync(true);
+          break;
+        }
+        if (inNegativeCooldown) {
+          if (!mutationTouchesRunningTarget(m, null)) continue;
+          cached.emptyScanAt = 0;
+          scheduleSync(true);
+          break;
+        }
+        if (m?.type === 'characterData' && !mutationTouchesRunningTarget(m, null)) continue;
+        scheduleSync(false);
+        break;
+      }
+    };
+
     const ensureObserverCreated = () => {
       if (observer || !ObserverCtor) return observer;
       try {
-        observer = new ObserverCtor((mutations) => {
-          if (!shouldObserve()) {
-            disconnectObserver();
-            return;
-          }
-          const cached = chatBadgeSyncCache.get(doc) || null;
-          const hasValidCache = Boolean(
-            cached
-            && !cached.idleCleared
-            && Array.isArray(cached.entries)
-            && cached.entries.length > 0
-            && cached.entries.every((entry) => isValidCachedBadgeEntry(entry, cached.scopeRoot))
-          );
-          const isIdleCached = Boolean(cached && cached.idleCleared);
-          const nowMs = readNowMs();
-          const activeCooldownMs = Number.isFinite(Number(cached?.emptyScanCooldownMs))
-            ? Number(cached.emptyScanCooldownMs)
-            : defaultCooldownMs;
-          const inNegativeCooldown = Boolean(
-            cached
-            && !cached.idleCleared
-            && Array.isArray(cached.entries)
-            && cached.entries.length === 0
-            && Number(cached.emptyScanAt) > 0
-            && (nowMs - cached.emptyScanAt) < activeCooldownMs
-          );
-          for (const m of mutations || []) {
-            const tgt = m?.target;
-            if (tgt && (isInsidePluginOwnedTree(tgt) || isNonChatUiRegion(tgt))) continue;
-            if (!hasValidCache && isStreamingContentMutation(m)) continue;
-            if (hasValidCache) {
-              if (!mutationTouchesRunningTarget(m, cached.entries)) continue;
-              scheduleSync(false);
-              break;
-            }
-            if (isIdleCached) {
-              if (!mutationTouchesRunningTarget(m, null)) continue;
-              const curSnap = getSnapshotFn();
-              if (!curSnap || !curSnap.isRunning || !curSnap.chatMicroBadgeText) continue;
-              scheduleSync(true);
-              break;
-            }
-            if (inNegativeCooldown) {
-              if (!mutationTouchesRunningTarget(m, null)) continue;
-              cached.emptyScanAt = 0;
-              scheduleSync(true);
-              break;
-            }
-            if (m?.type === 'characterData' && !mutationTouchesRunningTarget(m, null)) continue;
-            scheduleSync(false);
-            break;
-          }
-        });
+        observer = new ObserverCtor(handleKernelXrayMutations);
       } catch {
         observer = null;
       }
@@ -2221,10 +2226,17 @@
 
     const connectObserver = () => {
       if (!shouldObserve() || observing || !doc.body) return false;
+      const sharedBusKx = (doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+      if (sharedBusKx && sharedBusKx.doc === doc && sharedBusKx.bodyDomBus && typeof sharedBusKx.bodyDomBus.subscribe === 'function') {
+        const unsubKx = sharedBusKx.bodyDomBus.subscribe(handleKernelXrayMutations);
+        observer = { disconnect: unsubKx };
+        observing = true;
+        return true;
+      }
       const obs = ensureObserverCreated();
       if (!obs) return false;
       try {
-        obs.observe(doc.body, { childList: true, subtree: true, characterData: true });
+        obs.observe(doc.body, { childList: true, subtree: true });
         observing = true;
         return true;
       } catch {

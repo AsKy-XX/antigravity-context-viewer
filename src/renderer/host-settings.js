@@ -3453,8 +3453,21 @@ function createHostSettingsController(deps = {}) {
     return pageShadow || pageEl;
   }
 
-  function syncHostTypographyToPages() {
+  let _lastHostTypographyCache = { font: '', weight: '', at: 0 };
+
+  function readHostTypographySnapshot() {
     try {
+      const nowMs = Date.now();
+      const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+      const existingRootFont = String(docEl?.style?.getPropertyValue?.('--ag-host-font-family') || '').trim();
+      const existingRootWeight = String(docEl?.style?.getPropertyValue?.('--ag-host-font-weight') || '').trim();
+      if (existingRootFont && existingRootWeight) {
+        _lastHostTypographyCache = { font: existingRootFont, weight: existingRootWeight, at: nowMs };
+        return { hostFont: existingRootFont, hostWeight: existingRootWeight };
+      }
+      if (_lastHostTypographyCache.font && (nowMs - _lastHostTypographyCache.at) < 4000) {
+        return { hostFont: _lastHostTypographyCache.font, hostWeight: _lastHostTypographyCache.weight };
+      }
       const bodyCs = (typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.body)
         ? getComputedStyle(document.body)
         : null;
@@ -3463,20 +3476,46 @@ function createHostSettingsController(deps = {}) {
       const hostWeight = (Number.isFinite(parsedWeight) && parsedWeight >= 300 && parsedWeight <= 450)
         ? String(parsedWeight)
         : '350';
-      if (typeof document !== 'undefined' && document.documentElement?.style?.setProperty) {
-        if (hostFont) document.documentElement.style.setProperty('--ag-host-font-family', hostFont);
-        document.documentElement.style.setProperty('--ag-host-font-weight', hostWeight);
+      _lastHostTypographyCache = { font: hostFont, weight: hostWeight, at: nowMs };
+      return { hostFont, hostWeight };
+    } catch {
+      return { hostFont: '', hostWeight: '350' };
+    }
+  }
+
+  function applyHostTypographySnapshot(snap) {
+    try {
+      const { hostFont, hostWeight } = snap || readHostTypographySnapshot();
+      const setPropIfChanged = (node, prop, val) => {
+        if (!node?.style?.setProperty) return;
+        if (node.style.getPropertyValue?.(prop) === val) return;
+        node.style.setProperty(prop, val);
+      };
+      const writeRoot = () => {
+        if (typeof document !== 'undefined' && document.documentElement?.style?.setProperty) {
+          if (hostFont) setPropIfChanged(document.documentElement, '--ag-host-font-family', hostFont);
+          setPropIfChanged(document.documentElement, '--ag-host-font-weight', hostWeight);
+        }
+      };
+      if (typeof globalThis !== 'undefined' && typeof globalThis.__AGWithInternalRootStyleWrite === 'function') {
+        globalThis.__AGWithInternalRootStyleWrite(writeRoot);
+      } else {
+        writeRoot();
       }
       for (const hostNode of [pageEl, compactPageEl, accountsPageEl, modelsPageEl, billingPage, glowPageEl]) {
         if (hostNode?.style?.setProperty) {
           if (hostFont) {
-            hostNode.style.setProperty('--ag-host-font-family', hostFont);
-            hostNode.style.fontFamily = hostFont;
+            setPropIfChanged(hostNode, '--ag-host-font-family', hostFont);
+            if (hostNode.style.fontFamily !== hostFont) hostNode.style.fontFamily = hostFont;
           }
-          hostNode.style.setProperty('--ag-host-font-weight', hostWeight);
+          setPropIfChanged(hostNode, '--ag-host-font-weight', hostWeight);
         }
       }
     } catch { }
+  }
+
+  function syncHostTypographyToPages() {
+    applyHostTypographySnapshot(readHostTypographySnapshot());
   }
 
   function sampleNativeHostModalSurfaceBg(isLightTone) {
@@ -3535,16 +3574,41 @@ function createHostSettingsController(deps = {}) {
   }
 
   function syncThemeToPageHost() {
-    syncHostTypographyToPages();
     const pages = [pageEl, compactPageEl, accountsPageEl, modelsPageEl, billingPage, glowPageEl].filter(Boolean);
+    const typoSnap = readHostTypographySnapshot();
+    const docRootEl = typeof document !== 'undefined' ? document.documentElement : null;
+    const preReadBillingSurface = billingPage && docRootEl
+      ? String(
+        docRootEl.style?.getPropertyValue?.('--ag-host-bg')
+        || (typeof getComputedStyle === 'function' ? getComputedStyle(docRootEl).getPropertyValue('--ag-host-bg') : '')
+        || ''
+      ).trim()
+      : '';
+    const themed = docRootEl?.style?.getPropertyValue?.('--ag-host-theme-bg') || '';
+    const visiblePagePre = pages.find((n) => !n.hidden) || pages[0] || null;
+    let isLightHintPre = false;
+    if (docRootEl) {
+      const toneHint = String(
+        docRootEl.getAttribute?.('data-ag-popover-tone')
+        || docRootEl.getAttribute?.('data-theme')
+        || visiblePagePre?.getAttribute?.('data-panel-tone')
+        || visiblePagePre?.getAttribute?.('data-theme')
+        || activeModal?.getAttribute?.('data-theme')
+        || ''
+      ).trim().toLowerCase();
+      isLightHintPre = toneHint === 'light'
+        || (!toneHint && Boolean(docRootEl.classList?.contains?.('light') || docRootEl.classList?.contains?.('theme-light')));
+    }
+    const sampledPre = themed || sampleNativeHostModalSurfaceBg(isLightHintPre);
+
+    applyHostTypographySnapshot(typoSnap);
     if (typeof syncThemeTarget === 'function') {
       for (const p of pages) {
         try { syncThemeTarget(p); } catch { }
       }
-    } else if (typeof document !== 'undefined' && document.documentElement) {
-      const rootEl = document.documentElement;
-      const docTheme = String(rootEl.getAttribute?.('data-theme') || '').trim().toLowerCase();
-      const popTone = String(rootEl.getAttribute?.('data-ag-popover-tone') || '').trim().toLowerCase();
+    } else if (docRootEl) {
+      const docTheme = String(docRootEl.getAttribute?.('data-theme') || '').trim().toLowerCase();
+      const popTone = String(docRootEl.getAttribute?.('data-ag-popover-tone') || '').trim().toLowerCase();
       for (const p of pages) {
         if (docTheme === 'light' || docTheme === 'dark') setAttrIfChanged(p, 'data-theme', docTheme);
         if (popTone === 'light' || popTone === 'dark') setAttrIfChanged(p, 'data-panel-tone', popTone);
@@ -3553,59 +3617,52 @@ function createHostSettingsController(deps = {}) {
     }
     syncLiteModeToHostPages();
     const visiblePage = pages.find((n) => !n.hidden) || pages[0] || null;
-    let isLightHostTone = false;
+    let isLightHostTone = isLightHintPre;
     if (visiblePage) {
       isLightHostTone = Boolean(
         (visiblePage.getAttribute?.('data-panel-tone') || visiblePage.getAttribute?.('data-theme')) === 'light'
       );
-    } else if (typeof document !== 'undefined' && document.documentElement) {
-      const rootEl = document.documentElement;
-      const toneHint = String(
-        rootEl.getAttribute?.('data-ag-popover-tone')
-        || rootEl.getAttribute?.('data-theme')
-        || activeModal?.getAttribute?.('data-theme')
-        || ''
-      ).trim().toLowerCase();
-      if (toneHint === 'light') {
-        isLightHostTone = true;
-      } else if (toneHint === 'dark') {
-        isLightHostTone = false;
-      } else if (rootEl.classList?.contains?.('light') || rootEl.classList?.contains?.('theme-light')) {
-        isLightHostTone = true;
-      }
     }
     const customPanelBg = String(
       visiblePage?.style?.getPropertyValue?.('--ag-custom-panel-bg')
-      || (typeof document !== 'undefined' ? document.documentElement?.style?.getPropertyValue?.('--ag-custom-panel-bg') : '')
+      || docRootEl?.style?.getPropertyValue?.('--ag-custom-panel-bg')
       || ''
     ).trim();
-    const themed = typeof document !== 'undefined' && document.documentElement?.style?.getPropertyValue?.('--ag-host-theme-bg');
-    const sampled = themed || sampleNativeHostModalSurfaceBg(isLightHostTone);
+    const sampled = sampledPre || (isLightHostTone !== isLightHintPre ? sampleNativeHostModalSurfaceBg(isLightHostTone) : '');
 
     const useDefault = !themed && (!sampled || (typeof isStockHostSurface === 'function' && isStockHostSurface(sampled)));
     const sampledModalBg = useDefault ? (isLightHostTone ? '#ffffff' : '#181818') : sampled;
     for (const p of pages) {
       if (!p?.style?.setProperty) continue;
-      if (p === billingPage) {
-        const surface = getComputedStyle(document.documentElement).getPropertyValue('--ag-host-bg').trim();
-        if (surface) {
-          p.style.setProperty('--ag-host-bg', surface);
-          continue;
+      if (p === billingPage && preReadBillingSurface) {
+        if (p.style.getPropertyValue?.('--ag-host-bg') !== preReadBillingSurface) {
+          p.style.setProperty('--ag-host-bg', preReadBillingSurface);
         }
+        continue;
       }
-      p.style.setProperty('--ag-host-bg', useDefault ? 'initial' : sampledModalBg);
+      const nextHostBg = useDefault ? 'initial' : sampledModalBg;
+      if (p.style.getPropertyValue?.('--ag-host-bg') !== nextHostBg) {
+        p.style.setProperty('--ag-host-bg', nextHostBg);
+      }
     }
     for (const hostContainer of [activeModal, activeContentPane]) {
       if (!hostContainer) continue;
-      if (isLightHostTone) hostContainer.setAttribute?.('data-ag-cm-host-tone', 'light');
-      else hostContainer.removeAttribute?.('data-ag-cm-host-tone');
+      if (isLightHostTone) {
+        if (hostContainer.getAttribute?.('data-ag-cm-host-tone') !== 'light') {
+          hostContainer.setAttribute?.('data-ag-cm-host-tone', 'light');
+        }
+      } else if (hostContainer.hasAttribute?.('data-ag-cm-host-tone')) {
+        hostContainer.removeAttribute?.('data-ag-cm-host-tone');
+      }
       if (hostContainer.style?.setProperty) {
         if (customPanelBg) {
-          hostContainer.style.setProperty('--ag-custom-panel-bg', customPanelBg);
-        } else {
+          if (hostContainer.style.getPropertyValue?.('--ag-custom-panel-bg') !== customPanelBg) {
+            hostContainer.style.setProperty('--ag-custom-panel-bg', customPanelBg);
+          }
+        } else if (hostContainer.style.getPropertyValue?.('--ag-custom-panel-bg')) {
           hostContainer.style.removeProperty?.('--ag-custom-panel-bg');
         }
-        if (sampledModalBg) {
+        if (sampledModalBg && hostContainer.style.getPropertyValue?.('--ag-host-bg') !== sampledModalBg) {
           hostContainer.style.setProperty('--ag-host-bg', sampledModalBg);
         }
       }
@@ -4520,6 +4577,33 @@ function createHostSettingsController(deps = {}) {
     return bindNavButtonEvents(btn, 'compaction');
   }
 
+  function mountHostSettingsShadowStyles(targetShadow, fallbackStyleId, pageScope, extraLayers) {
+    if (!targetShadow) return;
+    const baseCss = typeof buildNativeSettingsPageCss === 'function'
+      ? buildNativeSettingsPageCss({ baseOnly: true })
+      : ':host { display: block; width: 100%; height: auto; overflow: visible; }';
+    const scopeCss = typeof buildNativeSettingsPageCss === 'function'
+      ? buildNativeSettingsPageCss({ scope: pageScope || 'full', includeUiFeedback: false, skipBase: true })
+      : '';
+    const liteCss = typeof buildHostLiteModeOverrideCss === 'function' ? buildHostLiteModeOverrideCss() : '';
+    const layers = [{ key: 'ag-ns-base-v1', css: baseCss }];
+    if (scopeCss) layers.push({ key: `ag-ns-scope-${pageScope || 'full'}-v1`, css: scopeCss });
+    if (Array.isArray(extraLayers)) {
+      for (const layer of extraLayers) {
+        if (layer && typeof layer.css === 'string' && layer.css.length > 0) layers.push(layer);
+      }
+    }
+    if (liteCss) layers.push({ key: 'ag-ns-lite-mode-v1', css: liteCss });
+    const adoptLayers = typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCssLayers === 'function'
+      ? globalThis.__AGAdoptSharedShadowCssLayers
+      : null;
+    if (adoptLayers && adoptLayers(targetShadow, layers, fallbackStyleId)) return;
+    const styleEl = document.createElement('style');
+    styleEl.id = fallbackStyleId;
+    styleEl.textContent = layers.map((l) => l.css).join('\n');
+    targetShadow.appendChild(styleEl);
+  }
+
   function createCompactPageElement() {
     const wrap = document.createElement('section');
     wrap.id = PAGE_COMPACT_ID;
@@ -4539,22 +4623,15 @@ function createHostSettingsController(deps = {}) {
     compactPageShadow = typeof wrap.attachShadow === 'function' ? wrap.attachShadow({ mode: 'open' }) : null;
     const uiTarget = compactPageShadow || wrap;
 
-    const cssText = typeof buildNativeSettingsPageCss === 'function'
-      ? buildNativeSettingsPageCss()
-      : ':host { display: block; width: 100%; height: auto; overflow: visible; }';
     const htmlText = typeof buildCompactionProgressPageHtml === 'function'
       ? buildCompactionProgressPageHtml()
       : `<section id="ag-cp-root" class="ag-ns-page"><h1>${t('compactProgress.navLabel')}</h1></section>`;
 
-    const styleEl = document.createElement('style');
-    styleEl.id = 'ag-cm-hs-compact-style';
-    styleEl.textContent = `${cssText}\n${buildHostLiteModeOverrideCss()}`;
-
     if (compactPageShadow) {
       const containerWrap = document.createElement('div');
       containerWrap.innerHTML = htmlText;
-      compactPageShadow.appendChild(styleEl);
       if (typeof ensureUiFeedbackStyles === 'function') ensureUiFeedbackStyles(compactPageShadow);
+      mountHostSettingsShadowStyles(compactPageShadow, 'ag-cm-hs-compact-style', 'compact');
       const kids = Array.from(containerWrap.children || []);
       if (kids.length > 0) {
         for (const kid of kids) compactPageShadow.appendChild(kid);
@@ -4616,22 +4693,17 @@ function createHostSettingsController(deps = {}) {
     accountsPageShadow = typeof wrap.attachShadow === 'function' ? wrap.attachShadow({ mode: 'open' }) : null;
     const uiTarget = accountsPageShadow || wrap;
 
-    const cssText = typeof buildNativeSettingsPageCss === 'function'
-      ? buildNativeSettingsPageCss()
-      : ':host { display: block; width: 100%; height: auto; overflow: visible; }';
     const htmlText = typeof buildHostAccountsPageHtml === 'function'
       ? buildHostAccountsPageHtml()
       : `<section id="ag-ac-root" class="ag-ns-page"><h1>${t('accountsPage.navLabel')}</h1></section>`;
 
-    const styleEl = document.createElement('style');
-    styleEl.id = 'ag-cm-hs-accounts-style';
-    styleEl.textContent = `${cssText}\n${buildAccountsUpgradeExtraCss()}\n${buildHostLiteModeOverrideCss()}`;
-
     if (accountsPageShadow) {
       const containerWrap = document.createElement('div');
       containerWrap.innerHTML = htmlText;
-      accountsPageShadow.appendChild(styleEl);
       if (typeof ensureUiFeedbackStyles === 'function') ensureUiFeedbackStyles(accountsPageShadow);
+      mountHostSettingsShadowStyles(accountsPageShadow, 'ag-cm-hs-accounts-style', 'accounts', [
+        { key: 'ag-ns-accounts-upgrade-v1', css: buildAccountsUpgradeExtraCss() }
+      ]);
       const kids = Array.from(containerWrap.children || []);
       if (kids.length > 0) {
         for (const kid of kids) accountsPageShadow.appendChild(kid);
@@ -5817,13 +5889,9 @@ function createHostSettingsController(deps = {}) {
     modelsPageShadow = typeof wrap.attachShadow === 'function' ? wrap.attachShadow({ mode: 'open' }) : null;
     const uiTarget = modelsPageShadow || wrap;
 
-    const baseCss = typeof buildNativeSettingsPageCss === 'function'
-      ? buildNativeSettingsPageCss()
-      : ':host { display: block; width: 100%; height: auto; overflow: visible; }';
     const extModelsCss = typeof buildExternalModelsCenterCss === 'function'
       ? buildExternalModelsCenterCss()
       : '';
-    const cssText = `${baseCss}\n${buildHostModelsPageCss()}\n${extModelsCss}\n${buildHostLiteModeOverrideCss()}`;
     const modelsTitle = getModelsNavLabel();
     const htmlText = `
 <section id="ag-md-root" class="ag-ns-page ag-models-page" aria-label="${modelsTitle}">
@@ -5836,15 +5904,14 @@ function createHostSettingsController(deps = {}) {
   <div id="ag-models-host-slot" class="ag-models-slot"></div>
 </section>`;
 
-    const styleEl = document.createElement('style');
-    styleEl.id = 'ag-cm-hs-models-style';
-    styleEl.textContent = cssText;
-
     if (modelsPageShadow) {
       const containerWrap = document.createElement('div');
       containerWrap.innerHTML = htmlText;
-      modelsPageShadow.appendChild(styleEl);
       if (typeof ensureUiFeedbackStyles === 'function') ensureUiFeedbackStyles(modelsPageShadow);
+      mountHostSettingsShadowStyles(modelsPageShadow, 'ag-cm-hs-models-style', 'models', [
+        { key: 'ag-ns-models-page-v1', css: buildHostModelsPageCss() },
+        { key: 'ag-ns-models-ext-v1', css: extModelsCss }
+      ]);
       const kids = Array.from(containerWrap.children || []);
       if (kids.length > 0) {
         for (const kid of kids) modelsPageShadow.appendChild(kid);
@@ -5911,22 +5978,15 @@ function createHostSettingsController(deps = {}) {
     glowPageShadow = typeof wrap.attachShadow === 'function' ? wrap.attachShadow({ mode: 'open' }) : null;
     const uiTarget = glowPageShadow || wrap;
 
-    const cssText = typeof buildNativeSettingsPageCss === 'function'
-      ? buildNativeSettingsPageCss()
-      : ':host { display: block; width: 100%; height: auto; overflow: visible; }';
     const htmlText = typeof buildComposerGlowPageHtml === 'function'
       ? buildComposerGlowPageHtml()
       : `<section id="ag-cg-root" class="ag-ns-page"><h1>${t('composerGlow.navLabel')}</h1></section>`;
 
-    const styleEl = document.createElement('style');
-    styleEl.id = 'ag-cm-hs-glow-style';
-    styleEl.textContent = `${cssText}\n${buildHostLiteModeOverrideCss()}`;
-
     if (glowPageShadow) {
       const containerWrap = document.createElement('div');
       containerWrap.innerHTML = htmlText;
-      glowPageShadow.appendChild(styleEl);
       if (typeof ensureUiFeedbackStyles === 'function') ensureUiFeedbackStyles(glowPageShadow);
+      mountHostSettingsShadowStyles(glowPageShadow, 'ag-cm-hs-glow-style', 'glow');
       const kids = Array.from(containerWrap.children || []);
       if (kids.length > 0) {
         for (const kid of kids) glowPageShadow.appendChild(kid);
@@ -6047,22 +6107,15 @@ function createHostSettingsController(deps = {}) {
     const wrap = pageEl;
     const uiTarget = pageShadow || wrap;
 
-    const cssText = typeof buildNativeSettingsPageCss === 'function'
-      ? buildNativeSettingsPageCss()
-      : ':host { display: block; width: 100%; height: auto; overflow: visible; }';
     const htmlText = typeof buildNativeSettingsPageHtml === 'function'
       ? buildNativeSettingsPageHtml()
       : `<section id="ag-ns-root" class="ag-ns-page"><h1>${getBrandLabel()}</h1></section>`;
 
-    const styleEl = document.createElement('style');
-    styleEl.id = 'ag-cm-hs-workspace-style';
-    styleEl.textContent = `${cssText}\n${buildHostLiteModeOverrideCss()}`;
-
     if (pageShadow) {
       const containerWrap = document.createElement('div');
       containerWrap.innerHTML = htmlText;
-      pageShadow.appendChild(styleEl);
       if (typeof ensureUiFeedbackStyles === 'function') ensureUiFeedbackStyles(pageShadow);
+      mountHostSettingsShadowStyles(pageShadow, 'ag-cm-hs-workspace-style', 'settings');
       const kids = Array.from(containerWrap.children || []);
       if (kids.length > 0) {
         for (const kid of kids) pageShadow.appendChild(kid);
@@ -8446,9 +8499,6 @@ function createHostSettingsController(deps = {}) {
         window.addEventListener('ag-host-theme-palette-change', hostThemePaletteHandler);
         window.addEventListener('ag-host-theme-config-updated', hostThemePaletteHandler);
       }
-      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-        document.addEventListener('ag-host-theme-palette-change', hostThemePaletteHandler);
-      }
     }
     syncLiteModeToHostPages();
     const hostWinForFocus = resolveHostWindow();
@@ -8551,9 +8601,6 @@ function createHostSettingsController(deps = {}) {
       if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
         try { window.removeEventListener('ag-host-theme-palette-change', hostThemePaletteHandler); } catch { }
         try { window.removeEventListener('ag-host-theme-config-updated', hostThemePaletteHandler); } catch { }
-      }
-      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
-        try { document.removeEventListener('ag-host-theme-palette-change', hostThemePaletteHandler); } catch { }
       }
       hostThemePaletteHandler = null;
     }

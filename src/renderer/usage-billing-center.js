@@ -1735,7 +1735,9 @@ function createUsageBillingCenter(deps) {
 
   function mount(host, options = {}) {
     const target = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    target.innerHTML = `<style>${css}</style><main class="ub"></main>`;
+    const adopted = typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function'
+      && globalThis.__AGAdoptSharedShadowCss(target, 'ag-usage-billing-v1', css);
+    target.innerHTML = adopted ? '<main class="ub"></main>' : `<style>${css}</style><main class="ub"></main>`;
     const root = target.querySelector('.ub');
     const doc = host.ownerDocument || document;
     const s = { tab: 'overview', span: 7, group: 'feature', metric: 'tokens', page: 0, hidden: new Set(), focusKey: null,

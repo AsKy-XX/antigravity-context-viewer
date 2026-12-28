@@ -1199,15 +1199,21 @@
           const nextAux = detectHostAux();
           if (nextAux) finish(nextAux);
         };
-        if (typeof win?.MutationObserver === 'function' && (doc.body || doc.documentElement)) {
+        if (doc.body || doc.documentElement) {
           try {
-            obs = new win.MutationObserver(check);
-            obs.observe(doc.body || doc.documentElement, {
-              childList: true,
-              subtree: true,
-              attributes: true,
-              attributeFilter: ['data-side-panel-open', 'data-aux-pane-open', 'data-side-panel-strip', 'data-side-panel-body', 'hidden', 'style', 'class']
-            });
+            const sharedBusAux = (win || doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+            if (sharedBusAux && sharedBusAux.doc === doc && sharedBusAux.bodyAttrDomBus && typeof sharedBusAux.bodyAttrDomBus.subscribe === 'function') {
+              const unsubAux = sharedBusAux.bodyAttrDomBus.subscribe(check);
+              obs = { disconnect: unsubAux };
+            } else if (typeof win?.MutationObserver === 'function') {
+              obs = new win.MutationObserver(check);
+              obs.observe(doc.body || doc.documentElement, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['data-side-panel-open', 'data-aux-pane-open', 'data-side-panel-strip', 'data-side-panel-body', 'hidden', 'style', 'class']
+              });
+            }
           } catch {
             obs = null;
           }
@@ -1265,8 +1271,7 @@
       host.style.cssText = 'position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;overflow:hidden;';
       host.hidden = true;
       const sr = host.attachShadow({ mode: 'open' });
-      const style = doc.createElement('style');
-      style.textContent = `
+      const auxFileCss = `
         * { box-sizing: border-box; font-family: var(--ag-host-font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
         :host {
           display: flex; flex-direction: column; width: 100%; height: 100%;
@@ -1335,7 +1340,12 @@
           transform: none !important;
         }
       `;
-      sr.appendChild(style);
+      if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function'
+        && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-aux-file-tabs-v1', auxFileCss, 'ag-aux-file-tabs-style'))) {
+        const style = doc.createElement('style');
+        style.textContent = auxFileCss;
+        sr.appendChild(style);
+      }
       const rootWrap = doc.createElement('div');
       rootWrap.className = 'root';
       rootWrap.style.cssText = 'display:flex;flex-direction:column;width:100%;height:100%;min-height:0;';

@@ -2220,10 +2220,12 @@
       menuHost.setAttribute('data-ag-ws-owned', 'true');
       markMenuPluginNode(menuHost);
       const sr = menuHost.attachShadow ? menuHost.attachShadow({ mode: 'open' }) : menuHost;
-      const st = doc.createElement('style');
       if (!cachedMenuCssText) cachedMenuCssText = buildMenuCss();
-      st.textContent = cachedMenuCssText;
-      sr.appendChild(st);
+      if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function' && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-context-menu-hub-v1', cachedMenuCssText))) {
+        const st = doc.createElement('style');
+        st.textContent = cachedMenuCssText;
+        sr.appendChild(st);
+      }
       (doc.body || doc.documentElement)?.appendChild?.(menuHost);
       syncThemeToNode(menuHost);
       bindCloseListeners();
@@ -2352,9 +2354,12 @@
       htmlGuardHost.setAttribute('data-ag-ws-owned', 'true');
       markMenuPluginNode(htmlGuardHost);
       const sr = htmlGuardHost.attachShadow ? htmlGuardHost.attachShadow({ mode: 'open' }) : htmlGuardHost;
-      const st = doc.createElement('style');
-      st.textContent = buildMenuCss();
-      sr.appendChild(st);
+      if (!cachedMenuCssText) cachedMenuCssText = buildMenuCss();
+      if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function' && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-context-menu-hub-v1', cachedMenuCssText))) {
+        const st = doc.createElement('style');
+        st.textContent = cachedMenuCssText;
+        sr.appendChild(st);
+      }
 
       const bar = doc.createElement('div');
       bar.className = 'ag-html-guard-bar';
@@ -2834,8 +2839,7 @@
       host.setAttribute('data-ag-plugin-i18n', 'true');
       host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:auto;';
       const sr = host.attachShadow({ mode: 'open' });
-      const style = doc.createElement('style');
-      style.textContent = `
+      const dialogCss = `
         * { box-sizing: border-box; font-family: var(--ag-host-font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
         .backdrop { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,0.46); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
         :host([data-ag-lite-mode="true"]) .backdrop,
@@ -2888,7 +2892,12 @@
         :host([data-theme="light"][data-panel-tone="dark"]) button.danger { color: var(--ag-panel-popover-fg, #f4f4f6); }
         button.danger:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
       `;
-      sr.appendChild(style);
+      if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function'
+        && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-cm-dialog-v1', dialogCss, 'ag-cm-dialog-style'))) {
+        const style = doc.createElement('style');
+        style.textContent = dialogCss;
+        sr.appendChild(style);
+      }
       const backdrop = doc.createElement('div');
       backdrop.className = 'backdrop';
       backdrop.setAttribute('data-testid', 'ag-cm-dialog-backdrop');
@@ -5464,9 +5473,9 @@
         return true;
       };
 
-      if (typeof win?.MutationObserver === 'function' && doc.body) {
+      if (doc.body) {
         try {
-          previewObserver = new win.MutationObserver((records) => {
+          const handlePreviewMutations = (records) => {
             if (!started || previewSyncTimer) return;
             if (!(fileLinkContextMenuEnabled || panelRescueButtonPosition !== 'off')) return;
             if (isHostWindowHidden()) {
@@ -5478,13 +5487,20 @@
               if (!hasRelevantMutation) return;
             }
             schedulePreviewHeaderSync();
-          });
-          previewObserver.observe(doc.body, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ['data-uri', 'data-file-path', 'data-local-path', 'title', 'href']
-          });
+          };
+          const sharedBusCmh = (win || doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+          if (sharedBusCmh && sharedBusCmh.doc === doc && sharedBusCmh.bodyAttrDomBus && typeof sharedBusCmh.bodyAttrDomBus.subscribe === 'function') {
+            const unsubCmh = sharedBusCmh.bodyAttrDomBus.subscribe(handlePreviewMutations);
+            previewObserver = { disconnect: unsubCmh };
+          } else if (typeof win?.MutationObserver === 'function') {
+            previewObserver = new win.MutationObserver(handlePreviewMutations);
+            previewObserver.observe(doc.body, {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ['data-uri', 'data-file-path', 'data-local-path', 'title', 'href']
+            });
+          }
         } catch {
           previewObserver = null;
         }

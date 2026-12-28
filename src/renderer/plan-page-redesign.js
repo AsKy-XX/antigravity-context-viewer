@@ -2715,11 +2715,18 @@
   function ensurePlanRedesignStyles(rootNode, doc) {
     if (!rootNode || !doc || typeof doc.createElement !== 'function') return null;
     try {
+      const cssText = buildPlanRedesignCss();
+      if (Array.isArray(rootNode.adoptedStyleSheets)
+        && typeof globalThis !== 'undefined'
+        && typeof globalThis.__AGAdoptSharedShadowCss === 'function'
+        && globalThis.__AGAdoptSharedShadowCss(rootNode, 'ag-plan-redesign-v1', cssText, PLAN_REDESIGN_STYLE_ID)) {
+        return true;
+      }
       const existing = rootNode.querySelector ? rootNode.querySelector(`#${PLAN_REDESIGN_STYLE_ID}`) : null;
       if (existing) return existing;
       const st = doc.createElement('style');
       st.id = PLAN_REDESIGN_STYLE_ID;
-      st.textContent = buildPlanRedesignCss();
+      st.textContent = cssText;
       if (typeof rootNode.appendChild === 'function') {
         rootNode.appendChild(st);
       }

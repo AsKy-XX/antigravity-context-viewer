@@ -5670,8 +5670,8 @@
         return false;
       };
       const MutationObs = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
-      if (MutationObs && doc?.body && !observer) {
-        observer = new MutationObs((mutations) => {
+      if (doc?.body && !observer) {
+        const handleBatchMutations = (mutations) => {
           if (disposed || !started || isSyncingBatchDom) return;
           if (isBatchWindowHiddenOrMinimized()) {
             if (mutations && mutations.length > 0) {
@@ -5681,7 +5681,7 @@
             return;
           }
           let shouldSync = false;
-          for (let i = 0; i < mutations.length; i += 1) {
+          for (let i = 0; i < (mutations || []).length; i += 1) {
             const m = mutations[i];
             const t = m?.target;
             if (!t || isBatchPluginOwnedNode(t)) continue;
@@ -5706,10 +5706,17 @@
             }
           }
           if (shouldSync) scheduleBatchMutationSync();
-        });
-        try {
-          observer.observe(doc.body, { childList: true, subtree: true });
-        } catch { }
+        };
+        const sharedBusBatch = (win || doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+        if (sharedBusBatch && sharedBusBatch.doc === doc && sharedBusBatch.bodyDomBus && typeof sharedBusBatch.bodyDomBus.subscribe === 'function') {
+          const unsubBatch = sharedBusBatch.bodyDomBus.subscribe(handleBatchMutations);
+          observer = { disconnect: unsubBatch };
+        } else if (MutationObs) {
+          observer = new MutationObs(handleBatchMutations);
+          try {
+            observer.observe(doc.body, { childList: true, subtree: true });
+          } catch { }
+        }
       }
     }
 
