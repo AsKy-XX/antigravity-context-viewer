@@ -936,6 +936,19 @@
     body[data-ag-lite-mode="true"] .ag-se-card {
       animation: none !important;
     }
+    :host([data-ag-lite-mode="true"]) .ag-se-card *,
+    :host([data-ag-lite-mode="true"]) .ag-se-card *::before,
+    :host([data-ag-lite-mode="true"]) .ag-se-card *::after,
+    :host-context(html[data-ag-lite-mode="true"]) .ag-se-card *,
+    :host-context(html[data-ag-lite-mode="true"]) .ag-se-card *::before,
+    :host-context(html[data-ag-lite-mode="true"]) .ag-se-card *::after,
+    :host-context(body[data-ag-lite-mode="true"]) .ag-se-card *,
+    :host-context(body[data-ag-lite-mode="true"]) .ag-se-card *::before,
+    :host-context(body[data-ag-lite-mode="true"]) .ag-se-card *::after,
+    html[data-ag-lite-mode="true"] .ag-se-card *,
+    body[data-ag-lite-mode="true"] .ag-se-card * {
+      transition: none !important;
+    }
   `;
 
   function base64ToUint8Array(b64) {

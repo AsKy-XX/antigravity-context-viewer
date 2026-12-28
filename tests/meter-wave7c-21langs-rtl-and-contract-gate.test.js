@@ -797,7 +797,13 @@ test.describe('Group 5: 全仓安装器依赖模块导出契约与纯加载无�
     'meter-ledger-export.js': ['normalizeLedgerExportFormat', 'normalizeStatusFilter', 'normalizeSourceFilter'],
     'macos-binary-utils.js': ['isMachO64Buffer', 'parseMachO64'],
     'wsl-bridge-utils.js': ['detectWslRuntime', 'windowsPathToWslPath', 'wslPathToWindowsUncPath'],
-    'local-api.js': ['connect', 'connectOrigin', 'createReadHotPathCache']
+    'local-api.js': ['connect', 'connectOrigin', 'createReadHotPathCache'],
+    'ls-watchdog-probe.js': [
+      'createWatchdogProbeRunner',
+      'classifyLanguageServerProcessTree',
+      'summarizeFleetTrajectoriesForWatchdog',
+      'matchLanguageServerFreezeConsoleMessage'
+    ]
   };
 
   test('5.1 安装器依赖模块在 install/release/live/native-plugin/restore/vscode 清单 100% 对齐且磁盘存在', () => {

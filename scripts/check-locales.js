@@ -416,6 +416,63 @@ function validateAllLocales() {
     if (!ok) report.ok = false;
   }
 
+  const packedPath = path.join(ROOT, 'i18n', 'panel-locales-packed.json');
+  if (fs.existsSync(packedPath)) {
+    try {
+      const packed = JSON.parse(fs.readFileSync(packedPath, 'utf8'));
+      const packedKeys = (packed && packed.__agPackedLocalesV1__ === 1 && typeof packed.keysJson === 'string')
+        ? JSON.parse(packed.keysJson)
+        : null;
+      const packedPayloads = packed && packed.payloads && typeof packed.payloads === 'object' ? packed.payloads : null;
+      if (!Array.isArray(packedKeys) || !packedPayloads) {
+        report.packedLocales = { ok: false, error: 'INVALID_PACKED_SCHEMA' };
+        report.ok = false;
+      } else {
+        const requiredSet = new Set(requiredKeys);
+        const packedSet = new Set(packedKeys);
+        const missingPackedKeys = requiredKeys.filter((k) => !packedSet.has(k));
+        const extraPackedKeys = packedKeys.filter((k) => !requiredSet.has(k));
+        const missingPackedLangs = [];
+        const badPayloadLangs = [];
+        for (const langSpec of EXTRA_LANGUAGES) {
+          const code = langSpec.code;
+          if (!Object.hasOwn(packedPayloads, code) || typeof packedPayloads[code] !== 'string') {
+            missingPackedLangs.push(code);
+          } else {
+            try {
+              const tuple = JSON.parse(packedPayloads[code]);
+              const values = Array.isArray(tuple) ? tuple[0] : null;
+              if (!Array.isArray(values) || values.length !== packedKeys.length) {
+                badPayloadLangs.push({ code, expected: packedKeys.length, actual: Array.isArray(values) ? values.length : -1 });
+              }
+            } catch {
+              badPayloadLangs.push({ code, expected: packedKeys.length, actual: -1 });
+            }
+          }
+        }
+        const packedOk = missingPackedKeys.length === 0
+          && extraPackedKeys.length === 0
+          && missingPackedLangs.length === 0
+          && badPayloadLangs.length === 0;
+        report.packedLocales = {
+          ok: packedOk,
+          keysTotal: packedKeys.length,
+          expectedKeysTotal: requiredKeys.length,
+          missingKeys: missingPackedKeys.length,
+          extraKeys: extraPackedKeys.length,
+          missingLangs: missingPackedLangs,
+          badPayloadLangs,
+          ...(missingPackedKeys.length > 0 ? { sampleMissingKeys: missingPackedKeys.slice(0, 5) } : {}),
+          ...(extraPackedKeys.length > 0 ? { sampleExtraKeys: extraPackedKeys.slice(0, 5) } : {})
+        };
+        if (!packedOk) report.ok = false;
+      }
+    } catch (err) {
+      report.packedLocales = { ok: false, error: `INVALID_PACKED_JSON: ${err.message}` };
+      report.ok = false;
+    }
+  }
+
   return report;
 }
 

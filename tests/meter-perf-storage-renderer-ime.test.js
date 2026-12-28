@@ -556,18 +556,16 @@ test('SearchFTS5Trigram: session search SQLite FTS5 trigram supports substring/C
     await idx.indexSession(mkTx('s2', 'exact auth token check'));
     await idx.indexSession(mkTx('s3', '321数据库课程作业索引优化'));
     await idx.indexSession(mkTx('s4', 'alpha bravo charlie'));
-    await idx.indexSession(mkTx('s5', 'delta echo foxtrot')); // evicts s1
-    await idx.indexSession(mkTx('s6', 'fresh in-memory authentication handler')); // evicts s2
-    await idx.indexSession(mkTx('s7', 'golf hotel india')); // evicts s3
+    await idx.indexSession(mkTx('s5', 'delta echo foxtrot'));
+    await idx.indexSession(mkTx('s6', 'fresh in-memory authentication handler'));
+    await idx.indexSession(mkTx('s7', 'golf hotel india'));
 
-    // Exact word across evicted + in-memory sessions
     const exactAuthIds = idx
       .searchSessions('authentication')
       .results.map((r) => r.cascadeId)
       .sort();
     assert.deepEqual(exactAuthIds, ['s1', 's6']);
 
-    // Quoted phrase substring across evicted + in-memory sessions via FTS5 trigram
     const phraseAuthIds = idx
       .searchSessions('"auth"')
       .results.map((r) => r.cascadeId)
@@ -580,14 +578,11 @@ test('SearchFTS5Trigram: session search SQLite FTS5 trigram supports substring/C
     const cjkIds = idx.searchSessions('数据库').results.map((r) => r.cascadeId);
     assert.deepEqual(cjkIds, ['s3']);
 
-    // 2-char CJK (< trigram length 3) must also recall evicted sessions accurately
     const cjk2Ids = idx.searchSessions('数据').results.map((r) => r.cascadeId);
     assert.deepEqual(cjk2Ids, ['s3']);
 
-    // Special FTS5 syntax characters must never throw
     assert.doesNotThrow(() => idx.searchSessions('"foo:bar" OR (baz*) -qux'));
 
-    // Cold restart + indexing 1 new session must still recall persisted sessions from SQLite
     const idxCold = createSessionSearchIndex({ stateDir: stDir, maxMemorySessions: 128 });
     await idxCold.indexSession(mkTx('s8', 'unrelated cold startup session'));
     const coldAuthIds = idxCold
@@ -597,7 +592,6 @@ test('SearchFTS5Trigram: session search SQLite FTS5 trigram supports substring/C
     assert.deepEqual(coldAuthIds, ['s1', 's2', 's6']);
     assert.ok(idxCold.getStats().sessionCount >= 8);
 
-    // Corrupt sqlite recovery: must purge corrupt file and rebuild cleanly
     const dbPath = path.join(stDir, 'session_search_index_v1.sqlite');
     fs.writeFileSync(dbPath, 'CORRUPTED_NOT_A_SQLITE_FILE', 'utf8');
     const idxHeal = createSessionSearchIndex({ stateDir: stDir, maxMemorySessions: 4 });
@@ -605,7 +599,7 @@ test('SearchFTS5Trigram: session search SQLite FTS5 trigram supports substring/C
     await idxHeal.indexSession(mkTx('h2', 'padding two'));
     await idxHeal.indexSession(mkTx('h3', 'padding three'));
     await idxHeal.indexSession(mkTx('h4', 'padding four'));
-    await idxHeal.indexSession(mkTx('h5', 'padding five')); // evicts h1 into rebuilt DB
+    await idxHeal.indexSession(mkTx('h5', 'padding five'));
     const healedIds = idxHeal.searchSessions('"auth"').results.map((r) => r.cascadeId);
     assert.deepEqual(healedIds, ['h1']);
   } finally {
@@ -620,7 +614,6 @@ test('CrossProcessCacheInvalidation: concurrent external SQLite writes invalidat
     const agDir = path.join(tmpDir, 'ag');
     fs.mkdirSync(agDir, { recursive: true });
 
-    // 1. scan_cache_v1 concurrent external process write
     storage.applyScanCacheDeltaSync(
       agDir,
       {
@@ -647,7 +640,6 @@ test('CrossProcessCacheInvalidation: concurrent external SQLite writes invalidat
     const r1 = storage.readScanCacheEntriesSync(agDir, 'transcript');
     assert.deepEqual(Object.keys(r1.entries).sort(), ['k1', 'k2', 'k3']);
 
-    // 2. pricing_ledger_v1 concurrent external process write
     const ledgerPath = path.join(agDir, 'pricing_ledger_v1.json');
     const baseCall = {
       cascadeId: '22222222-2222-4222-8222-222222222222',
@@ -685,7 +677,6 @@ test('CrossProcessCacheInvalidation: concurrent external SQLite writes invalidat
     const l1 = collector.loadPricingLedger(ledgerPath, { useSqlite: true });
     assert.deepEqual(Object.keys(l1.calls).sort(), ['c1', 'c2', 'c3']);
 
-    // 3. loadConversationDbMeta must NOT skip reading when an existing row is updated in-place
     const convDir = path.join(agDir, 'conversations');
     fs.mkdirSync(convDir, { recursive: true });
     const convDbPath = path.join(convDir, '22222222-2222-4222-8222-222222222222.db');
@@ -847,7 +838,6 @@ test('ColdHotOverlapAndWorkerMaint: hot+cold overlap prevents twoTier double-cou
       upserts: [{ key: 'overlap-1', value: oldCall }]
     });
     storage.rebuildDailyAccountRollupSync(ledgerPath);
-    // Archive with _archiveHooks that aborts before hot delete to simulate crash overlap
     storage.archiveOldSqliteLedgerCallsSync(ledgerPath, {
       retentionDays: 90,
       batchSize: 10,
@@ -903,7 +893,6 @@ test('AtomicRecordModelCalls: multi-process concurrent same-call_key recordModel
       source: 'desktop'
     };
 
-    // Seed SQLite ledger so canSkipLegacyLedgerFileLock is active for all subsequent calls
     const seedRes = collector.recordModelCalls([{ ...baseCall, callId: 'seed-0' }], {
       ledgerPath,
       useSqlite: true
@@ -1020,12 +1009,10 @@ test('AtomicRecordModelCalls: multi-process concurrent same-call_key recordModel
     assert.equal(totalSkipped, 10 * 2 + 2 * 3);
     assert.equal(fs.existsSync(lockPath), false);
 
-    // No-op repeat write of an already-normalized record must cleanly rollback without advancing SQLite write epoch
     const sqlitePath = storage.getPricingLedgerSqlitePath(ledgerPath);
     const storedSeed = storage.lookupSqliteLedgerCallsSync(ledgerPath, { keys: ['seed-0'] })
       ?.calls?.['seed-0'];
     assert.ok(storedSeed, 'seed-0 must exist in SQLite ledger');
-    // Normalize pricing once if needed, then verify subsequent identical repeat is a pure no-op rollback
     collector.recordModelCalls([storedSeed], { ledgerPath, useSqlite: true });
     const normalizedSeed = storage.lookupSqliteLedgerCallsSync(ledgerPath, { keys: ['seed-0'] })
       ?.calls?.['seed-0'];
@@ -1038,7 +1025,6 @@ test('AtomicRecordModelCalls: multi-process concurrent same-call_key recordModel
     assert.equal(noopRes.changed, false);
     assert.equal(storage.getSqliteWriteEpoch(sqlitePath), epochBeforeNoop);
 
-    // Speed sample pruning inside single-connection BEGIN IMMEDIATE transaction
     const speedRes = collector.recordModelCalls(
       [
         {
@@ -1115,7 +1101,6 @@ test('DedupParityAndLockEscalation: response_id dedup cache parity, corrupt-sqli
       cp.on('error', reject);
     });
 
-  // 1. response_id cross-call_key dedup must patch ledgerCacheByPath cleanly with zero ghost duplicate keys
   const dir1 = makeTmpDir('perf-p3-7-dedup-');
   try {
     const lp = path.join(dir1, 'pricing_ledger_v1.json');
@@ -1167,7 +1152,6 @@ test('DedupParityAndLockEscalation: response_id dedup cache parity, corrupt-sqli
     fs.rmSync(dir1, { recursive: true, force: true });
   }
 
-  // 2. Corrupt SQLite fallback to legacy JSON must escalate to .json.lock (zero lost concurrent writes)
   const dir2 = makeTmpDir('perf-p3-7-corrupt-lock-');
   try {
     const lp = path.join(dir2, 'pricing_ledger_v1.json');
@@ -1248,7 +1232,6 @@ test('DedupParityAndLockEscalation: response_id dedup cache parity, corrupt-sqli
     fs.rmSync(dir2, { recursive: true, force: true });
   }
 
-  // 3. runSqliteMaintenanceSync VACUUM must retry on transient SQLITE_BUSY and report vacuumBusySkipped when permanently locked
   const dir3 = makeTmpDir('perf-p3-7-maint-busy-');
   try {
     const lp = path.join(dir3, 'pricing_ledger_v1.json');
@@ -1332,7 +1315,6 @@ test('DedupParityAndLockEscalation: response_id dedup cache parity, corrupt-sqli
     fs.rmSync(dir3, { recursive: true, force: true });
   }
 
-  // 4. stepIndex: null with cid#step fallback key must resolve step from key (not Number(null) === 0)
   const dir4 = makeTmpDir('perf-p3-7-stepnull-');
   try {
     const lp = path.join(dir4, 'pricing_ledger_v1.json');
@@ -1365,7 +1347,6 @@ test('DedupParityAndLockEscalation: response_id dedup cache parity, corrupt-sqli
     fs.rmSync(dir4, { recursive: true, force: true });
   }
 
-  // 5. Mixed recordModelCallsLockedAsync + useFileLock:true + lock-skipped same-responseId concurrent race
   const dir5 = makeTmpDir('perf-p3-7-mixed-race-');
   try {
     const lp = path.join(dir5, 'pricing_ledger_v1.json');
@@ -1589,7 +1570,6 @@ test('WillChangeAndWebGlBudget: styles.css resting will-change reduction, dynami
   assert.match(dynBgSrc, /ag-dynbg-webgl-live[^}]*backdrop-filter\s*:\s*none\s*!important/);
   assert.match(dynBgSrc, /classList\?\.remove\?\.\(['"]ag-dynbg-webgl-live['"]\)/);
 
-  // Runtime verification that ag-dynbg-webgl-live actually activates during live thinking RAF and clears on lite-mode/hidden
   const dynMod = require('../src/renderer/dynamic-bg.js');
   const mkDynEl = (tag, ownerDoc) => {
     const attrs = new Map();
@@ -1837,7 +1817,6 @@ test('TokenHistoryIncrementalPatch: token-history incremental in-place hot-path 
     assert.equal(h1.summary.totalSteps, 260);
     const patchesBefore = collector.getIncrementalReadStats().tokenHistoryInPlacePatches || 0;
 
-    // Append 1 new call + update 1 existing call -> must patch cachedTokenHistory in-place
     const deltaRes = collector.recordModelCalls(
       [
         {
@@ -1954,7 +1933,6 @@ test('TokenHistoryIncrementalPatch: token-history incremental in-place hot-path 
     assert.equal(h2.accountingInvariants?.ok, true);
     assert.equal(h2.accountingInvariants?.ok, hFull.accountingInvariants?.ok);
 
-    // Backfill an older timestamp call -> recentRequestLogs must stay strictly timestamp-sorted
     const oldBackfillRes = collector.recordModelCalls(
       [
         {
@@ -2029,7 +2007,6 @@ test('TokenHistoryIncrementalPatch: token-history incremental in-place hot-path 
       'older backfill must not jump ahead of newer calls in recentRequestLogs'
     );
 
-    // Verify SQLite direct pagination filter parity across external / unattributed / account scopes
     for (const filterScope of ['all', 'external', 'unattributed', 'acct_1111111111111111']) {
       const dirSc = await collector.queryLedgerDetailsPage({
         ...baseOpts,
@@ -2056,7 +2033,6 @@ test('TokenHistoryIncrementalPatch: token-history incremental in-place hot-path 
       assert.equal(dirSc.items.length, memSc.items.length);
     }
 
-    // Slim IPC response vs full details
     const slimResp = await collector.getTokenHistoryResponse({
       ...baseOpts,
       force: false,
@@ -2082,7 +2058,6 @@ test('TokenHistoryIncrementalPatch: token-history incremental in-place hot-path 
     assert.equal(slimResp.data.summary.grandTotalTokens, fullResp.data.summary.grandTotalTokens);
     assert.equal(fullResp.data.usageBilling?.calls?.length, 264);
 
-    // Direct SQLite pagination without full rescan
     const ubPage = await collector.queryLedgerDetailsPage({
       ...baseOpts,
       kind: 'usageBilling',
@@ -2106,7 +2081,6 @@ test('TokenHistoryIncrementalPatch: token-history incremental in-place hot-path 
     assert.ok(spPage.total >= 200, `expected >= 200 speed records, got ${spPage.total}`);
     assert.equal(spPage.items.length, 30);
 
-    // External process direct SQLite write must invalidate cachedTokenHistory via SQLite file sig
     const sqlitePath = storage.getPricingLedgerSqlitePath(ledgerPath);
     const extCall = {
       callId: 'r3-external-proc',
@@ -2233,7 +2207,6 @@ test('SqlitePayloadCompaction: calls.payload lossless column compaction, byte sa
       );
       const rawParsed = JSON.parse(rawRow.payload);
       assert.equal(typeof rawParsed._c, 'number');
-      // Raw-SQL compatibility fields remain present in JSON
       assert.equal(rawParsed.totalTokens, richCall.totalTokens);
       assert.equal(rawParsed.inputTokens, richCall.inputTokens);
       assert.equal(rawParsed.outputTokens, richCall.outputTokens);
@@ -2241,12 +2214,10 @@ test('SqlitePayloadCompaction: calls.payload lossless column compaction, byte sa
       assert.equal(rawParsed.costUSD, richCall.costUSD);
       assert.equal(rawParsed.cacheReadTokens, richCall.cacheReadTokens);
       assert.equal(rawParsed.model, richCall.model);
-      // Redundant SQL columns are omitted from JSON
       assert.equal(Object.hasOwn(rawParsed, 'cascadeId'), false);
       assert.equal(Object.hasOwn(rawParsed, 'accountScopeKey'), false);
       assert.equal(Object.hasOwn(rawParsed, 'timestamp'), false);
 
-      // Insert a legacy full-JSON row without _c marker
       const legacyCall = {
         ...richCall,
         callId: 'legacy-full-1',
@@ -2290,7 +2261,6 @@ test('SqlitePayloadCompaction: calls.payload lossless column compaction, byte sa
       db.close();
     }
 
-    // Transparent lossless re-hydration across both compacted and legacy rows
     const all = storage.readSqliteLedgerAllSync(ledgerPath);
     assert.ok(all && all.calls, 'readSqliteLedgerAllSync must return hydrated ledger object');
     const hydrated = all.calls['compact-roundtrip-1'];
@@ -2587,7 +2557,6 @@ test('HeatmapInPlacePatch: renderProfileHeatmapInto patches mutated day buttons 
   }
   assert.ok(beforeCells.size >= 364, `expected >= 364 day buttons, got ${beforeCells.size}`);
 
-  // Mutate 2 days without changing date window -> must patch in-place
   const dailyMap2 = {
     ...dailyMap1,
     '2026-12-05': { total: 4500000, input: 3500000, output: 1000000, costUSD: 4.5 },
@@ -2618,7 +2587,6 @@ test('HeatmapInPlacePatch: renderProfileHeatmapInto patches mutated day buttons 
   const sumBar = mount.querySelector('[data-om-hm-summary]');
   assert.equal(sumBar.getAttribute('data-summary-tokens'), String(100000 + 4500000 + 1200000));
 
-  // Select a date and update again -> must STILL patch in-place (zero DOM rebuild) and refresh day detail card!
   const cell05 = beforeCells.get('2026-12-05');
   const gridEl = mount.querySelector('[data-om-hm-grid]');
   gridEl.dispatchEvent({ type: 'click', target: cell05 });
@@ -2685,7 +2653,6 @@ test('IdeBridgeAndPushIpc: ide-bridge coalesce, O(C) checkpoint merge, pluginTog
   assert.match(meterMainSrc, /context-meter:auto-switch-notice/);
   assert.match(meterMainSrc, /event\.sender\.send\(['"]context-meter:auto-switch-notice['"]/);
 
-  // Runtime push IPC check on exported broadcastPluginToggleStateToOpenWindows
   const meterMainMod = require('../lib/meter-main');
   const pushedEvents = [];
   const mockWc = {
@@ -2740,39 +2707,43 @@ test('ColdArchiveSelfHeal: cold archive avoids creating empty poison DB, self-he
     const nowMs = Date.now();
     const todayStr = new Date(nowMs).toISOString().slice(0, 10);
 
-    const wRes = collector.recordModelCalls([
-      {
-        callId: 'r4-recent-1',
-        responseId: 'resp-r4-recent-1',
-        cascadeId: '11111111-1111-1111-1111-111111111111',
-        stepIndex: 1,
-        source: 'desktop',
-        accountScopeKey: 'acct_1111222233334444',
-        date: todayStr,
-        timestamp: nowMs - 1000,
-        model: 'claude-sonnet-4-6',
-        modelExactId: 'claude-sonnet-4-6',
-        inputTokens: 1000,
-        cacheReadTokens: 2000,
-        outputTokens: 300,
-        costUsd: 0.012,
-        status: 'final'
-      }
-    ], { agDir: tmpDir, useSqlite: true, useWorker: false });
+    const wRes = collector.recordModelCalls(
+      [
+        {
+          callId: 'r4-recent-1',
+          responseId: 'resp-r4-recent-1',
+          cascadeId: '11111111-1111-1111-1111-111111111111',
+          stepIndex: 1,
+          source: 'desktop',
+          accountScopeKey: 'acct_1111222233334444',
+          date: todayStr,
+          timestamp: nowMs - 1000,
+          model: 'claude-sonnet-4-6',
+          modelExactId: 'claude-sonnet-4-6',
+          inputTokens: 1000,
+          cacheReadTokens: 2000,
+          outputTokens: 300,
+          costUsd: 0.012,
+          status: 'final'
+        }
+      ],
+      { agDir: tmpDir, useSqlite: true, useWorker: false }
+    );
     assert.equal(wRes.ok, true);
     assert.equal(fs.existsSync(hotPath), true);
 
-    // 1. No calls older than 90d -> must NOT create empty cold-archive.sqlite on disk
     const noOpArch = collector.archiveColdPricingLedger(tmpDir, { retentionDays: 90, nowMs });
     assert.equal(noOpArch.ok, true);
     assert.equal(noOpArch.archivedCount, 0);
-    assert.equal(fs.existsSync(coldPath), false, 'no-op archive must not create an empty cold-archive.sqlite file');
+    assert.equal(
+      fs.existsSync(coldPath),
+      false,
+      'no-op archive must not create an empty cold-archive.sqlite file'
+    );
 
-    // 2. Simulate the legacy bug: an existing 0-row cold-archive.sqlite missing schema_version
     const poisonDb = new DatabaseSync(coldPath);
     try {
       storage.ensureSqliteLedgerMigratedSync(ledgerPath);
-      // Copy exact schema by initializing coldDb via archive schema helper semantics (manual minimal tables)
       poisonDb.exec(`
         CREATE TABLE IF NOT EXISTS calls (
           call_key TEXT PRIMARY KEY,
@@ -2801,7 +2772,9 @@ test('ColdArchiveSelfHeal: cold archive avoids creating empty poison DB, self-he
         );
         CREATE TABLE IF NOT EXISTS ledger_meta (key TEXT PRIMARY KEY, value TEXT);
       `);
-      const mStmt = poisonDb.prepare('INSERT OR REPLACE INTO ledger_meta (key, value) VALUES (?, ?)');
+      const mStmt = poisonDb.prepare(
+        'INSERT OR REPLACE INTO ledger_meta (key, value) VALUES (?, ?)'
+      );
       mStmt.run('rollup_ready', '1');
       mStmt.run('v2_dedup_applied', '1');
       mStmt.run('calls_wave1_cols_ready', '1');
@@ -2810,19 +2783,28 @@ test('ColdArchiveSelfHeal: cold archive avoids creating empty poison DB, self-he
       poisonDb.close();
     }
 
-    // 2a. Read paths must treat legacy empty unstamped cold DB as clean empty (0 errors, twoTierReady=true)
     let readErr = null;
-    const coldAll = storage.readSqliteColdArchiveAllSync(ledgerPath, { onError: (e) => { readErr = e; } });
+    const coldAll = storage.readSqliteColdArchiveAllSync(ledgerPath, {
+      onError: (e) => {
+        readErr = e;
+      }
+    });
     assert.equal(readErr, null);
     assert.deepEqual(coldAll?.calls, {});
 
     let winCount = 0;
-    const winRes = storage.forEachSqliteLedgerCallsInWindowSync(ledgerPath, {
-      startMs: nowMs - 86400000,
-      endMs: nowMs + 60000,
-      includeColdArchive: true,
-      requireHot: true
-    }, () => { winCount += 1; });
+    const winRes = storage.forEachSqliteLedgerCallsInWindowSync(
+      ledgerPath,
+      {
+        startMs: nowMs - 86400000,
+        endMs: nowMs + 60000,
+        includeColdArchive: true,
+        requireHot: true
+      },
+      () => {
+        winCount += 1;
+      }
+    );
     assert.equal(winRes.ok, true);
     assert.equal(winRes.coldArchiveFailed, false);
     assert.equal(winRes.coldError, null);
@@ -2837,48 +2819,61 @@ test('ColdArchiveSelfHeal: cold archive avoids creating empty poison DB, self-he
     assert.equal(twoTier.coldTwoTierReady, true);
     assert.equal(twoTier.twoTierReady, true);
 
-    // 2b. Running archiveColdPricingLedger self-heals schema_version='2' on disk
     const healArch = collector.archiveColdPricingLedger(tmpDir, { retentionDays: 90, nowMs });
     assert.equal(healArch.ok, true);
     assert.equal(healArch.healedEmptyColdArchive, true);
     const verifyColdDb = new DatabaseSync(coldPath, { readOnly: true });
     try {
-      const sv = verifyColdDb.prepare("SELECT value FROM ledger_meta WHERE key = 'schema_version'").get();
+      const sv = verifyColdDb
+        .prepare("SELECT value FROM ledger_meta WHERE key = 'schema_version'")
+        .get();
       assert.equal(sv?.value, '2');
     } finally {
       verifyColdDb.close();
     }
 
-    // 3. Fail-closed boundary: explicit incompatible schema_version='99' MUST still fail
     const badVerDb = new DatabaseSync(coldPath);
     try {
-      badVerDb.prepare("INSERT OR REPLACE INTO ledger_meta (key, value) VALUES ('schema_version', '99')").run();
+      badVerDb
+        .prepare("INSERT OR REPLACE INTO ledger_meta (key, value) VALUES ('schema_version', '99')")
+        .run();
     } finally {
       badVerDb.close();
     }
-    const badVerWin = storage.forEachSqliteLedgerCallsInWindowSync(ledgerPath, {
-      startMs: nowMs - 86400000,
-      endMs: nowMs + 60000,
-      includeColdArchive: true,
-      requireHot: true
-    }, () => {});
+    const badVerWin = storage.forEachSqliteLedgerCallsInWindowSync(
+      ledgerPath,
+      {
+        startMs: nowMs - 86400000,
+        endMs: nowMs + 60000,
+        includeColdArchive: true,
+        requireHot: true
+      },
+      () => {}
+    );
     assert.equal(badVerWin.coldArchiveFailed, true);
     assert.equal(badVerWin.coldError, 'sqlite_schema_version_mismatch');
 
-    // 4. Fail-closed boundary: non-empty cold DB missing schema_version MUST still fail
     const nonEmptyMissingDb = new DatabaseSync(coldPath);
     try {
       nonEmptyMissingDb.prepare("DELETE FROM ledger_meta WHERE key = 'schema_version'").run();
-      nonEmptyMissingDb.prepare("INSERT OR REPLACE INTO calls (call_key, payload) VALUES ('old-1', '{\"callId\":\"old-1\"}')").run();
+      nonEmptyMissingDb
+        .prepare(
+          'INSERT OR REPLACE INTO calls (call_key, payload) VALUES (\'old-1\', \'{"callId":"old-1"}\')'
+        )
+        .run();
     } finally {
       nonEmptyMissingDb.close();
     }
-    const nonEmptyWin = storage.forEachSqliteLedgerCallsInWindowSync(ledgerPath, {
-      startMs: nowMs - 86400000,
-      endMs: nowMs + 60000,
-      includeColdArchive: true,
-      requireHot: true
-    }, () => {});
+    const nonEmptyWin = storage.forEachSqliteLedgerCallsInWindowSync(
+      ledgerPath,
+      {
+        startMs: nowMs - 86400000,
+        endMs: nowMs + 60000,
+        includeColdArchive: true,
+        requireHot: true
+      },
+      () => {}
+    );
     assert.equal(nonEmptyWin.coldArchiveFailed, true);
     assert.equal(nonEmptyWin.coldError, 'sqlite_schema_version_mismatch');
   } finally {
@@ -2891,31 +2886,41 @@ test('PricingSigStability: unloaded placeholder pricingSig (0::0:0) never clobbe
   const storage = require('../lib/meter-storage');
   const collector = require('../lib/meter-collector');
   const tmpDir = makeTmpDir('ag-perf-r4-2-');
+  const prevCatalogSnap = core.getDynamicPricingCatalog();
+  const hadLoadedCatalog = Boolean(
+    prevCatalogSnap &&
+      (prevCatalogSnap.updatedAt ||
+        Number(prevCatalogSnap.modelCount) > 0 ||
+        Number(prevCatalogSnap.customCount) > 0)
+  );
   try {
     const ledgerPath = path.join(tmpDir, 'pricing_ledger_v1.json');
     const hotPath = storage.getPricingLedgerSqlitePath(ledgerPath);
     const nowMs = Date.now();
     const todayStr = new Date(nowMs).toISOString().slice(0, 10);
 
-    const wRes = collector.recordModelCalls([
-      {
-        callId: 'r4-sig-1',
-        responseId: 'resp-r4-sig-1',
-        cascadeId: '22222222-2222-2222-2222-222222222222',
-        stepIndex: 1,
-        source: 'desktop',
-        accountScopeKey: 'acct_5555666677778888',
-        date: todayStr,
-        timestamp: nowMs - 2000,
-        model: 'claude-sonnet-4-6',
-        modelExactId: 'claude-sonnet-4-6',
-        inputTokens: 1000,
-        cacheReadTokens: 4000,
-        outputTokens: 200,
-        costUsd: 0.015,
-        status: 'final'
-      }
-    ], { agDir: tmpDir, useSqlite: true, useWorker: false });
+    const wRes = collector.recordModelCalls(
+      [
+        {
+          callId: 'r4-sig-1',
+          responseId: 'resp-r4-sig-1',
+          cascadeId: '22222222-2222-2222-2222-222222222222',
+          stepIndex: 1,
+          source: 'desktop',
+          accountScopeKey: 'acct_5555666677778888',
+          date: todayStr,
+          timestamp: nowMs - 2000,
+          model: 'claude-sonnet-4-6',
+          modelExactId: 'claude-sonnet-4-6',
+          inputTokens: 1000,
+          cacheReadTokens: 4000,
+          outputTokens: 200,
+          costUsd: 0.015,
+          status: 'final'
+        }
+      ],
+      { agDir: tmpDir, useSqlite: true, useWorker: false }
+    );
     assert.equal(wRes.ok, true);
 
     const realSig = '2:2026-12-28T07:34:15.179Z:479:0';
@@ -2931,7 +2936,6 @@ test('PricingSigStability: unloaded placeholder pricingSig (0::0:0) never clobbe
       db.close();
     }
 
-    // 1. Querying with placeholder '0::0:0' must still trust persisted real-catalog rollup (twoTierReady=true)
     const placeholderProbe = storage.querySqliteAccountUsageTwoTierDataSync(ledgerPath, {
       probeOnly: true,
       includeColdArchive: true,
@@ -2942,39 +2946,58 @@ test('PricingSigStability: unloaded placeholder pricingSig (0::0:0) never clobbe
     assert.equal(placeholderProbe.callsCacheSavedReady, true);
     assert.equal(placeholderProbe.twoTierReady, true);
 
-    // 2. Writing another call while current thread has placeholder '0::0:0' must NOT clobber persisted realSig
-    const wRes2 = collector.recordModelCalls([
-      {
-        callId: 'r4-sig-2',
-        responseId: 'resp-r4-sig-2',
-        cascadeId: '22222222-2222-2222-2222-222222222222',
-        stepIndex: 2,
-        source: 'desktop',
-        accountScopeKey: 'acct_5555666677778888',
-        date: todayStr,
-        timestamp: nowMs - 500,
-        model: 'claude-sonnet-4-6',
-        modelExactId: 'claude-sonnet-4-6',
-        inputTokens: 500,
-        cacheReadTokens: 1000,
-        outputTokens: 100,
-        costUsd: 0.008,
-        status: 'final'
-      }
-    ], { agDir: tmpDir, useSqlite: true, useWorker: false });
+    if (hadLoadedCatalog || !/^\d+::0:0$/.test(core.getPricingCatalogVersion())) {
+      core.setDynamicPricingCatalog(null);
+      core.setCustomPricingCatalog({});
+    }
+    assert.match(core.getPricingCatalogVersion(), /^\d+::0:0$/);
+
+    const wRes2 = collector.recordModelCalls(
+      [
+        {
+          callId: 'r4-sig-2',
+          responseId: 'resp-r4-sig-2',
+          cascadeId: '22222222-2222-2222-2222-222222222222',
+          stepIndex: 2,
+          source: 'desktop',
+          accountScopeKey: 'acct_5555666677778888',
+          date: todayStr,
+          timestamp: nowMs - 500,
+          model: 'claude-sonnet-4-6',
+          modelExactId: 'claude-sonnet-4-6',
+          inputTokens: 500,
+          cacheReadTokens: 1000,
+          outputTokens: 100,
+          costUsd: 0.008,
+          status: 'final'
+        }
+      ],
+      { agDir: tmpDir, useSqlite: true, useWorker: false }
+    );
     assert.equal(wRes2.ok, true);
 
     const dbCheck = new DatabaseSync(hotPath, { readOnly: true });
     try {
-      const rSig = dbCheck.prepare("SELECT value FROM ledger_meta WHERE key = 'rollup_pricing_sig'").get()?.value;
-      const cSig = dbCheck.prepare("SELECT value FROM ledger_meta WHERE key = 'calls_cache_saved_pricing_sig'").get()?.value;
-      assert.equal(rSig, realSig, 'placeholder 0::0:0 must not overwrite persisted real rollup_pricing_sig');
-      assert.equal(cSig, realSig, 'placeholder 0::0:0 must not overwrite persisted real calls_cache_saved_pricing_sig');
+      const rSig = dbCheck
+        .prepare("SELECT value FROM ledger_meta WHERE key = 'rollup_pricing_sig'")
+        .get()?.value;
+      const cSig = dbCheck
+        .prepare("SELECT value FROM ledger_meta WHERE key = 'calls_cache_saved_pricing_sig'")
+        .get()?.value;
+      assert.equal(
+        rSig,
+        realSig,
+        'placeholder 0::0:0 must not overwrite persisted real rollup_pricing_sig'
+      );
+      assert.equal(
+        cSig,
+        realSig,
+        'placeholder 0::0:0 must not overwrite persisted real calls_cache_saved_pricing_sig'
+      );
     } finally {
       dbCheck.close();
     }
 
-    // 3. Real catalog version upgrade MUST still trigger pricingSigMatch=false
     const upgradeProbe = storage.querySqliteAccountUsageTwoTierDataSync(ledgerPath, {
       probeOnly: true,
       includeColdArchive: true,
@@ -2983,18 +3006,26 @@ test('PricingSigStability: unloaded placeholder pricingSig (0::0:0) never clobbe
     assert.equal(upgradeProbe.pricingSigMatch, false);
     assert.equal(upgradeProbe.twoTierReady, false);
 
-    // 4. Worker entry points in meter-collector.js must call ensurePersistedPricingCatalogLoadedForStorage
     const collectorSrc = fs.readFileSync(path.join(ROOT, 'lib/meter-collector.js'), 'utf8');
     assert.match(collectorSrc, /function ensurePersistedPricingCatalogLoadedForStorage\(/);
-    assert.match(collectorSrc, /cmd === 'recordModelCalls'[\s\S]{0,160}ensurePersistedPricingCatalogLoadedForStorage/);
-    assert.match(collectorSrc, /function runScheduledMaintenanceTaskSync[\s\S]{0,160}ensurePersistedPricingCatalogLoadedForStorage/);
+    assert.match(
+      collectorSrc,
+      /cmd === 'recordModelCalls'[\s\S]{0,160}ensurePersistedPricingCatalogLoadedForStorage/
+    );
+    assert.match(
+      collectorSrc,
+      /function runScheduledMaintenanceTaskSync[\s\S]{0,160}ensurePersistedPricingCatalogLoadedForStorage/
+    );
   } finally {
+    if (hadLoadedCatalog) {
+      core.setDynamicPricingCatalog(prevCatalogSnap);
+      core.setCustomPricingCatalog(prevCatalogSnap.customModels || {});
+    }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
 test('ImeCompositionLatency: IME composition coalesces to rAF, extends global typing guard, short-circuits drafts, and bodyDomBus filters pure editor edits', () => {
-  // 1. Source-level contract checks on IME & typing paths
   const fxSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/typing-prediction-fx.js'), 'utf8');
   assert.match(
     fxSrc,
@@ -3018,17 +3049,25 @@ test('ImeCompositionLatency: IME composition coalesces to rAF, extends global ty
   const onInputIdx = draftsSrc.indexOf('function onInput(ev)');
   const onInputSlice = draftsSrc.slice(onInputIdx, onInputIdx + 420);
   assert.ok(
-    onInputSlice.indexOf('if (isComposing || ev?.isComposing) return;') < onInputSlice.indexOf('syncScope({ editorEl })'),
+    onInputSlice.indexOf('if (isComposing || ev?.isComposing) return;') <
+      onInputSlice.indexOf('syncScope({ editorEl })'),
     'composer-drafts onInput must exit on isComposing before calling syncScope'
   );
 
-  // 2. Runtime verification of bodyDomBus pure-editor-edit filter in sidebar-recent.js
   const srMod = require('../src/renderer/sidebar-recent');
   const moInstances = [];
   class FakeMutationObserver {
-    constructor(cb) { this.cb = cb; this.observed = []; moInstances.push(this); }
-    observe(target, opts) { this.observed.push({ target, opts }); }
-    disconnect() { this.disconnected = true; }
+    constructor(cb) {
+      this.cb = cb;
+      this.observed = [];
+      moInstances.push(this);
+    }
+    observe(target, opts) {
+      this.observed.push({ target, opts });
+    }
+    disconnect() {
+      this.disconnected = true;
+    }
   }
   const fakeEditor = {
     nodeType: 1,
@@ -3059,18 +3098,23 @@ test('ImeCompositionLatency: IME composition coalesces to rAF, extends global ty
   const unsub = bus.bodyDomBus.subscribe((muts) => received.push(muts));
   const bodyMo = moInstances[moInstances.length - 1];
 
-  // 2a. Pure text/span edit inside contenteditable -> MUST be filtered (0 wakeups)
   bodyMo.cb([
     {
       type: 'childList',
       target: fakeEditor,
-      addedNodes: [{ nodeType: 3, nodeValue: '你好' }, { nodeType: 1, tagName: 'SPAN', getAttribute: () => null, childElementCount: 0 }],
+      addedNodes: [
+        { nodeType: 3, nodeValue: '你好' },
+        { nodeType: 1, tagName: 'SPAN', getAttribute: () => null, childElementCount: 0 }
+      ],
       removedNodes: [{ nodeType: 3, nodeValue: 'ni' }]
     }
   ]);
-  assert.equal(received.length, 0, 'pure text/inline edits inside contenteditable must not wake bodyDomBus subscribers');
+  assert.equal(
+    received.length,
+    0,
+    'pure text/inline edits inside contenteditable must not wake bodyDomBus subscribers'
+  );
 
-  // 2b. Pasting an image or attachment chip inside contenteditable -> MUST pass through
   bodyMo.cb([
     {
       type: 'childList',
@@ -3079,9 +3123,12 @@ test('ImeCompositionLatency: IME composition coalesces to rAF, extends global ty
       removedNodes: []
     }
   ]);
-  assert.equal(received.length, 1, 'non-inline nodes like <img> inside editor must still notify bodyDomBus');
+  assert.equal(
+    received.length,
+    1,
+    'non-inline nodes like <img> inside editor must still notify bodyDomBus'
+  );
 
-  // 2c. Mutation outside editor -> MUST pass through
   bodyMo.cb([
     {
       type: 'childList',
@@ -3090,6 +3137,10 @@ test('ImeCompositionLatency: IME composition coalesces to rAF, extends global ty
       removedNodes: []
     }
   ]);
-  assert.equal(received.length, 2, 'mutations outside contenteditable must still notify bodyDomBus');
+  assert.equal(
+    received.length,
+    2,
+    'mutations outside contenteditable must still notify bodyDomBus'
+  );
   unsub();
 });

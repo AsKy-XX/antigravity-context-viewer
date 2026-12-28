@@ -177,7 +177,6 @@ test('StepProcessVerification: dual step+process verification defeats infra mask
     ]
   };
 
-  // 1. Non-command step (USER_INPUT) with infra AND even a transient command from another session MUST still detect silent_turn_stalled at 42s
   meterMain.resetLsWatchdogStateForTest();
   const nonCmdStalled = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -224,7 +223,6 @@ test('StepProcessVerification: dual step+process verification defeats infra mask
   assert.equal(nonCmdStalled.scope, 'multi_session_fleet');
   assert.equal(nonCmdStalled.stalledCount, 2);
 
-  // 2. RUN_COMMAND step with ONLY infra children (0 transient commands) MUST detect silent_turn_stalled
   const cmdStepOnlyInfra = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     { cascadeId: cid, stalledMs: 42000, lastStepCount: 4, expectedRunning: true },
@@ -255,7 +253,6 @@ test('StepProcessVerification: dual step+process verification defeats infra mask
   assert.equal(cmdStepOnlyInfra.infraChildCount, 3);
   assert.equal(cmdStepOnlyInfra.transientCommandChildCount, 0);
 
-  // 3. RUN_COMMAND step with a REAL transient command child MUST return active_child_process (no false alarm)
   const cmdStepRealChild = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     { cascadeId: cid, stalledMs: 42000, lastStepCount: 4, expectedRunning: true },
@@ -285,7 +282,6 @@ test('StepProcessVerification: dual step+process verification defeats infra mask
   assert.equal(cmdStepRealChild.state, 'active_child_process');
   assert.equal(cmdStepRealChild.transientCommandChildCount, 1);
 
-  // 4. Waiting-for-user approval step MUST return waiting_for_user (no false alarm)
   const waitingStep = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     { cascadeId: cid, stalledMs: 60000, lastStepCount: 4, expectedRunning: true },
@@ -315,7 +311,6 @@ test('StepProcessVerification: dual step+process verification defeats infra mask
   assert.equal(waitingStep.state, 'waiting_for_user');
   assert.equal(waitingStep.waitingForUser, true);
 
-  // 5. Intra-step streaming progress (same numTotalSteps, newer lastStepSignature) MUST return progressing
   const prevStep = {
     type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
     status: 'CORTEX_STEP_STATUS_RUNNING',
@@ -351,7 +346,6 @@ test('StepProcessVerification: dual step+process verification defeats infra mask
   );
   assert.equal(intraProgress.state, 'progressing');
 
-  // 6a. Hung hook subprocess during RUN_COMMAND (0 transient commands) MUST still trigger silent_turn_stalled at 45s and expose hookChildCount
   let hungHookCaptureCalls = 0;
   const hungHookCmdRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -405,7 +399,6 @@ test('StepProcessVerification: dual step+process verification defeats infra mask
   assert.equal(hungHookCmdRes.state, 'silent_turn_stalled');
   assert.equal(hungHookCmdRes.hookChildCount, 1);
 
-  // 6b. Single-session clean USER_INPUT (DONE) waits 75s for model TTFT with 0 snapshot spawns
   let cleanUserCaptureCalls = 0;
   const userInputRpc = async (method) => {
     if (method === 'GetCascadeTrajectory')
@@ -511,7 +504,6 @@ test('MultiSessionMap: per-cascade bounded Map preserves stall timers across rou
     )
   });
 
-  // t=0: A starts running as active route
   ctrl.tick({
     activeRouteId: cidA,
     isExpectedRunning: true,
@@ -520,7 +512,6 @@ test('MultiSessionMap: per-cascade bounded Map preserves stall timers across rou
     hostLive: makeHostLive([cidA])
   });
 
-  // t=15s: Switch to idle route B while A remains running in background
   now += 10000;
   mono += 10000;
   ctrl.tick({
@@ -540,7 +531,6 @@ test('MultiSessionMap: per-cascade bounded Map preserves stall timers across rou
     hostLive: makeHostLive([cidA])
   });
 
-  // t=25s: Switch BACK to A — A's timer MUST NOT have reset! First probe should fire immediately (>= 20s)
   now += 5000;
   mono += 5000;
   const act1 = ctrl.tick({
@@ -555,7 +545,6 @@ test('MultiSessionMap: per-cascade bounded Map preserves stall timers across rou
   await ctrl.flushActiveProbeForTest();
   assert.equal(alerts.length, 0, 'first probe at 25s only arms initialProbeDone');
 
-  // t=41s (16s later, past 15s cooldown & 40s confirm): A confirms silent_turn_stalled
   now += 10000;
   mono += 10000;
   ctrl.tick({
@@ -581,7 +570,6 @@ test('MultiSessionMap: per-cascade bounded Map preserves stall timers across rou
   assert.equal(alerts[0].kind, 'silent_turn_stalled');
   assert.equal(alerts[0].cascadeId, cidA);
 
-  // Dismiss alert -> re-trigger for identical (kind, cidA) is suppressed during dismissSuppressMs
   ctrl.noteAlertDismissed(alerts[0]);
   now += 10000;
   mono += 10000;
@@ -604,7 +592,6 @@ test('MultiSessionMap: per-cascade bounded Map preserves stall timers across rou
   await ctrl.flushActiveProbeForTest();
   assert.equal(alerts.length, 1, 'dismissed alert should not immediately re-pop');
 
-  // Now test fleet background stall: user sits on idle C while A and B are both frozen in background, cidWait is waiting_for_user
   ctrl.resetAll();
   alerts.length = 0;
   probes.length = 0;
@@ -639,7 +626,6 @@ test('MultiSessionMap: per-cascade bounded Map preserves stall timers across rou
   assert.equal(alerts[0].kind, 'fleet_sessions_stalled');
   assert.equal(alerts[0].stalledCount, 2);
 
-  // Bounded Map check: adding 6 running sessions enforces maxTrackedCascades=4
   const manyIds = Array.from({ length: 6 }, (_, i) => `99999999-9999-4999-8999-99999999990${i}`);
   now += 5000;
   mono += 5000;
@@ -658,7 +644,6 @@ test('StartAndSendSLA: StartCascade (new chat) and SendUserCascadeMessage (norma
   const cidOther = '66666666-6666-4666-8666-666666666666';
   const origin = 'http://127.0.0.1:44556';
 
-  // Main-process start_cascade_sla: returns progressing when a new cascade was created, else start_confirmation_timed_out
   const tBase = 1766900000000;
   const startCreated = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -709,7 +694,6 @@ test('StartAndSendSLA: StartCascade (new chat) and SendUserCascadeMessage (norma
   assert.equal(startTimedOut.state, 'start_confirmation_timed_out');
   assert.equal(startTimedOut.stalled, true);
 
-  // Renderer StartCascade SLA: repeated Send clicks do NOT reset the 25s SLA timer
   let now = 2_000_000;
   let mono = 20_000;
   const alerts = [];
@@ -734,20 +718,18 @@ test('StartAndSendSLA: StartCascade (new chat) and SendUserCascadeMessage (norma
   now += 10000;
   mono += 10000;
   ctrl.tick({ activeRouteId: '', isExpectedRunning: false });
-  // Frustrated user clicks Send again at t=15s -> must NOT reset startedAtMs!
   now += 5000;
   mono += 5000;
   ctrl.noteStartCascadeBegin({ workspacePath: '/ws/demo' });
   ctrl.tick({ activeRouteId: '', isExpectedRunning: false });
   now += 11000;
-  mono += 11000; // total elapsed 26s >= 25s
+  mono += 11000;
   const startRes = ctrl.tick({ activeRouteId: '', isExpectedRunning: false });
   assert.equal(startRes.action, 'probed_start_cascade_sla');
   await ctrl.flushActiveProbeForTest();
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].kind, 'start_confirmation_timed_out');
 
-  // Queued mid-turn follow-up behind a HEALTHY streaming turn must NOT false-alarm
   ctrl.resetAll();
   alerts.length = 0;
   probedPayloads.length = 0;
@@ -779,7 +761,6 @@ test('StartAndSendSLA: StartCascade (new chat) and SendUserCascadeMessage (norma
   );
   assert.equal(alerts.length, 0);
 
-  // Now the prior turn stalls (progressSig stops changing) for 26s -> queued SLA MUST probe and alert executor_input_stalled!
   now += 10000;
   mono += 10000;
   ctrl.tick({
@@ -814,7 +795,6 @@ test('StartAndSendSLA: StartCascade (new chat) and SendUserCascadeMessage (norma
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].kind, 'executor_input_stalled');
 
-  // Background stuck send: send in cid, switch to cidOther -> still fires probed_bg_send_sla after 25s
   ctrl.resetAll();
   alerts.length = 0;
   probedPayloads.length = 0;
@@ -853,21 +833,19 @@ test('StartAndSendSLA: StartCascade (new chat) and SendUserCascadeMessage (norma
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].kind, 'executor_input_stalled');
 
-  // Cancel clears pending send SLA cleanly
   ctrl.resetAll();
   ctrl.noteSendBegin({ cascadeId: cid, stage: 'dispatched', rpcInFlight: true });
   assert.equal(ctrl.getSnapshotForTest().pendingSendSlaCount, 1);
   ctrl.noteCancel(cid);
   assert.equal(ctrl.getSnapshotForTest().pendingSendSlaCount, 0);
 
-  // Sleep/wake jump rebases ALL timers so waking laptop never false-alarms
   ctrl.resetAll();
   alerts.length = 0;
   probedPayloads.length = 0;
   ctrl.noteStartCascadeBegin({ workspacePath: '/ws/demo' });
   ctrl.noteSendBegin({ cascadeId: cid, stage: 'queued', rpcInFlight: false, baselineSig: 'S1' });
   ctrl.tick({ activeRouteId: cid, isExpectedRunning: true, stepCount: 1, progressSig: 'S1' });
-  now += 60000; // 60s sleep wall jump (mono didn't advance or wallDelta > 15s)
+  now += 60000;
   mono += 200;
   const wakeRes = ctrl.tick({
     activeRouteId: cid,
@@ -881,7 +859,6 @@ test('StartAndSendSLA: StartCascade (new chat) and SendUserCascadeMessage (norma
 });
 
 test('ConsoleAndI18n: expanded console freeze patterns, fleet_sessions_stalled banner copy/onDismiss, and 32-locale parity', async () => {
-  // Expanded console patterns (main + renderer)
   const samples = [
     ['StartCascade RPC failed: DEADLINE_EXCEEDED after 30s', 'start_confirmation_timed_out'],
     ['SendUserCascadeMessage failed_precondition: queue full', 'executor_input_stalled'],
@@ -913,7 +890,6 @@ test('ConsoleAndI18n: expanded console freeze patterns, fleet_sessions_stalled b
     null
   );
 
-  // UI Banner renders fleet_sessions_stalled with {count} interpolation and invokes onDismiss
   const nodesById = new Map();
   const makeEl = (tag) => {
     const attrs = new Map();
@@ -1026,7 +1002,6 @@ test('ConsoleAndI18n: expanded console freeze patterns, fleet_sessions_stalled b
   assert.equal(alertEl.hidden, true);
   assert.equal(dismissedPayload?.stalledCount, 3);
 
-  // Verify all 29 locale JSON files carry both new keys with {count}
   const localesDir = path.join(ROOT, 'src', 'renderer', 'locales');
   const localeFiles = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'));
   assert.equal(localeFiles.length, 29);
@@ -1148,7 +1123,6 @@ test('Main probeMode=fleet_stalled and probeMode=send_sla handle multi-session d
   assert.equal(fleetRes.stalledCount, 2);
   assert.deepEqual(fleetRes.stalledCascadeIds.slice().sort(), [cid1, cid2]);
 
-  // send_sla fast-settled turn on host returns healthy with settledOnHost=true (no false alarm)
   const settledFast = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -1186,7 +1160,6 @@ test('Main probeMode=fleet_stalled and probeMode=send_sla handle multi-session d
   assert.equal(settledFast.state, 'healthy');
   assert.equal(settledFast.settledOnHost, true);
 
-  // send_sla with rpcInFlight=true MUST report executor_input_stalled even if a RUN_COMMAND child exists
   const inFlightHang = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -1252,7 +1225,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   const origin = 'http://127.0.0.1:44558';
   const nowBase = 1767000000000;
 
-  // Reg 4: Real-world Windows early-boot LS (age 114s) with cmd.exe context-provider wrapper, generic .gemini/config/plugins, hook under plugins, and watchdog self-probe
   const earlyBootSnap = await meterMain.captureLanguageServerProcessTreeSnapshotAsync({
     platform: 'win32',
     languageServerModule: { getLsProcess: () => ({ pid: 6700, exitCode: null, signalCode: null }) },
@@ -1333,7 +1305,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   assert.equal(earlyBootSnap.processes.find((p) => p.pid === 31004)?.role, 'transient_command');
   assert.equal(earlyBootSnap.transientCommandChildCount, 1);
 
-  // Reg 3: start_cascade_sla MUST NOT treat an active pre-existing session's lastModifiedTime as a newly created chat
   const startBlockedByOld = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -1367,7 +1338,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   );
   assert.equal(startBlockedByOld.state, 'start_confirmation_timed_out');
 
-  // Even without knownCascadeIds, a long existing session (stepCount > 2) without createdTime must not mask StartCascade timeout
   const startNoKnownOld = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -1400,7 +1370,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   );
   assert.equal(startNoKnownOld.state, 'start_confirmation_timed_out');
 
-  // When a genuinely NEW cascade (not in knownCascadeIds) appears with recent lastModifiedTime, it returns progressing
   const startNewAppeared = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -1439,7 +1408,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   assert.equal(startNewAppeared.state, 'progressing');
   assert.equal(startNewAppeared.matchedCascadeId, cidNew);
 
-  // Reg 1 & Reg 2 & Reg 5 in ls-watchdog controller
   let now = 5_000_000;
   let mono = 50_000;
   const probes = [];
@@ -1485,7 +1453,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
     )
   });
 
-  // Reg 1: Route switch A -> B -> A with unhydrated first tick (scanHydrated=false, stepCount=null, progressSig='') MUST NOT reset timer or pass lastStepCount=0
   ctrl.tick({
     activeRouteId: cidA,
     isExpectedRunning: true,
@@ -1506,7 +1473,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   });
   now += 12000;
   mono += 12000;
-  // Return to A: first tick is UNHYDRATED (state.scan=null)
   const unhydAct = ctrl.tick({
     activeRouteId: cidA,
     isExpectedRunning: true,
@@ -1523,7 +1489,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
     5,
     'must preserve prior stepCount instead of sending 0'
   );
-  // Next tick: A hydrates back to 'A:5' — still MUST NOT reset sinceMs!
   now += 10000;
   mono += 10000;
   ctrl.tick({
@@ -1550,7 +1515,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].kind, 'fleet_sessions_stalled');
 
-  // Reg 5: Dismissing fleet alert suppresses BOTH fleet_sessions_stalled and main-process silent_turn_stalled(multi_session_fleet)
   ctrl.noteAlertDismissed(alerts[0]);
   assert.equal(ctrl.isAlertDismissed({ kind: 'fleet_sessions_stalled', stalledCount: 2 }), true);
   assert.equal(
@@ -1563,7 +1527,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
     true
   );
 
-  // Reg 2: Queued follow-up completes normally -> MUST be cleaned from pendingSendSlaByCascade with zero post-completion probes or alerts
   ctrl.resetAll();
   probes.length = 0;
   alerts.length = 0;
@@ -1576,7 +1539,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   });
   now += 5000;
   mono += 5000;
-  // Turn 1 & Turn 2 make progress
   ctrl.tick({
     activeRouteId: cidA,
     isExpectedRunning: true,
@@ -1586,7 +1548,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
     livePendingRequest: { cascadeId: cidA, stage: 'queued' },
     hostLive: makeLive([cidA], [cidA], now)
   });
-  // Session finishes cleanly and goes IDLE, livePendingRequest clears
   now += 5000;
   mono += 5000;
   ctrl.tick({
@@ -1603,7 +1564,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
     0,
     'completed queued follow-up must be removed immediately'
   );
-  // Idle for 40s -> zero probes, zero false alarms
   for (let i = 0; i < 4; i += 1) {
     now += 10000;
     mono += 10000;
@@ -1624,7 +1584,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   );
   assert.equal(alerts.length, 0);
 
-  // Reg 2b: noteQueuedCancel removes queued send SLA without clearing active Turn 1 cascadeTrack
   ctrl.resetAll();
   ctrl.tick({
     activeRouteId: cidA,
@@ -1640,7 +1599,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   assert.equal(ctrl.getSnapshotForTest().pendingSendSlaCount, 0);
   assert.equal(ctrl.getSnapshotForTest().cascadeTrackCount, 1);
 
-  // Reg 2c: send_sla backend fallback to GetAllCascadeTrajectories.lastModifiedTime when step lacks updatedAt
   const settledSummaryFallback = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -1689,7 +1647,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   assert.equal(settledSummaryFallback.state, 'healthy');
   assert.equal(settledSummaryFallback.settledOnHost, true);
 
-  // Reg 5b: Main-process multi_session_fleet alert emits kind=fleet_sessions_stalled so IPC & renderer dedupe keys match
   meterMain.resetLsWatchdogStateForTest();
   const emittedIpc = [];
   const fakeWc = {
@@ -1741,7 +1698,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   assert.equal(emittedIpc.length, 1);
   assert.equal(emittedIpc[0].p.kind, 'fleet_sessions_stalled');
 
-  // Reg 6: main.js wiring assertions for protobuf UUID extraction, scanHydrated, dismiss parity, and baseline isolation
   const rendererMainSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/main.js'), 'utf8');
   assert.match(rendererMainSrc, /resolveSendBaselineStepCount/);
   assert.match(rendererMainSrc, /lsWatchdogCtrl\?\.isAlertDismissed\?\.\(alertPayload\)/);
@@ -1749,7 +1705,6 @@ test('LifecycleResilience: unhydrated route switch, queued completion cleanup, m
   assert.match(rendererMainSrc, /noteQueuedCancel/);
   assert.match(rendererMainSrc, /\\x0a\\\$/);
 
-  // Reg 7: meter-rehydrate managed upgrade automatically promotes python -> native when parity-pinned acv-native becomes ready
   const os = require('node:os');
   const crypto = require('node:crypto');
   const rehydrate = require('../lib/meter-rehydrate');
@@ -1819,7 +1774,6 @@ test('AsyncParentExclusion: async-waiting parents (hasActiveChildren/backgroundT
   const origin = 'http://127.0.0.1:44561';
   const now = 1767100000000;
 
-  // 1a. summarizeFleetTrajectoriesForWatchdog excludes hasActiveChildren / has_active_children / backgroundTaskCount > 0
   const summary = meterMain.summarizeFleetTrajectoriesForWatchdog(
     {
       trajectorySummaries: {
@@ -1856,7 +1810,6 @@ test('AsyncParentExclusion: async-waiting parents (hasActiveChildren/backgroundT
     [cidParent1, cidParent2, cidParent3].sort()
   );
 
-  // 1b. classifyCascadeStepForWatchdog inspects metadata.toolCall.name & plannerResponse.toolCalls
   const genericFastChecks = meterMain.classifyCascadeStepForWatchdog({
     type: 'CORTEX_STEP_TYPE_GENERIC',
     status: 'CORTEX_STEP_STATUS_RUNNING',
@@ -1925,7 +1878,6 @@ test('AsyncParentExclusion: async-waiting parents (hasActiveChildren/backgroundT
   assert.equal(doneFastChecks.isCommandExecutionStep, false);
   assert.equal(doneFastChecks.isCleanModelWait, true);
 
-  // 1c. Active generic invoke_subagent returns waiting_async_task with 0 captureFn spawns
   let asyncCaptureCalls = 0;
   const asyncToolRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -1960,7 +1912,6 @@ test('AsyncParentExclusion: async-waiting parents (hasActiveChildren/backgroundT
   assert.equal(asyncToolRes.waitingAsyncTask, true);
   assert.equal(asyncCaptureCalls, 0);
 
-  // 1d. Active generic mcp_agy-fast_fast_run_checks lazily captures process tree and returns active_child_process
   let fastChecksCaptures = 0;
   const fastChecksRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -2013,7 +1964,6 @@ test('AsyncParentExclusion: async-waiting parents (hasActiveChildren/backgroundT
   assert.equal(fastChecksCaptures, 1);
   assert.equal(fastChecksRes.state, 'active_child_process');
 
-  // 1e. Renderer lsWatchdog controller excludes parent sessions with hasActiveChildren / backgroundTaskCount > 0
   let ctrlNow = 6_000_000;
   let ctrlMono = 60_000;
   const ctrlProbes = [];
@@ -2075,7 +2025,6 @@ test('AsyncParentExclusion: async-waiting parents (hasActiveChildren/backgroundT
   );
   assert.equal(ctrlAlerts.length, 0);
 
-  // Verify main.js wiring for readHostLiveTrajectoryState asyncWaitingIds
   const mainSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/main.js'), 'utf8');
   assert.match(mainSrc, /asyncWaitingIds/);
   assert.match(mainSrc, /backgroundTaskCount/);
@@ -2088,7 +2037,6 @@ test('LazyProcessCapture: captureFn is strictly lazy (0 calls on non-command ste
   const origin = 'http://127.0.0.1:44562';
   const now = 1767200000000;
 
-  // 2a. silent_turn_stalled on non-command step (GENERIC RUNNING post_message) -> 0 captureFn calls
   let callsSilent = 0;
   const silentRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -2126,7 +2074,6 @@ test('LazyProcessCapture: captureFn is strictly lazy (0 calls on non-command ste
     'captureFn MUST NOT run on inspected non-command silent_turn_stalled step'
   );
 
-  // 2b. send_sla on non-command step (GENERIC RUNNING update_steps) -> 0 captureFn calls
   let callsSendSla = 0;
   const sendSlaRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -2169,7 +2116,6 @@ test('LazyProcessCapture: captureFn is strictly lazy (0 calls on non-command ste
   assert.equal(sendSlaRes.state, 'executor_input_stalled');
   assert.equal(callsSendSla, 0, 'captureFn MUST NOT run on inspected non-command send_sla step');
 
-  // 2c. fleet_stalled with 2 non-command candidates -> 0 captureFn calls
   let callsFleetNonCmd = 0;
   const fleetNonCmd = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -2219,7 +2165,6 @@ test('LazyProcessCapture: captureFn is strictly lazy (0 calls on non-command ste
     'captureFn MUST NOT run in fleet_stalled when all candidates are non-command steps'
   );
 
-  // 2d. fleet_stalled with 2 command-executing candidates -> captureFn invoked AT MOST ONCE (cached)
   let callsFleetCmd = 0;
   const fleetCmd = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -2291,7 +2236,6 @@ test('TieredThresholds: step-aware tiered thresholds (75s clean TTFT vs 40s stuc
   const origin = 'http://127.0.0.1:44563';
   const now = 1767300000000;
 
-  // 3a. Single session cleanly waiting for TTFT after completed tool result (GENERIC DONE read_file)
   const doneToolRpc = async (method) => {
     if (method === 'GetCascadeTrajectory')
       return { status: 'CASCADE_RUN_STATUS_RUNNING', numTotalSteps: 20 };
@@ -2330,7 +2274,6 @@ test('TieredThresholds: step-aware tiered thresholds (75s clean TTFT vs 40s stuc
   assert.equal(ttft75.state, 'silent_turn_stalled');
   assert.equal(ttft75.stalled, true);
 
-  // 3b. PLANNER_RESPONSE (DONE) with toolCalls whose tool result step is MISSING (a2de13d8 #2999-#3002 post_message deadlock) -> 40s fast confirm!
   const missingToolResultRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     { cascadeId: cid, stalledMs: 40000, lastStepCount: 3000, expectedRunning: true },
@@ -2364,7 +2307,6 @@ test('TieredThresholds: step-aware tiered thresholds (75s clean TTFT vs 40s stuc
   assert.equal(missingToolResultRes.state, 'silent_turn_stalled');
   assert.equal(missingToolResultRes.stalled, true);
 
-  // 3c. Queued follow-up behind Turn 1 cleanly waiting for model TTFT: no false alarm at 26s/60s, alerts at 75s
   const queuedTtft26 = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -2398,7 +2340,6 @@ test('TieredThresholds: step-aware tiered thresholds (75s clean TTFT vs 40s stuc
   );
   assert.equal(queuedTtft75.state, 'executor_input_stalled');
 
-  // 3d. End-to-end controller + main probe integration: 40s TTFT has 0 alerts, 76s TTFT alerts; queued TTFT preserves timer past 26s and alerts at 76s
   let cNow = 7_000_000;
   let cMono = 70_000;
   const cAlerts = [];
@@ -2435,7 +2376,6 @@ test('TieredThresholds: step-aware tiered thresholds (75s clean TTFT vs 40s stuc
   assert.equal(cAlerts.length, 1, 'clean model TTFT stalled >= 75s MUST alert');
   assert.equal(cAlerts[0].kind, 'silent_turn_stalled');
 
-  // Queued follow-up behind TTFT: must NOT reset sinceNoProgressMs when probe returns healthy+waitingModelTtft at 26s
   ctrl.resetAll();
   cAlerts.length = 0;
   ctrl.noteSendBegin({
@@ -2488,7 +2428,6 @@ test('BackgroundStallAlert: background single-session stall emits background_ses
   const origin = 'http://127.0.0.1:44564';
   const now = 1767400000000;
 
-  // 4a. Main fleet_stalled with 1 stalled background session + 3 healthy sessions returns background_session_stalled + healthyCascadeIds
   const bgRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -2578,7 +2517,6 @@ test('BackgroundStallAlert: background single-session stall emits background_ses
   assert.equal(bgRes.cascadeId, cidStalled);
   assert.deepEqual(bgRes.healthyCascadeIds.slice().sort(), [cidProg, cidCmd, cidAsync].sort());
 
-  // 4b. UI banner renders background copy (NOT "Current chat appears stalled") and 32 locales all carry new keys
   const nodesById = new Map();
   const makeEl = (tag) => {
     const attrs = new Map();
@@ -2687,7 +2625,6 @@ test('BackgroundStallAlert: background single-session stall emits background_ses
     );
   }
 
-  // 4c. Controller resets sinceMs for healthyCascadeIds returned by fleet_stalled, preventing 30s re-probe storms
   let cNow = 8_000_000;
   let cMono = 80_000;
   const fleetProbes = [];
@@ -2722,7 +2659,6 @@ test('BackgroundStallAlert: background single-session stall emits background_ses
     progressSig: 'FG:1',
     hostLive: bgLive
   });
-  // Advance 50s -> first fleet_stalled probe fires at 50s and resets cidCmd's sinceMs to 8_050_000
   for (let i = 0; i < 5; i += 1) {
     cNow += 10000;
     cMono += 10000;
@@ -2736,7 +2672,6 @@ test('BackgroundStallAlert: background single-session stall emits background_ses
     await ctrl.flushActiveProbeForTest();
   }
   assert.equal(fleetProbes.length, 1);
-  // Advance 35s (past 30s fleetBgProbeCooldownMs, but < 45s from reset sinceMs) -> MUST NOT re-probe!
   for (let i = 0; i < 3; i += 1) {
     cNow += 10000;
     cMono += 10000;
@@ -2771,7 +2706,6 @@ test('WsFrameExtraction: ws_frame interceptor extracts RPC procedure name and ca
   const cid = 'eeeeeeee-5555-4eee-8eee-eeeeeeeeee01';
   const wsUrl = 'ws://127.0.0.1:54321/ws';
 
-  // 5a. ws_lcc_json string frame for StartCascade
   const startFrame = JSON.stringify({
     type: 'start',
     procedure: '/exa.language_server_pb.LanguageServerService/StartCascade',
@@ -2784,7 +2718,6 @@ test('WsFrameExtraction: ws_frame interceptor extracts RPC procedure name and ca
   );
   assert.match(startInfo.procedure, /StartCascade/);
 
-  // 5b. ws_lcc_json_binary frame for SendUserCascadeMessage
   const sendFrameBytes = new TextEncoder().encode(
     JSON.stringify({
       type: 'start',
@@ -2800,7 +2733,6 @@ test('WsFrameExtraction: ws_frame interceptor extracts RPC procedure name and ca
   assert.match(sendInfo.procedure, /SendUserCascadeMessage/);
   assert.equal(sendInfo.cascadeId, cid);
 
-  // 5c. Binary non-JSON frame header containing CancelCascadeInvocation + protobuf field 1 UUID
   const binCancel = new TextEncoder().encode(
     `/exa.language_server_pb.LanguageServerService/CancelCascadeInvocation\u0000\x0a$${cid}`
   );
@@ -2812,7 +2744,6 @@ test('WsFrameExtraction: ws_frame interceptor extracts RPC procedure name and ca
   assert.match(cancelInfo.procedure, /CancelCascadeInvocation/);
   assert.equal(cancelInfo.cascadeId, cid);
 
-  // 5d. Anti-false-positive: plain user message JSON frame without procedure field must NOT match words inside message text
   const plainTextFrame = JSON.stringify({
     type: 'data',
     payload: { text: 'Please debug StartCascade and SendUserCascadeMessage timeouts' }
@@ -2825,7 +2756,6 @@ test('WsFrameExtraction: ws_frame interceptor extracts RPC procedure name and ca
   assert.equal(plainInfo.procedure, wsUrl);
   assert.equal(/StartCascade|SendUserCascadeMessage/i.test(plainInfo.procedure), false);
 
-  // 5e. Verify main.js processOutgoingBody wires extractWsFrameWatchdogProcedure for ws_frame
   const mainSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/main.js'), 'utf8');
   assert.match(
     mainSrc,
@@ -2843,7 +2773,6 @@ test('FleetDisambiguation: prod emitAlert 0-capture on non-cmd & 1-capture reuse
   const origin = 'http://127.0.0.1:44565';
   const now = 1767500000000;
 
-  // R1a. Production default (emitAlert !== false) on inspected non-command step MUST invoke captureFn 0 times
   meterMain.resetLsWatchdogStateForTest();
   let prodNonCmdCaptures = 0;
   const sentAlerts = [];
@@ -2890,7 +2819,6 @@ test('FleetDisambiguation: prod emitAlert 0-capture on non-cmd & 1-capture reuse
     'production emitAlert on inspected non-command step must spawn 0 snapshots'
   );
 
-  // R1b. Production default (emitAlert !== false) on RUN_COMMAND step reuses pre-captured snapshot (1 call, NOT 2)
   meterMain.resetLsWatchdogStateForTest();
   let prodCmdCaptures = 0;
   const prodCmdRes = await meterMain.checkLanguageServerHealthAndSilentHang(
@@ -2935,7 +2863,6 @@ test('FleetDisambiguation: prod emitAlert 0-capture on non-cmd & 1-capture reuse
     'production emitAlert on command step must reuse snapshot and capture only once'
   );
 
-  // R2. Case-insensitive UUID dedupe & summary lookup (uppercase summary vs lowercase candidate)
   const lowerCid = 'aaaaaaaa-1111-4111-8111-111111111193';
   const upperCid = lowerCid.toUpperCase();
   const caseDedupeRes = await meterMain.checkLanguageServerHealthAndSilentHang(
@@ -3019,7 +2946,6 @@ test('FleetDisambiguation: prod emitAlert 0-capture on non-cmd & 1-capture reuse
   );
   assert.equal(upperAsyncRes.state, 'waiting_async_task');
 
-  // R3. fleet_stalled filters candidates by fleetThresholdMs and disambiguates activeCascadeId (foreground vs background)
   const fgCid = 'abababab-1111-4111-8111-111111111194';
   const bgCid = 'cdcdcdcd-1111-4111-8111-111111111195';
   const freshCid = 'efefefef-1111-4111-8111-111111111196';
@@ -3110,7 +3036,6 @@ test('FleetDisambiguation: prod emitAlert 0-capture on non-cmd & 1-capture reuse
   assert.equal(fgOnlyFleet.scope, 'single_session');
   assert.deepEqual(fgOnlyFleet.healthyCascadeIds, [bgCid]);
 
-  // R4. Dispatched send where USER_INPUT already landed after sentAtMs returns progressing (no 25s TTFT false alarm)
   const dispatchedLanded = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     {
@@ -3148,7 +3073,6 @@ test('FleetDisambiguation: prod emitAlert 0-capture on non-cmd & 1-capture reuse
   );
   assert.equal(dispatchedLanded.state, 'progressing');
 
-  // R5. snake_case tool_calls, GENERATING status, and schedule CRUD anti-false-positive
   const snakePlanner = meterMain.classifyCascadeStepForWatchdog({
     type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
     status: 'CORTEX_STEP_STATUS_DONE',
@@ -3196,7 +3120,6 @@ test('FleetDisambiguation: prod emitAlert 0-capture on non-cmd & 1-capture reuse
   );
   assert.equal(generatingStuck.state, 'silent_turn_stalled');
 
-  // R6. Post-async send_sla timer rebase + exact 75s queued TTFT confirmation without double-probe storm
   let cNow = 9_500_000;
   let cMono = 95_000;
   const r6Ctrl = lsWatchdog.createLsWatchdogController({
@@ -3296,7 +3219,6 @@ test('FleetDisambiguation: prod emitAlert 0-capture on non-cmd & 1-capture reuse
     `expected <=5 probes without double-probe storm, got ${ttftProbes.length}`
   );
 
-  // R7. ws_frame >4KB Connect envelope preserves cascadeId; file path & large nested data frames do not false-positive
   const wsUrl = 'ws://127.0.0.1:54321/ws';
   const bigConnectJson = JSON.stringify({
     type: 'start',
@@ -3340,8 +3262,6 @@ test('Edge-Risk Hardening: background long RUN_COMMAND must not bypass foregroun
   const fgCid = 'cccccccc-1111-4111-8111-cccccccccccc';
   const bgCmdCid = 'dddddddd-2222-4222-8222-dddddddddddd';
 
-  // 1. Edge Risk A: Foreground in clean model TTFT (42s) while a background session runs a real >50s RUN_COMMAND
-  // MUST NOT be misclassified as multi_session_fleet and MUST preserve 75s TTFT protection!
   let captureCountA = 0;
   const snapWithBgCmd = {
     hostLsPid: 5000,
@@ -3429,8 +3349,6 @@ test('Edge-Risk Hardening: background long RUN_COMMAND must not bypass foregroun
     'should lazily capture once only when inspecting the background RUN_COMMAND candidate'
   );
 
-  // 2. Edge Risk B1: Empty PLANNER_RESPONSE (GENERATING) with no text/thinking/toolCalls MUST be treated as clean TTFT wait (75s),
-  // whereas PLANNER_RESPONSE (GENERATING) WITH toolCalls or partial text stays fast-confirm (40s).
   const emptyGenStep = meterMain.classifyCascadeStepForWatchdog({
     type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
     status: 'CORTEX_STEP_STATUS_GENERATING',
@@ -3497,7 +3415,6 @@ test('Edge-Risk Hardening: background long RUN_COMMAND must not bypass foregroun
     'empty GENERATING PLANNER_RESPONSE must not spawn process snapshot'
   );
 
-  // 3. Edge Risk B2: Real Antigravity 2.43.1 WebSocket JSON streamId lifecycle (start -> data -> end, cancel, socket close)
   let tNow = 100000;
   let tMono = 100000;
   const ctrl = lsWatchdog.createLsWatchdogController({
@@ -3530,7 +3447,6 @@ test('Edge-Risk Hardening: background long RUN_COMMAND must not bypass foregroun
   assert.equal(ctrl.hasActiveWsStreams(), true);
   assert.equal(ctrl.getSnapshotForTest().pendingStartCascade.inFlight, true);
 
-  // Inbound data carries created cascadeId, then end settles and clears pendingStartCascade
   ctrl.noteWsInboundFrame(
     JSON.stringify({ streamId: 'str-start-1', type: 'data', payload: { cascadeId: fgCid } })
   );
@@ -3538,7 +3454,6 @@ test('Edge-Risk Hardening: background long RUN_COMMAND must not bypass foregroun
   assert.equal(ctrl.hasActiveWsStreams(), false);
   assert.equal(ctrl.getSnapshotForTest().pendingStartCascade, null);
 
-  // SendUserCascadeMessage over WS with streamId sets rpcInFlight=true and settles cleanly on end / close / cancel
   ctrl.noteWsStreamStart({
     streamId: 'str-send-1',
     kind: 'send_message',
@@ -3556,7 +3471,6 @@ test('Edge-Risk Hardening: background long RUN_COMMAND must not bypass foregroun
   assert.equal(ctrl.getSnapshotForTest().pendingSendSla[0].rpcInFlight, false);
   assert.equal(ctrl.hasActiveWsStreams(), false);
 
-  // Cancel frame clears pending send
   ctrl.noteWsStreamStart({
     streamId: 'str-send-2',
     kind: 'send_message',
@@ -3583,7 +3497,6 @@ test('Edge-Risk Hardening: background long RUN_COMMAND must not bypass foregroun
     false
   );
 
-  // Socket close releases rpcInFlight without deleting pendingSendSla (so SLA probe still catches dead WS)
   ctrl.noteWsStreamStart({
     streamId: 'str-send-3',
     kind: 'send_message',
@@ -3622,7 +3535,6 @@ test('QueuedAndWsLifecycle: queued follow-up never confirms early, real budgetEn
     config: { wsInFlightTtlMs: 45000 }
   });
 
-  // P0-1: queued follow-up MUST NOT call onProgressConfirmed(cid) when Turn 1 advances steps
   ctrl.noteSendBegin({
     cascadeId: cidA,
     stage: 'queued',
@@ -3644,13 +3556,13 @@ test('QueuedAndWsLifecycle: queued follow-up never confirms early, real budgetEn
   });
   assert.deepEqual(confirmed, [], 'Turn 1 progress must NOT purge queued follow-up vault entry');
   assert.equal(
-    ctrl.getSnapshotForTest().pendingSendSla.some((e) => e.cascadeId === cidA && e.stage === 'queued'),
+    ctrl
+      .getSnapshotForTest()
+      .pendingSendSla.some((e) => e.cascadeId === cidA && e.stage === 'queued'),
     true,
     'queued follow-up must remain tracked until Turn 1 finishes or send dispatches'
   );
 
-  // P0-3: fresh (<500ms) dispatched send MUST NOT be overwritten to queued by duplicate transport hook,
-  // and concurrent RPCs use refcount so first end does not clear rpcInFlight prematurely.
   ctrl.noteSendBegin({
     cascadeId: cidB,
     stage: 'dispatched',
@@ -3666,18 +3578,25 @@ test('QueuedAndWsLifecycle: queued follow-up never confirms early, real budgetEn
     baselineStepCount: 1
   });
   const entryB1 = ctrl.getSnapshotForTest().pendingSendSla.find((e) => e.cascadeId === cidB);
-  assert.equal(entryB1.stage, 'dispatched', 'fresh dispatched stage must resist duplicate queued downgrade');
+  assert.equal(
+    entryB1.stage,
+    'dispatched',
+    'fresh dispatched stage must resist duplicate queued downgrade'
+  );
   assert.equal(entryB1.rpcInFlight, true);
   assert.equal(entryB1.rpcInFlightCount, 2, 'concurrent send RPCs must increment refcount');
   ctrl.noteSendSettled({ cascadeId: cidB, ok: true });
   const entryB2 = ctrl.getSnapshotForTest().pendingSendSla.find((e) => e.cascadeId === cidB);
-  assert.equal(entryB2.rpcInFlight, true, 'first RPC settle must keep rpcInFlight=true while 2nd is active');
+  assert.equal(
+    entryB2.rpcInFlight,
+    true,
+    'first RPC settle must keep rpcInFlight=true while 2nd is active'
+  );
   assert.equal(entryB2.rpcInFlightCount, 1);
   ctrl.noteSendSettled({ cascadeId: cidB, ok: true });
   const entryB3 = ctrl.getSnapshotForTest().pendingSendSla.find((e) => e.cascadeId === cidB);
   assert.equal(entryB3.rpcInFlight, false, 'second RPC settle brings refcount to 0');
 
-  // P0-2: real budgetEngine.unpackTransportPayload preserves streamId & frameType for cancel & payload-less StartCascade
   const cancelParsed = lsWatchdog.extractWsFrameWatchdogProcedure(
     JSON.stringify({ streamId: '17', type: 'cancel' }),
     'ws://127.0.0.1:9854/ws',
@@ -3699,28 +3618,70 @@ test('QueuedAndWsLifecycle: queued follow-up never confirms early, real budgetEn
   assert.equal(startParsed.frameType, 'start');
   assert.match(startParsed.procedure, /StartCascade$/);
 
-  // P0-7: cross-socket streamId="1" isolation + binary inbound frame + 45s TTL + WS 1006 storm
   const sockA = { id: 'sock-A' };
   const sockB = { id: 'sock-B' };
-  ctrl.noteWsStreamStart({ streamId: '1', kind: 'send_message', cascadeId: cidA, socketTag: sockA });
-  ctrl.noteSendBegin({ cascadeId: cidA, stage: 'dispatched', rpcInFlight: true, baselineStepCount: 5 });
-  ctrl.noteWsStreamStart({ streamId: '1', kind: 'send_message', cascadeId: cidB, socketTag: sockB });
-  ctrl.noteSendBegin({ cascadeId: cidB, stage: 'dispatched', rpcInFlight: true, baselineStepCount: 1 });
+  ctrl.noteWsStreamStart({
+    streamId: '1',
+    kind: 'send_message',
+    cascadeId: cidA,
+    socketTag: sockA
+  });
+  ctrl.noteSendBegin({
+    cascadeId: cidA,
+    stage: 'dispatched',
+    rpcInFlight: true,
+    baselineStepCount: 5
+  });
+  ctrl.noteWsStreamStart({
+    streamId: '1',
+    kind: 'send_message',
+    cascadeId: cidB,
+    socketTag: sockB
+  });
+  ctrl.noteSendBegin({
+    cascadeId: cidB,
+    stage: 'dispatched',
+    rpcInFlight: true,
+    baselineStepCount: 1
+  });
 
-  // Binary Uint8Array end frame on sockB must settle ONLY sockB's streamId="1", never sockA's
-  const endBytesB = new TextEncoder().encode(JSON.stringify({ streamId: '1', type: 'end', statusCode: 'OK' }));
+  const endBytesB = new TextEncoder().encode(
+    JSON.stringify({ streamId: '1', type: 'end', statusCode: 'OK' })
+  );
   ctrl.noteWsInboundFrame(endBytesB, sockB);
-  assert.equal(ctrl.hasActiveWsStreams(), true, 'sockA streamId=1 must stay active after sockB settles');
+  assert.equal(
+    ctrl.hasActiveWsStreams(),
+    true,
+    'sockA streamId=1 must stay active after sockB settles'
+  );
   const sendA = ctrl.getSnapshotForTest().pendingSendSla.find((e) => e.cascadeId === cidA);
   const sendB = ctrl.getSnapshotForTest().pendingSendSla.find((e) => e.cascadeId === cidB);
-  assert.equal(sendA.rpcInFlight, true, 'sockA rpcInFlight must not be affected by sockB streamId=1');
+  assert.equal(
+    sendA.rpcInFlight,
+    true,
+    'sockA rpcInFlight must not be affected by sockB streamId=1'
+  );
   assert.equal(sendB.rpcInFlight, false, 'sockB binary end frame must settle sockB rpcInFlight');
 
-  // WS end with string statusCode='CANCELLED' or 'INVALID_ARGUMENT' clears pending send (P1-2)
-  ctrl.noteWsStreamStart({ streamId: 'cancel-str', kind: 'send_message', cascadeId: cidB, socketTag: sockB });
-  ctrl.noteSendBegin({ cascadeId: cidB, stage: 'dispatched', rpcInFlight: true, baselineStepCount: 1 });
+  ctrl.noteWsStreamStart({
+    streamId: 'cancel-str',
+    kind: 'send_message',
+    cascadeId: cidB,
+    socketTag: sockB
+  });
+  ctrl.noteSendBegin({
+    cascadeId: cidB,
+    stage: 'dispatched',
+    rpcInFlight: true,
+    baselineStepCount: 1
+  });
   ctrl.noteWsInboundFrame(
-    JSON.stringify({ streamId: 'cancel-str', type: 'end', statusCode: 'CANCELLED', error: 'User canceled' }),
+    JSON.stringify({
+      streamId: 'cancel-str',
+      type: 'end',
+      statusCode: 'CANCELLED',
+      error: 'User canceled'
+    }),
     sockB
   );
   assert.equal(
@@ -3729,14 +3690,16 @@ test('QueuedAndWsLifecycle: queued follow-up never confirms early, real budgetEn
     'gRPC CANCELLED end must clear pendingSendSla instead of alerting as stalled'
   );
 
-  // 45s WS stream TTL expires zombie stream on sockA
   wallNow += 50000;
   monoNow += 50000;
   ctrl.tick({ activeRouteId: cidA, isRunning: false });
   await ctrl.flushActiveProbeForTest();
-  assert.equal(ctrl.hasActiveWsStreams(), false, 'wsInFlightTtlMs must prune zombie WS streams after 45s');
+  assert.equal(
+    ctrl.hasActiveWsStreams(),
+    false,
+    'wsInFlightTtlMs must prune zombie WS streams after 45s'
+  );
 
-  // WS close code 1006 storm (3 abnormal closes within 30s) flags abnormal close & triggers proactive probe
   ctrl.noteWsSocketClosed({ id: 'drop-1' }, { code: 1006 });
   wallNow += 1000;
   monoNow += 1000;
@@ -3745,7 +3708,11 @@ test('QueuedAndWsLifecycle: queued follow-up never confirms early, real budgetEn
   monoNow += 1000;
   ctrl.noteWsSocketClosed({ id: 'drop-3' }, { code: 1006 });
   const stormTick = ctrl.tick({ activeRouteId: cidA, isRunning: false });
-  assert.equal(stormTick.action, 'probed_ws1006_storm', '3 consecutive WS 1006 closes within 30s must trigger proactive health probe');
+  assert.equal(
+    stormTick.action,
+    'probed_ws1006_storm',
+    '3 consecutive WS 1006 closes within 30s must trigger proactive health probe'
+  );
   await ctrl.flushActiveProbeForTest();
   assert.ok(probes.length >= 1, 'proactive health probe must have been dispatched');
 });
@@ -3756,8 +3723,6 @@ test('ProbeBudgetAndWrappers: parallel-tool signature alignment, probeBudgetMs &
   const cid = 'dddddddd-4444-4ddd-8ddd-dddddddddd04';
   const now = 1767500000000;
 
-  // P0-4: when step[N-2] is stuck RUNNING and step[N-1] is DONE, latestStepSignature MUST match
-  // collector.buildLastStepSignature(step[N-1]) so repeated ticks do not falsely look like progress.
   const stuckStep = {
     type: 'CORTEX_STEP_TYPE_GENERIC',
     status: 'CORTEX_STEP_STATUS_RUNNING',
@@ -3777,15 +3742,17 @@ test('ProbeBudgetAndWrappers: parallel-tool signature alignment, probeBudgetMs &
     2,
     2000
   );
-  assert.equal(tailInfo.lastStepStatus, 'CORTEX_STEP_STATUS_RUNNING', 'focusStep still detects stuck RUNNING step');
+  assert.equal(
+    tailInfo.lastStepStatus,
+    'CORTEX_STEP_STATUS_RUNNING',
+    'focusStep still detects stuck RUNNING step'
+  );
   assert.equal(
     tailInfo.latestStepSignature,
     collectorSig,
     'latestStepSignature must be computed on finalStep to match meter-collector.js'
   );
 
-  // P0-6: GetWorkingDirectories succeeds, but GetCascadeTrajectorySteps times out -> MUST escalate to
-  // ls_rpc_unresponsive (never return healthy, and NEVER spawn WMI snapshot!)
   meterMain.resetLsWatchdogStateForTest();
   let wmiCaptureCalls = 0;
   const timeoutRes = await meterMain.checkLanguageServerHealthAndSilentHang(
@@ -3801,17 +3768,21 @@ test('ProbeBudgetAndWrappers: parallel-tool signature alignment, probeBudgetMs &
       },
       _callRpc: async (method) => {
         if (method === 'GetWorkingDirectories') return { directories: [] };
-        if (method === 'GetCascadeTrajectory') return { status: 'CASCADE_RUN_STATUS_RUNNING', numTotalSteps: 5 };
+        if (method === 'GetCascadeTrajectory')
+          return { status: 'CASCADE_RUN_STATUS_RUNNING', numTotalSteps: 5 };
         if (method === 'GetCascadeTrajectorySteps') throw new Error('RPC timeout after 2500ms');
         return {};
       }
     }
   );
-  assert.equal(timeoutRes.state, 'ls_rpc_unresponsive', 'step RPC timeout must escalate to ls_rpc_unresponsive');
+  assert.equal(
+    timeoutRes.state,
+    'ls_rpc_unresponsive',
+    'step RPC timeout must escalate to ls_rpc_unresponsive'
+  );
   assert.equal(timeoutRes.unresponsive, true);
   assert.equal(wmiCaptureCalls, 0, 'RPC timeout must NEVER spawn WMI process snapshot');
 
-  // P0-5: probeBudgetMs caps wall-clock latency even when RPCs stall
   const t0 = Date.now();
   const budgetedRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
@@ -3837,12 +3808,13 @@ test('ProbeBudgetAndWrappers: parallel-tool signature alignment, probeBudgetMs &
     }
   );
   const elapsedMs = Date.now() - t0;
-  assert.ok(elapsedMs < 3500, `probeBudgetMs=2000 must bound total wall time (took ${elapsedMs}ms)`);
+  assert.ok(
+    elapsedMs < 3500,
+    `probeBudgetMs=2000 must bound total wall time (took ${elapsedMs}ms)`
+  );
   assert.equal(budgetedRes.state, 'ls_rpc_unresponsive');
 
-  // P0-8: temporal exclusion inequality drops pre-existing caddy/dev-server (ageSec > stepAgeSec + 15)
-  // while keeping genuinely new child process started with/after this RUN_COMMAND step.
-  const stepStartedAtMs = now - 45000; // step started 45s ago
+  const stepStartedAtMs = now - 45000;
   const cmdStepInfo = lsWatchdogProbe.classifyCascadeStepForWatchdog({
     type: 'CORTEX_STEP_TYPE_RUN_COMMAND',
     status: 'CORTEX_STEP_STATUS_RUNNING',
@@ -3852,11 +3824,27 @@ test('ProbeBudgetAndWrappers: parallel-tool signature alignment, probeBudgetMs &
   const snapWithPreexistingCaddy = {
     hostLsPid: 5000,
     processes: [
-      { pid: 5000, ppid: 1, name: 'language_server.exe', ageSec: 3600, commandLine: 'language_server.exe' },
-      { pid: 5100, ppid: 5000, name: 'caddy.exe', ageSec: 600, commandLine: 'caddy.exe run --config Caddyfile' }
+      {
+        pid: 5000,
+        ppid: 1,
+        name: 'language_server.exe',
+        ageSec: 3600,
+        commandLine: 'language_server.exe'
+      },
+      {
+        pid: 5100,
+        ppid: 5000,
+        name: 'caddy.exe',
+        ageSec: 600,
+        commandLine: 'caddy.exe run --config Caddyfile'
+      }
     ]
   };
-  const excluded = lsWatchdogProbe.resolveEffectiveCommandChildCount(snapWithPreexistingCaddy, cmdStepInfo, now);
+  const excluded = lsWatchdogProbe.resolveEffectiveCommandChildCount(
+    snapWithPreexistingCaddy,
+    cmdStepInfo,
+    now
+  );
   assert.equal(
     excluded.effectiveCommandChildCount,
     0,
@@ -3866,33 +3854,91 @@ test('ProbeBudgetAndWrappers: parallel-tool signature alignment, probeBudgetMs &
   const snapWithFreshBuild = {
     hostLsPid: 5000,
     processes: [
-      { pid: 5000, ppid: 1, name: 'language_server.exe', ageSec: 3600, commandLine: 'language_server.exe' },
-      { pid: 5100, ppid: 5000, name: 'caddy.exe', ageSec: 600, commandLine: 'caddy.exe run --config Caddyfile' },
-      { pid: 5200, ppid: 5000, name: 'node.exe', ageSec: 40, commandLine: 'node.exe scripts/build.js' }
+      {
+        pid: 5000,
+        ppid: 1,
+        name: 'language_server.exe',
+        ageSec: 3600,
+        commandLine: 'language_server.exe'
+      },
+      {
+        pid: 5100,
+        ppid: 5000,
+        name: 'caddy.exe',
+        ageSec: 600,
+        commandLine: 'caddy.exe run --config Caddyfile'
+      },
+      {
+        pid: 5200,
+        ppid: 5000,
+        name: 'node.exe',
+        ageSec: 40,
+        commandLine: 'node.exe scripts/build.js'
+      }
     ]
   };
-  const matchedFresh = lsWatchdogProbe.resolveEffectiveCommandChildCount(snapWithFreshBuild, cmdStepInfo, now);
+  const matchedFresh = lsWatchdogProbe.resolveEffectiveCommandChildCount(
+    snapWithFreshBuild,
+    cmdStepInfo,
+    now
+  );
   assert.equal(
     matchedFresh.effectiveCommandChildCount,
     1,
     'fresh 40s node build child must still count as active for a 45s-old RUN_COMMAND step'
   );
 
-  // Nested thin-wrapper fixpoint propagation (cmd /c -> sh -c -> mcp-server) AND 30m+ user script safety
   const nestedTree = lsWatchdogProbe.classifyLanguageServerProcessTree({
     hostLsPid: 6000,
     processes: [
-      { pid: 6000, ppid: 1, name: 'language_server.exe', ageSec: 7200, commandLine: 'language_server.exe' },
-      { pid: 6001, ppid: 6000, name: 'cmd.exe', ageSec: 7199, commandLine: 'cmd.exe /c sh -c "npx @org/mcp-server"' },
-      { pid: 6002, ppid: 6001, name: 'sh.exe', ageSec: 7199, commandLine: 'sh -c "npx @org/mcp-server"' },
-      { pid: 6003, ppid: 6002, name: 'node.exe', ageSec: 7198, commandLine: 'node.exe /opt/mcp-server/index.js --stdio' },
-      { pid: 6004, ppid: 6000, name: 'node.exe', ageSec: 2100, commandLine: 'node.exe scripts/long-migration.js' }
+      {
+        pid: 6000,
+        ppid: 1,
+        name: 'language_server.exe',
+        ageSec: 7200,
+        commandLine: 'language_server.exe'
+      },
+      {
+        pid: 6001,
+        ppid: 6000,
+        name: 'cmd.exe',
+        ageSec: 7199,
+        commandLine: 'cmd.exe /c sh -c "npx @org/mcp-server"'
+      },
+      {
+        pid: 6002,
+        ppid: 6001,
+        name: 'sh.exe',
+        ageSec: 7199,
+        commandLine: 'sh -c "npx @org/mcp-server"'
+      },
+      {
+        pid: 6003,
+        ppid: 6002,
+        name: 'node.exe',
+        ageSec: 7198,
+        commandLine: 'node.exe /opt/mcp-server/index.js --stdio'
+      },
+      {
+        pid: 6004,
+        ppid: 6000,
+        name: 'node.exe',
+        ageSec: 2100,
+        commandLine: 'node.exe scripts/long-migration.js'
+      }
     ]
   });
-  assert.equal(nestedTree.transientCommandChildCount, 1, 'nested cmd->sh->mcp-server must fold into infra, keeping only long-migration.js');
-  assert.equal(nestedTree.transientCommandChildren[0].pid, 6004, '35m user script must NOT be misclassified as infra');
+  assert.equal(
+    nestedTree.transientCommandChildCount,
+    1,
+    'nested cmd->sh->mcp-server must fold into infra, keeping only long-migration.js'
+  );
+  assert.equal(
+    nestedTree.transientCommandChildren[0].pid,
+    6004,
+    '35m user script must NOT be misclassified as infra'
+  );
 
-  // start_cascade_sla must NOT disarm on an empty 0-step shell trajectory
   const zeroStepRes = await meterMain.checkLanguageServerHealthAndSilentHang(
     origin,
     { probeMode: 'start_cascade_sla', stalledMs: 25000, sentAtMs: now - 25000 },
@@ -3927,8 +3973,6 @@ test('ProbeBudgetAndWrappers: parallel-tool signature alignment, probeBudgetMs &
 test('RescueVaultAndSafety: severity-tiered cooldown preemption, 5m alert TTL, 2-phase ls_restart_before broadcast + CSRF clear, sleep-vs-minimize wake filter, stateEpoch race guard, redaction hardening, and executor_input_stalled 32-locale banner', async () => {
   const { redactText } = require('../lib/meter-redaction');
 
-  // P1-1: Higher-severity ls_rpc_unresponsive preempts 15s cooldown after lower-severity alert;
-  // lower-severity alert cannot overwrite active high-severity alert; 5m TTL auto-expires alert.
   meterMain.resetLsWatchdogStateForTest();
   const sentEvents = [];
   const fakeWc = {
@@ -3951,16 +3995,22 @@ test('RescueVaultAndSafety: severity-tiered cooldown preemption, 5m alert TTL, 2
     'Language server heartbeat timed out',
     { level: 3, frame: fakeWc.mainFrame, now: tBase + 2000, captureSnapshot: false }
   );
-  assert.equal(highAlert.throttled, undefined, 'higher-severity ls_rpc_unresponsive must preempt cooldown');
+  assert.equal(
+    highAlert.throttled,
+    undefined,
+    'higher-severity ls_rpc_unresponsive must preempt cooldown'
+  );
   assert.equal(highAlert.kind, 'ls_rpc_unresponsive');
-  assert.equal(meterMain.getActiveLsHealthAlertState({ now: tBase + 3000 })?.kind, 'ls_rpc_unresponsive');
+  assert.equal(
+    meterMain.getActiveLsHealthAlertState({ now: tBase + 3000 })?.kind,
+    'ls_rpc_unresponsive'
+  );
   assert.equal(
     meterMain.getActiveLsHealthAlertState({ now: tBase + 6 * 60 * 1000 }),
     null,
     'activeAlert must expire automatically after 5m TTL'
   );
 
-  // P0-8: 2-phase ls_restart_before + ls_restarted broadcast and capturedCsrfByOrigin clearing
   const restartOrigin = 'http://127.0.0.1:45910';
   meterMain.recordCapturedCsrfToken(restartOrigin, 'secret-csrf-token-before-restart');
   assert.equal(meterMain.getCapturedCsrfToken(restartOrigin), 'secret-csrf-token-before-restart');
@@ -3992,11 +4042,15 @@ test('RescueVaultAndSafety: severity-tiered cooldown preemption, 5m alert TTL, 2
     null,
     'restart must clear stale captured CSRF token for target origin'
   );
-  assert.ok(broadcastReasons.includes('ls_restart_before'), 'restart must emit ls_restart_before pre-flush event');
-  assert.ok(broadcastReasons.includes('ls_restarted'), 'restart must emit ls_restarted completion event');
+  assert.ok(
+    broadcastReasons.includes('ls_restart_before'),
+    'restart must emit ls_restart_before pre-flush event'
+  );
+  assert.ok(
+    broadcastReasons.includes('ls_restarted'),
+    'restart must emit ls_restarted completion event'
+  );
 
-  // P1-3 + P2-1: Window minimize (wallDelta === monoDelta === 60s) must NOT reset stall timer,
-  // whereas true OS sleep (wallDelta 60s, monoDelta 1s) DOES reset; and stateEpoch discards stale in-flight probe!
   let wNow = 1767600100000;
   let mNow = 900000;
   let resolveStaleProbe = null;
@@ -4020,7 +4074,6 @@ test('RescueVaultAndSafety: severity-tiered cooldown preemption, 5m alert TTL, 2
     progressSig: 'sig-3',
     hostLive: { hasHostStore: true, runningIds: new Set([cidRace]) }
   });
-  // Simulate 60s window minimize (both clocks advance together by 60s -> NOT sleep!)
   wNow += 60000;
   mNow += 60000;
   const minRes = ctrl.tick({
@@ -4031,17 +4084,33 @@ test('RescueVaultAndSafety: severity-tiered cooldown preemption, 5m alert TTL, 2
     progressSig: 'sig-3',
     hostLive: { hasHostStore: true, runningIds: new Set([cidRace]) }
   });
-  assert.notEqual(minRes.action, 'wake_jump_reset', '60s minimize (wallDelta===monoDelta) must NOT trigger wake_jump_reset');
+  assert.notEqual(
+    minRes.action,
+    'wake_jump_reset',
+    '60s minimize (wallDelta===monoDelta) must NOT trigger wake_jump_reset'
+  );
   await Promise.resolve();
-  assert.equal(typeof resolveStaleProbe, 'function', 'probe should have launched after 60s stalled minimize');
+  assert.equal(
+    typeof resolveStaleProbe,
+    'function',
+    'probe should have launched after 60s stalled minimize'
+  );
 
-  // Now simulate LS restart incrementing stateEpoch while probe is still in flight
   ctrl.resetAll();
-  resolveStaleProbe({ ok: true, state: 'ls_rpc_unresponsive', unresponsive: true, cascadeId: cidRace, stalledMs: 60000 });
+  resolveStaleProbe({
+    ok: true,
+    state: 'ls_rpc_unresponsive',
+    unresponsive: true,
+    cascadeId: cidRace,
+    stalledMs: 60000
+  });
   await new Promise((r) => setTimeout(r, 10));
-  assert.equal(staleAlerts.length, 0, 'in-flight probe from pre-restart stateEpoch MUST be discarded');
+  assert.equal(
+    staleAlerts.length,
+    0,
+    'in-flight probe from pre-restart stateEpoch MUST be discarded'
+  );
 
-  // True OS sleep: wall clock jumps 45s while monotonic clock advances only 1s
   ctrl.tick({
     activeRouteId: cidRace,
     isExpectedRunning: true,
@@ -4060,21 +4129,27 @@ test('RescueVaultAndSafety: severity-tiered cooldown preemption, 5m alert TTL, 2
     progressSig: 'sig-3',
     hostLive: { hasHostStore: true, runningIds: new Set([cidRace]) }
   });
-  assert.equal(sleepRes.action, 'wake_jump_reset', 'true OS sleep (wallDelta >> monoDelta) must reset stall timers');
+  assert.equal(
+    sleepRes.action,
+    'wake_jump_reset',
+    'true OS sleep (wallDelta >> monoDelta) must reset stall timers'
+  );
 
-  // P1-4: Redaction hardening (URL userinfo, curl -u/--user, PowerShell -EncodedCommand)
   const redactedUrl = redactText('git clone https://alice:SuperSecret99@github.com/org/repo.git');
   assert.equal(redactedUrl.text.includes('SuperSecret99'), false);
   assert.match(redactedUrl.text, /https:\/\/alice:\[REDACTED_SECRET\]@github\.com/);
 
-  const redactedCurl = redactText('curl -u admin:TopSecretPass --user bob:AnotherPass https://api.example.com');
+  const redactedCurl = redactText(
+    'curl -u admin:TopSecretPass --user bob:AnotherPass https://api.example.com'
+  );
   assert.equal(redactedCurl.text.includes('TopSecretPass'), false);
   assert.equal(redactedCurl.text.includes('AnotherPass'), false);
 
-  const redactedPs = redactText('powershell.exe -NoProfile -EncodedCommand UwBlAGMAcgBlAHQAUABhAHMAcwA=');
+  const redactedPs = redactText(
+    'powershell.exe -NoProfile -EncodedCommand UwBlAGMAcgBlAHQAUABhAHMAcwA='
+  );
   assert.equal(redactedPs.text.includes('UwBlAGMAcgBlAHQAUABhAHMAcwA='), false);
 
-  // P1-5: lsWatchdog.titleExecutorStalled exists across all 32 locales (3 built-in + 29 JSON locales)
   const i18nSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/i18n.js'), 'utf8');
   assert.match(i18nSrc, /"lsWatchdog\.titleExecutorStalled":/);
   const localesDir = path.join(ROOT, 'src/renderer/locales');
@@ -4089,7 +4164,6 @@ test('RescueVaultAndSafety: severity-tiered cooldown preemption, 5m alert TTL, 2
     );
   }
 
-  // UI Banner renders dedicated titleExecutorStalled for alertKind='executor_input_stalled'
   const nodesById = new Map();
   const makeEl = (tag) => {
     const attrs = new Map();

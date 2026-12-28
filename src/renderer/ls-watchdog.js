@@ -138,8 +138,6 @@ const {
           const payloadObj = unpacked.payload && typeof unpacked.payload === 'object' ? unpacked.payload : null;
           absorbEnvelopeMeta(unpacked.envelope);
           absorbEnvelopeMeta(unpacked);
-          // For json_string / raw_binary_json / connect_envelope (e.g. {streamId, type:"cancel"} or payload-less StartCascade),
-          // unpackTransportPayload places the envelope object directly in unpacked.payload with no unpacked.envelope.
           if (!unpacked.envelope && payloadObj) {
             absorbEnvelopeMeta(payloadObj);
           }
@@ -243,7 +241,6 @@ const {
             if (cidMatch && cidMatch[1]) {
               cascadeId = normalizeCascadeId(cidMatch[1]);
             } else if (isBinary) {
-              // Strictly match protobuf field 1 (0x0a 0x24 <36-byte UUID>) only
               const protoFieldUuid = text.match(/\x0a\$([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
               if (protoFieldUuid && protoFieldUuid[1]) {
                 cascadeId = normalizeCascadeId(protoFieldUuid[1]);
@@ -532,7 +529,6 @@ const {
       }
       const prev = pendingSendSlaByCascade.get(cid);
       let stage = String(opts.stage || (prev?.stage || 'dispatched')).toLowerCase();
-      // Guard against decorator + transport duplicate hooks corrupting a fresh 'dispatched' send into 'queued'.
       if (prev && prev.stage === 'dispatched' && stage === 'queued' && (now - prev.sentAtMs) >= 0 && (now - prev.sentAtMs) < 500) {
         stage = 'dispatched';
       }
@@ -1009,7 +1005,6 @@ const {
       const wallDelta = lastTickWallMs > 0 ? (now - lastTickWallMs) : 0;
       const hasMono = monoNow > 0 && lastTickMonoMs > 0;
       const monoDelta = hasMono ? (monoNow - lastTickMonoMs) : wallDelta;
-      // Distinguish genuine OS sleep / clock jump from window-minimized / typing pause (where wallDelta === monoDelta).
       const wakeJumpDetected = lastTickWallMs > 0 && (
         wallDelta < -5000
         || (hasMono ? Math.abs(wallDelta - monoDelta) > 10000 : wallDelta > cfg.wakeGapMs)
@@ -1031,7 +1026,6 @@ const {
         lastKnownCascadeIds = normalizeKnownCascadeIdList(hostLive.knownIds);
       }
 
-      // WS 1006 storm proactive probe (do not trust potentially frozen Redux store during rapid abnormal disconnects)
       ws1006Timestamps = ws1006Timestamps.filter((t) => (now - t) <= cfg.ws1006StormWindowMs);
       if (
         ws1006Timestamps.length >= cfg.ws1006StormThreshold
@@ -1208,7 +1202,6 @@ const {
             pendingSendSlaByCascade.delete(activeCid);
           } else if (sigAdvanced || stepsAdvanced) {
             if (pendingSend.stage === 'queued') {
-              // NEVER purge pendingSendVault on Turn 1 progress while Turn 2 is still queued in LS RAM!
               pendingSend.sawProgressAfterQueue = true;
               if (progressSig) pendingSend.baselineSig = progressSig;
               if (effectiveStepsNow !== null) pendingSend.baselineStepCount = effectiveStepsNow;
@@ -1410,7 +1403,6 @@ const {
         && !probeInFlight
         && (lastFleetProbeAt === 0 || (now - lastFleetProbeAt) >= cfg.fleetBgProbeCooldownMs)
       ) {
-        // Round-robin by oldest lastProbeAt first so errored/skipped candidates cannot starve others.
         bgStalled.sort((a, b) => {
           const pa = Number(a.entry.lastProbeAt || 0);
           const pb = Number(b.entry.lastProbeAt || 0);

@@ -139,7 +139,8 @@ export const SIDECAR_READ_ONLY_INVOKE_ROUTES = new Set([
   '/config-sync-status',
   '/gemini-reset-status',
   '/ls-health-alert-state',
-  '/ledger-details-page'
+  '/ledger-details-page',
+  '/panel-locale'
 ]);
 export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/scan',
@@ -228,6 +229,7 @@ export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/host-theme',
   '/host-install-path',
   '/export-ledger',
+  '/panel-locale',
   '/session-recovery-action'
 ]);
 
@@ -3053,6 +3055,9 @@ export async function bootNativeSidecarRuntime(options = {}) {
         clearSnapshotSubCache();
       }
     }
+    if (pathname === '/api/panel-locale' || pathname === '/panel-locale') {
+      return await embeddedHost.invokeLocal('/panel-locale', payload || {});
+    }
     if (pathname === '/api/invoke') {
       const route = String(payload?.route || '').trim();
       if (!route || !ALLOWED_SIDECAR_INVOKE_ROUTES.has(route)) {
@@ -3187,8 +3192,11 @@ export async function bootNativeSidecarRuntime(options = {}) {
     sidecarApp.api('/config-sync-status', (data) => dispatchPanelApi('/config-sync-status', data), 'GET');
     sidecarApp.api('/api/gemini-reset-status', (data) => dispatchPanelApi('/api/gemini-reset-status', data), 'GET');
     sidecarApp.api('/gemini-reset-status', (data) => dispatchPanelApi('/gemini-reset-status', data), 'GET');
+    sidecarApp.api('/api/panel-locale', (data) => dispatchPanelApi('/api/panel-locale', data), 'GET');
+    sidecarApp.api('/panel-locale', (data) => dispatchPanelApi('/panel-locale', data), 'GET');
     for (const apiPath of [
       '/api/snapshot', '/api/custom-models', '/api/swarm-session-status', '/api/invoke',
+      '/api/panel-locale', '/panel-locale',
       '/api/star-badge-status', '/api/star-badge-verify', '/star-badge-status', '/star-badge-verify',
       '/api/community-submit-status', '/api/community-submit-issue', '/api/community-submit-pr',
       '/community-submit-status', '/community-submit-issue', '/community-submit-pr',
@@ -3296,7 +3304,8 @@ export async function bootNativeSidecarRuntime(options = {}) {
         || parsed.pathname === '/config-backup-restore-snapshot'
         || parsed.pathname === '/config-sync-status'
         || parsed.pathname === '/config-sync-save'
-        || parsed.pathname === '/config-sync-run';
+        || parsed.pathname === '/config-sync-run'
+        || parsed.pathname === '/panel-locale';
       if (parsed.pathname.startsWith('/api/') || isDirectStarBadgeRoute) {
         const providedToken = String(req.headers['x-sidecar-token'] || '');
         if (!timingSafeStrEq(providedToken, standaloneToken)) {
@@ -3318,6 +3327,8 @@ export async function bootNativeSidecarRuntime(options = {}) {
           || parsed.pathname === '/config-backup-snapshots'
           || parsed.pathname === '/api/config-sync-status'
           || parsed.pathname === '/config-sync-status'
+          || parsed.pathname === '/api/panel-locale'
+          || parsed.pathname === '/panel-locale'
         );
         if (!isReadOnlyGetAllowed && req.method !== 'POST') {
           res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8', 'Allow': 'POST' });
@@ -3361,6 +3372,14 @@ export async function bootNativeSidecarRuntime(options = {}) {
           try {
             const rawBody = Buffer.concat(chunks).toString('utf8').trim();
             const payload = parseSafeStandaloneJsonBody(rawBody);
+            if (
+              req.method === 'GET'
+              && (parsed.pathname === '/api/panel-locale' || parsed.pathname === '/panel-locale')
+              && !payload.lang
+            ) {
+              const qLang = parsed.searchParams.get('lang');
+              if (qLang) payload.lang = qLang;
+            }
             if (
               !isDirectUploadRoute
               && bodyBytes > STANDALONE_MAX_BODY_BYTES

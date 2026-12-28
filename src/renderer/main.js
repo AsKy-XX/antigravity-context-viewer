@@ -39378,7 +39378,6 @@
           if (norm) return norm;
         }
         if (isBinary) {
-          // Connect/gRPC-Web protobuf field 1 (0x0a 0x24 <36-byte ASCII UUID>) only
           const protoField1 = text.match(/\x0a\$([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
           if (protoField1 && protoField1[1]) {
             const norm = normalizeSessionStatusId(protoField1[1]);
@@ -39392,8 +39391,6 @@
     const resolveSendStageForTransport = (sendSid) => {
       if (!sendSid) return 'dispatched';
       const nowMs = Date.now();
-      // Prevent self-feedback loop where decorator or DOM microtask just set livePendingRequest.stage='dispatched'
-      // microseconds before the same send hits WS/fetch/XHR.
       if (
         lastDecoratorDispatchHint
         && (nowMs - Number(lastDecoratorDispatchHint.ts || 0)) >= 0
@@ -75247,7 +75244,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
               return pane.route;
             }
           }
-          // In multi-pane split layouts, never misattribute an unfocused pane composer to the focused state.route.
           return '';
         }
       }
@@ -91404,7 +91400,6 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         const progressSig = scanHydrated
           ? `${stepCount ?? ''}|${scanMatchesRoute ? (state.scan?.generatorCount ?? '') : ''}|${scanMatchesRoute ? (state.scan?.latestCallId ?? '') : ''}|${stepSig}|${streamProgressSig}|${state.sessionCalls?.length ?? 0}|${latestCall?.callId || ''}|${latestCall?.outputTokens ?? ''}|${latestCall?.status || ''}|${state.latest?.actual ?? ''}`
           : '';
-        // Per-cascade tracking with initialProbeDone, send/start SLA, and fleet monitoring is driven by lsWatchdogCtrl
         lsWatchdogCtrl.tick({
           activeRouteId: cid,
           isCompacting: Boolean(state.compacting),

@@ -369,10 +369,20 @@ function requestExternalLocaleLoad(code) {
           const resp = await fetch(`http://127.0.0.1:${live.port}/panel-locale?lang=${encodeURIComponent(code)}`, { headers });
           if (resp && resp.ok) data = await resp.json();
         } else if (winRef.__AGContextMeterBootBackend?.httpBase) {
-          const base = String(winRef.__AGContextMeterBootBackend.httpBase).replace(/\/+$/, '');
-          const resp = await fetch(`${base}/panel-locale?lang=${encodeURIComponent(code)}`);
+          const bootBackend = winRef.__AGContextMeterBootBackend;
+          const base = String(bootBackend.httpBase).replace(/\/+$/, '');
+          const headers = {};
+          if (bootBackend.token) {
+            const tok = String(bootBackend.token);
+            headers['X-AG-Context-Token'] = tok;
+            headers['x-sidecar-token'] = tok;
+          }
+          const resp = await fetch(`${base}/panel-locale?lang=${encodeURIComponent(code)}`, { headers });
           if (resp && resp.ok) data = await resp.json();
         }
+      }
+      if ((!data || !data.ok) && winRef && typeof winRef.__agInvokePluginBackendRoute === 'function') {
+        data = await winRef.__agInvokePluginBackendRoute('/panel-locale', { lang: code });
       }
       if (data && data.ok && typeof data.payload === 'string') {
         if (registerExternalPackedLocalePayload(code, data.keysJson, data.payload)) {
