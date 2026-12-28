@@ -4982,7 +4982,7 @@
         doc,
         SIDEBAR_INSIGHTS_STYLE_ID,
         SIDEBAR_INSIGHTS_HOST_CSS,
-        /data-om-session-tabs|om-st-tablist|om-st-tab|ag-seg-hover-pill|ag-sidebar-insights|ag-ci-sidebar-reopen/,
+        /data-om-session-tabs|om-st-tablist|om-st-tab|ag-seg-hover-pill|ag-sidebar-insights|ag-ci-sidebar-reopen|ag-themed-select-menu|data-ag-no-drag-surface/,
         'insights'
       );
       return;
@@ -15719,13 +15719,7 @@
 
     bindGlobalListeners();
 
-    let _cachedInsightsBtns = null;
-    let _cachedInsightsBtnsAt = 0;
     function collectAllSidebarInsightsButtons() {
-      const _ibNow = Date.now();
-      if (_cachedInsightsBtns && (_ibNow - _cachedInsightsBtnsAt) < 1200 && _cachedInsightsBtns.every((n) => n && n.isConnected !== false)) {
-        return _cachedInsightsBtns.slice();
-      }
       const nodes = [];
       const seen = new Set();
       const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal';
@@ -15754,8 +15748,6 @@
         const byId = doc?.getElementById?.(SIDEBAR_INSIGHTS_BTN_ID);
         if (byId) pushUnique(byId);
       } catch { }
-      _cachedInsightsBtns = nodes.length ? nodes.slice() : null;
-      _cachedInsightsBtnsAt = _ibNow;
       return nodes;
     }
 

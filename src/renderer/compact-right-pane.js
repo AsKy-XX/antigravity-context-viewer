@@ -8286,15 +8286,13 @@
       }
     }
 
-    function ensureStyle() {
+    function ensureStyle(active = true) {
       if (!doc || !doc.head) return;
-      const _meterHostEl = doc.getElementById?.('ag-context-meter');
-      const _needCompactCss = Boolean(doc.getElementById?.(COMPACT_ROOT_ID) || _meterHostEl?.getAttribute?.('data-mode') === 'compact' || _meterHostEl?.getAttribute?.('data-display-mode') === 'compact');
       let st = doc.getElementById?.(COMPACT_STYLE_ID);
       if (st) {
         if (st.textContent !== COMPACT_PANE_CSS) st.textContent = COMPACT_PANE_CSS;
         st.setAttribute('data-ag-lazy-gate', 'compact');
-        st.disabled = !_needCompactCss;
+        st.disabled = !active;
         return;
       }
       st = doc.createElement('style');
@@ -8303,7 +8301,7 @@
       st.setAttribute('data-ag-lazy-gate', 'compact');
       st.textContent = COMPACT_PANE_CSS;
       doc.head.appendChild(st);
-      try { st.disabled = !_needCompactCss; } catch { }
+      try { st.disabled = !active; } catch { }
     }
 
     function disconnectObserver() {
@@ -9014,6 +9012,8 @@
         ctxModel?.forecast?.hasCompactionLine ? 1 : 0,
         ctxModel?.forecast?.compactionLineSource || '',
         ctxModel?.forecast?.estimatedTurnsLeft ?? '',
+        ctxModel?.forecast?.isNearCompaction ? 1 : 0,
+        ctxModel?.forecast?.isNearWindowHardCap ? 1 : 0,
         ctxModel?.ballastSummary?.heavyWarn ? (ctxModel.ballastSummary.heavyBadgeText || '1') : '0',
         ctxModel?.cacheWarmth?.active ? 1 : 0,
         hasKx ? `kx:${kx.isRunning ? 1 : 0}:${kx.activeLayerCode || ''}:${kx.atomicSteps?.length || 0}` : 'kx:0',
@@ -10416,12 +10416,15 @@
           acMenu.hidden = !acMenuOpen;
           setAttrIfChanged(acBtn, 'aria-expanded', acMenuOpen ? 'true' : 'false');
           if (acMenuOpen) {
+            render(lastContextModel, lastQuotaModel, { force: true, _userAction: true });
             try {
-              const btnRect = acBtn.getBoundingClientRect?.();
+              const liveBtn = rootEl?.querySelector?.('[data-testid="ag-compact-ac-btn"]') || acBtn;
+              const liveMenu = rootEl?.querySelector?.('[data-testid="ag-compact-ac-menu"]') || acMenu;
+              const btnRect = liveBtn?.getBoundingClientRect?.();
               const vh = (doc?.defaultView?.innerHeight) || (typeof window !== 'undefined' && window.innerHeight) || 800;
-              const estMenuH = acMenu.offsetHeight || 220;
+              const estMenuH = liveMenu?.offsetHeight || 220;
               const dropUp = Boolean(btnRect && btnRect.bottom > 0 && (btnRect.bottom + estMenuH + 16 > vh) && btnRect.top > estMenuH);
-              acMenu.classList?.toggle?.('is-drop-up', dropUp);
+              liveMenu?.classList?.toggle?.('is-drop-up', dropUp);
             } catch { }
           } else {
             acMenu.classList?.remove?.('is-drop-up');
@@ -11407,6 +11410,9 @@
         try { rootEl.remove(); } catch { }
       }
       removeDuplicateInstances(null);
+      if (!doc?.getElementById?.(COMPACT_ROOT_ID)) {
+        ensureStyle(false);
+      }
       mountedScrollEl = null;
       mountedOverviewEl = null;
       seenTopbarHostEl = null;

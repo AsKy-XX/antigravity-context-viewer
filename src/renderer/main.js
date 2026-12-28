@@ -3,7 +3,6 @@
   const METER_DISPLAY_VERSION = '0.9.9';
 
   'use strict';
-  // --- AGY-PERF Wave 1: Lazy document.head stylesheet splitter/gater + view-switch quiet helper ---
   const __agLazyGateState = Object.create(null);
   function __agIsViewSwitchQuiet() {
     return Date.now() < (Number(globalThis.__AG_VIEW_SWITCH_QUIET_UNTIL__) || 0);
@@ -19290,24 +19289,27 @@
           from { opacity: 0; }
           to { opacity: 0.82; }
         }
-        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"] {
+        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) {
           position: relative !important;
+          display: block !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
           padding-top: 26px !important;
           min-width: min(100%, 200px) !important;
           overflow: visible !important;
         }
-        :root[data-ag-bar-font-scale="large"][data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"] {
+        :root[data-ag-bar-font-scale="large"][data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) {
           padding-top: 28px !important;
         }
-        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"] > [data-ag-turn-footer-row="true"] {
+        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) > [data-ag-turn-footer-row="true"] {
           position: static !important;
         }
-        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"] > div:not(.ag-br-completion-badge):not(.ag-cm-compact-footer-detail):not(.ag-cm-turn-compacting-row) {
+        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) > div:not(.ag-br-completion-badge):not(.ag-cm-compact-footer-detail):not(.ag-cm-turn-compacting-row) {
           padding-top: 0 !important;
           min-height: 29px !important;
         }
-        html:root[data-ag-turn-footer-on="true"]:not(#_):not(#_) [data-testid="cascade-system-message-toolbar"] .ag-cm-turn-ctx-btn,
-        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"] .ag-cm-turn-ctx-btn {
+        html:root[data-ag-turn-footer-on="true"]:not(#_):not(#_) [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) .ag-cm-turn-ctx-btn,
+        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) .ag-cm-turn-ctx-btn {
           position: absolute !important;
           top: 2px !important;
           inset-inline-start: 6px !important;
@@ -19319,7 +19321,7 @@
           margin: 0 !important;
           z-index: 1 !important;
         }
-        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"] .ag-cm-turn-footer {
+        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) .ag-cm-turn-footer {
           position: absolute !important;
           top: 2px !important;
           inset-inline-start: 30px !important;
@@ -19331,7 +19333,11 @@
           z-index: 1 !important;
           animation: agTurnFooterFadeIn .14s ease-out !important;
         }
-        :root[data-ag-bar-font-scale="large"][data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"] .ag-cm-turn-footer {
+        :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]):not([data-ag-has-ctx-btn="true"]) .ag-cm-turn-footer {
+          inset-inline-start: 4px !important;
+          max-width: calc(100% - 10px) !important;
+        }
+        :root[data-ag-bar-font-scale="large"][data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) .ag-cm-turn-footer {
           height: 24px !important;
           line-height: 24px !important;
         }
@@ -33416,6 +33422,10 @@
   }
   earlyDisposeHooks.push(() => {
     try { document?.documentElement?.removeAttribute?.('data-ag-turn-footer-on'); } catch { }
+    if (_deferredHostChatCanvasBgTimer) {
+      try { clearTimeout(_deferredHostChatCanvasBgTimer); } catch { }
+      _deferredHostChatCanvasBgTimer = null;
+    }
   });
 
   function renderTurnFooterStats() {
@@ -33500,7 +33510,11 @@
           if (_c && (_now - _c.at) < (__agIsViewSwitchQuiet() ? 1500 : 250)) return _c.w;
         }
         const row = resolveTurnFooterRow(tb);
-        const _w = Number(tb?.clientWidth || row?.clientWidth || 0);
+        const _w = Math.max(
+          Number(tb?.clientWidth || 0),
+          Number(tb?.parentElement?.clientWidth || 0),
+          Number(row?.clientWidth || 0)
+        );
         if (_tbWidthCache && _w > 0) _tbWidthCache.set(tb, { w: _w, at: _now });
         return _w;
       };
@@ -33566,6 +33580,23 @@
         const markToolbarFooterMounted = () => {
           if (tb?.getAttribute?.('data-ag-has-turn-footer') !== 'true') tb?.setAttribute?.('data-ag-has-turn-footer', 'true');
           if (row?.getAttribute?.('data-ag-turn-footer-row') !== 'true') row?.setAttribute?.('data-ag-turn-footer-row', 'true');
+          const hasPrecedingConflict = Boolean(
+            tb?.querySelector?.('.ag-cm-turn-compacting-row')
+            || (tb && row && tb !== row && tb.firstElementChild && tb.firstElementChild !== row)
+          );
+          if (hasPrecedingConflict) {
+            if (tb?.getAttribute?.('data-ag-turn-footer-flow') !== 'true') tb?.setAttribute?.('data-ag-turn-footer-flow', 'true');
+          } else {
+            tb?.removeAttribute?.('data-ag-turn-footer-flow');
+          }
+        };
+        const syncToolbarCtxBtnAttr = () => {
+          const hasCtxBtn = Boolean(row?.querySelector?.('[data-ag-turn-ctx-btn]'));
+          if (hasCtxBtn) {
+            if (tb?.getAttribute?.('data-ag-has-ctx-btn') !== 'true') tb?.setAttribute?.('data-ag-has-ctx-btn', 'true');
+          } else {
+            tb?.removeAttribute?.('data-ag-has-ctx-btn');
+          }
         };
         const removeOld = () => {
           const old = row.querySelector?.('.ag-cm-turn-footer') || tb.querySelector?.('.ag-cm-turn-footer');
@@ -33578,6 +33609,8 @@
           const oldDetail = tb.querySelector?.('.ag-cm-compact-footer-detail');
           if (oldDetail) oldDetail.remove?.();
           tb?.removeAttribute?.('data-ag-has-turn-footer');
+          tb?.removeAttribute?.('data-ag-has-ctx-btn');
+          tb?.removeAttribute?.('data-ag-turn-footer-flow');
           row?.removeAttribute?.('data-ag-turn-footer-row');
         };
         const sidKey = paneSessionId !== undefined ? String(paneSessionId || '') : String(state.route || '');
@@ -33603,6 +33636,7 @@
           }
           markToolbarFooterMounted();
           ensureTurnContextButton(row, badge);
+          syncToolbarCtxBtnAttr();
           const detailKey = sidKey
             ? `${sidKey}::${String(completedCompaction.taskKey || turnKey || 'compact')}`
             : String(completedCompaction.taskKey || turnKey || 'compact');
@@ -33951,7 +33985,13 @@
           };
         }
 
-        const rowW = (!footerOpts?.fromClick && toolbarWidths.has(tb)) ? toolbarWidths.get(tb) : Number(tb.clientWidth || row.clientWidth || 0);
+        const rowW = (!footerOpts?.fromClick && toolbarWidths.has(tb))
+          ? toolbarWidths.get(tb)
+          : Math.max(
+            Number(tb?.clientWidth || 0),
+            Number(tb?.parentElement?.clientWidth || 0),
+            Number(row?.clientWidth || 0)
+          );
         let footerParts;
         if (rowW <= 0 || rowW >= 460) {
           footerParts = [scopeLabel, mName, inCompact, outCompact, cacheCompact, tpsStr, taskQuotaCompact];
@@ -34137,6 +34177,7 @@
         tb.__agBoundTurnKey = turnKey;
         tb.__agBoundSessionId = sidKey;
         ensureTurnContextButton(row, badge);
+        syncToolbarCtxBtnAttr();
         const nextCallId = String(lastCall.callId || '');
         if (badge.getAttribute('data-call-id') !== nextCallId) badge.setAttribute('data-call-id', nextCallId);
         if (badge.getAttribute('data-multi-call') !== (isMultiCall ? 'true' : 'false')) {
@@ -53838,9 +53879,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         document,
         'ag-star-founder-badge-doc-style',
         STAR_BADGE_MOD.buildStarBadgeCss(),
-        /data-founder-gold-theme/,
+        /data-founder-gold-theme|ag-star-|ag-cp-star-/,
         'badge'
       );
+      __agSetHeadStyleGate('badge', true, document);
       starBadgeDocumentStyleInjected = true;
     } catch { }
   }
@@ -64782,12 +64824,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }) || { mounted: false };
     if (rpRes?.mounted) {
       const compactHost = compactRightPaneCtrl?.getHostElement?.() || document?.getElementById?.(globalThis.__AGCompactRightPane?.COMPACT_ROOT_ID || 'ag-compact-right-pane-root');
-      if (rpRes.rendered || !compactHost?.__agCompactThemeVarsSynced) {
+      const themeVarsSig = `${host?.getAttribute?.('data-theme') || ''}|${host?.getAttribute?.('data-panel-tone') || ''}|${host?.style?.getPropertyValue?.('--ag-host-accent') || ''}|${host?.style?.getPropertyValue?.('--ag-host-bg') || ''}|${document?.documentElement?.getAttribute?.('data-ag-bar-font-scale') || ''}|${starBadgeState?.founderGoldActive ? 1 : 0}`;
+      if (rpRes.rendered || compactHost?.__agCompactThemeVarsSig !== themeVarsSig) {
         ensureStarBadgeCompactHostStyle();
         if (compactHost) {
           syncHostTypographyCssVars(compactHost);
           syncHostSettingsThemeAttrs(compactHost);
-          compactHost.__agCompactThemeVarsSynced = true;
+          compactHost.__agCompactThemeVarsSig = themeVarsSig;
         }
         syncFounderGoldThemeAttrs();
       }
@@ -66181,7 +66224,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           s
           && s.taskStatus === 'running'
           && s.subagentRollup?.waitingForSubagents === true
-          && (!s.sessionId || String(s.sessionId) === cid)
+          && (s.sessionId ? String(s.sessionId) === cid : cid === String(state.route || '').trim())
         ));
       const isActiveRun = Boolean(state.livePendingRequest?.cascadeId === cid || streamActive || backendWaitingSubagents);
       const currentTaskId = activeTaskQuotaIdByRoute.get(cid) || null;
@@ -66375,8 +66418,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
               allSubPriced = false;
             }
           }
-          const turnCostUSD = (allCallsPriced && sumTurnCostUSD > 0) ? Number(sumTurnCostUSD.toFixed(6)) : null;
-          const subagentCostUSD = (allSubPriced && sumSubCostUSD > 0) ? Number(sumSubCostUSD.toFixed(6)) : null;
+          const turnCostUSD = (allCallsPriced && sumTurnCostUSD > 0) ? Number(sumTurnCostUSD.toPrecision(8)) : null;
+          const subagentCostUSD = (allSubPriced && sumSubCostUSD > 0) ? Number(sumSubCostUSD.toPrecision(8)) : null;
           const acctKey = quotaState?.accountScopeKey || null;
           const rawModel = callsList[callsList.length - 1]?.model || state.latest?.model || null;
           const pKey = resolveRendererTaskPoolKey(rawModel) || 'shared_gemini_main';

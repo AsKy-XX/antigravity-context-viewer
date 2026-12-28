@@ -365,3 +365,77 @@ test('meter-outbound-http: postOutboundJson preserves AbortSignal cancellation a
   );
   assert.deepEqual(remoteFallback, { ok: true, remoteDnsFallback: true });
 });
+
+test('meter-outbound-http: blocks IPv6 transition SSRF prefixes and enforces tunnel private IP guard on OTLP', async () => {
+  assert.equal(outbound.isPrivateOrCgnatIpv4('10.0.0.8'), true);
+  assert.equal(outbound.isPrivateOrCgnatIpv4('172.16.5.4'), true);
+  assert.equal(outbound.isPrivateOrCgnatIpv4('192.168.1.2'), true);
+  assert.equal(outbound.isPrivateOrCgnatIpv4('100.64.0.1'), true);
+  assert.equal(outbound.isPrivateOrCgnatIpv4('93.184.216.34'), false);
+
+  for (const ip of [
+    '64:ff9b:1::169.254.169.254',
+    '2002:a9fe:a9fe::1',
+    '2001:0000:a9fe:a9fe:0000:0000:a254:d9c0',
+    '2001:0000:5db8:d822:0000:0000:5601:5601'
+  ]) {
+    assert.equal(outbound.isBlockedSsrfIpAddress(ip, false), true, `expected SSRF block for ${ip}`);
+  }
+
+  for (const privIp of [
+    '10.0.0.8',
+    '172.16.0.1',
+    '192.168.1.10',
+    '100.64.1.2',
+    'fd12:3456:789a::1',
+    '64:ff9b:1::10.0.0.8',
+    '2002:0a00:0008::1',
+    '2001:0000:0a00:0008:0000:0000:a254:d9c0'
+  ]) {
+    assert.equal(
+      outbound.isBlockedTunnelTargetIpAddress(privIp, false),
+      true,
+      `expected tunnel private block for ${privIp}`
+    );
+  }
+  assert.equal(outbound.isBlockedTunnelTargetIpAddress('93.184.216.34', false), false);
+
+  let tunnelAttempted = false;
+  const mockProxyMod = {
+    isLoopbackHost: () => false,
+    resolveEffectiveProxyForRequest: () => ({
+      enabled: true,
+      httpProxy: 'http://127.0.0.1:7890',
+      noProxy: '',
+      proxySource: 'explicit_proxy',
+      strict: true
+    }),
+    matchesNoProxy: () => false,
+    parseAndValidateProxyUrl: () => ({
+      ok: true,
+      scheme: 'http',
+      host: '127.0.0.1',
+      port: 7890
+    }),
+    openHttpConnectTunnel: async () => {
+      tunnelAttempted = true;
+      throw new Error('MOCK_TUNNEL_REACHED');
+    }
+  };
+
+  const blockedOtlp = await otlp.postSingleOtlpJson(
+    new URL('https://internal-collector.corp:4318/v1/traces'),
+    false,
+    { 'Content-Type': 'application/json' },
+    Buffer.from('{}'),
+    3000,
+    {
+      _proxyMod: mockProxyMod,
+      proxyUrl: 'http://127.0.0.1:7890',
+      dnsLookup: (_host, _opts, cb) => cb(null, [{ address: '10.0.0.8', family: 4 }])
+    }
+  );
+  assert.equal(blockedOtlp.ok, false);
+  assert.equal(blockedOtlp.code, 'ssrf_blocked_ip');
+  assert.equal(tunnelAttempted, false);
+});

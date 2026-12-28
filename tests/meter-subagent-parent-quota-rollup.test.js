@@ -176,7 +176,6 @@ test('Same-tree parent and subagent are exempt from concurrent_ambiguous while u
   assert.equal(finalParent.subagentRollup.waitingForSubagents, undefined);
   assert.equal(finalParent.accountSegments[0].concurrentTaskIds.length, 0);
 
-  // Unrelated sibling session on the same pool must still trigger concurrent_ambiguous
   const t1 = t0 + 100_000;
   const s1 = makeHostSnap({ fetchedAtMs: t1, h5: 0.8, d7: 0.8 });
   tracker.recordSnapshot(s1, { nowMs: t1 });
@@ -244,7 +243,6 @@ test('findActiveSubagentsForParent defers only on running children, ignores idle
     !res.recentChildren.some((c) => c.cascadeId === '44444444-4444-4444-4444-444444444444')
   );
 
-  // Max total wait budget also releases deferral
   const resBudget = collector.findActiveSubagentsForParent(parentId, trajectories, {
     nowMs: now,
     turnStartedAtMs: now - 30_000,
@@ -262,7 +260,7 @@ test('End-to-end collect() defers parent task settlement while child subagent is
   const parentId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
   const childId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 
-  let phase = 0; // 0: parent running, 1: parent idle + child running, 2: parent idle + child idle
+  let phase = 0;
   const baseSteps = [
     {
       userInput: { userResponse: 'Summarize the local video via subagent' },
@@ -349,7 +347,6 @@ test('End-to-end collect() defers parent task settlement while child subagent is
     tracker.recordSnapshot(snapStart, { nowMs: tStart });
     collector.rememberQuotaFetchForTaskQuota(snapStart, tStart);
 
-    // Phase 0: parent running
     phase = 0;
     const r0 = await collector.collect(origin, parentId, {
       csrfToken: 'test-token',
@@ -358,7 +355,6 @@ test('End-to-end collect() defers parent task settlement while child subagent is
     });
     assert.equal(r0.taskQuotaSnapshots[0].taskStatus, 'running');
 
-    // Phase 1: parent paused waiting for running child subagent -> must defer settlement
     phase = 1;
     const r1 = await collector.collect(origin, parentId, {
       csrfToken: 'test-token',
@@ -369,7 +365,6 @@ test('End-to-end collect() defers parent task settlement while child subagent is
     assert.equal(r1.taskQuotaSnapshots[0].subagentRollup?.waitingForSubagents, true);
     assert.ok(r1.taskQuotaSnapshots[0].subagentRollup?.childSessionIds?.includes(childId));
 
-    // Phase 2: child finishes & real quota drops by 9pp -> parent finalizes and captures full 9pp delta
     phase = 2;
     const tEnd = Date.now() + 200;
     const snapEnd = makeHostSnap({
@@ -405,7 +400,6 @@ test('reconcileEstimatedTurnsWithRealSnapshot weights by costUSD when complete a
   const prevSnap = makeHostSnap({ fetchedAtMs: t0, h5: 0.9, d7: 0.9 });
   const nextSnap = makeHostSnap({ fetchedAtMs: t0 + 30_000, h5: 0.8, d7: 0.8 });
 
-  // Both turns have identical raw tokens (200K), but turn B cost 9x turn A (output/multimodal vs cache read)
   const turnA = taskQuota.createEstimatedTurnQuotaObservation({
     taskId: 'sess::turn-a',
     sessionId: 'sess',
@@ -448,7 +442,6 @@ test('reconcileEstimatedTurnsWithRealSnapshot weights by costUSD when complete a
   assert.equal(recCost.turns[1].windows.weekly.deltaPp, 9);
   assert.equal(recCost.turns[1].subagentRollup.childCount, 2);
 
-  // Mixed pricing (one turn missing costUSD) must NOT mix USD and raw tokens; falls back to tokens cleanly
   const turnUnpriced = taskQuota.createEstimatedTurnQuotaObservation({
     taskId: 'sess::turn-unpriced',
     sessionId: 'sess',
@@ -473,7 +466,6 @@ test('reconcileEstimatedTurnsWithRealSnapshot weights by costUSD when complete a
   assert.equal(recFallback.turns[0].windows.weekly.deltaPp, 5);
   assert.equal(recFallback.turns[1].windows.weekly.deltaPp, 5);
 
-  // Cross-reset post_reset segment also respects costUSD weighting
   const resetMs = t0 + 10_000;
   const preResetSnap = makeHostSnap({
     fetchedAtMs: t0,
@@ -588,7 +580,6 @@ test('Renderer source and bundle preserve subagentCalls on main turns, pass turn
       `${relPath} must render subagent rollup summary row in turn hover card`
     );
 
-    // Execute buildAuthoritativeMainTurns in isolated VM to verify main calls stay clean while subagentCalls are preserved
     const buildFnSrc = extractFunctionSource(src, 'buildAuthoritativeMainTurns');
     const ctx = vm.createContext({
       state: {
@@ -631,4 +622,72 @@ test('Renderer source and bundle preserve subagentCalls on main turns, pass turn
     assert.equal(ctx.__res.turns[0].subagentCalls.length, 1);
     assert.equal(ctx.__res.turns[0].subagentCalls[0].callId, 'c-sub1');
   }
+});
+
+test('Subagent rollup guards against root self-reference, multi-hop grandchild cycles, and zero-cost token turns', () => {
+  const now = 1_760_200_000_000;
+  const rootId = '11111111-1111-1111-1111-111111111111';
+  const childId = '22222222-2222-2222-2222-222222222222';
+  const grandChildId = '33333333-3333-3333-3333-333333333333';
+  const cycA = '44444444-4444-4444-4444-444444444444';
+  const cycB = '55555555-5555-5555-5555-555555555555';
+
+  const trajectories = {
+    [rootId]: {
+      rootCascadeId: rootId,
+      status: 'CASCADE_RUN_STATUS_IDLE',
+      lastModifiedTime: new Date(now - 1000).toISOString()
+    },
+    [childId]: {
+      parentCascadeId: rootId,
+      status: 'CASCADE_RUN_STATUS_IDLE',
+      lastModifiedTime: new Date(now - 2000).toISOString()
+    },
+    [grandChildId]: {
+      parentCascadeId: childId,
+      status: 'CASCADE_RUN_STATUS_RUNNING',
+      lastModifiedTime: new Date(now - 1500).toISOString()
+    },
+    [cycA]: {
+      parentCascadeId: cycB,
+      status: 'CASCADE_RUN_STATUS_RUNNING',
+      lastModifiedTime: new Date(now - 1000).toISOString()
+    },
+    [cycB]: {
+      parentCascadeId: cycA,
+      status: 'CASCADE_RUN_STATUS_RUNNING',
+      lastModifiedTime: new Date(now - 1000).toISOString()
+    }
+  };
+
+  const deepRes = collector.findActiveSubagentsForParent(rootId, trajectories, { nowMs: now });
+  assert.deepEqual(
+    deepRes.activeRunningChildren.map((c) => c.cascadeId),
+    [grandChildId]
+  );
+
+  const tracker = taskQuota.createTaskQuotaTracker({ syncWindowMs: 60_000 });
+  tracker.beginTask({
+    taskId: `${rootId}::user_0`,
+    sessionId: rootId,
+    parentTaskId: `${rootId}::user_0`,
+    accountScopeKey: 'acct:test-user',
+    poolKey: 'shared_gemini_main',
+    nowMs: now
+  });
+  const selfAttachObs = tracker.attachSubagentToTask(`${rootId}::user_0`, {
+    childSessionId: rootId,
+    isSubagent: true,
+    nowMs: now + 500
+  });
+  assert.equal(selfAttachObs.subagentRollup, undefined);
+
+  const wRes = taskQuota.resolveApportionmentWeights(
+    [
+      { turnTokens: 50_000, turnCostUSD: 0.25 },
+      { turnTokens: 50_000, turnCostUSD: 0 }
+    ],
+    'weekly'
+  );
+  assert.equal(wRes.weightBasis, 'tokens');
 });

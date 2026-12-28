@@ -5135,7 +5135,7 @@
         doc,
         COMMUNITY_STYLE_ID,
         COMMUNITY_LOUNGE_CSS,
-        /data-ag-sidebar-community|ag-sidebar-community/,
+        /data-ag-sidebar-community|ag-sidebar-community|data-om-fullpage-active/,
         'community',
         { 'data-ag-ws-owned': 'true', 'data-ag-meter-ui': 'true', 'data-ag-plugin-i18n': 'true' }
       );
@@ -15564,6 +15564,7 @@
         return { active: false };
       }
       viewState.fullPageOpen = false;
+      if (!viewState.floatingOpen) { try { __agSetHeadStyleGate('community', false, doc); } catch { } }
       if (pageEl) {
         pageEl.hidden = true;
         pageEl.setAttribute('data-cl-paused', 'true');
@@ -16126,8 +16127,6 @@
       return trapped;
     }
 
-    let _lastHealthyCommunityAt = 0;
-    let _lastHealthyCommunityParent = null;
     function isCommunitySidebarPositionHealthy() {
       if (!sidebarBtnEl || sidebarBtnEl.isConnected === false) return false;
       if (sidebarBtnEl.id !== SIDEBAR_COMMUNITY_BTN_ID) return false;
@@ -16135,27 +16134,18 @@
       if (!boundSidebarContainer || boundSidebarContainer.isConnected === false || !boundSidebarContainer.contains?.(sidebarBtnEl)) {
         return false;
       }
-      const hasRowWrapFast = Boolean(
+      const allBtns = collectAllSidebarCommunityButtons();
+      if (allBtns.length !== 1 || allBtns[0] !== sidebarBtnEl) return false;
+      const hasRowWrap = Boolean(
         sidebarRowEl
         && sidebarRowEl !== sidebarBtnEl
         && sidebarRowEl.isConnected !== false
         && sidebarRowEl.getAttribute?.(SIDEBAR_COMMUNITY_ROW_ATTR) === 'true'
         && sidebarBtnEl.parentElement === sidebarRowEl
       );
-      const mountNodeFast = hasRowWrapFast ? sidebarRowEl : sidebarBtnEl;
-      const mountParentFast = mountNodeFast.parentElement;
-      if (!mountParentFast) return false;
-      const nowHealthMs = Date.now();
-      if (
-        _lastHealthyCommunityParent === mountParentFast
-        && (nowHealthMs - _lastHealthyCommunityAt) < 2500
-      ) {
-        return true;
-      }
-      const allBtns = collectAllSidebarCommunityButtons();
-      if (allBtns.length !== 1 || allBtns[0] !== sidebarBtnEl) return false;
-      const mountNode = mountNodeFast;
-      const mountParent = mountParentFast;
+      const mountNode = hasRowWrap ? sidebarRowEl : sidebarBtnEl;
+      const mountParent = mountNode.parentElement;
+      if (!mountParent) return false;
       if (isCommunityBtnTrappedHorizontally(mountNode, sidebarBtnEl)) return false;
       const insightsRow = doc.querySelector?.('[data-ag-sidebar-insights-row="true"]') || null;
       const insightsBtn = doc.getElementById?.('ag-sidebar-insights-btn') || doc.querySelector?.('[data-ag-sidebar-insights="true"]') || null;
@@ -16171,8 +16161,6 @@
           return false;
         }
       }
-      _lastHealthyCommunityParent = mountParent;
-      _lastHealthyCommunityAt = nowHealthMs;
       return true;
     }
 

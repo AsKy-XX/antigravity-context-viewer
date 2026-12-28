@@ -5319,7 +5319,6 @@
       for (const r of roots) {
         ensurePlanRedesignStyles(r, doc);
       }
-      // ShadowRoot copies already contain plan redesign styles; skip 61KB 0-match copy in document.head
     }
 
     function setPrefs(nextPrefs, opts = {}) {
@@ -5704,6 +5703,9 @@
       if (activeWheelContainer) {
         try { activeWheelContainer.remove(); } catch { }
         activeWheelContainer = null;
+      }
+      if (typeof __agSetHeadStyleGate === 'function') {
+        try { __agSetHeadStyleGate('plan', false, doc); } catch { }
       }
       for (const [wrapId, trigId] of [
         ['direct-country-wrap', 'direct-country-trigger'],

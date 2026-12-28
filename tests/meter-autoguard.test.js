@@ -3369,3 +3369,44 @@ test('auto_guard_hook CLI blocks ANSI-C quoting and quote-desync probes via stdi
   assert.equal(runInMode('smart', chainDesyncCmd).decision, 'force_ask');
   assert.equal(runInMode('guard_only', chainDesyncCmd).decision, 'force_ask');
 });
+
+test('auto_guard_hook blocks ANSI-C \\c\\\\ quote-desync, NUL truncation, and $"..." locale quoting across all modes', () => {
+  const ws = path.join(os.tmpdir(), 'sample-ws');
+  const modes = [
+    { enabled: true, mode: 'smart', protectOutsideWorkspace: true },
+    { enabled: true, mode: 'strict_auto', protectOutsideWorkspace: true },
+    { enabled: true, mode: 'guard_only', protectOutsideWorkspace: true }
+  ];
+
+  const hardDenyProbes = [
+    "git status $'\\c\\\\' ' ; rm -f -r / # '",
+    "git status $'\\c\\\\' ' ; rm --recursive --force / # '",
+    "git status $'\\c\\\\' ' ; $'\\x6d\\x6b\\x66\\x73' /dev/sda # '",
+    "rm -$'r\\0zzz'f /",
+    "rm -$'\\0'rf /",
+    "$'mk\\0zzz'fs /dev/sda",
+    "dd $'\\x00'if=/dev/zero"
+  ];
+  for (const cmd of hardDenyProbes) {
+    for (const cfg of modes) {
+      const r = evaluateToolCallPure(
+        { toolCall: { name: 'run_command', args: { CommandLine: cmd } }, workspacePaths: [ws] },
+        cfg
+      );
+      assert.equal(r.decision, 'deny', `expected deny in ${cfg.mode} for: ${cmd}`);
+      assert.equal(r.source, 'deny_rule', `expected deny_rule in ${cfg.mode} for: ${cmd}`);
+    }
+  }
+
+  const localeQuoteCmd = 'git status $"translated-arg"';
+  const parsedLocale = parseShellCommand(localeQuoteCmd);
+  assert.equal(parsedLocale.hasLocaleQuoting, true);
+  assert.equal(parsedLocale.hasUnsafeShellSyntax, true);
+  for (const cfg of modes) {
+    const r = evaluateToolCallPure(
+      { toolCall: { name: 'run_command', args: { CommandLine: localeQuoteCmd } }, workspacePaths: [ws] },
+      cfg
+    );
+    assert.equal(r.decision, 'force_ask', `expected force_ask in ${cfg.mode} for locale quoting`);
+  }
+});

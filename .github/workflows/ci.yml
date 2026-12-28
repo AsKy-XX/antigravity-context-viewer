@@ -53,11 +53,12 @@ jobs:
           npm run check:i18n-strict
           npm run check:ui-theme
           npm run check:release-manifest
-          npm run check:clean
+          npm run check:dead-functions
+          npm run check:clean -- --no-release
           npm run build:vscode
 
       - name: Run Python attachment scanner tests
-        run: python -m unittest tests/attachment_scan_test.py
+        run: python3 -m unittest tests/attachment_scan_test.py
 
   verify-rust-native:
     name: Verify Rust Native Unit Tests

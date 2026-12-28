@@ -1631,17 +1631,6 @@ function createHostSettingsController(deps = {}) {
 
   function ensureStyles() {
     if (typeof document === 'undefined' || !document.head) return;
-    const _existingHs = document.getElementById(STYLE_ID);
-    if (_existingHs) {
-      if (_existingHs.getAttribute?.('data-ag-lazy-gate') !== 'hostSettings') {
-        _existingHs.setAttribute?.('data-ag-lazy-gate', 'hostSettings');
-      }
-      _existingHs.disabled = !lastReportedModalOpen;
-      return;
-    }
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.setAttribute('data-ag-lazy-gate', 'hostSettings');
     const alignedNavCss = typeof window?.AGHostSettingsNavAlign?.buildAlignedHostSettingsNavCss === 'function'
       ? window.AGHostSettingsNavAlign.buildAlignedHostSettingsNavCss([NAV_ID, NAV_COMPACT_ID, NAV_ACCOUNTS_ID, NAV_MODELS_ID, NAV_GLOW_ID, NAV_USAGE_BILLING_ID])
       : `
@@ -1758,7 +1747,7 @@ function createHostSettingsController(deps = {}) {
           transform: none !important;
         }
       }`;
-    style.textContent = `
+    const fullCss = `
       ${alignedNavCss}
       .ag-personal-instructions { padding: .65rem .8rem; color: inherit; border-radius: .6rem; transition: background-color 220ms ease, box-shadow 220ms ease; }
       .ag-personal-instructions.ag-ns-search-focus {
@@ -2131,8 +2120,25 @@ function createHostSettingsController(deps = {}) {
         -webkit-user-select: none;
       }
     `;
+    if (typeof __agMountSplitHeadStyle === 'function') {
+      const navKeepRe = new RegExp(
+        [NAV_ID, NAV_COMPACT_ID, NAV_ACCOUNTS_ID, NAV_MODELS_ID, NAV_GLOW_ID, NAV_USAGE_BILLING_ID].join('|')
+      );
+      const lazyEl = __agMountSplitHeadStyle(document, STYLE_ID, fullCss, navKeepRe, 'hostSettings');
+      if (lazyEl) {
+        try { lazyEl.disabled = !lastReportedModalOpen; } catch { }
+      }
+      return;
+    }
+    const existing = document.getElementById(STYLE_ID);
+    if (existing) {
+      if (existing.textContent !== fullCss) existing.textContent = fullCss;
+      return;
+    }
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = fullCss;
     document.head.appendChild(style);
-    try { style.disabled = !lastReportedModalOpen; } catch { }
   }
 
   function isPluginOwnedNode(node) {

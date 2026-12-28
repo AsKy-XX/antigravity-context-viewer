@@ -8128,6 +8128,14 @@
       }
     }
 
+    let _quietScanTimer = null;
+    function clearQuietScanTimer() {
+      if (_quietScanTimer) {
+        try { clearTimeout(_quietScanTimer); } catch { }
+        _quietScanTimer = null;
+      }
+    }
+
     function ensureObserver() {
       attachVisibilityListener();
       attachStorageListener();
@@ -8135,7 +8143,6 @@
       const observeTarget = doc.body || doc.documentElement;
       if (!observeTarget) return;
       syncInitialRouteBaseline();
-      let _quietScanTimer = null;
       observer = new MutationObserver((mutations) => {
         if (isApplyingTranslation || !isActivelyEnabled()) return;
         if (isDocumentHidden()) {
@@ -8277,6 +8284,7 @@
     }
 
     function disconnectObserver() {
+      clearQuietScanTimer();
       detachVisibilityListener();
       detachStorageListener();
       if (!observer) return;

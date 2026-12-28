@@ -1834,3 +1834,64 @@ test('ReplayManager enforces 4-replay cap with REPLAY_CONCURRENCY_LIMIT and supp
     await mock.close();
   }
 });
+
+test('hydrate-context IPC rejects unsafe cascadeId tokens and redacts secrets by default', async () => {
+  const meterMain = require('../lib/meter-main');
+  const handlers = new Map();
+  let calledCount = 0;
+
+  meterMain.registerMeterIpcHandlers(
+    {
+      handle(channel, handler) {
+        handlers.set(channel, handler);
+      }
+    },
+    {
+      collectSessionTimelineAsync: async () => {
+        calledCount += 1;
+        return null;
+      },
+      collectTurnState: async () => {
+        calledCount += 1;
+        return {
+          systemInstruction: { parts: [{ text: 'System key sk-proj-abcdefghijklmnopqrstuvwxyz1234567890ABCDEF' }] },
+          steps: [
+            { stepIndex: 0, userInput: { items: [{ text: 'Token ya29.a0AfH6SMBxSecretOAuthTokenValue1234567890' }] } },
+            { stepIndex: 1, plannerResponse: { response: 'Reply sk-proj-abcdefghijklmnopqrstuvwxyz1234567890ABCDEF' } }
+          ]
+        };
+      }
+    }
+  );
+
+  const handler = handlers.get('context-meter:replay-request');
+  const mainFrame = { id: 1 };
+  const fakeEvent = {
+    senderFrame: mainFrame,
+    sender: {
+      id: 901,
+      mainFrame,
+      getURL: () => 'http://127.0.0.1:43210/',
+      isDestroyed: () => false,
+      once() {}
+    }
+  };
+
+  for (const badId of ['../escape', 'default', 'new:123', 'abc?x=1', 'a/b', 'a'.repeat(129)]) {
+    const res = await handler(fakeEvent, { action: 'hydrate-context', cascadeId: badId });
+    assert.equal(res.ok, false, `expected invalid_cascade_id for ${badId}`);
+    assert.equal(res.error, 'invalid_cascade_id');
+  }
+  assert.equal(calledCount, 0);
+
+  const okRes = await handler(fakeEvent, {
+    action: 'hydrate-context',
+    cascadeId: 'valid-session-01',
+    stepIndex: 1
+  });
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.hydrated.systemInstruction.includes('sk-proj-'), false);
+  assert.equal(okRes.hydrated.messages[0].text.includes('ya29.'), false);
+  assert.equal(okRes.hydrated.baselineResponseText.includes('sk-proj-'), false);
+  assert.ok(okRes.hydrated.initialRedactionStats.total >= 3);
+});

@@ -1304,17 +1304,9 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       const parent = isDoc ? (target.head || target.documentElement) : target;
       if (!parent || typeof parent.appendChild !== 'function') return null;
       if (isDoc) {
-        if (typeof __agMountSplitHeadStyle === 'function') {
-          const fbKeepRe = /^(?:#ag-global-feedback-toast|\.ag-fb-toast|#ag-top-alert-stack|#ag-ls-health-alert|\.ag-cm-host-nav-item(?::|,|\s|$))|data-ag-magnetic-seg|data-ag-magnetic-active|ag-seg-hover-pill|ag-seg-active-pill/;
-          const lazyEl = __agMountSplitHeadStyle(target, AG_UI_FEEDBACK_STYLE_ID, buildLightDomFeedbackCss(), fbKeepRe, 'feedback');
-          if (lazyEl) {
-            try { lazyEl.setAttribute?.('data-ag-fb-ready', '1'); } catch { }
-            if (typeof __agSyncFeedbackGate === 'function') __agSyncFeedbackGate(target);
-          }
-          return lazyEl;
-        }
         const existingDoc = typeof target.getElementById === 'function' ? target.getElementById(AG_UI_FEEDBACK_STYLE_ID) : null;
         if (existingDoc) {
+          existingDoc.disabled = false;
           if (existingDoc.getAttribute?.('data-ag-fb-ready') === '1') return existingDoc;
           const nextCssDoc = buildLightDomFeedbackCss();
           if (typeof existingDoc.textContent === 'string' && existingDoc.textContent !== nextCssDoc) existingDoc.textContent = nextCssDoc;
@@ -1325,6 +1317,7 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
         const stDoc = target.createElement('style');
         stDoc.id = AG_UI_FEEDBACK_STYLE_ID;
         stDoc.textContent = buildLightDomFeedbackCss();
+        try { stDoc.setAttribute?.('data-ag-fb-ready', '1'); } catch { }
         parent.appendChild(stDoc);
         return stDoc;
       }
