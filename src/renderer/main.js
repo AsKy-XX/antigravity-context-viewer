@@ -2499,6 +2499,7 @@
       runningIds: new Set(),
       cancelingIds: new Set(),
       waitingIds: new Set(),
+      asyncWaitingIds: new Set(),
       archivedIds: new Set(),
       knownIds: new Set()
     };
@@ -2519,6 +2520,7 @@
       const runningIds = new Set();
       const cancelingIds = new Set();
       const waitingIds = new Set();
+      const asyncWaitingIds = new Set();
       const archivedIds = new Set();
       const knownIds = new Set();
       const summaries = summariesRef || {};
@@ -2542,6 +2544,14 @@
           || stStr === 'CORTEX_STEP_STATUS_WAITING'
         ) {
           waitingIds.add(sid);
+        }
+        const bgTaskCount = Number(info?.backgroundTaskCount ?? info?.background_task_count ?? 0);
+        if (
+          info?.hasActiveChildren === true
+          || info?.has_active_children === true
+          || (Number.isFinite(bgTaskCount) && bgTaskCount > 0)
+        ) {
+          asyncWaitingIds.add(sid);
         }
         if (stVal === 3 || stStr === 'CANCELING' || stStr === 'CASCADE_RUN_STATUS_CANCELING') {
           cancelingIds.add(sid);
@@ -2567,7 +2577,7 @@
           }
         }
       }
-      const value = { hasHostStore: true, runningIds, cancelingIds, waitingIds, archivedIds, knownIds, rawSummaries: summariesRef };
+      const value = { hasHostStore: true, runningIds, cancelingIds, waitingIds, asyncWaitingIds, archivedIds, knownIds, rawSummaries: summariesRef };
       cachedHostLiveTrajectoryState = { summariesRef, activeIdxRef, value };
       return value;
     } catch {
@@ -37936,7 +37946,18 @@
   }
 
   function handlePassiveHostWsMessage(ev) {
-    if (state.disposed || !state.route || typeof ev?.data !== 'string') return;
+    if (state.disposed || ev?.data === undefined || ev?.data === null) return;
+    if (lsWatchdogCtrl?.hasActiveWsStreams?.()) {
+      const data = ev.data;
+      if (typeof data === 'string') {
+        if (data.includes('"streamId"')) {
+          try { lsWatchdogCtrl.noteWsInboundFrame(data, this); } catch { }
+        }
+      } else if (data instanceof ArrayBuffer || data instanceof Uint8Array || ArrayBuffer.isView?.(data)) {
+        try { lsWatchdogCtrl.noteWsInboundFrame(data, this); } catch { }
+      }
+    }
+    if (!state.route || typeof ev.data !== 'string') return;
     const raw = ev.data;
     const hasCwu = raw.includes('contextWindowUsage') || raw.includes('context_window_usage');
     const hasCheckpoint = raw.includes('"checkpoint"');
@@ -38323,6 +38344,38 @@
     if (typeof window === 'undefined') return;
     if (window.__agRequestInterceptorInstalled) return;
 
+    const collectKnownCascadeIdsForWatchdog = () => {
+      try {
+        const hl = typeof readHostLiveTrajectoryState === 'function' ? readHostLiveTrajectoryState() : null;
+        if (hl?.hasHostStore && hl.knownIds instanceof Set && hl.knownIds.size > 0) {
+          return Array.from(hl.knownIds).slice(0, 256);
+        }
+      } catch { }
+      return [];
+    };
+
+    const resolveSendBaselineStepCount = (targetCid) => {
+      const normTarget = normalizeSessionStatusId(targetCid || '');
+      const normRoute = normalizeSessionStatusId(state.route || '');
+      if (
+        normTarget
+        && normTarget === normRoute
+        && state.scan
+        && (!state.scan.conversation || normalizeSessionStatusId(state.scan.conversation) === normTarget)
+      ) {
+        if (Number.isFinite(Number(state.scan.session?.steps))) return Number(state.scan.session.steps);
+        if (Number.isFinite(Number(state.count))) return Number(state.count);
+      }
+      if (normTarget) {
+        try {
+          const hl = typeof readHostLiveTrajectoryState === 'function' ? readHostLiveTrajectoryState() : null;
+          const sumSteps = hl?.rawSummaries?.[normTarget]?.stepCount;
+          if (Number.isFinite(Number(sumSteps))) return Number(sumSteps);
+        } catch { }
+      }
+      return null;
+    };
+
     let unconditionalSendSeq = 0;
     const sendDispatchCascadeMap = new Map();
     globalThis.__AG_METER_ON_SEND_MESSAGE__ = function (req, channel = 'client_object') {
@@ -38330,6 +38383,27 @@
         const reqSid = (req && typeof req === 'object') ? String(req.cascadeId || req.cascade_id || req.conversationId || state.route || '') : String(state.route || '');
         if (reqSid) {
           try { sessionErrorRecoveryCtrl?.onUserSentMessage?.(reqSid); } catch { }
+          try {
+            const curStage = (state.livePendingRequest && state.livePendingRequest.cascadeId === reqSid && state.livePendingRequest.stage === 'queued')
+              || isPriorTurnActivelyGenerating(reqSid)
+              ? 'queued'
+              : 'dispatched';
+            lsWatchdogCtrl?.noteSendBegin?.({
+              cascadeId: reqSid,
+              stage: curStage,
+              rpcInFlight: true,
+              baselineStepCount: resolveSendBaselineStepCount(reqSid)
+            });
+          } catch { }
+        } else {
+          try {
+            lsWatchdogCtrl?.noteStartCascadeBegin?.({
+              previousRouteId: state.route || '',
+              workspacePath: state.scan?.workspacePath || '',
+              knownCascadeIds: collectKnownCascadeIdsForWatchdog(),
+              inFlight: true
+            });
+          } catch { }
         }
         const mintFallbackDispatch = () => {
           unconditionalSendSeq += 1;
@@ -38386,6 +38460,15 @@
       const mappedSid = (dispatchId && sendDispatchCascadeMap.get(dispatchId)) || explicitCascadeId || state.route || '';
       if (dispatchId) sendDispatchCascadeMap.delete(dispatchId);
       finishDispatchOutcome(dispatchId, ok, err);
+      try {
+        if (mappedSid) {
+          lsWatchdogCtrl?.noteSendSettled?.({
+            cascadeId: mappedSid,
+            ok: Boolean(ok),
+            aborted: Boolean(err && (err.name === 'AbortError' || /abort|cancel/i.test(String(err.message || ''))))
+          });
+        }
+      } catch { }
       if (!ok && sessionErrorRecoveryCtrl && typeof sessionErrorRecoveryCtrl.onSendRpcFailure === 'function') {
         void sessionErrorRecoveryCtrl.onSendRpcFailure({ dispatchId, cascadeId: mappedSid, error: err }).catch(() => { });
       }
@@ -38408,9 +38491,11 @@
       if (!rawBody) return '';
       try {
         let text = '';
+        let isBinary = false;
         if (typeof rawBody === 'string') {
           text = rawBody.length > 4096 ? rawBody.slice(0, 4096) : rawBody;
         } else if (rawBody instanceof Uint8Array || rawBody instanceof ArrayBuffer || ArrayBuffer.isView?.(rawBody)) {
+          isBinary = true;
           const bytes = rawBody instanceof Uint8Array
             ? rawBody
             : (rawBody instanceof ArrayBuffer ? new Uint8Array(rawBody) : new Uint8Array(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength));
@@ -38437,18 +38522,128 @@
           const norm = normalizeSessionStatusId(m[1]);
           if (norm) return norm;
         }
+        if (isBinary) {
+          // Connect/gRPC-Web protobuf field 1 (0x0a 0x24 <36-byte ASCII UUID>) only
+          const protoField1 = text.match(/\x0a\$([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+          if (protoField1 && protoField1[1]) {
+            const norm = normalizeSessionStatusId(protoField1[1]);
+            if (norm) return norm;
+          }
+        }
       } catch { }
       return '';
     };
 
-    const processOutgoingBody = (rawBody, channel, urlOrProc, contentType = '') => {
-      if (urlOrProc && /CancelCascade|AbortCascade/i.test(String(urlOrProc))) {
-        const cancelSid = extractCancelCascadeIdFromBody(rawBody) || state.route;
-        noteSessionCancelObserved(cancelSid);
-        try { sessionErrorRecoveryCtrl?.noteUserCancel?.(cancelSid); } catch { }
+    const resolveSendStageForTransport = (sendSid) => {
+      if (!sendSid) return 'dispatched';
+      const nowMs = Date.now();
+      // Prevent self-feedback loop where decorator or DOM microtask just set livePendingRequest.stage='dispatched'
+      // microseconds before the same send hits WS/fetch/XHR.
+      if (
+        lastDecoratorDispatchHint
+        && (nowMs - Number(lastDecoratorDispatchHint.ts || 0)) >= 0
+        && (nowMs - Number(lastDecoratorDispatchHint.ts || 0)) < 500
+        && sameRouteId(lastDecoratorDispatchHint.cascadeId || '', sendSid)
+      ) {
+        return 'dispatched';
       }
-      if (urlOrProc && /CancelCascade|DeleteQueued|RemoveQueued|AbortCascade/i.test(String(urlOrProc))) {
+      const lp = state.livePendingRequest;
+      if (
+        lp
+        && sameRouteId(lp.cascadeId || '', sendSid)
+        && lp.stage === 'dispatched'
+        && (nowMs - Number(lp.dispatchedAtMs || lp.startedAtMs || 0)) >= 0
+        && (nowMs - Number(lp.dispatchedAtMs || lp.startedAtMs || 0)) < 600
+      ) {
+        return 'dispatched';
+      }
+      return isPriorTurnActivelyGenerating(sendSid) ? 'queued' : 'dispatched';
+    };
+
+    const processOutgoingBody = (rawBody, channel, urlOrProc, contentType = '', wsSocketRef = null) => {
+      let effectiveProc = String(urlOrProc || '');
+      let wsFrameCascadeId = '';
+      let wsStreamId = '';
+      let wsFrameType = '';
+      let wsWatchdogMeta = null;
+      if (channel === 'ws_frame') {
+        try {
+          const wsInfo = typeof extractWsFrameWatchdogProcedure === 'function'
+            ? extractWsFrameWatchdogProcedure(rawBody, effectiveProc, budgetEngine?.unpackTransportPayload)
+            : null;
+          if (wsInfo?.procedure) effectiveProc = wsInfo.procedure;
+          if (wsInfo?.cascadeId) wsFrameCascadeId = wsInfo.cascadeId;
+          if (wsInfo?.streamId) wsStreamId = wsInfo.streamId;
+          if (wsInfo?.frameType) wsFrameType = wsInfo.frameType;
+        } catch { }
+        if (wsFrameType === 'cancel' && wsStreamId) {
+          try { lsWatchdogCtrl?.noteWsStreamCancel?.(wsStreamId, wsSocketRef); } catch { }
+        }
+      }
+      if (effectiveProc && /CancelCascade|AbortCascade/i.test(effectiveProc)) {
+        const isMultiPane = Array.isArray(state.layout?.panes) && state.layout.panes.length > 1;
+        const cancelSid = wsFrameCascadeId || extractCancelCascadeIdFromBody(rawBody) || (isMultiPane ? '' : state.route);
+        if (cancelSid) {
+          noteSessionCancelObserved(cancelSid);
+          try { sessionErrorRecoveryCtrl?.noteUserCancel?.(cancelSid); } catch { }
+          try { lsWatchdogCtrl?.noteCancel?.(cancelSid); } catch { }
+        }
+      }
+      if (effectiveProc && /CancelCascade|DeleteQueued|RemoveQueued|AbortCascade/i.test(effectiveProc)) {
+        if (/DeleteQueued|RemoveQueued/i.test(effectiveProc)) {
+          const isMultiPane = Array.isArray(state.layout?.panes) && state.layout.panes.length > 1;
+          const queuedSid = wsFrameCascadeId || extractCancelCascadeIdFromBody(rawBody) || (isMultiPane ? '' : state.route);
+          if (queuedSid) {
+            try { lsWatchdogCtrl?.noteQueuedCancel?.(queuedSid); } catch { }
+          }
+        }
         cancelOrEditQueuedPendingRequest('rpc_cancel');
+      }
+      if (channel === 'ws_frame' && wsFrameType !== 'cancel') {
+        const hasTrackedWsStream = Boolean(wsStreamId);
+        if (effectiveProc && /StartCascade/i.test(effectiveProc)) {
+          try {
+            if (hasTrackedWsStream) {
+              lsWatchdogCtrl?.noteWsStreamStart?.({
+                streamId: wsStreamId,
+                kind: 'start_cascade',
+                socketTag: wsSocketRef
+              });
+            }
+            lsWatchdogCtrl?.noteStartCascadeBegin?.({
+              previousRouteId: state.route || '',
+              workspacePath: state.scan?.workspacePath || '',
+              knownCascadeIds: collectKnownCascadeIdsForWatchdog(),
+              inFlight: hasTrackedWsStream
+            });
+            wsWatchdogMeta = { kind: 'start_cascade', streamId: wsStreamId };
+          } catch { }
+        }
+        if (effectiveProc && /SendUserCascadeMessage/i.test(effectiveProc)) {
+          try {
+            const isMultiPane = Array.isArray(state.layout?.panes) && state.layout.panes.length > 1;
+            const sendSid = wsFrameCascadeId || extractCancelCascadeIdFromBody(rawBody) || (isMultiPane ? '' : (state.route || ''));
+            const stage = resolveSendStageForTransport(sendSid);
+            if (hasTrackedWsStream && sendSid) {
+              lsWatchdogCtrl?.noteWsStreamStart?.({
+                streamId: wsStreamId,
+                kind: 'send_message',
+                cascadeId: sendSid,
+                socketTag: wsSocketRef
+              });
+            }
+            if (sendSid) {
+              lsWatchdogCtrl?.noteSendBegin?.({
+                cascadeId: sendSid,
+                stage,
+                rpcInFlight: hasTrackedWsStream,
+                baselineStepCount: resolveSendBaselineStepCount(sendSid),
+                workspacePath: state.scan?.workspacePath || ''
+              });
+              wsWatchdogMeta = { kind: 'send_message', streamId: wsStreamId, cascadeId: sendSid };
+            }
+          } catch { }
+        }
       }
       const compactCmd = detectOutgoingCompactCommand(rawBody, channel, urlOrProc, contentType);
       const tx = typeof budgetEngine.transformOutgoingSendRequest === 'function'
@@ -38475,8 +38670,46 @@
       } else if (compactCmd?.isCompact && !isCoveredByRecentDecorator({ cascadeId: compactCmd.cascadeId })) {
         rec = registerCompactDispatch(compactCmd);
       }
-      return { body, rec };
+      return { body, rec, wsWatchdogMeta };
     };
+
+    const handlePassiveHostWsClose = function (ev) {
+      try { lsWatchdogCtrl?.noteWsSocketClosed?.(this, ev?.code ?? null); } catch { }
+      try {
+        this?.removeEventListener?.('message', handlePassiveHostWsMessage);
+        this?.removeEventListener?.('close', handlePassiveHostWsClose);
+        delete this.__agMeterWsMessageHooked;
+        delete this.__agMeterWsCloseHandler;
+        hookedWebSockets.delete(this);
+      } catch { }
+    };
+
+    const attachWatchdogWsListeners = (ws) => {
+      if (!ws || ws.__agMeterWsMessageHooked || typeof ws.addEventListener !== 'function') return;
+      ws.__agMeterWsMessageHooked = true;
+      ws.addEventListener('message', handlePassiveHostWsMessage);
+      ws.addEventListener('close', handlePassiveHostWsClose);
+      ws.__agMeterWsCloseHandler = handlePassiveHostWsClose;
+      hookedWebSockets.add(ws);
+    };
+
+    if (typeof window.WebSocket === 'function' && !window.__agOrigWebSocketCtor) {
+      const OrigWebSocket = window.WebSocket;
+      window.__agOrigWebSocketCtor = OrigWebSocket;
+      const WrappedWebSocket = function (url, protocols) {
+        const ws = protocols !== undefined
+          ? new OrigWebSocket(url, protocols)
+          : new OrigWebSocket(url);
+        try { attachWatchdogWsListeners(ws); } catch { }
+        return ws;
+      };
+      WrappedWebSocket.prototype = OrigWebSocket.prototype;
+      try { Object.setPrototypeOf(WrappedWebSocket, OrigWebSocket); } catch { }
+      for (const k of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) {
+        try { WrappedWebSocket[k] = OrigWebSocket[k]; } catch { }
+      }
+      try { window.WebSocket = WrappedWebSocket; } catch { }
+    }
 
     if (typeof window.WebSocket === 'function' && window.WebSocket.prototype && typeof window.WebSocket.prototype.send === 'function') {
       const origWsSend = window.WebSocket.prototype.send;
@@ -38484,15 +38717,13 @@
       window.WebSocket.prototype.send = function (data) {
         let nextData = data;
         let rec = null;
+        let wsMeta = null;
         try {
-          if (this && !this.__agMeterWsMessageHooked && typeof this.addEventListener === 'function') {
-            this.__agMeterWsMessageHooked = true;
-            this.addEventListener('message', handlePassiveHostWsMessage);
-            hookedWebSockets.add(this);
-          }
-          const out = processOutgoingBody(data, 'ws_frame', this?.url || '');
+          attachWatchdogWsListeners(this);
+          const out = processOutgoingBody(data, 'ws_frame', this?.url || '', '', this);
           nextData = out.body;
           rec = out.rec;
+          wsMeta = out.wsWatchdogMeta || null;
           const uriFix = normalizeHostFileRpcPayload(nextData, this?.url || '', '');
           if (uriFix.modified) nextData = uriFix.body;
         } catch (err) {
@@ -38501,6 +38732,17 @@
         try {
           return origWsSend.call(this, nextData);
         } catch (wsErr) {
+          if (wsMeta) {
+            try {
+              if (wsMeta.streamId) {
+                lsWatchdogCtrl?.noteWsStreamCancel?.(wsMeta.streamId, this);
+              } else if (wsMeta.kind === 'start_cascade') {
+                lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok: false, aborted: true, error: wsErr });
+              } else if (wsMeta.kind === 'send_message' && wsMeta.cascadeId) {
+                lsWatchdogCtrl?.noteSendSettled?.({ cascadeId: wsMeta.cascadeId, ok: false, aborted: true, error: wsErr });
+              }
+            } catch { }
+          }
           if (rec) finishDispatchOutcome(rec.dispatchId, false, wsErr);
           throw wsErr;
         }
@@ -38530,6 +38772,15 @@
           : new OrigRequest(input, nextInit);
         try {
           const urlStr = typeof input === 'string' ? input : (reqObj?.url || '');
+          if (urlStr && /StartCascade|SendUserCascadeMessage|CancelCascade|AbortCascade|DeleteQueued|RemoveQueued/i.test(urlStr)) {
+            const metaCid = init?.body ? extractCancelCascadeIdFromBody(init.body) : '';
+            try {
+              Object.defineProperty(reqObj, '__agWatchdogMeta', {
+                value: { url: urlStr, cascadeId: metaCid, hasBody: Boolean(init?.body) },
+                configurable: true
+              });
+            } catch { }
+          }
           if (urlStr && typeof budgetEngine.isTargetBudgetRpc === 'function' && budgetEngine.isTargetBudgetRpc(urlStr)) {
             const ct = reqObj?.headers?.get?.('content-type') || init?.headers?.['content-type'] || init?.headers?.['Content-Type'] || '';
             const reqSignal = init?.signal || reqObj?.signal;
@@ -38578,17 +38829,59 @@
       window.__agOrigFetch = origFetch;
       window.fetch = async function (resource, init) {
         let rec = null;
+        let trackedStartCascade = false;
+        let trackedSendCascadeId = '';
         try {
           const urlStr = typeof resource === 'string'
             ? resource
             : (resource && resource.url ? resource.url : String(resource || ''));
+          const reqWatchdogMeta = (resource && typeof resource === 'object' && resource.__agWatchdogMeta)
+            ? resource.__agWatchdogMeta
+            : null;
+          const isMultiPane = Array.isArray(state.layout?.panes) && state.layout.panes.length > 1;
+          const extractFetchCid = () => extractCancelCascadeIdFromBody(init?.body) || reqWatchdogMeta?.cascadeId || '';
           if (urlStr && /CancelCascade|AbortCascade/i.test(urlStr)) {
-            const cancelSid = extractCancelCascadeIdFromBody(init?.body) || state.route;
-            noteSessionCancelObserved(cancelSid);
-            try { sessionErrorRecoveryCtrl?.noteUserCancel?.(cancelSid); } catch { }
+            const cancelSid = extractFetchCid() || (isMultiPane ? '' : state.route);
+            if (cancelSid) {
+              noteSessionCancelObserved(cancelSid);
+              try { sessionErrorRecoveryCtrl?.noteUserCancel?.(cancelSid); } catch { }
+              try { lsWatchdogCtrl?.noteCancel?.(cancelSid); } catch { }
+            }
           }
           if (urlStr && /CancelCascade|DeleteQueued|RemoveQueued|AbortCascade/i.test(urlStr)) {
+            if (/DeleteQueued|RemoveQueued/i.test(urlStr)) {
+              const queuedSid = extractFetchCid() || (isMultiPane ? '' : state.route);
+              if (queuedSid) {
+                try { lsWatchdogCtrl?.noteQueuedCancel?.(queuedSid); } catch { }
+              }
+            }
             cancelOrEditQueuedPendingRequest('rpc_cancel');
+          }
+          if (urlStr && /StartCascade/i.test(urlStr)) {
+            trackedStartCascade = true;
+            try {
+              lsWatchdogCtrl?.noteStartCascadeBegin?.({
+                previousRouteId: state.route || '',
+                workspacePath: state.scan?.workspacePath || '',
+                knownCascadeIds: collectKnownCascadeIdsForWatchdog(),
+                inFlight: true
+              });
+            } catch { }
+          }
+          if (urlStr && /SendUserCascadeMessage/i.test(urlStr)) {
+            trackedSendCascadeId = extractFetchCid() || (isMultiPane ? '' : (state.route || ''));
+            if (trackedSendCascadeId) {
+              try {
+                const stage = resolveSendStageForTransport(trackedSendCascadeId);
+                lsWatchdogCtrl?.noteSendBegin?.({
+                  cascadeId: trackedSendCascadeId,
+                  stage,
+                  rpcInFlight: true,
+                  baselineStepCount: resolveSendBaselineStepCount(trackedSendCascadeId),
+                  workspacePath: state.scan?.workspacePath || ''
+                });
+              } catch { }
+            }
           }
           if (urlStr && init?.body && matchHostFileUriRpcSpec(urlStr)) {
             const headersObj = init?.headers || resource?.headers;
@@ -38622,6 +38915,24 @@
         }
         try {
           const response = await origFetch.call(this, resource, init);
+          if (trackedStartCascade) {
+            try {
+              lsWatchdogCtrl?.noteStartCascadeSettled?.({
+                ok: Boolean(response && response.ok !== false),
+                httpStatus: Number(response?.status || 0),
+                cascadeId: ''
+              });
+            } catch { }
+          }
+          if (trackedSendCascadeId) {
+            try {
+              lsWatchdogCtrl?.noteSendSettled?.({
+                cascadeId: trackedSendCascadeId,
+                ok: Boolean(response && response.ok !== false),
+                httpStatus: Number(response?.status || 0)
+              });
+            } catch { }
+          }
           if (rec) {
             if (response && response.ok === false) {
               finishDispatchOutcome(rec.dispatchId, false, new Error(`HTTP ${response.status || 'error'}`));
@@ -38631,6 +38942,20 @@
           }
           return response;
         } catch (fetchErr) {
+          const isAbortErr = Boolean(fetchErr && (fetchErr.name === 'AbortError' || /abort|cancel/i.test(String(fetchErr.message || ''))));
+          if (trackedStartCascade) {
+            try { lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok: false, aborted: isAbortErr, error: fetchErr }); } catch { }
+          }
+          if (trackedSendCascadeId) {
+            try {
+              lsWatchdogCtrl?.noteSendSettled?.({
+                cascadeId: trackedSendCascadeId,
+                ok: false,
+                aborted: isAbortErr,
+                error: fetchErr
+              });
+            } catch { }
+          }
           if (rec) finishDispatchOutcome(rec.dispatchId, false, fetchErr);
           throw fetchErr;
         }
@@ -38666,12 +38991,47 @@
 
       window.XMLHttpRequest.prototype.send = function (body) {
         let rec = null;
+        let trackedXhrStart = false;
+        let trackedXhrSendCid = '';
         try {
           const urlStr = this.__agRequestUrl || '';
           if (urlStr && /CancelCascade|AbortCascade/i.test(urlStr)) {
             const cancelSid = extractCancelCascadeIdFromBody(body) || state.route;
             noteSessionCancelObserved(cancelSid);
             try { sessionErrorRecoveryCtrl?.noteUserCancel?.(cancelSid); } catch { }
+            try { lsWatchdogCtrl?.noteCancel?.(cancelSid); } catch { }
+          }
+          if (urlStr && /DeleteQueued|RemoveQueued/i.test(urlStr)) {
+            const queuedSid = extractCancelCascadeIdFromBody(body) || state.route;
+            try { lsWatchdogCtrl?.noteQueuedCancel?.(queuedSid); } catch { }
+            cancelOrEditQueuedPendingRequest('rpc_cancel');
+          }
+          if (urlStr && /StartCascade/i.test(urlStr)) {
+            trackedXhrStart = true;
+            try {
+              lsWatchdogCtrl?.noteStartCascadeBegin?.({
+                previousRouteId: state.route || '',
+                workspacePath: state.scan?.workspacePath || '',
+                knownCascadeIds: collectKnownCascadeIdsForWatchdog(),
+                inFlight: true
+              });
+            } catch { }
+          }
+          if (urlStr && /SendUserCascadeMessage/i.test(urlStr)) {
+            const isMultiPaneXhr = Array.isArray(state.layout?.panes) && state.layout.panes.length > 1;
+            trackedXhrSendCid = extractCancelCascadeIdFromBody(body) || (isMultiPaneXhr ? '' : (state.route || ''));
+            if (trackedXhrSendCid) {
+              try {
+                const stage = resolveSendStageForTransport(trackedXhrSendCid);
+                lsWatchdogCtrl?.noteSendBegin?.({
+                  cascadeId: trackedXhrSendCid,
+                  stage,
+                  rpcInFlight: true,
+                  baselineStepCount: resolveSendBaselineStepCount(trackedXhrSendCid),
+                  workspacePath: state.scan?.workspacePath || ''
+                });
+              } catch { }
+            }
           }
           if (body && urlStr && matchHostFileUriRpcSpec(urlStr)) {
             const uriFix = normalizeHostFileRpcPayload(body, urlStr, this.__agRequestHeaders?.['content-type'] || '');
@@ -38684,6 +39044,22 @@
           }
         } catch (err) {
           console.warn('[ContextMeter] XHR request interceptor error:', err);
+        }
+        if ((trackedXhrStart || trackedXhrSendCid) && typeof this.addEventListener === 'function') {
+          this.addEventListener('error', () => {
+            if (trackedXhrStart) try { lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok: false, error: 'xhr_error' }); } catch { }
+            if (trackedXhrSendCid) try { lsWatchdogCtrl?.noteSendSettled?.({ cascadeId: trackedXhrSendCid, ok: false, error: 'xhr_error' }); } catch { }
+          }, { once: true });
+          this.addEventListener('abort', () => {
+            if (trackedXhrStart) try { lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok: false, aborted: true, error: 'xhr_abort' }); } catch { }
+            if (trackedXhrSendCid) try { lsWatchdogCtrl?.noteSendSettled?.({ cascadeId: trackedXhrSendCid, ok: false, aborted: true }); } catch { }
+          }, { once: true });
+          this.addEventListener('load', () => {
+            const st = Number(this.status || 0);
+            const ok = !(st >= 400);
+            if (trackedXhrStart) try { lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok, httpStatus: st }); } catch { }
+            if (trackedXhrSendCid) try { lsWatchdogCtrl?.noteSendSettled?.({ cascadeId: trackedXhrSendCid, ok, httpStatus: st }); } catch { }
+          }, { once: true });
         }
         if (rec && typeof this.addEventListener === 'function') {
           const dId = rec.dispatchId;
@@ -38701,6 +39077,8 @@
         try {
           return origSend.call(this, body);
         } catch (xhrErr) {
+          if (trackedXhrStart) try { lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok: false, aborted: true, error: xhrErr }); } catch { }
+          if (trackedXhrSendCid) try { lsWatchdogCtrl?.noteSendSettled?.({ cascadeId: trackedXhrSendCid, ok: false, aborted: true, error: xhrErr }); } catch { }
           if (rec) finishDispatchOutcome(rec.dispatchId, false, xhrErr);
           throw xhrErr;
         }
@@ -38720,6 +39098,10 @@
     for (const ws of hookedWebSockets) {
       try {
         ws.removeEventListener?.('message', handlePassiveHostWsMessage);
+        if (ws.__agMeterWsCloseHandler) {
+          ws.removeEventListener?.('close', ws.__agMeterWsCloseHandler);
+          delete ws.__agMeterWsCloseHandler;
+        }
         delete ws.__agMeterWsMessageHooked;
       } catch { }
     }
@@ -38727,6 +39109,10 @@
     if (window.__agOrigWsSend && window.WebSocket?.prototype) {
       window.WebSocket.prototype.send = window.__agOrigWsSend;
       delete window.__agOrigWsSend;
+    }
+    if (window.__agOrigWebSocketCtor) {
+      try { window.WebSocket = window.__agOrigWebSocketCtor; } catch { }
+      delete window.__agOrigWebSocketCtor;
     }
     if (window.__agOrigRequest) {
       window.Request = window.__agOrigRequest;
@@ -47198,12 +47584,18 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     showEnhancePromptResult(true, () => t('enhance.btn.applyAndRestartLsBusy'));
     try {
       await yieldForSettingsPaint();
+      if (restartLanguageServer && typeof flushComposerDraftsBeforeLsRestartRef === 'function') {
+        try { await flushComposerDraftsBeforeLsRestartRef(1000); } catch { }
+      }
       const res = await invokeEnhanceApi('apply', {
         promptTier: submittedTier,
         chineseTitle: submittedTitle,
         restartLanguageServer: Boolean(restartLanguageServer),
         includeCli: false
       });
+      if (res && res.ok && (res.restarted || res.languageServerRestart?.ok)) {
+        try { lsWatchdogCtrl?.resetAll?.(); } catch { }
+      }
       if (!res || !res.ok) {
         const errPayload = res;
         const resolveErr = () => t('enhance.result.fail', { err: resolveSettingsErrorText(errPayload, 'msg.unknownErr') });
@@ -73720,6 +74112,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       if (cancelCid && typeof dynamicBgPendingByRoute !== 'undefined') {
         dynamicBgPendingByRoute.delete(cancelCid);
       }
+      if (cancelCid) {
+        try { lsWatchdogCtrl?.noteQueuedCancel?.(cancelCid); } catch { }
+      }
       clearLivePendingRequestWait();
       if (/cancel|abort|rpc_cancel/i.test(String(reason))) {
         const abortSig = { route: cancelCid, phase: 'idle', isGenerating: false, aborted: true };
@@ -73766,6 +74161,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       } else if (!state.livePendingRequest || state.livePendingRequest.cascadeId !== cid) {
         startLivePendingRequestWait(cid, { queued: false, fromDom: true, source: 'dom', nowMs: pressedAtMs, domSubmitConfirmed: true });
       }
+      try {
+        lsWatchdogCtrl?.noteSendBegin?.({
+          cascadeId: cid,
+          stage: queued ? 'queued' : 'dispatched',
+          rpcInFlight: false,
+          nowMs: pressedAtMs
+        });
+      } catch { }
       return true;
     }
     if (isFinalAttempt) {
@@ -73800,9 +74203,72 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }
   }
 
+  const resolveComposerDomCascadeId = (composerEl) => {
+    try {
+      if (composerEl && typeof composerEl.closest === 'function') {
+        const hostEl = composerEl.closest('[data-cascade-id], [data-conversation-id]');
+        const attrCid = hostEl?.getAttribute?.('data-cascade-id') || hostEl?.getAttribute?.('data-conversation-id') || '';
+        const normAttr = normalizeSessionStatusId(attrCid);
+        if (normAttr) return normAttr;
+        const panes = Array.isArray(state.layout?.panes) ? state.layout.panes : [];
+        if (panes.length > 1) {
+          for (const pane of panes) {
+            if (pane?.el && pane.el.contains?.(composerEl) && pane.route && UUID_STRICT_RE.test(pane.route)) {
+              return pane.route;
+            }
+          }
+          // In multi-pane split layouts, never misattribute an unfocused pane composer to the focused state.route.
+          return '';
+        }
+      }
+    } catch { }
+    return state.route || '';
+  };
+
+  const scheduleDomNewChatStartVerify = (editorEl, composerEl) => {
+    const prevRoute = state.route || '';
+    const wsPath = state.scan?.workspacePath || '';
+    const knownSnapshot = (() => {
+      try {
+        const hl = typeof readHostLiveTrajectoryState === 'function' ? readHostLiveTrajectoryState() : null;
+        return hl?.hasHostStore && hl.knownIds instanceof Set ? Array.from(hl.knownIds).slice(0, 256) : [];
+      } catch {
+        return [];
+      }
+    })();
+    const pressedAtMs = Date.now();
+    let confirmed = false;
+    const check = () => {
+      if (confirmed || state.disposed) return;
+      if (state.route && UUID_STRICT_RE.test(state.route) && state.route !== prevRoute) {
+        confirmed = true;
+        return;
+      }
+      if (isNativeComposerCompletionMenuOpen(editorEl, composerEl)) return;
+      const disconnected = Boolean(editorEl && editorEl.isConnected === false);
+      const cleared = !disconnected && readComposerEditorText(editorEl) === '' && !hasComposerEditorDecorators(editorEl);
+      const sendDisabled = isComposerSendButtonDisabled(composerEl);
+      if (cleared || disconnected || sendDisabled) {
+        confirmed = true;
+        try {
+          lsWatchdogCtrl?.noteStartCascadeBegin?.({
+            previousRouteId: prevRoute,
+            workspacePath: wsPath,
+            knownCascadeIds: knownSnapshot,
+            nowMs: pressedAtMs,
+            inFlight: false
+          });
+        } catch { }
+      }
+    };
+    for (const delay of [120, 350, 800]) {
+      setTimeout(check, delay);
+    }
+  };
+
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     const onComposerQueueKeydown = (e) => {
-      if (state.disposed || !state.route) return;
+      if (state.disposed) return;
       if (e.key === 'Escape' && state.livePendingRequest?.stage === 'queued') {
         if (e.target?.closest?.('.surface-composer')) {
           cancelOrEditQueuedPendingRequest('escape_edit');
@@ -73819,10 +74285,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const draftText = readComposerEditorText(editorEl);
       const hasDecorators = hasComposerEditorDecorators(editorEl);
       if ((!draftText && !hasDecorators) || /^\/compact(?:\s|$)/i.test(draftText)) return;
-      const priorActive = isPriorTurnActivelyGenerating(state.route);
-      if (priorActive || !state.livePendingRequest || state.livePendingRequest.cascadeId !== state.route) {
+      if (!state.route || !UUID_STRICT_RE.test(state.route)) {
+        scheduleDomNewChatStartVerify(editorEl, composer);
+        return;
+      }
+      const targetCid = resolveComposerDomCascadeId(composer);
+      if (!targetCid) return;
+      const priorActive = isPriorTurnActivelyGenerating(targetCid);
+      if (priorActive || !state.livePendingRequest || state.livePendingRequest.cascadeId !== targetCid) {
         schedulePendingDomComposerSubmit({
-          cascadeId: state.route,
+          cascadeId: targetCid,
           editorEl,
           composerEl: composer,
           queued: priorActive
@@ -73830,7 +74302,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       }
     };
     const onComposerQueueClick = (e) => {
-      if (state.disposed || !state.route) return;
+      if (state.disposed) return;
       const btn = e.target?.closest?.('button');
       if (!btn || btn.closest?.('#ag-context-meter')) return;
       const testId = String(btn.getAttribute?.('data-testid') || '');
@@ -73843,10 +74315,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           const draftText = readComposerEditorText(editorEl);
           const hasDecorators = hasComposerEditorDecorators(editorEl);
           if ((draftText || hasDecorators) && !/^\/compact(?:\s|$)/i.test(draftText)) {
-            const priorActive = isPriorTurnActivelyGenerating(state.route);
-            if (priorActive || !state.livePendingRequest || state.livePendingRequest.cascadeId !== state.route) {
+            if (!state.route || !UUID_STRICT_RE.test(state.route)) {
+              scheduleDomNewChatStartVerify(editorEl, composer);
+              return;
+            }
+            const targetCid = resolveComposerDomCascadeId(composer);
+            if (!targetCid) return;
+            const priorActive = isPriorTurnActivelyGenerating(targetCid);
+            if (priorActive || !state.livePendingRequest || state.livePendingRequest.cascadeId !== targetCid) {
               schedulePendingDomComposerSubmit({
-                cascadeId: state.route,
+                cascadeId: targetCid,
                 editorEl,
                 composerEl: composer,
                 queued: priorActive
@@ -73856,6 +74334,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           }
         }
       }
+      if (!state.route) return;
       if (state.livePendingRequest?.stage === 'queued') {
         const metaStr = `${testId} ${aria} ${txt}`;
         if (/(?:stop|cancel|abort|remove|delete|edit|withdraw|停止|取消|删除|移除|编辑|撤回)/i.test(metaStr)) {
@@ -84160,6 +84639,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   let lastIdleDomSweepAtMs = 0;
   let lastTickSidebarNavHealAtMs = 0;
   let maybeCheckSilentHangInTick = null;
+  let lsWatchdogCtrl = null;
+  let flushComposerDraftsBeforeLsRestartRef = null;
   let lastSidebarOptimisticContextKey = '';
   function tick() {
     if (state.disposed || (globalThis.__AGContextMeterActiveHost && globalThis.__AGContextMeterActiveHost !== host)) {
@@ -84197,6 +84678,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (nextLayout) state.lastLayoutKey = nextLayout.layoutKey;
     const paneCountChanged = Boolean(prevLayout && nextLayout && prevLayout.panes.length !== nextLayout.panes.length);
     if (isTypingBurstActive && id === prevRoute && !layoutChanged && !paneCountChanged) {
+      try { maybeCheckSilentHangInTick?.(id); } catch { }
       return;
     }
     if (id !== prevRoute || layoutChanged || paneCountChanged) {
@@ -89362,12 +89844,17 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       const buildLsWatchdogCopy = () => ({
         regionLabel: typeof t === 'function' ? t('lsWatchdog.regionLabel') : 'Language server health alert',
         title: typeof t === 'function' ? t('lsWatchdog.title') : 'Language server startup channel is unresponsive',
+        titleExecutorStalled: typeof t === 'function' ? t('lsWatchdog.titleExecutorStalled') : 'Chat executor is not processing input',
         titleRpcUnresponsive: typeof t === 'function' ? t('lsWatchdog.titleRpcUnresponsive') : 'Language server is unresponsive',
         titleSilentStalled: typeof t === 'function' ? t('lsWatchdog.titleSilentStalled') : 'Current chat appears stalled',
+        titleBackgroundStalled: typeof t === 'function' ? t('lsWatchdog.titleBackgroundStalled') : 'A background chat appears stalled',
+        titleFleetStalled: typeof t === 'function' ? t('lsWatchdog.titleFleetStalled') : '{count} concurrent chats appear stalled',
         descStartTimeout: typeof t === 'function' ? t('lsWatchdog.descStartTimeout') : 'New chat or subagent startup timed out. Auto-restart was skipped to protect active chats; click to hot-restart the language server without closing the app.',
         descExecutorStalled: typeof t === 'function' ? t('lsWatchdog.descExecutorStalled') : 'Executor did not process the previous input; this chat may be stalled. Click to hot-restart the language server without closing the app.',
         descRpcUnresponsive: typeof t === 'function' ? t('lsWatchdog.descRpcUnresponsive') : 'Language server did not respond to consecutive health probes. Click to hot-restart the language server without closing the app.',
         descSilentStalled: typeof t === 'function' ? t('lsWatchdog.descSilentStalled') : 'The current turn has made no progress with no active command running. Click to hot-restart the language server without closing the app.',
+        descBackgroundStalled: typeof t === 'function' ? t('lsWatchdog.descBackgroundStalled') : 'A background chat has made no progress with no active child command running and may be silently stalled. Click to hot-restart the language server without closing the app.',
+        descFleetStalled: typeof t === 'function' ? t('lsWatchdog.descFleetStalled') : '{count} running chats have made no progress and the language server executor may be blocked or deadlocked. Click to hot-restart the language server without closing the app.',
         btnRestart: typeof t === 'function' ? t('lsWatchdog.btnRestart') : 'Hot Restart Server',
         restarting: typeof t === 'function' ? t('lsWatchdog.restarting') : 'Restarting...',
         restartOk: typeof t === 'function' ? t('lsWatchdog.restartOk') : 'Language server restarted. Retry sending or start a new chat.',
@@ -89401,8 +89888,11 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           ]);
         }
       };
+      flushComposerDraftsBeforeLsRestartRef = flushComposerDraftsBeforeLsRestart;
       const invokeLsBridgeEndpoint = async (ipcMethodName, httpRoute, payload = {}) => {
-        if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.[ipcMethodName] === 'function') {
+        const hasIpc = typeof window !== 'undefined' && typeof window.contextMeterAPI?.[ipcMethodName] === 'function';
+        const preferLive = typeof shouldPreferLiveHost === 'function' && shouldPreferLiveHost(hasIpc, httpRoute);
+        if (hasIpc && !preferLive) {
           return await window.contextMeterAPI[ipcMethodName](payload);
         }
         if (typeof hasHostTransport === 'function' && hasHostTransport() && typeof invokeHostTransport === 'function') {
@@ -89411,45 +89901,63 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         if (typeof hasLiveHttpBridge === 'function' && hasLiveHttpBridge() && typeof postLiveHttpEndpoint === 'function') {
           return await postLiveHttpEndpoint(httpRoute, payload);
         }
+        if (hasIpc) {
+          return await window.contextMeterAPI[ipcMethodName](payload);
+        }
         if (typeof window !== 'undefined' && typeof window.__agInvokePluginBackendRoute === 'function') {
           return await window.__agInvokePluginBackendRoute(httpRoute, payload);
         }
         return null;
       };
+      let lastHandledLsRestartKey = '';
+      const dispatchLsRestartCompleteOnce = (key, result) => {
+        if (key && lastHandledLsRestartKey === key) return;
+        if (key) lastHandledLsRestartKey = key;
+        try { lsWatchdogCtrl?.resetAll?.(); } catch { }
+        try { clearLivePendingRequestWait?.(); } catch { }
+        try {
+          if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('ag:ls-hot-restart-complete', {
+              detail: { restartedAt: Date.now(), result: result || null }
+            }));
+          }
+        } catch { }
+      };
       const triggerLsHotRestart = async () => {
         await flushComposerDraftsBeforeLsRestart(1500);
-        let res = null;
-        if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.restartLanguageServers === 'function') {
-          res = await window.contextMeterAPI.restartLanguageServers({ includeCli: false });
-        } else {
-          res = await invokeLsBridgeEndpoint('restartLanguageServers', '/restart-language-servers', { includeCli: false });
-        }
+        const res = await invokeLsBridgeEndpoint('restartLanguageServers', '/restart-language-servers', { includeCli: false });
         if (!res || typeof res !== 'object') {
           return { ok: false, error: 'restart_bridge_unavailable' };
         }
         if (res.ok !== false && res.lsReady !== false) {
-          try {
-            if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-              window.dispatchEvent(new CustomEvent('ag:ls-hot-restart-complete', {
-                detail: { restartedAt: Date.now(), result: res }
-              }));
-            }
-          } catch { }
+          dispatchLsRestartCompleteOnce(`local:${res.newPid || ''}:${Math.floor(Date.now() / 3000)}`, res);
         }
         return res;
       };
       const handleLsAlertEvent = (alertPayload) => {
         if (!alertPayload || typeof alertPayload !== 'object') return;
+        if (alertPayload.phase === 'ls_restart_before' || alertPayload.reason === 'ls_restart_before') {
+          void flushComposerDraftsBeforeLsRestart(250).catch(() => { });
+          return;
+        }
         if (alertPayload.cleared === true) {
           if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document);
+          if (alertPayload.reason === 'ls_restarted') {
+            const key = alertPayload.restartId || `bcast:${alertPayload.newPid || ''}:${Math.floor(Number(alertPayload.restartedAt || Date.now()) / 3000)}`;
+            dispatchLsRestartCompleteOnce(key, alertPayload);
+          }
           return;
         }
         if (isWatchdogSuppressed()) return;
+        if (lsWatchdogCtrl?.isAlertDismissed?.(alertPayload)) return;
         if (typeof showLsHealthAlertBanner === 'function') {
           showLsHealthAlertBanner(alertPayload, {
             document,
             copy: buildLsWatchdogCopy(),
-            onRestart: triggerLsHotRestart
+            onRestart: triggerLsHotRestart,
+            onDismiss: (dismissedPayload) => {
+              try { lsWatchdogCtrl?.noteAlertDismissed?.(dismissedPayload || alertPayload); } catch { }
+            }
           });
         }
       };
@@ -89463,122 +89971,95 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         } catch { }
       };
 
-      const SILENT_HANG_THRESHOLD_MS = 60000;
-      const SILENT_HANG_CONFIRM_THRESHOLD_MS = 90000;
-      const SILENT_HANG_PROBE_COOLDOWN_MS = 30000;
+      const SILENT_HANG_THRESHOLD_MS = 20000;
+      const SILENT_HANG_CONFIRM_THRESHOLD_MS = 40000;
+      const SILENT_HANG_MODEL_WAIT_THRESHOLD_MS = 75000;
+      const SILENT_HANG_PROBE_COOLDOWN_MS = 15000;
       const SILENT_HANG_WAKE_GAP_MS = 15000;
+      const SEND_SLA_THRESHOLD_MS = 25000;
+      const FLEET_BG_STALL_THRESHOLD_MS = 45000;
       const readMonoNowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 0);
-      let silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0, initialProbeDone: false };
-      let lastSilentTickWallMs = 0;
-      let lastSilentTickMonoMs = 0;
-      let silentHangProbeInFlight = false;
-      maybeCheckSilentHangInTick = (activeRouteId) => {
-        if (isWatchdogSuppressed()) return;
-        const now = Date.now();
-        const monoNow = readMonoNowMs();
-        const wallDelta = lastSilentTickWallMs > 0 ? (now - lastSilentTickWallMs) : 0;
-        const monoDelta = (monoNow > 0 && lastSilentTickMonoMs > 0) ? (monoNow - lastSilentTickMonoMs) : wallDelta;
-        const wakeJumpDetected = lastSilentTickWallMs > 0 && (
-          wallDelta > SILENT_HANG_WAKE_GAP_MS
-          || wallDelta < -5000
-          || Math.abs(wallDelta - monoDelta) > 10000
-        );
-        lastSilentTickWallMs = now;
-        lastSilentTickMonoMs = monoNow;
 
+      if (typeof createLsWatchdogController === 'function') {
+        lsWatchdogCtrl = createLsWatchdogController({
+          isSuppressed: isWatchdogSuppressed,
+          monoNow: readMonoNowMs,
+          checkLsHealth: (probePayload) => invokeLsBridgeEndpoint('checkLsHealth', '/check-ls-health', probePayload),
+          onAlert: handleLsAlertEvent,
+          onProgressConfirmed: (cid) => {
+            try { composerDraftsCtrl?.confirmPendingSendPersisted?.(cid); } catch { }
+          },
+          config: {
+            firstProbeMs: SILENT_HANG_THRESHOLD_MS,
+            confirmThresholdMs: SILENT_HANG_CONFIRM_THRESHOLD_MS,
+            modelWaitStallThresholdMs: SILENT_HANG_MODEL_WAIT_THRESHOLD_MS,
+            probeCooldownMs: SILENT_HANG_PROBE_COOLDOWN_MS,
+            wakeGapMs: SILENT_HANG_WAKE_GAP_MS,
+            sendSlaMs: SEND_SLA_THRESHOLD_MS,
+            fleetBgStallMs: FLEET_BG_STALL_THRESHOLD_MS
+          }
+        });
+      }
+
+      maybeCheckSilentHangInTick = (activeRouteId) => {
+        if (isWatchdogSuppressed() || !lsWatchdogCtrl) return;
         const cid = typeof activeRouteId === 'string' ? activeRouteId.trim() : '';
-        if (!cid || !UUID_STRICT_RE.test(cid) || state.compacting) {
-          silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0, initialProbeDone: false };
-          return;
-        }
-        const scanStatus = String(state.scan?.cascadeStatus || '').toUpperCase();
-        const isExpectedRunning = Boolean(
-          state.turnState?.streaming
-          || scanStatus.includes('RUNNING')
-          || scanStatus.includes('EXECUTING')
-          || scanStatus.includes('STREAMING')
-          || (state.livePendingRequest && state.livePendingRequest.cascadeId === cid && state.livePendingRequest.stage !== 'queued')
+        const normCid = cid ? normalizeSessionStatusId(cid) : '';
+        const hostLive = typeof readHostLiveTrajectoryState === 'function' ? readHostLiveTrajectoryState() : null;
+        const scanMatchesRoute = Boolean(
+          normCid
+          && state.scan
+          && (!state.scan.conversation || normalizeSessionStatusId(state.scan.conversation) === normCid)
         );
-        if (!isExpectedRunning) {
-          silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0, initialProbeDone: false };
-          return;
-        }
+        const scanHydrated = Boolean(scanMatchesRoute || state.turnState);
+        const scanStatus = scanMatchesRoute ? String(state.scan?.cascadeStatus || '').toUpperCase() : '';
+        const isExpectedRunning = Boolean(
+          cid && UUID_STRICT_RE.test(cid) && (
+            state.turnState?.streaming
+            || scanStatus.includes('RUNNING')
+            || scanStatus.includes('EXECUTING')
+            || scanStatus.includes('STREAMING')
+            || (state.livePendingRequest && state.livePendingRequest.cascadeId === cid)
+            || (hostLive?.hasHostStore && hostLive.runningIds?.has?.(normCid) && !hostLive.cancelingIds?.has?.(normCid))
+          )
+        );
         const latestCall = Array.isArray(state.sessionCalls) && state.sessionCalls.length
           ? state.sessionCalls[state.sessionCalls.length - 1]
           : null;
-        const stepCount = Number.isFinite(Number(state.scan?.session?.steps))
+        const stepCount = scanMatchesRoute && Number.isFinite(Number(state.scan?.session?.steps))
           ? Number(state.scan.session.steps)
-          : (Number.isFinite(Number(state.count)) ? Number(state.count) : 0);
-        const stepSig = String(state.scan?.lastStepSignature || state.turnState?.lastStepSignature || '');
+          : (scanHydrated && Number.isFinite(Number(state.count)) && Number(state.count) > 0 ? Number(state.count) : null);
+        const stepSig = scanMatchesRoute
+          ? String(state.scan?.lastStepSignature || state.turnState?.lastStepSignature || '')
+          : String(state.turnState?.lastStepSignature || '');
         const streamProgressSig = [
           state.turnState?.streamBytes ?? '',
           state.turnState?.thinkingChars ?? '',
           state.turnState?.outputChars ?? '',
           state.turnState?.updatedAt ?? '',
           state.turnState?.stepCount ?? '',
-          state.scan?.totalOutputTokens ?? '',
+          scanMatchesRoute ? (state.scan?.totalOutputTokens ?? '') : '',
           state.livePendingRequest?.bytesReceived ?? '',
           state.livePendingRequest?.lastChunkAt ?? ''
         ].join(':');
-        const progressSig = `${stepCount}|${state.scan?.generatorCount ?? ''}|${state.scan?.latestCallId ?? ''}|${stepSig}|${streamProgressSig}|${state.sessionCalls?.length ?? 0}|${latestCall?.callId || ''}|${latestCall?.outputTokens ?? ''}|${latestCall?.status || ''}|${state.latest?.actual ?? ''}`;
-        if (wakeJumpDetected) {
-          silentHangTrack = { route: cid, sig: progressSig, sinceMs: now, lastProbeAt: 0, initialProbeDone: false };
-          return;
-        }
-        if (silentHangTrack.route !== cid || silentHangTrack.sig !== progressSig) {
-          if (silentHangTrack.route === cid && silentHangTrack.sig && silentHangTrack.sig !== progressSig) {
-            try { composerDraftsCtrl?.confirmPendingSendPersisted?.(cid); } catch { }
-          }
-          silentHangTrack = { route: cid, sig: progressSig, sinceMs: now, lastProbeAt: 0, initialProbeDone: false };
-          return;
-        }
-        const stalledMs = now - silentHangTrack.sinceMs;
-        if (stalledMs < SILENT_HANG_THRESHOLD_MS) return;
-        if (silentHangProbeInFlight || (silentHangTrack.lastProbeAt > 0 && (now - silentHangTrack.lastProbeAt) < SILENT_HANG_PROBE_COOLDOWN_MS)) {
-          return;
-        }
-        const canConfirmSilentStall = silentHangTrack.initialProbeDone === true && stalledMs >= SILENT_HANG_CONFIRM_THRESHOLD_MS;
-        const effectiveProbeStalledMs = canConfirmSilentStall
-          ? stalledMs
-          : Math.min(stalledMs, SILENT_HANG_CONFIRM_THRESHOLD_MS - 1000);
-        silentHangProbeInFlight = true;
-        silentHangTrack.lastProbeAt = now;
-        void (async () => {
-          try {
-            const probePayload = {
-              cascadeId: cid,
-              stalledMs: effectiveProbeStalledMs,
-              lastStepCount: stepCount,
-              lastStepSignature: stepSig,
-              expectedRunning: true
-            };
-            const res = await invokeLsBridgeEndpoint('checkLsHealth', '/check-ls-health', probePayload);
-            if (isWatchdogSuppressed() || state.route !== cid) return;
-            if (res && res.ok !== false) {
-              if (res.state === 'progressing' || res.state === 'active_child_process') {
-                silentHangTrack.sinceMs = Date.now();
-                silentHangTrack.initialProbeDone = false;
-                return;
-              }
-              if (res.state === 'healthy') {
-                silentHangTrack.initialProbeDone = true;
-                return;
-              }
-              if (res.state === 'ls_rpc_unresponsive' || (res.state === 'silent_turn_stalled' && canConfirmSilentStall)) {
-                handleLsAlertEvent({
-                  kind: res.state,
-                  cascadeId: cid,
-                  stalledMs,
-                  detectedAt: Date.now(),
-                  cleared: false
-                });
-              }
-            }
-          } catch { }
-          finally {
-            silentHangProbeInFlight = false;
-          }
-        })();
+        const progressSig = scanHydrated
+          ? `${stepCount ?? ''}|${scanMatchesRoute ? (state.scan?.generatorCount ?? '') : ''}|${scanMatchesRoute ? (state.scan?.latestCallId ?? '') : ''}|${stepSig}|${streamProgressSig}|${state.sessionCalls?.length ?? 0}|${latestCall?.callId || ''}|${latestCall?.outputTokens ?? ''}|${latestCall?.status || ''}|${state.latest?.actual ?? ''}`
+          : '';
+        // Per-cascade tracking with initialProbeDone, send/start SLA, and fleet monitoring is driven by lsWatchdogCtrl
+        lsWatchdogCtrl.tick({
+          activeRouteId: cid,
+          isCompacting: Boolean(state.compacting),
+          isExpectedRunning,
+          isWaitingForUser: Boolean(normCid && hostLive?.waitingIds?.has?.(normCid)),
+          isWaitingAsyncTask: Boolean(normCid && hostLive?.asyncWaitingIds?.has?.(normCid)),
+          scanHydrated,
+          stepCount,
+          stepSig,
+          progressSig,
+          livePendingRequest: state.livePendingRequest || null,
+          hostLive,
+          workspacePath: scanMatchesRoute ? (state.scan?.workspacePath || '') : ''
+        });
       };
 
       let unsubLsAlert = null;
@@ -89592,9 +90073,14 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           try {
             if (isWatchdogSuppressed()) return;
             const joined = Array.from(args || []).map((a) => (typeof a === 'string' ? a : (a?.message || ''))).join(' ');
-            let kind = null;
-            if (/conversation_start_confirmation_timed_out/i.test(joined)) kind = 'start_confirmation_timed_out';
-            else if (/executor has not processed the previous input yet/i.test(joined)) kind = 'executor_input_stalled';
+            const matched = typeof matchRendererLsConsoleFreezeMessage === 'function'
+              ? matchRendererLsConsoleFreezeMessage(joined)
+              : null;
+            const kind = matched?.kind || (
+              /conversation_start_confirmation_timed_out/i.test(joined)
+                ? 'start_confirmation_timed_out'
+                : (/executor has not processed the previous input yet/i.test(joined) ? 'executor_input_stalled' : null)
+            );
             if (!kind) return;
             const now = Date.now();
             if (now - lastPassiveAlertAt < 15000) return;
@@ -89628,7 +90114,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           order: 41,
           initialMounted: !state.pluginSuspended,
           dispose: () => {
-            silentHangTrack = { route: '', sig: '', sinceMs: 0, lastProbeAt: 0 };
+            try { lsWatchdogCtrl?.resetAll?.(); } catch { }
             try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
           },
           mount: () => {
@@ -89639,8 +90125,17 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       void pullActiveLsHealthAlert();
       activeDisposers.add(() => {
         maybeCheckSilentHangInTick = null;
+        flushComposerDraftsBeforeLsRestartRef = null;
+        try { lsWatchdogCtrl?.resetAll?.(); } catch { }
+        lsWatchdogCtrl = null;
         try { unsubLsAlert?.(); } catch { }
         try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
+      });
+      globalThis.__AG_METER_HANDLE_LS_ALERT__ = handleLsAlertEvent;
+      activeDisposers.add(() => {
+        if (globalThis.__AG_METER_HANDLE_LS_ALERT__ === handleLsAlertEvent) {
+          delete globalThis.__AG_METER_HANDLE_LS_ALERT__;
+        }
       });
     } catch { }
   }
@@ -89678,7 +90173,30 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         onStatusUpdated: () => { try { renderComposerStatusBar?.(); } catch { } },
         getTurnState: async (sid, opts) => { const r = typeof window.contextMeterAPI?.getTurnState === 'function' ? await window.contextMeterAPI.getTurnState(sid, opts) : await invokeRecoveryBridge('/turn-state', { id: sid, ...(opts || {}) }); return r?.ok !== false ? (r?.data || r) : null; },
         invokeRecoveryAction: (payload) => invokeRecoveryBridge('/session-recovery-action', payload),
-        checkLsHealth: (payload) => invokeRecoveryBridge('/check-ls-health', payload)
+        checkLsHealth: async (payload) => {
+          const res = await invokeRecoveryBridge('/check-ls-health', payload);
+          const hasMainPush = typeof window !== 'undefined' && typeof window.contextMeterAPI?.onLsHealthAlert === 'function';
+          if (
+            !hasMainPush
+            && res
+            && res.ok !== false
+            && (res.state === 'ls_rpc_unresponsive' || res.state === 'silent_turn_stalled' || res.state === 'fleet_sessions_stalled' || res.state === 'executor_input_stalled' || res.state === 'background_session_stalled')
+          ) {
+            try {
+              globalThis.__AG_METER_HANDLE_LS_ALERT__?.({
+                kind: res.state,
+                cascadeId: res.cascadeId || payload?.cascadeId,
+                stalledMs: res.stalledMs || payload?.stalledMs,
+                scope: res.scope,
+                stalledCount: res.stalledCount,
+                stalledCascadeIds: res.stalledCascadeIds,
+                detectedAt: Date.now(),
+                cleared: false
+              });
+            } catch { }
+          }
+          return res;
+        }
       });
       pluginToggleGate?.register?.('session-error-recovery', { order: 42, initialMounted: !state.pluginSuspended, dispose: () => { sessionErrorRecoveryCtrl?.cancelAllPendingRetries?.('canceled'); }, mount: () => {} });
       activeDisposers.add(() => { try { sessionErrorRecoveryCtrl?.dispose?.(); } catch { } sessionErrorRecoveryCtrl = null; });
