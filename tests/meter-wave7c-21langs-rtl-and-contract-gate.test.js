@@ -734,6 +734,7 @@ test.describe('Group 5: 全仓安装器依赖模块导出契约与纯加载无�
     'storage-guard.js': ['assertSafeWriteTarget', 'assertSafeWriteTargetAsync', 'sanitizeSensitivePayload', 'isTestRuntime'],
     'safe-delete-guard.js': ['classifyProtectedCoreAsset', 'assertNotProtectedCoreAsset', 'createSafeDeleteGuard'],
     'session-lifecycle-service.js': ['createSessionLifecycleService', 'getDefaultSessionLifecycleService'],
+    'session-recovery-coordinator.js': ['isValidCascadeUuid', 'normalizeCascadeUuid', 'createSessionRecoveryCoordinator'],
     'storage-retention.js': ['isSqliteLedgerHealthyForCleanup', 'scanRetentionCandidates', 'previewRetentionCleanup', 'executeRetentionCleanup'],
     'meter-proxy.js': ['redactProxyUrl', 'normalizeProxyUrl', 'formatChromiumBypassList'],
     'cloudcode-proxy.js': ['classifyCloudCodeUpstreamError', 'isValidUpstreamCloudCodeUrl', 'parseContextOverrideSpec'],
@@ -755,6 +756,15 @@ test.describe('Group 5: 全仓安装器依赖模块导出契约与纯加载无�
     'native-bin.js': ['getNativePlatformKey', 'getNativeExeName', 'resolvePackagedNativeBinary'],
     'meter-autoguard.js': ['normalizeAutoGuardMode', 'sanitizeAutoGuardRendererOptions'],
     'meter-accounts.js': ['deriveVerifiedAccountModels', 'sanitizeAccountCapabilities', 'detectAccountSuspendedSignal', 'createAccountsManager', 'fetchAccountQuotaViaCloudCode'],
+    'meter-outbound-http.js': [
+      'parseIpv6AddressBytes',
+      'isBlockedMetadataHostname',
+      'isBlockedSsrfIpAddress',
+      'precheckOutboundDnsSsrf',
+      'destroySocketSafe',
+      'resolveOutboundProxyRoute',
+      'postOutboundJson'
+    ],
     'meter-webhook.js': ['maskEmailStrict', 'validateWebhookTargetUrl', 'isBlockedTargetIpAddress'],
     'meter-mcp.js': ['safeMaskEmail', 'deepStripSensitiveFields', 'validateMcpPayloadBounds'],
     'meter-task-quota.js': ['buildQuotaCalibrationKey', 'getEffectiveTokensPerPp'],
