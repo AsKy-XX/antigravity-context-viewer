@@ -639,8 +639,6 @@ const testConcurrency =
   Number.isFinite(requestedConcurrency) && requestedConcurrency >= 1 && requestedConcurrency <= 8
     ? requestedConcurrency
     : 1;
-// Avoid comparing macOS symlink paths (/var vs /private/var) and Windows 8.3 aliases
-// against the canonical paths returned by the host guard and shortcut APIs.
 const baseTempRoot = fs.realpathSync.native(os.tmpdir());
 const testTempRoot = fs.mkdtempSync(path.join(baseTempRoot, 'acv-test-run-'));
 
@@ -736,7 +734,6 @@ try {
     console.log(
       `Registered: ${registered.size}, shard: ${requestedShardSpec || 'all'}, parallel: ${parallelFiles.length}, serial: ${serialFiles.length}`
     );
-    // An empty file list would make node --test discover the whole repository.
     const parallelRes = parallelFiles.length
       ? spawnSync(
           process.execPath,
