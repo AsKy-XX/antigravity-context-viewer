@@ -1624,15 +1624,24 @@ function createHostSettingsController(deps = {}) {
     const next = Boolean(isOpen);
     if (next === lastReportedModalOpen) return;
     lastReportedModalOpen = next;
+    try { __agSetHeadStyleGate('hostSettings', next, typeof document !== 'undefined' ? document : null); } catch { }
     syncComposerGlowPreviewState();
     try { onHostModalVisibilityChange?.(next); } catch { }
   }
 
   function ensureStyles() {
     if (typeof document === 'undefined' || !document.head) return;
-    if (document.getElementById(STYLE_ID)) return;
+    const _existingHs = document.getElementById(STYLE_ID);
+    if (_existingHs) {
+      if (_existingHs.getAttribute?.('data-ag-lazy-gate') !== 'hostSettings') {
+        _existingHs.setAttribute?.('data-ag-lazy-gate', 'hostSettings');
+      }
+      _existingHs.disabled = !lastReportedModalOpen;
+      return;
+    }
     const style = document.createElement('style');
     style.id = STYLE_ID;
+    style.setAttribute('data-ag-lazy-gate', 'hostSettings');
     const alignedNavCss = typeof window?.AGHostSettingsNavAlign?.buildAlignedHostSettingsNavCss === 'function'
       ? window.AGHostSettingsNavAlign.buildAlignedHostSettingsNavCss([NAV_ID, NAV_COMPACT_ID, NAV_ACCOUNTS_ID, NAV_MODELS_ID, NAV_GLOW_ID, NAV_USAGE_BILLING_ID])
       : `
@@ -2123,6 +2132,7 @@ function createHostSettingsController(deps = {}) {
       }
     `;
     document.head.appendChild(style);
+    try { style.disabled = !lastReportedModalOpen; } catch { }
   }
 
   function isPluginOwnedNode(node) {

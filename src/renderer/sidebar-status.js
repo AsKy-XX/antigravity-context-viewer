@@ -3004,8 +3004,21 @@
         return;
       }
 
+      const _sbQuiet = typeof __agIsViewSwitchQuiet === 'function'
+        ? __agIsViewSwitchQuiet()
+        : (Date.now() < (Number(globalThis.__AG_VIEW_SWITCH_QUIET_UNTIL__) || 0));
+      if (_sbQuiet && filterWrapEl && filterWrapEl.isConnected !== false) return;
+      const _fbSigNow = `${totalTagged}|${Array.from(activeStatuses).sort().join(',')}|${currentLang || ''}|${filterWrapEl?.hidden ? 1 : 0}`;
+      const _fbNow = Date.now();
+      if (filterWrapEl && filterWrapEl.isConnected !== false && filterWrapEl.__agLastFbSig === _fbSigNow && (_fbNow - (filterWrapEl.__agLastFbAt || 0)) < 350) {
+        return;
+      }
       const anchor = findFilterBarAnchor(doc);
       if (!anchor || !anchor.parent) return;
+      if (filterWrapEl) {
+        filterWrapEl.__agLastFbSig = _fbSigNow;
+        filterWrapEl.__agLastFbAt = _fbNow;
+      }
 
       if (anchor.sidebarList && anchor.externalToScroll) {
         setAttrIfChanged(anchor.parent, 'data-ag-sb-host-wrap', 'true');

@@ -4099,8 +4099,17 @@
       observer = new MutationObserverCtor((mutations) => {
         if (!started || !prefs.enabled || ownDomMutationDepth > 0) return;
         if (checkRouteChangedAndDiscard()) {
-          needsFullScan = true;
-          scheduleScan(false);
+          if (observingChatRoot) {
+            needsFullScan = true;
+            scheduleScan(false);
+          } else {
+            const appearedChatsOnRoute = resolveChatObserveRoots(doc);
+            if (appearedChatsOnRoute.length > 0) {
+              bindObserverToBestRoot();
+              needsFullScan = true;
+              scheduleScan(false);
+            }
+          }
           return;
         }
         if (!observingChatRoot) {
@@ -4109,8 +4118,8 @@
             bindObserverToBestRoot();
             needsFullScan = true;
             scheduleScan(false);
-            return;
           }
+          return;
         }
 
         let relevant = false;
@@ -4180,7 +4189,7 @@
       });
 
       for (let i = 0; i < observedTargets.length; i += 1) {
-        observer.observe(observedTargets[i], { childList: true, subtree: true, characterData: true });
+        observer.observe(observedTargets[i], { childList: true, subtree: true, characterData: hasChatRoots });
       }
       return true;
     }

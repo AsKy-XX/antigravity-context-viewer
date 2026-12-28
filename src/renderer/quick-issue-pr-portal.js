@@ -3838,6 +3838,7 @@
           previousFocusDescriptor = null;
         }
       }
+      try { __agSetHeadStyleGate('quickPortal', true, doc); } catch { }
       state.open = true;
       state.activeTab = tab === 'pr' ? 'pr' : 'issue';
 
@@ -3881,6 +3882,7 @@
       if (!state.open && (!backdropEl || backdropEl.hidden)) return false;
       state.open = false;
       if (backdropEl) backdropEl.hidden = true;
+      try { __agSetHeadStyleGate('quickPortal', false, doc); } catch { }
       releaseBackgroundInert();
       unbindEscListener();
       if (state.browserAuth.active || state.browserAuth.starting) {

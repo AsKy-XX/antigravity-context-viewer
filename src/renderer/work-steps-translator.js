@@ -4150,6 +4150,7 @@
         if (rootEl.querySelector('p, li, pre, .markdown-body, [data-markdown-root], [data-testid*="collapsible-content" i], [data-ag-thought-body="true"]')) {
           return true;
         }
+        return false;
       } catch { }
     }
     const stack = [rootEl];
@@ -8134,6 +8135,7 @@
       const observeTarget = doc.body || doc.documentElement;
       if (!observeTarget) return;
       syncInitialRouteBaseline();
+      let _quietScanTimer = null;
       observer = new MutationObserver((mutations) => {
         if (isApplyingTranslation || !isActivelyEnabled()) return;
         if (isDocumentHidden()) {
@@ -8142,6 +8144,17 @@
           return;
         }
         const routeSync = syncRouteStateOnChange();
+        const _qUntil = Number(globalThis.__AG_VIEW_SWITCH_QUIET_UNTIL__) || 0;
+        const _qNow = Date.now();
+        if (_qNow < _qUntil) {
+          if (!_quietScanTimer) {
+            _quietScanTimer = setTimeout(() => {
+              _quietScanTimer = null;
+              if (!isDocumentHidden() && isActivelyEnabled()) scheduleScan();
+            }, Math.max(80, Math.min(480, _qUntil - _qNow + 70)));
+          }
+          return;
+        }
         let hasChildAdditions = false;
         let instantBatchVisited = 0;
         for (let i = 0; i < mutations.length; i++) {

@@ -181,6 +181,9 @@ const {
   ];
 
   function prefixSelectors(sels, suffix, scopePrefix = '') {
+    if (scopePrefix && scopePrefix.startsWith(':where(') && scopePrefix.endsWith(' ') && Array.isArray(sels) && sels.length > 1) {
+      return `${scopePrefix}:is(${sels.join(', ')})${suffix}`;
+    }
     return sels.map((s) => `${scopePrefix}${s}${suffix}`).join(',\n');
   }
 
@@ -1101,12 +1104,12 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
   ];
 
   const AG_UI_FEEDBACK_CSS = buildGlobalUiFeedbackCss() + '\n' + buildFeedbackCss('');
+  const LIGHT_SCOPE_GROUP_PREFIX = `:where(${LIGHT_SCOPES.map((s) => s.trim()).join(', ')}) `;
+  let _cachedLightDomFeedbackCss = '';
 
   function buildLightDomFeedbackCss() {
-    const parts = [buildGlobalUiFeedbackCss()];
-    for (const sc of LIGHT_SCOPES) {
-      parts.push(buildFeedbackCss(sc));
-    }
+    if (_cachedLightDomFeedbackCss) return _cachedLightDomFeedbackCss;
+    const parts = [buildGlobalUiFeedbackCss(), buildFeedbackCss(LIGHT_SCOPE_GROUP_PREFIX)];
     parts.push(`
 .ag-cm-host-nav-item:hover:not(:disabled) { cursor: pointer; filter: brightness(1.06); transition: transform 80ms cubic-bezier(0.2, 0, 0, 1), filter 110ms ease, opacity 110ms ease; }
 .ag-cm-host-nav-item:active:not(:disabled) { transform: translate3d(0, 0, 0) scale(0.97); filter: brightness(0.92); transition: transform 65ms cubic-bezier(0.2, 0, 0, 1), filter 65ms ease, opacity 65ms ease; }
@@ -1119,7 +1122,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
   }
 }
     `.trim());
-    return parts.join('\n');
+    _cachedLightDomFeedbackCss = parts.join('\n');
+    return _cachedLightDomFeedbackCss;
   }
 
   const trackedShadowHostsByDoc = new WeakMap();
@@ -1299,17 +1303,42 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       enhanceRangeSliders(target);
       const parent = isDoc ? (target.head || target.documentElement) : target;
       if (!parent || typeof parent.appendChild !== 'function') return null;
-      const existing = isDoc
-        ? (typeof target.getElementById === 'function' ? target.getElementById(AG_UI_FEEDBACK_STYLE_ID) : null)
-        : (typeof target.querySelector === 'function' ? target.querySelector(`#${AG_UI_FEEDBACK_STYLE_ID}`) : null);
+      if (isDoc) {
+        if (typeof __agMountSplitHeadStyle === 'function') {
+          const fbKeepRe = /^(?:#ag-global-feedback-toast|\.ag-fb-toast|#ag-top-alert-stack|#ag-ls-health-alert|\.ag-cm-host-nav-item(?::|,|\s|$))|data-ag-magnetic-seg|data-ag-magnetic-active|ag-seg-hover-pill|ag-seg-active-pill/;
+          const lazyEl = __agMountSplitHeadStyle(target, AG_UI_FEEDBACK_STYLE_ID, buildLightDomFeedbackCss(), fbKeepRe, 'feedback');
+          if (lazyEl) {
+            try { lazyEl.setAttribute?.('data-ag-fb-ready', '1'); } catch { }
+            if (typeof __agSyncFeedbackGate === 'function') __agSyncFeedbackGate(target);
+          }
+          return lazyEl;
+        }
+        const existingDoc = typeof target.getElementById === 'function' ? target.getElementById(AG_UI_FEEDBACK_STYLE_ID) : null;
+        if (existingDoc) {
+          if (existingDoc.getAttribute?.('data-ag-fb-ready') === '1') return existingDoc;
+          const nextCssDoc = buildLightDomFeedbackCss();
+          if (typeof existingDoc.textContent === 'string' && existingDoc.textContent !== nextCssDoc) existingDoc.textContent = nextCssDoc;
+          try { existingDoc.setAttribute?.('data-ag-fb-ready', '1'); } catch { }
+          return existingDoc;
+        }
+        if (typeof target.createElement !== 'function') return null;
+        const stDoc = target.createElement('style');
+        stDoc.id = AG_UI_FEEDBACK_STYLE_ID;
+        stDoc.textContent = buildLightDomFeedbackCss();
+        parent.appendChild(stDoc);
+        return stDoc;
+      }
+      const existing = typeof target.querySelector === 'function' ? target.querySelector(`#${AG_UI_FEEDBACK_STYLE_ID}`) : null;
       if (existing) {
-        const nextCss = isDoc ? buildLightDomFeedbackCss() : AG_UI_FEEDBACK_CSS;
+        if (existing.getAttribute?.('data-ag-fb-ready') === '1') return existing;
+        const nextCss = AG_UI_FEEDBACK_CSS;
         if (typeof existing.textContent === 'string' && existing.textContent !== nextCss) {
           existing.textContent = nextCss;
         }
+        try { existing.setAttribute?.('data-ag-fb-ready', '1'); } catch { }
         return existing;
       }
-      if (!isDoc && typeof target.querySelector === 'function') {
+      if (typeof target.querySelector === 'function') {
         const baseStyle = target.querySelector('style');
         if (baseStyle && typeof baseStyle.textContent === 'string' && baseStyle.getAttribute?.('data-ag-ui-feedback-appended') !== 'true' && !baseStyle.textContent.includes('@keyframes agFbSpin')) {
           baseStyle.textContent += '\n' + AG_UI_FEEDBACK_CSS;
@@ -1317,12 +1346,12 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
           return baseStyle;
         }
       }
-      const docObj = isDoc ? target : (target.ownerDocument || (typeof document !== 'undefined' ? document : null));
+      const docObj = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
       if (!docObj || typeof docObj.createElement !== 'function') return null;
-      if (!isDoc && typeof target.querySelector !== 'function') return null;
+      if (typeof target.querySelector !== 'function') return null;
       const st = docObj.createElement('style');
       st.id = AG_UI_FEEDBACK_STYLE_ID;
-      st.textContent = isDoc ? buildLightDomFeedbackCss() : AG_UI_FEEDBACK_CSS;
+      st.textContent = AG_UI_FEEDBACK_CSS;
       parent.appendChild(st);
       return st;
     } catch {
