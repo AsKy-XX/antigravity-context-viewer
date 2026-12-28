@@ -469,6 +469,229 @@ function slimIdeJsSource(source) {
   return out.join('').trim();
 }
 
+function slimDesktopCssSafe(css) {
+  return String(css || '')
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => (m.includes('=== BEGIN ') || m.includes('=== END ') ? m : ''))
+    .replace(/^[ \t]+/gm, '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+}
+
+function slimDesktopJsSafe(source) {
+  const src = String(source || '').replace(/\r\n/g, '\n');
+  const len = src.length;
+  const out = [];
+  const templateBraceStack = [];
+  const parenAllowsRegexStack = [];
+  let inTemplateText = false;
+  let atLineStart = true;
+  let lastToken = null;
+  let i = 0;
+
+  while (i < len) {
+    if (inTemplateText) {
+      const start = i;
+      while (i < len) {
+        const ch = src.charCodeAt(i);
+        if (ch === 92) {
+          i += (i + 1 < len ? 2 : 1);
+          continue;
+        }
+        if (ch === 96) {
+          i += 1;
+          out.push(src.slice(start, i));
+          inTemplateText = false;
+          atLineStart = false;
+          lastToken = { type: 'value' };
+          break;
+        }
+        if (ch === 36 && i + 1 < len && src.charCodeAt(i + 1) === 123) {
+          i += 2;
+          out.push(src.slice(start, i));
+          inTemplateText = false;
+          templateBraceStack.push(0);
+          atLineStart = false;
+          lastToken = { type: 'punct', value: '${' };
+          break;
+        }
+        i += 1;
+      }
+      if (inTemplateText && start < len) {
+        out.push(src.slice(start, len));
+      }
+      continue;
+    }
+
+    const ch = src.charCodeAt(i);
+    if (atLineStart) {
+      if (ch === 32 || ch === 9) {
+        while (i < len && (src.charCodeAt(i) === 32 || src.charCodeAt(i) === 9)) i += 1;
+        continue;
+      }
+      if (ch === 10) {
+        i += 1;
+        continue;
+      }
+    }
+
+    if (ch === 32 || ch === 9) {
+      out.push(src[i]);
+      i += 1;
+      continue;
+    }
+
+    if (ch === 10) {
+      out.push('\n');
+      i += 1;
+      atLineStart = true;
+      continue;
+    }
+
+    if (ch === 39 || ch === 34) {
+      const quote = ch;
+      const start = i;
+      i += 1;
+      while (i < len) {
+        const c2 = src.charCodeAt(i);
+        if (c2 === 92) {
+          i += (i + 1 < len ? 2 : 1);
+          continue;
+        }
+        i += 1;
+        if (c2 === quote) break;
+      }
+      out.push(src.slice(start, i));
+      atLineStart = false;
+      lastToken = { type: 'value' };
+      continue;
+    }
+
+    if (ch === 96) {
+      out.push('`');
+      i += 1;
+      inTemplateText = true;
+      atLineStart = false;
+      continue;
+    }
+
+    if (ch === 47) {
+      const nextCh = i + 1 < len ? src.charCodeAt(i + 1) : 0;
+      if (nextCh === 47) {
+        const start = i;
+        i += 2;
+        while (i < len && src.charCodeAt(i) !== 10) i += 1;
+        const cmt = src.slice(start, i);
+        if (cmt.includes('@INSERT_') || cmt.includes('@ag-')) {
+          out.push(cmt);
+          atLineStart = false;
+        }
+        continue;
+      }
+      if (nextCh === 42) {
+        const start = i;
+        i += 2;
+        while (i < len) {
+          if (src.charCodeAt(i) === 42 && i + 1 < len && src.charCodeAt(i + 1) === 47) {
+            i += 2;
+            break;
+          }
+          i += 1;
+        }
+        const cmt = src.slice(start, i);
+        if (cmt.includes('@INSERT_') || cmt.includes('@ag-') || cmt.includes('=== BEGIN ') || cmt.includes('=== END ')) {
+          out.push(cmt);
+          atLineStart = false;
+        }
+        continue;
+      }
+      if (canStartJsRegex(lastToken)) {
+        const regexEnd = tryScanJsRegexEnd(src, i);
+        if (regexEnd !== -1) {
+          out.push(src.slice(i, regexEnd));
+          i = regexEnd;
+          atLineStart = false;
+          lastToken = { type: 'value' };
+          continue;
+        }
+      }
+      out.push('/');
+      i += 1;
+      atLineStart = false;
+      lastToken = { type: 'punct', value: '/' };
+      continue;
+    }
+
+    if (isJsIdentStart(ch)) {
+      const start = i;
+      i += 1;
+      while (i < len && isJsIdentPart(src.charCodeAt(i))) i += 1;
+      const word = src.slice(start, i);
+      const isProperty = lastToken && lastToken.type === 'punct' && (lastToken.value === '.' || lastToken.value === '?.');
+      out.push(word);
+      atLineStart = false;
+      if (!isProperty && (IDE_REGEX_PRECEDING_KEYWORDS.has(word) || IDE_PAREN_REGEX_KEYWORDS.has(word))) {
+        lastToken = { type: 'keyword', value: word };
+      } else {
+        lastToken = { type: 'value', value: word };
+      }
+      continue;
+    }
+
+    if (ch === 123) {
+      if (templateBraceStack.length > 0) templateBraceStack[templateBraceStack.length - 1] += 1;
+      out.push('{');
+      i += 1;
+      atLineStart = false;
+      lastToken = { type: 'punct', value: '{' };
+      continue;
+    }
+    if (ch === 125) {
+      if (templateBraceStack.length > 0) {
+        if (templateBraceStack[templateBraceStack.length - 1] === 0) {
+          templateBraceStack.pop();
+          out.push('}');
+          i += 1;
+          inTemplateText = true;
+          atLineStart = false;
+          continue;
+        }
+        templateBraceStack[templateBraceStack.length - 1] -= 1;
+      }
+      out.push('}');
+      i += 1;
+      atLineStart = false;
+      lastToken = { type: 'punct', value: '}' };
+      continue;
+    }
+    if (ch === 40) {
+      const allowsRegexAfter = Boolean(lastToken && lastToken.type === 'keyword' && IDE_PAREN_REGEX_KEYWORDS.has(lastToken.value));
+      parenAllowsRegexStack.push(allowsRegexAfter);
+      out.push('(');
+      i += 1;
+      atLineStart = false;
+      lastToken = { type: 'punct', value: '(' };
+      continue;
+    }
+    if (ch === 41) {
+      const allowsRegexAfter = parenAllowsRegexStack.length > 0 ? parenAllowsRegexStack.pop() : false;
+      out.push(')');
+      i += 1;
+      atLineStart = false;
+      lastToken = { type: 'punct', value: ')', allowsRegexAfter };
+      continue;
+    }
+
+    const s = src[i];
+    out.push(s);
+    i += 1;
+    atLineStart = false;
+    lastToken = { type: 'punct', value: s };
+  }
+
+  return out.join('').trim();
+}
+
 function slimIdeHtmlSource(html) {
   return String(html || '')
     .replace(/<!--[\s\S]*?-->/g, '')
@@ -573,14 +796,12 @@ function buildRenderer(options = {}) {
       .replace(/,\s*\n\s*/g, ',')
       .replace(/\n{2,}/g, '\n')
       .trim()
-    : rawStyles;
+    : slimDesktopCssSafe(rawStyles);
   let template = readVerifiedRendererSource(effSrcDir, 'template.html').trim();
   template = template.replace(/(<span id="v"[^>]*>)[^<]*(<\/span>)/g, `$1${displayVersion}$2`);
   template = template.replace(/(<span id="v-tokens"[^>]*>)[^<]*(<\/span>)/g, `$1${displayVersion}$2`);
   template = template.replace(/<span id="up-pop-ver"[^>]*>[^<]*<\/span>/g, `<span id="up-pop-ver" class="key-pill pill-good" style="font-size:10px">${displayVersion}</span>`);
-  if (isIdeTarget) {
-    template = slimIdeHtmlSource(template);
-  }
+  template = slimIdeHtmlSource(template);
 
   const colors = readVerifiedRendererSource(effSrcDir, 'colors.js').trim();
   const chartPalette = readVerifiedRendererSource(effSrcDir, 'chart-palette.js').trim();
@@ -599,7 +820,24 @@ function buildRenderer(options = {}) {
     }
   }
   const packedLocaleBundles = isIdeTarget ? {} : packRendererLocaleBundles(localeBundlesObj);
-  const localeBundlesJson = isIdeTarget ? '{}' : JSON.stringify(packedLocaleBundles);
+  const externalizeDesktopLocales = !isIdeTarget && options.inlineAllLocales !== true;
+  if (externalizeDesktopLocales && (effTargetFile === targetFile || options.writeExternalLocales === true)) {
+    const extLocaleOutPath = path.join(effRootDir, 'i18n', 'panel-locales-packed.json');
+    fs.mkdirSync(path.dirname(extLocaleOutPath), { recursive: true });
+    fs.writeFileSync(extLocaleOutPath, JSON.stringify(packedLocaleBundles, null, 2) + '\n', 'utf8');
+  }
+  const embeddedLocalePayload = isIdeTarget
+    ? {}
+    : (externalizeDesktopLocales
+      ? {
+          __agPackedLocalesV1__: 1,
+          externalized: true,
+          keysJson: '[]',
+          payloads: {},
+          availableCodes: Object.keys(packedLocaleBundles.payloads || {}).sort()
+        }
+      : packedLocaleBundles);
+  const localeBundlesJson = isIdeTarget ? '{}' : JSON.stringify(embeddedLocalePayload);
   i18n = i18n.replace('/* @INSERT_PANEL_LOCALES */ {}', () => localeBundlesJson);
   const budgetEngine = readVerifiedRendererSource(effSrcDir, 'context-budget-engine.js').trim();
   const dropdown = readVerifiedRendererSource(effSrcDir, 'dropdown.js').trim();
@@ -802,8 +1040,19 @@ function buildRenderer(options = {}) {
     mainTemplate = mainTemplate.replace(/const METER_VERSION = '[^']*';/, m => `${m}\n  const METER_DISPLAY_VERSION = '${displayVersion}';`);
   }
 
-  const mergedStyles = [styles, starFounderBadgeCss, quickPortalCss].filter(Boolean).join('\n\n');
-  const domString = `  shadow.innerHTML = \`<style>\n    ${mergedStyles.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\${/g, '\\${')}\n  </style>\n\n  ${template.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\${/g, '\\${')}\`;`;
+  const fspProtoBlockRe = /\/\* === BEGIN FSP_PROTO_CSS === \*\/([\s\S]*?)\/\* === END FSP_PROTO_CSS === \*\//;
+  let fspProtoCss = '';
+  let coreStyles = styles;
+  if (!isIdeTarget) {
+    const fspMatch = styles.match(fspProtoBlockRe);
+    if (fspMatch) {
+      fspProtoCss = fspMatch[0];
+      coreStyles = styles.replace(fspProtoBlockRe, '').trim();
+    }
+  }
+  const mergedStyles = [coreStyles, starFounderBadgeCss, quickPortalCss].filter(Boolean).join('\n\n');
+  const fspProtoDecl = fspProtoCss ? `  const __AG_FSP_PROTO_CSS__ = ${JSON.stringify(fspProtoCss)};\n` : `  const __AG_FSP_PROTO_CSS__ = '';\n`;
+  const domString = `${fspProtoDecl}  shadow.innerHTML = \`<style>\n    ${mergedStyles.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\${/g, '\\${')}\n  </style>\n\n  ${template.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\${/g, '\\${')}\`;`;
 
   const hasExplicitHstripSlot = mainTemplate.includes('/* @INSERT_HSTRIP_NAV_MODULE */');
   let output = mainTemplate
@@ -881,6 +1130,8 @@ function buildRenderer(options = {}) {
     output = slimIdeJsSource(stripIdeExcludedBlocks(output))
       .replace(`const METER_VERSION='${meterVersion}';`, `const METER_VERSION = '${meterVersion}';`)
       .replace('/* @INSERT_STYLES_AND_TEMPLATE */', () => domString.trimStart());
+  } else {
+    output = slimDesktopJsSafe(output);
   }
 
   if (!isIdeTarget && (!output.includes('buildNativeSettingsPageHtml') || !output.includes('createHostSettingsController'))) {

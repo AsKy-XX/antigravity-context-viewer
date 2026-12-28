@@ -2816,7 +2816,7 @@
       align-items: center;
       gap: 2px;
       padding: 2px;
-      border-radius: 8px;
+      border-radius: 999px;
       background: var(--cl-seg-bg);
       border: 1px solid var(--cl-border);
       flex-shrink: 0;
@@ -2827,7 +2827,7 @@
       top: 2px;
       bottom: 2px;
       left: 0;
-      border-radius: 6px;
+      border-radius: 999px;
       background: var(--cl-seg-thumb);
       border: 1px solid var(--cl-seg-thumb-border);
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
@@ -4711,7 +4711,7 @@
       justify-content: center;
       gap: 12px;
       padding: 20px;
-      background: rgba(10, 10, 12, 0.86);
+      background: color-mix(in srgb, var(--cl-bg, #0a0a0c) 86%, transparent);
     }
     .ag-cl-lightbox[hidden] { display: none !important; }
     .ag-cl-lightbox-img {
@@ -4719,8 +4719,8 @@
       max-height: calc(100% - 76px);
       object-fit: contain;
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: #141414;
+      border: 1px solid var(--cl-border-strong, rgba(255, 255, 255, 0.18));
+      background: var(--cl-bg-elev, #141414);
       box-shadow: var(--cl-shadow-lg);
     }
     .ag-cl-lightbox-bar {
@@ -4729,9 +4729,9 @@
       gap: 8px;
       padding: 6px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: #1c1c1e;
-      color: #f4f4f5;
+      border: 1px solid var(--cl-border-strong, rgba(255, 255, 255, 0.16));
+      background: var(--cl-bg-elev, var(--ag-panel-popover-bg, #1c1c1e));
+      color: var(--cl-fg, var(--ag-host-fg, #f4f4f5));
       font-size: 11.4px;
       max-width: 90%;
     }
@@ -16013,7 +16013,7 @@
       }
       const bodyTarget = doc.body || doc.documentElement || null;
       if (!bodyAnchorObserver && bodyTarget) {
-        bodyAnchorObserver = new Obs(() => {
+        const handleClBodyAnchor = () => {
           if (disposed || isInternalMount) return;
           if (isSupersededInstance()) { destroy(); return; }
           if (isTrueOuterSidebarRoot(boundSidebarContainer) && isCommunitySidebarPositionHealthy()) {
@@ -16028,8 +16028,15 @@
           );
           if (!hasAnchorNow) return;
           scheduleSidebarMountHeal();
-        });
-        bodyAnchorObserver.observe(bodyTarget, { childList: true, subtree: true });
+        };
+        const sharedBusCl = (doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+        if (sharedBusCl && sharedBusCl.doc === doc && sharedBusCl.bodyDomBus && typeof sharedBusCl.bodyDomBus.subscribe === 'function') {
+          const unsubCl = sharedBusCl.bodyDomBus.subscribe(handleClBodyAnchor);
+          bodyAnchorObserver = { disconnect: unsubCl };
+        } else {
+          bodyAnchorObserver = new Obs(handleClBodyAnchor);
+          bodyAnchorObserver.observe(bodyTarget, { childList: true, subtree: true });
+        }
       }
     }
 

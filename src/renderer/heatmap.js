@@ -699,7 +699,6 @@
       return;
     }
 
-    monthsBox.replaceChildren();
     colsBox.setAttribute('data-sig', sig);
 
     const todayKey = formatLocalYmd(win.today);
@@ -882,25 +881,25 @@
         cell._colIdx = c;
         cell._rowIdx = rIdx;
         const lvl = (!item.isFuture && item.tokens > 0) ? (useLevels ? spec.resolveLevel(item.tokens) : getLvl(item.tokens)) : 0;
-        cell.setAttribute('data-level', String(lvl));
+        const lvlStr = String(lvl);
+        if (cell.getAttribute('data-level') !== lvlStr) cell.setAttribute('data-level', lvlStr);
         const isLinked = Boolean(cumLinkedDailyDate && item.key === cumLinkedDailyDate);
         const isDayFiltered = Boolean(csiSelDate && item.key === csiSelDate);
-        cell.className = `heat-cell lvl-${lvl}${item.isFuture ? ' is-future' : ''}${item.isUnactivated ? ' is-unactivated' : ''}${item.isToday ? ' is-today' : ''}${isLinked ? ' is-cum-linked' : ''}${isDayFiltered ? ' is-day-filtered' : ''}`;
+        const nextCls = `heat-cell lvl-${lvl}${item.isFuture ? ' is-future' : ''}${item.isUnactivated ? ' is-unactivated' : ''}${item.isToday ? ' is-today' : ''}${isLinked ? ' is-cum-linked' : ''}${isDayFiltered ? ' is-day-filtered' : ''}`;
+        if (cell.className !== nextCls) cell.className = nextCls;
+        let nextColor = '';
         if (!item.isFuture && item.tokens > 0 && (useLevels || typeof getContinuousHeatColor === 'function')) {
-          const contCol = useLevels ? palette[lvl] : getContinuousHeatColor(item.tokens, 'heat');
-          if (contCol) {
-            cell.style.backgroundColor = contCol;
-            cell.setAttribute('data-heat-color', contCol);
-          } else {
-            cell.style.backgroundColor = '';
-            cell.removeAttribute('data-heat-color');
-          }
-        } else {
-          cell.style.backgroundColor = '';
-          cell.removeAttribute('data-heat-color');
+          nextColor = (useLevels ? palette[lvl] : getContinuousHeatColor(item.tokens, 'heat')) || '';
         }
-        cell.setAttribute('data-date', item.key);
-        cell.setAttribute('data-tokens', String(item.tokens));
+        if (cell.style.backgroundColor !== nextColor) cell.style.backgroundColor = nextColor;
+        if (nextColor) {
+          if (cell.getAttribute?.('data-heat-color') !== nextColor) cell.setAttribute('data-heat-color', nextColor);
+        } else if (cell.getAttribute?.('data-heat-color') != null) {
+          cell.removeAttribute?.('data-heat-color');
+        }
+        if (cell.getAttribute('data-date') !== item.key) cell.setAttribute('data-date', item.key);
+        const tokStr = String(item.tokens);
+        if (cell.getAttribute('data-tokens') !== tokStr) cell.setAttribute('data-tokens', tokStr);
       }
     }
 
@@ -921,15 +920,20 @@
       minGapPx: 6,
       formatLabel: fmtMonthShort
     });
-    monthMarkers.forEach(mm => {
-      const lbl = document.createElement('span');
-      lbl.className = 'heat-month-item';
-      lbl.style.left = `${mm.colIdx * 13}px`;
-      lbl.setAttribute('data-month-col', String(mm.colIdx));
-      lbl.setAttribute('data-est-width', String(mm.widthPx));
-      lbl.textContent = mm.text;
-      monthsBox.appendChild(lbl);
-    });
+    const monthSig = monthMarkers.map((mm) => `${mm.colIdx}:${mm.text}`).join('|');
+    if (monthsBox._lastMonthSig !== monthSig) {
+      monthsBox.replaceChildren();
+      monthMarkers.forEach(mm => {
+        const lbl = document.createElement('span');
+        lbl.className = 'heat-month-item';
+        lbl.style.left = `${mm.colIdx * 13}px`;
+        lbl.setAttribute('data-month-col', String(mm.colIdx));
+        lbl.setAttribute('data-est-width', String(mm.widthPx));
+        lbl.textContent = mm.text;
+        monthsBox.appendChild(lbl);
+      });
+      monthsBox._lastMonthSig = monthSig;
+    }
 
     const summaryDates = list.slice(0, totalDays).map(x => x.key);
     colsBox._cachedSummaryDates = summaryDates;
@@ -4393,9 +4397,10 @@ function omHmEnsureStyles(containerEl) {
     .om-hm-range-btn:hover {
       color: var(--om-hm-text, #ffffff) !important;
     }
-    .om-hm-wrap[data-theme="light"] .om-hm-range-btn:hover,
+    .om-hm-wrap[data-theme="light"]:not([data-panel-tone="dark"]) .om-hm-range-btn:hover,
+    .om-hm-wrap[data-panel-tone="light"] .om-hm-range-btn:hover,
     [data-ag-page-theme="light"] .om-hm-wrap .om-hm-range-btn:hover {
-      color: #111827 !important;
+      color: var(--ag-host-fg, #111827) !important;
     }
     .om-hm-range-btn:active:not(:disabled) {
       transform: scale(0.97);
@@ -4404,15 +4409,16 @@ function omHmEnsureStyles(containerEl) {
       background: rgba(255, 255, 255, 0.14) !important;
       background-color: rgba(255, 255, 255, 0.14) !important;
       border-color: rgba(255, 255, 255, 0.14) !important;
-      color: var(--ag-seg-active-fg, #ffffff) !important;
+      color: var(--ag-seg-active-fg, var(--ag-host-fg, #ffffff)) !important;
       font-weight: 450;
     }
-    .om-hm-wrap[data-theme="light"] .om-hm-range-btn.is-active,
+    .om-hm-wrap[data-theme="light"]:not([data-panel-tone="dark"]) .om-hm-range-btn.is-active,
+    .om-hm-wrap[data-panel-tone="light"] .om-hm-range-btn.is-active,
     [data-ag-page-theme="light"] .om-hm-wrap .om-hm-range-btn.is-active {
-      background: #ffffff !important;
-      background-color: #ffffff !important;
-      border-color: rgba(15, 23, 42, 0.12) !important;
-      color: var(--ag-seg-active-fg-light, #111827) !important;
+      background: var(--ag-panel-elevated, #ffffff) !important;
+      background-color: var(--ag-panel-elevated, #ffffff) !important;
+      border-color: var(--ag-host-border, rgba(15, 23, 42, 0.12)) !important;
+      color: var(--ag-seg-active-fg-light, var(--ag-host-fg, #111827)) !important;
     }
     .om-hm-ranges[data-ag-magnetic-active="true"][data-glider-ready="true"] > .om-hm-range-btn.is-active,
     .om-hm-wrap[data-theme="light"] .om-hm-ranges[data-ag-magnetic-active="true"][data-glider-ready="true"] > .om-hm-range-btn.is-active,
@@ -5234,7 +5240,7 @@ function omHmEnsureStyles(containerEl) {
       color: var(--om-hm-text);
       font-variant-numeric: tabular-nums;
     }
-    .om-hm-cum-ruler-badge.is-below-min { color: #eab308; }
+    .om-hm-cum-ruler-badge.is-below-min { color: var(--ag-viz-status-warn, #eab308); }
     .om-hm-cum-ruler-badge.is-above-max { color: var(--om-hm-text); }
     .om-hm-cum-ruler-badge.is-zero { color: var(--om-hm-muted); }
     .om-hm-cum-ruler-track-wrap {
@@ -7365,6 +7371,7 @@ function renderProfileHeatmapInto(containerEl, data, opts = {}) {
     dayByDate: new Map(),
     lastContainerWidth: 0,
     stageWidthDirty: true,
+    classicGridCache: null,
     resizeObserver: null,
     resizeRafId: null,
     hoverRafId: null,
@@ -8288,13 +8295,153 @@ function renderProfileHeatmapInto(containerEl, data, opts = {}) {
     const isNarrow = stageW < 460;
 
     st.dayByDate.clear();
+    st.latestNorm = norm;
     const ensureDayRecord = (dk) => {
       if (st.dayByDate.has(dk)) return st.dayByDate.get(dk);
-      const base = norm.merged[dk] || { date: dk, total: 0, input: 0, freshInput: 0, cacheWrite: 0, cache: 0, output: 0, costUSD: 0, calls: 0, sessions: 0 };
-      const rec = { ...base, costUSD: computeDayCost(base, dk, norm) };
+      const activeNorm = st.latestNorm || norm;
+      const base = activeNorm.merged[dk] || { date: dk, total: 0, input: 0, freshInput: 0, cacheWrite: 0, cache: 0, output: 0, costUSD: 0, calls: 0, sessions: 0 };
+      const rec = { ...base, costUSD: computeDayCost(base, dk, activeNorm) };
       st.dayByDate.set(dk, rec);
       return rec;
     };
+
+    const isClassicDayEarly = st.range === 'day' && (st.subviews.day || 'daily_classic') === 'daily_classic';
+    const isQuotaEarly = Boolean(activity?.isQuota?.());
+    const classicColCountEarly = Math.max(1, Math.round(win.totalDays / 7));
+    const classicGridStructKey = isClassicDayEarly && !isQuotaEarly
+      ? [
+        win.winStart ? omHmFormatYmd(win.winStart) : '',
+        win.winEnd ? omHmFormatYmd(win.winEnd) : '',
+        win.todayKey,
+        win.firstStr || '',
+        classicColCountEarly,
+        st.lang,
+        isLight ? '1' : '0',
+        effectiveScale.join(','),
+        getCurrentPresetName(),
+        st.calendarYear ?? '',
+        st.rollingWeeks,
+        st.pageOffset,
+        isNarrow ? 'n' : (stageW < 560 ? 'c' : 'w'),
+        st.heatThresholdConfig?.mode || '',
+        (st.heatThresholdConfig?.thresholdsM || []).join(','),
+        st.opts.currency || st.data?.currency || '',
+        st.opts.exchangeRate || '',
+        st.opts.modelFilter || st.data?.modelFilter || '',
+        st.opts.costModel || '',
+        st.opts.costMode || '',
+        st.paletteOpen ? '1' : '0'
+      ].join('|')
+      : '';
+
+    if (
+      !forceRebuild
+      && isClassicDayEarly
+      && !isQuotaEarly
+      && !st.paletteOpen
+      && st.classicGridCache
+      && st.classicGridCache.gridStructKey === classicGridStructKey
+      && st.classicGridCache.stageEl
+      && st.classicGridCache.stageEl.isConnected !== false
+      && (!wrap.contains || wrap.contains(st.classicGridCache.stageEl))
+      && st.classicGridCache.cellByDate?.size === classicColCountEarly * 7
+    ) {
+      const cache = st.classicGridCache;
+      if (st.selectedDate && !cache.cellByDate.has(st.selectedDate)) {
+        st.selectedDate = null;
+        st.opts.onSelectDate?.(null, null);
+      }
+      const allPosNow = Object.values(norm.merged).map(r => Number(r?.total || 0)).filter(v => v > 0);
+      const nextScaleSpec = omHmBuildClassicScaleSpec(allPosNow, st.heatThresholdConfig);
+      st.lastClassicScaleSpec = nextScaleSpec;
+      const patchedSummaryKeys = [];
+      let patchedCellsCount = 0;
+      for (let i = 0; i < classicColCountEarly * 7; i += 1) {
+        const d = omHmAddDays(win.winStart, i);
+        const key = omHmFormatYmd(d);
+        const isOutsideYear = Boolean(win.calendarYear && ((win.yearStartKey && key < win.yearStartKey) || (win.yearEndKey && key > win.yearEndKey)));
+        const isFuture = key > win.todayKey;
+        if (!isOutsideYear && !isFuture) patchedSummaryKeys.push(key);
+        const rec = isOutsideYear
+          ? { date: key, total: 0, input: 0, freshInput: 0, cacheWrite: 0, cache: 0, output: 0, costUSD: 0, calls: 0, sessions: 0 }
+          : ensureDayRecord(key);
+        const observed = isOutsideYear ? false : !isFuture;
+        const isUnactivated = !isOutsideYear && !isFuture && rec.total === 0 && Boolean(win.firstStr && key < win.firstStr);
+        const isToday = key === win.todayKey;
+        const isSel = st.selectedDate === key;
+        const isLinked = Boolean(st.cumLinkedDailyDate && key === st.cumLinkedDailyDate);
+        const lvl = observed ? nextScaleSpec.resolveLevel(rec.total) : 0;
+        const cell = cache.cellByDate.get(key);
+        if (!cell) continue;
+        const nextCls = `om-hm-cell${isOutsideYear ? ' is-outside-year' : ''}${isFuture ? ' is-future' : ''}${isUnactivated ? ' is-unactivated' : ''}${isToday ? ' is-today' : ''}${isLinked ? ' is-cum-linked' : ''}`;
+        const lvlStr = String(lvl);
+        const tokStr = String(rec.total);
+        const selStr = isSel ? 'true' : 'false';
+        const hasDataStr = observed && rec.total > 0 ? 'true' : 'false';
+        const colorStr = effectiveScale[lvl] || '';
+        const statusSuffix = isToday ? copy.todayBadge : (key === win.firstStr ? copy.firstUseBadge : '');
+        const nextTitle = rec.total > 0
+          ? `${key}${statusSuffix} · ${omHmShortTok(rec.total)} Tokens · ${formatProfileCostDisplay(rec.costUSD)}`
+          : `${key}${statusSuffix} · ${isFuture ? copy.futureTip : (isUnactivated ? copy.unactivatedTip : '0 Tokens')}`;
+        let cellMutated = false;
+        if (cell.className !== nextCls) { cell.className = nextCls; cellMutated = true; }
+        if (cell.getAttribute('data-level') !== lvlStr) { cell.setAttribute('data-level', lvlStr); cellMutated = true; }
+        if (cell.getAttribute('data-tokens') !== tokStr) { cell.setAttribute('data-tokens', tokStr); cellMutated = true; }
+        if (cell.getAttribute('data-selected') !== selStr) { cell.setAttribute('data-selected', selStr); cellMutated = true; }
+        if (cell.getAttribute('aria-pressed') !== selStr) { cell.setAttribute('aria-pressed', selStr); cellMutated = true; }
+        if (cell.getAttribute('data-has-data') !== hasDataStr) { cell.setAttribute('data-has-data', hasDataStr); cellMutated = true; }
+        if (cell.getAttribute('data-heat-color') !== colorStr) { cell.setAttribute('data-heat-color', colorStr); cellMutated = true; }
+        if (cell.title !== nextTitle) {
+          cell.title = nextTitle;
+          cell.setAttribute('aria-label', nextTitle);
+          cellMutated = true;
+        }
+        if (cellMutated) patchedCellsCount += 1;
+      }
+      for (let l = 0; l < 5; l += 1) {
+        const swNode = wrap.querySelector?.(`[data-om-hm-legend-lvl="${l}"]`);
+        if (swNode) {
+          const lvlLabel = (copy.paletteLvlSwatchLabels && copy.paletteLvlSwatchLabels[l]) || `${copy.paletteLevelPrefix} ${l + 1}`;
+          const tierRange = nextScaleSpec.tierRangeLabels[l] || '';
+          if (swNode.getAttribute('data-range-label') !== tierRange) swNode.setAttribute('data-range-label', tierRange);
+          const nextSwTitle = `${lvlLabel} · ${tierRange} · ${copy.paletteLegendTitle}`;
+          if (swNode.title !== nextSwTitle) swNode.title = nextSwTitle;
+        }
+        const rangeNode = wrap.querySelector?.(`[data-om-hm-lvl-range="${l}"]`);
+        if (rangeNode) {
+          const nextRangeTxt = nextScaleSpec.rangeLabels[l] || '';
+          if (rangeNode.textContent !== nextRangeTxt) rangeNode.textContent = nextRangeTxt;
+          if (nextScaleSpec.exactLabels?.[l] && rangeNode.title !== nextScaleSpec.exactLabels[l]) {
+            rangeNode.title = nextScaleSpec.exactLabels[l];
+          }
+        }
+      }
+      if (cache.sumBar) {
+        const sumStats = computeRangeStats(patchedSummaryKeys, norm);
+        cache.sumBar.setAttribute('data-summary-tokens', String(sumStats.totalTokens));
+        cache.sumBar.setAttribute('data-summary-active-days', String(sumStats.activeDays));
+        const setSumVal = (attr, text) => {
+          const el = cache.sumBar.querySelector?.(`[${attr}] .om-hm-sum-val`);
+          if (el) {
+            const nextTxt = omHmIsolateRtl(text, st.lang);
+            if (el.textContent !== nextTxt) el.textContent = nextTxt;
+          }
+        };
+        setSumVal('data-om-hm-sum-tokens', `${omHmShortTok(sumStats.totalTokens)} Tokens`);
+        setSumVal('data-om-hm-sum-cost', omHmFormatUsd(sumStats.totalCostUSD, st.lang));
+        setSumVal('data-om-hm-sum-daily-avg', omHmFormatUsd(sumStats.dailyAverageUSD, st.lang));
+        setSumVal('data-om-hm-sum-active-avg', `${omHmFormatUsd(sumStats.activeDailyAverageUSD, st.lang)} (${sumStats.activeDays} ${copy.summaryDaysSuffix})`);
+      }
+      if (st.selectedDate && typeof cache.renderDayDetailInPlace === 'function') {
+        try { cache.renderDayDetailInPlace(); } catch { }
+      }
+      cache.inPlacePatchCount = (cache.inPlacePatchCount || 0) + 1;
+      cache.lastPatchedCellsCount = patchedCellsCount;
+      wrap.setAttribute('data-om-hm-inplace-patches', String(cache.inPlacePatchCount));
+      wrap.setAttribute('data-om-hm-last-patched-cells', String(patchedCellsCount));
+      st.lastRenderSig = nextRenderSig;
+      return;
+    }
 
     wrap.setAttribute('data-om-hm-active-range', st.range);
     wrap.setAttribute('data-earliest-date', norm.earliestDate);
@@ -8529,9 +8676,10 @@ function renderProfileHeatmapInto(containerEl, data, opts = {}) {
       detailSlot.replaceChildren();
       if (!st.selectedDate || (st.range !== 'day' && st.range !== 'month')) return;
       if (isSlotsLine) return;
+      const curNorm = st.latestNorm || norm;
       const selDay = ensureDayRecord(st.selectedDate);
       const isFutureSel = selDay.date > win.todayKey;
-      const hasRawRecord = isQuota ? qm.isObserved(selDay.date) : Boolean(norm.merged[selDay.date]);
+      const hasRawRecord = isQuota ? qm.isObserved(selDay.date) : Boolean(curNorm.merged[selDay.date]);
       const detail = doc.createElement('section');
       detail.className = 'om-hm-day-detail';
       detail.setAttribute('data-om-hm-day-detail', 'true');
@@ -8614,11 +8762,11 @@ function renderProfileHeatmapInto(containerEl, data, opts = {}) {
           ? tr
           : '"Unattributed" means local records contain no model metadata and does not prove requests were routed to another model.';
       };
-      const dayModelsObj = norm.dailyModelMap?.[selDay.date] || null;
+      const dayModelsObj = curNorm.dailyModelMap?.[selDay.date] || null;
       const modelEntries = dayModelsObj && typeof dayModelsObj === 'object'
         ? Object.entries(dayModelsObj)
           .map(([mk, rec]) => {
-            const meta = norm.modelMetaByKey?.[mk];
+            const meta = curNorm.modelMetaByKey?.[mk];
             const res = resolveHmModelLabel(mk, meta);
             const tot = Number(rec?.total || 0) || (Number(rec?.input || 0) + Number(rec?.cache || 0) + Number(rec?.output || 0));
             return { label: res.label, isUnattributed: res.isUnattributed, total: tot };
@@ -14976,16 +15124,34 @@ function renderProfileHeatmapInto(containerEl, data, opts = {}) {
     const scrollAnchor = todayRatio < 0.999 ? 'start' : 'end';
     wrap.replaceChildren(frag);
     st.lastRenderSig = nextRenderSig;
+    if (isClassicDay && !isQuota && !st.paletteOpen && classicGridStructKey) {
+      st.classicGridCache = {
+        gridStructKey: classicGridStructKey,
+        stageEl,
+        sumBar,
+        cellByDate,
+        renderDayDetailInPlace,
+        inPlacePatchCount: 0,
+        lastPatchedCellsCount: 0
+      };
+    } else {
+      st.classicGridCache = null;
+    }
     if (isClassicDay) {
       stageEl.setAttribute('data-om-scroll-anchor', scrollAnchor);
       stageEl.setAttribute('data-om-scroll-ratio', todayRatio.toFixed(4));
 
       if (previousScroll != null && previousAnchor === scrollAnchor) {
         stageEl.scrollLeft = previousScroll;
-      } else if (stageEl.scrollWidth) {
-        stageEl.scrollLeft = computeClassicDefaultScroll(stageEl, todayRatio);
       } else {
         stageEl.setAttribute('data-om-scroll-pending', 'true');
+        scheduleFrame(() => {
+          if (st.disposed || !stageEl.isConnected || !stageEl.hasAttribute('data-om-scroll-pending')) return;
+          if (stageEl.scrollWidth) {
+            stageEl.scrollLeft = computeClassicDefaultScroll(stageEl, todayRatio);
+            stageEl.removeAttribute('data-om-scroll-pending');
+          }
+        });
       }
     }
   }
@@ -15014,20 +15180,26 @@ function renderProfileHeatmapInto(containerEl, data, opts = {}) {
           : (rectW !== null && rectW > 0 ? rectW : 0);
 
         const pending = wrap.querySelector?.('[data-om-scroll-pending]');
-        if (pending?.scrollWidth) {
+        const pendingScrollPlan = pending ? (() => {
+          const sw = Number(pending.scrollWidth) || 0;
+          if (!sw) return null;
+          const cw = Number(pending.clientWidth) || 0;
           const ratioAttr = Number(pending.getAttribute('data-om-scroll-ratio'));
           const ratio = Number.isFinite(ratioAttr) ? ratioAttr : (pending.getAttribute('data-om-scroll-anchor') === 'start' ? 0 : 1);
-          const sw = Number(pending.scrollWidth) || 0;
-          const cw = Number(pending.clientWidth) || 0;
+          let nextLeft = 0;
           if (ratio >= 0.999) {
-            pending.scrollLeft = sw;
+            nextLeft = sw;
           } else {
             const todayPx = Math.round(sw * Math.max(0, Math.min(1, ratio)));
-            pending.scrollLeft = (cw > 0 && todayPx > cw - 16)
+            nextLeft = (cw > 0 && todayPx > cw - 16)
               ? Math.max(0, Math.min(sw - cw, todayPx - cw + 24))
               : 0;
           }
-          pending.removeAttribute('data-om-scroll-pending');
+          return { el: pending, left: nextLeft };
+        })() : null;
+        if (pendingScrollPlan) {
+          pendingScrollPlan.el.scrollLeft = pendingScrollPlan.left;
+          pendingScrollPlan.el.removeAttribute('data-om-scroll-pending');
         }
         if (!(measuredW > 0)) return;
         if (st.pendingHiddenRender && isProfileHostVisible()) {

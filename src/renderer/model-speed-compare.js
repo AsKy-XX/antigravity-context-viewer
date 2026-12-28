@@ -6844,8 +6844,9 @@
     }
 
     function plot(host,height=355) {
-      host.style.height = height + 'px';
       const w = host.getBoundingClientRect().width || host.clientWidth || 900;
+      const nextH = height + 'px';
+      if (host.style.height !== nextH) host.style.height = nextH;
       const h = height, l = 64, r = w-32, t = 32, b = h-43;
       const x = f=>l+f*(r-l), y = f=>b-f*(b-t);
       const ticks = [0,.25,.5,.75,1];
@@ -6856,8 +6857,11 @@
           const px=x(i/(xLabels.length-1));
           return line(px,t,px,b)+label(px,b+18,s);
         }).join('') + ticks.map(f=>line(l,y(f),r,y(f))+label(l-10,y(f)+4,yLabels(f),'end')).join('');
-        host.innerHTML = `<svg class="ag-spd-chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${escHtml(caption+' · '+unit)}">
+        const nextSvg = `<svg class="ag-spd-chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${escHtml(caption+' · '+unit)}">
           ${grid}${label(l,16,unit,'start')}${label(w/2,h-3,caption)}${body}</svg>`;
+        if (host.__agLastSvgHtml === nextSvg) return;
+        host.__agLastSvgHtml = nextSvg;
+        host.innerHTML = nextSvg;
       }
       return {w,h,l,r,t,b,x,y,line,label,ticks,draw};
     }

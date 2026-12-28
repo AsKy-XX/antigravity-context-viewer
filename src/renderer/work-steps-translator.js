@@ -4868,6 +4868,14 @@
           return true;
         }
       }
+      if (typeof globalThis !== 'undefined' && globalThis.__AG_METER_IME_COMPOSING__ === true) {
+        const imeAt = Number(globalThis.__AG_METER_IME_COMPOSITION_AT__ || 0);
+        if (imeAt > 0) {
+          const nowImeMs = resolveClockForTypingTimestamp(imeAt);
+          const imeElapsed = nowImeMs - imeAt;
+          if (imeElapsed >= 0 && imeElapsed < 10000) return true;
+        }
+      }
       const lastTypingAt = readLastTypingTimestamp();
       if (lastTypingAt <= 0) return false;
       const nowMs = resolveClockForTypingTimestamp(lastTypingAt);
@@ -8048,10 +8056,15 @@
           || thoughtQuietStates.size > 0
           || pendingJobsByText.size > 0
         );
-        suspendScanningWhileHidden(hadPendingWork);
+        if (observer) {
+          try { observer.disconnect(); } catch { }
+          observer = null;
+        }
+        suspendScanningWhileHidden(hadPendingWork || true);
         return;
       }
       if (!isActivelyEnabled()) return;
+      if (!observer) ensureObserver();
       if (pendingJobsByText.size > 0 && !batchTimer) {
         batchTimer = setTimeout(() => {
           batchTimer = null;

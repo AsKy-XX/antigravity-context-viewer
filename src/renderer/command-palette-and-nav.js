@@ -12717,8 +12717,8 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         } else if (dom.navAttrObserver) {
           bindNavLayoutAttrTargets();
         }
-        if (MutationObs && doc.body && options.observeLayout !== false && !dom.navLayoutObserver) {
-          dom.navLayoutObserver = new MutationObs((mutations) => {
+        if (doc.body && options.observeLayout !== false && !dom.navLayoutObserver) {
+          const handleNavLayoutMutations = (mutations) => {
             let relevant = false;
             const noiseCache = new Map();
             const isChatStreamSubtreeTarget = (node) => {
@@ -12791,15 +12791,22 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
               dom.navTargetsDirty = true;
               scheduleNavGeo({ settle: true });
             }
-          });
-          try {
-            dom.navLayoutObserver.observe(doc.body, {
-              childList: true,
-              subtree: true,
-              attributes: true,
-              attributeFilter: LAYOUT_MUTATION_ATTRS
-            });
-          } catch { }
+          };
+          const sharedBusNav = (winObj || doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+          if (sharedBusNav && sharedBusNav.doc === doc && sharedBusNav.bodyAttrDomBus && typeof sharedBusNav.bodyAttrDomBus.subscribe === 'function') {
+            const unsubNav = sharedBusNav.bodyAttrDomBus.subscribe(handleNavLayoutMutations);
+            dom.navLayoutObserver = { disconnect: unsubNav };
+          } else if (MutationObs) {
+            dom.navLayoutObserver = new MutationObs(handleNavLayoutMutations);
+            try {
+              dom.navLayoutObserver.observe(doc.body, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: LAYOUT_MUTATION_ATTRS
+              });
+            } catch { }
+          }
         }
         if (MutationObs && (doc.documentElement || doc.body) && !dom.navThemeObserver) {
           dom.navThemeObserver = new MutationObs(() => {
@@ -12991,7 +12998,8 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
 
         const MutationObs = (winObj && winObj.MutationObserver) || (rootScope && rootScope.MutationObserver) || (typeof MutationObserver === 'function' ? MutationObserver : null);
         if (MutationObs && doc.body && options.observeChatDom !== false && !dom.chatObserver) {
-          dom.chatObserver = new MutationObs((mutations) => {
+          const handleChatDomMutations = (mutations) => {
+            if (controllerDisposed || !Array.isArray(mutations) || mutations.length === 0) return;
             incQueue.observerBatches += 1;
             const routeChanged = checkSessionRouteChange();
             let needNavGeo = routeChanged;
@@ -13096,8 +13104,16 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
             if (needNavGeo) scheduleNavGeo({ settle: true });
             else if (proseChanged) scheduleNavProseSync();
             if (addedWork > 0) scheduleIncrementalDrain();
-          });
-          dom.chatObserver.observe(doc.body, { childList: true, subtree: true });
+          };
+          const sharedBusChat = (winObj || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus
+            || (winObj || (typeof window !== 'undefined' ? window : null))?.__AGSharedDomBus;
+          if (sharedBusChat && sharedBusChat.doc === doc && sharedBusChat.bodyDomBus && typeof sharedBusChat.bodyDomBus.subscribe === 'function') {
+            const unsubBusChat = sharedBusChat.bodyDomBus.subscribe(handleChatDomMutations);
+            dom.chatObserver = { disconnect: unsubBusChat };
+          } else {
+            dom.chatObserver = new MutationObs(handleChatDomMutations);
+            dom.chatObserver.observe(doc.body, { childList: true, subtree: true });
+          }
         }
 
         if (isNavCapsuleEnabledNow()) {

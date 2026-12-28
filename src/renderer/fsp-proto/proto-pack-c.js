@@ -2,6 +2,46 @@
   'use strict';
   const __AGFspPlaceFixedTip = rootScope.__AGFspPlaceFixedTip;
   const __AGFspScrollGuard = rootScope.__AGFspScrollGuard || { capture: () => null, restore: () => {} };
+  function createGuardedProtoResizeObserverC(targetEl, onResize) {
+    if (typeof ResizeObserver === 'undefined' || !targetEl || typeof onResize !== 'function') return null;
+    let lastW = -1;
+    let lastH = -1;
+    let rafId = null;
+    const schedule = () => {
+      if (typeof requestAnimationFrame === 'function') {
+        if (rafId != null) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          onResize();
+        });
+      } else {
+        onResize();
+      }
+    };
+    const ro = new ResizeObserver((entries) => {
+      const entry = Array.isArray(entries) && entries.length ? entries[entries.length - 1] : null;
+      const cr = entry && entry.contentRect;
+      if (cr && Number.isFinite(cr.width) && Number.isFinite(cr.height)) {
+        const nw = Math.round(cr.width);
+        const nh = Math.round(cr.height);
+        if (nw <= 0 && nh <= 0) return;
+        if (lastW >= 0 && Math.abs(nw - lastW) < 1 && Math.abs(nh - lastH) < 1) return;
+        lastW = nw;
+        lastH = nh;
+      }
+      schedule();
+    });
+    ro.observe(targetEl);
+    return {
+      disconnect() {
+        if (rafId != null && typeof cancelAnimationFrame === 'function') {
+          try { cancelAnimationFrame(rafId); } catch { }
+          rafId = null;
+        }
+        try { ro.disconnect(); } catch { }
+      }
+    };
+  }
 
   const PROTO_C_I18N = {
     'zh-CN': {
@@ -2697,8 +2737,9 @@
     el.addEventListener('click', onClick);
     el.addEventListener('keydown', onKeyDown);
     el.addEventListener('contextmenu', onContextMenu);
-    const ro = (!options.disableResizeObserver && typeof ResizeObserver !== 'undefined') ? new ResizeObserver(() => render()) : null;
-    if (ro) ro.observe(el);
+    const ro = (!options.disableResizeObserver && typeof ResizeObserver !== 'undefined')
+      ? createGuardedProtoResizeObserverC(el, () => render())
+      : null;
     render();
 
     return {
@@ -3627,8 +3668,9 @@
 
     el.addEventListener('click', onClick);
     el.addEventListener('keydown', onKeyDown);
-    const ro = (!options.disableResizeObserver && typeof ResizeObserver !== 'undefined') ? new ResizeObserver(() => render()) : null;
-    if (ro) ro.observe(el);
+    const ro = (!options.disableResizeObserver && typeof ResizeObserver !== 'undefined')
+      ? createGuardedProtoResizeObserverC(el, () => render())
+      : null;
     render();
 
     return {
@@ -4299,8 +4341,9 @@
 
     el.addEventListener('click', onClick);
     el.addEventListener('keydown', onKeyDown);
-    const ro = (!options.disableResizeObserver && typeof ResizeObserver !== 'undefined') ? new ResizeObserver(() => render()) : null;
-    if (ro) ro.observe(el);
+    const ro = (!options.disableResizeObserver && typeof ResizeObserver !== 'undefined')
+      ? createGuardedProtoResizeObserverC(el, () => render())
+      : null;
     render();
 
     return {
@@ -5391,8 +5434,9 @@
 
     el.addEventListener('click', onClick);
     el.addEventListener('keydown', onKeyDown);
-    const ro = (!options.disableResizeObserver && typeof ResizeObserver !== 'undefined') ? new ResizeObserver(() => render()) : null;
-    if (ro) ro.observe(el);
+    const ro = (!options.disableResizeObserver && typeof ResizeObserver !== 'undefined')
+      ? createGuardedProtoResizeObserverC(el, () => render())
+      : null;
     render();
 
     return {

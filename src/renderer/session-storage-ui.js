@@ -1399,9 +1399,9 @@
     return `
       span[${SIDEBAR_BADGE_ATTR}="true"] {
         --ag-sb-storage-fg: rgba(161, 161, 170, 0.72);
-        --ag-sb-storage-warn-fg: #fbbf24;
-        --ag-sb-storage-warn-bg: rgba(245, 158, 11, 0.13);
-        --ag-sb-storage-warn-border: rgba(245, 158, 11, 0.26);
+        --ag-sb-storage-warn-fg: var(--ag-viz-status-warn, #fbbf24);
+        --ag-sb-storage-warn-bg: color-mix(in srgb, var(--ag-viz-status-warn, #f59e0b) 13%, transparent);
+        --ag-sb-storage-warn-border: color-mix(in srgb, var(--ag-viz-status-warn, #f59e0b) 26%, transparent);
         display: inline-flex;
         align-items: center;
         justify-content: flex-end;
@@ -1489,11 +1489,11 @@
         --ag-st-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
         --ag-st-accent: var(--ag-host-accent, var(--primary, #3b82f6));
         --ag-st-accent-border: var(--ag-host-accent-border, var(--ag-st-accent));
-        --ag-st-cat-transcript: #3b82f6;
+        --ag-st-cat-transcript: var(--ag-viz-status-info, #3b82f6);
         --ag-st-cat-media: #0ea5e9;
-        --ag-st-cat-temp: #f59e0b;
-        --ag-st-cat-artifact: #10b981;
-        --ag-st-warn-fg: #fbbf24;
+        --ag-st-cat-temp: var(--ag-viz-status-warn, #f59e0b);
+        --ag-st-cat-artifact: var(--ag-viz-status-ok, #10b981);
+        --ag-st-warn-fg: var(--ag-viz-status-warn, #fbbf24);
         --ag-st-warn-bg: color-mix(in srgb, var(--ag-st-warn-fg) 14%, var(--ag-st-bg));
         --ag-st-warn-border: color-mix(in srgb, var(--ag-st-warn-fg) 34%, transparent);
       }
@@ -1827,21 +1827,21 @@
         --ag-scc-accent-soft-bg: var(--ag-host-accent-soft-bg, color-mix(in srgb, var(--ag-scc-accent) 18%, var(--ag-scc-bg)));
         --ag-scc-accent-on-soft: var(--ag-host-accent-on-soft, var(--ag-host-accent-text, var(--ag-scc-fg)));
         --ag-scc-accent-border: var(--ag-host-accent-border, color-mix(in srgb, var(--ag-scc-accent) 48%, transparent));
-        --ag-scc-amber-fg: #fde68a;
-        --ag-scc-amber-bg: color-mix(in srgb, var(--ag-scc-amber-fg) 14%, var(--ag-scc-inset));
-        --ag-scc-amber-border: color-mix(in srgb, var(--ag-scc-amber-fg) 42%, transparent);
-        --ag-scc-ok-fg: #a7f3d0;
-        --ag-scc-ok-bg: color-mix(in srgb, var(--ag-scc-ok-fg) 14%, var(--ag-scc-inset));
-        --ag-scc-ok-border: color-mix(in srgb, var(--ag-scc-ok-fg) 42%, transparent);
-        --ag-scc-danger-fg: #fecaca;
-        --ag-scc-danger-bg: color-mix(in srgb, var(--ag-scc-danger-fg) 14%, var(--ag-scc-inset));
-        --ag-scc-danger-border: color-mix(in srgb, var(--ag-scc-danger-fg) 44%, transparent);
+        --ag-scc-amber-fg: color-mix(in srgb, var(--ag-viz-status-warn, #fde68a) 84%, var(--ag-scc-fg, #f4f4f6));
+        --ag-scc-amber-bg: color-mix(in srgb, var(--ag-viz-status-warn, #f59e0b) 14%, var(--ag-scc-inset));
+        --ag-scc-amber-border: color-mix(in srgb, var(--ag-viz-status-warn, #f59e0b) 42%, transparent);
+        --ag-scc-ok-fg: color-mix(in srgb, var(--ag-viz-status-ok, #a7f3d0) 84%, var(--ag-scc-fg, #f4f4f6));
+        --ag-scc-ok-bg: color-mix(in srgb, var(--ag-viz-status-ok, #10b981) 14%, var(--ag-scc-inset));
+        --ag-scc-ok-border: color-mix(in srgb, var(--ag-viz-status-ok, #10b981) 42%, transparent);
+        --ag-scc-danger-fg: color-mix(in srgb, var(--ag-viz-status-error, #fecaca) 84%, var(--ag-scc-fg, #f4f4f6));
+        --ag-scc-danger-bg: color-mix(in srgb, var(--ag-viz-status-error, #ef4444) 14%, var(--ag-scc-inset));
+        --ag-scc-danger-border: color-mix(in srgb, var(--ag-viz-status-error, #ef4444) 44%, transparent);
         --ag-scc-heavy-media-fg: #bae6fd;
         --ag-scc-heavy-media-bg: color-mix(in srgb, #0ea5e9 16%, var(--ag-scc-inset));
-        --ag-scc-cat-transcript: #3b82f6;
+        --ag-scc-cat-transcript: var(--ag-viz-status-info, #3b82f6);
         --ag-scc-cat-media: #0ea5e9;
-        --ag-scc-cat-temp: #f59e0b;
-        --ag-scc-cat-artifact: #10b981;
+        --ag-scc-cat-temp: var(--ag-viz-status-warn, #f59e0b);
+        --ag-scc-cat-artifact: var(--ag-viz-status-ok, #10b981);
         --ag-st-cat-transcript: var(--ag-scc-cat-transcript);
         --ag-st-cat-media: var(--ag-scc-cat-media);
         --ag-st-cat-temp: var(--ag-scc-cat-temp);
@@ -11855,8 +11855,8 @@
         return '';
       };
       const MutationObs = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
-      if (!observer && MutationObs && doc?.body && options.observeMutations !== false) {
-        observer = new MutationObs((mutations) => {
+      if (!observer && doc?.body && options.observeMutations !== false) {
+        const handleStorageMutations = (mutations) => {
           if (!started || disposed || isSyncingStorageDom) return;
           if (!showTopbarPill && !showSidebarBadges) return;
           if (isDocumentHidden()) {
@@ -11899,15 +11899,22 @@
           if (needSidebar || needTopbar) {
             scheduleMutationSync({ sidebar: needSidebar, topbar: needTopbar });
           }
-        });
-        try {
-          observer.observe(doc.body, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ['data-focused', 'data-active', 'data-cascade-id']
-          });
-        } catch { }
+        };
+        const sharedBusSsu = (win || doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+        if (sharedBusSsu && sharedBusSsu.doc === doc && sharedBusSsu.bodyAttrDomBus && typeof sharedBusSsu.bodyAttrDomBus.subscribe === 'function') {
+          const unsubSsu = sharedBusSsu.bodyAttrDomBus.subscribe(handleStorageMutations);
+          observer = { disconnect: unsubSsu };
+        } else if (MutationObs) {
+          observer = new MutationObs(handleStorageMutations);
+          try {
+            observer.observe(doc.body, {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ['data-focused', 'data-active', 'data-cascade-id']
+            });
+          } catch { }
+        }
       }
     }
 

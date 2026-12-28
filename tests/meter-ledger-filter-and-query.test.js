@@ -2029,7 +2029,7 @@ test('regression: review fixes for NULL cursors, pricing invalidation, TOCTOU si
       prepare(sql) {
         if (/PRAGMA\s+data_version/i.test(sql)) sawDataVersionPragma = true;
         const stmt = super.prepare(sql);
-        if (!concurrentWriteDone && /SELECT call_key, timestamp, payload FROM calls/i.test(sql)) {
+        if (!concurrentWriteDone && /SELECT\s+call_key\s*,[\s\S]*\bpayload\s+FROM\s+calls/i.test(sql)) {
           for (const m of ['iterate', 'all']) {
             if (typeof stmt[m] !== 'function') continue;
             const orig = stmt[m].bind(stmt);
@@ -2115,9 +2115,23 @@ test('regression: review fixes for NULL cursors, pricing invalidation, TOCTOU si
     // 5. Legacy row with SQLite timestamp=NULL but positive payload timestamp inside date range
     const legacyDb = new DatabaseSync(storage.getPricingLedgerSqlitePath(ledgerPath));
     try {
+      const legacyRow = legacyDb
+        .prepare("SELECT * FROM calls WHERE call_key = 'concurrent-write-call'")
+        .get();
+      const uncompactedPayload = JSON.stringify(
+        storage.parseCallRowFromDb(legacyRow) || {
+          callId: 'concurrent-write-call',
+          modelExactId: 'fresh-hot-model',
+          modelKey: 'fresh-hot-model',
+          timestamp: baseTs + 9000,
+          inputTokens: 300,
+          outputTokens: 50,
+          accountScopeKey: 'Alice@Example.com'
+        }
+      );
       legacyDb
-        .prepare("UPDATE calls SET timestamp = NULL WHERE call_key = 'concurrent-write-call'")
-        .run();
+        .prepare("UPDATE calls SET timestamp = NULL, payload = ? WHERE call_key = 'concurrent-write-call'")
+        .run(uncompactedPayload);
     } finally {
       legacyDb.close();
     }

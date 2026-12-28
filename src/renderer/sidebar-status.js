@@ -2012,6 +2012,7 @@
     let hasRenderedAnyNode = false;
     let unsubscribeQuickPin = null;
     let fallbackObserver = null;
+    let attachFallbackBodyWatcher = null;
     const cachedConvViews = new Set();
     let cachedConvViewsScanAt = 0;
     let cachedSidebarEl = null;
@@ -2089,14 +2090,19 @@
       clearFilterExpandTimers();
       if (fallbackObserver && !observerSuspendedForHidden) {
         try { fallbackObserver.disconnect(); } catch { }
+        if (typeof fallbackObserver.observe !== 'function') fallbackObserver = null;
         observerSuspendedForHidden = true;
       }
     }
 
     function resumeObserverFromHidden() {
-      if (observerSuspendedForHidden && fallbackObserver && doc?.body) {
-        try { fallbackObserver.observe(doc.body, { childList: true, subtree: true }); } catch { }
-        observerSuspendedForHidden = false;
+      if (observerSuspendedForHidden && doc?.body) {
+        if (fallbackObserver && typeof fallbackObserver.observe === 'function') {
+          try { fallbackObserver.observe(doc.body, { childList: true, subtree: true }); } catch { }
+          observerSuspendedForHidden = false;
+        } else if (typeof attachFallbackBodyWatcher === 'function') {
+          attachFallbackBodyWatcher();
+        }
       }
     }
 
@@ -3833,7 +3839,7 @@
         };
 
         refreshCachedConvViews();
-        fallbackObserver = new MO((mutations) => {
+        const handleFallbackMutations = (mutations) => {
           if (disposed || !started || !mutations || mutations.length === 0) return;
           refreshCachedConvViews(false, mutations);
           refreshCachedSidebarEl();
@@ -3917,13 +3923,25 @@
             }
           }
           if (needsSchedule) scheduleBatchSync();
-        });
-        if (!isPageHiddenNow()) {
-          try { fallbackObserver.observe(doc.body, { childList: true, subtree: true }); } catch { }
-          observerSuspendedForHidden = false;
-        } else {
-          observerSuspendedForHidden = true;
-        }
+        };
+        attachFallbackBodyWatcher = () => {
+          if (disposed || !doc?.body) return;
+          if (isPageHiddenNow()) {
+            observerSuspendedForHidden = true;
+            return;
+          }
+          const sharedBusSb = (doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+          if (sharedBusSb && sharedBusSb.doc === doc && sharedBusSb.bodyDomBus && typeof sharedBusSb.bodyDomBus.subscribe === 'function') {
+            const unsubSb = sharedBusSb.bodyDomBus.subscribe(handleFallbackMutations);
+            fallbackObserver = { disconnect: unsubSb };
+            observerSuspendedForHidden = false;
+          } else {
+            fallbackObserver = new MO(handleFallbackMutations);
+            try { fallbackObserver.observe(doc.body, { childList: true, subtree: true }); } catch { }
+            observerSuspendedForHidden = false;
+          }
+        };
+        attachFallbackBodyWatcher();
       }
     }
 

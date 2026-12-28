@@ -217,10 +217,10 @@
     return [
       '.ag-rehome-backdrop{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.52);opacity:0;transition:opacity .16s ease;}',
       '.ag-rehome-backdrop[data-open="true"]{opacity:1;}',
-      '.ag-rehome-dialog{width:460px;max-width:calc(100vw - 32px);border-radius:12px;padding:18px;background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,var(--ag-custom-panel-bg,#1d1e23)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#f4f4f6));border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.28)));box-shadow:0 20px 50px rgba(0,0,0,0.45);transform:translateY(6px);opacity:0;transition:transform .16s ease,opacity .16s ease;font-family:system-ui,-apple-system,sans-serif;font-size:13px;outline:none;}',
+      '.ag-rehome-dialog{width:460px;max-width:calc(100vw - 32px);border-radius:12px;padding:18px;background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,var(--ag-custom-panel-bg,#1d1e23)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#f4f4f6));border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.28)));box-shadow:0 20px 50px rgba(0,0,0,0.45);transform:translateY(6px);opacity:0;transition:transform .16s ease,opacity .16s ease;font-family:var(--ag-host-font-family,system-ui,-apple-system,sans-serif);font-size:13px;outline:none;}',
       '.ag-rehome-backdrop[data-open="true"] .ag-rehome-dialog{transform:translateY(0);opacity:1;}',
       '.ag-rehome-backdrop[data-panel-tone="light"] .ag-rehome-dialog,.ag-rehome-backdrop[data-theme="light"]:not([data-panel-tone="dark"]) .ag-rehome-dialog{background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,#ffffff));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#0f172a));border-color:var(--ag-host-control-border,var(--ag-host-border,rgba(15,23,42,0.16)));box-shadow:0 16px 40px rgba(15,23,42,0.16);}',
-      '.ag-rehome-header{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;margin-bottom:12px;}',
+      '.ag-rehome-header{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;margin-bottom:12px;}',
       '.ag-rehome-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;position:relative;}',
       '.ag-rehome-select-wrap{position:relative;width:100%;}',
       '.ag-rehome-select-native-proxy{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;pointer-events:none;opacity:0;}',
@@ -236,7 +236,7 @@
       '.ag-rehome-backdrop[data-panel-tone="light"] .ag-rehome-select-menu,.ag-rehome-backdrop[data-theme="light"]:not([data-panel-tone="dark"]) .ag-rehome-select-menu{background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,#ffffff));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#0f172a));box-shadow:0 10px 26px rgba(15,23,42,0.16);}',
       '.ag-rehome-select-option{appearance:none;-webkit-appearance:none;width:100%;border:0;border-radius:6px;padding:7px 9px;background:transparent;color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));font-family:inherit;font-size:12.5px;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:background-color 90ms ease;}',
       '.ag-rehome-select-option:hover,.ag-rehome-select-option:focus-visible,.ag-rehome-select-option.is-active{background:var(--ag-panel-row-bg,rgba(128,128,128,0.16));outline:none;}',
-      '.ag-rehome-select-option[aria-selected="true"]{background:var(--ag-host-accent-soft-bg,rgba(59,130,246,0.18));color:var(--ag-host-accent-on-soft,var(--ag-panel-popover-fg,var(--ag-host-fg,inherit)));font-weight:600;}',
+      '.ag-rehome-select-option[aria-selected="true"]{background:var(--ag-host-accent-soft-bg,rgba(59,130,246,0.18));color:var(--ag-host-accent-on-soft,var(--ag-panel-popover-fg,var(--ag-host-fg,inherit)));font-weight:500;}',
       '.ag-rehome-card{padding:10px 12px;border-radius:8px;border:1px solid var(--ag-host-border,rgba(148,163,184,0.24));background:var(--ag-panel-row-bg,rgba(128,128,128,0.08));color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));margin-bottom:12px;display:flex;flex-direction:column;gap:6px;font-size:12px;}',
       '.ag-rehome-lane-desc{font-size:12px;line-height:1.45;color:var(--ag-panel-popover-fg-secondary,var(--ag-host-fg-secondary,var(--ag-panel-popover-fg,inherit)));}',
       '.ag-rehome-c1-warn{padding:8px 10px;border-radius:8px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(245,158,11,0.45)));background:var(--ag-panel-inset,var(--ag-panel-row-bg,rgba(245,158,11,0.1)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));font-size:12px;line-height:1.45;}',
@@ -253,7 +253,7 @@
       '.ag-rehome-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.35)));background:transparent;color:var(--ag-panel-popover-fg,var(--ag-host-fg,inherit));cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:5px;transition:background-color 110ms ease,border-color 110ms ease;}',
       '.ag-rehome-btn:hover:not(:disabled){background:var(--ag-panel-row-bg,rgba(128,128,128,0.12));}',
       '.ag-rehome-btn:focus-visible{outline:2px solid var(--ag-host-accent,#2563eb);outline-offset:2px;}',
-      '.ag-rehome-btn.is-primary{background:var(--ag-host-accent,#2563eb);border-color:var(--ag-host-accent,#2563eb);color:var(--ag-host-accent-text,#ffffff);}',
+      '.ag-rehome-btn.is-primary{background:var(--ag-host-accent,#2563eb);border-color:var(--ag-host-accent,#2563eb);color:var(--ag-host-accent-fg,#ffffff);}',
       '.ag-rehome-btn:disabled{opacity:0.55;cursor:not-allowed;}',
       '.ag-rehome-undo-bar{position:fixed;right:18px;bottom:18px;z-index:2147483100;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,var(--ag-custom-panel-bg,#1d1e23)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#f4f4f6));border:1px solid var(--ag-host-control-border,var(--ag-host-border,rgba(148,163,184,0.3)));box-shadow:0 12px 32px rgba(0,0,0,0.36);font-size:12px;transform:translateY(0);opacity:1;transition:transform .16s ease,opacity .16s ease;}',
       '.ag-rehome-undo-bar[data-panel-tone="light"],.ag-rehome-undo-bar[data-theme="light"]:not([data-panel-tone="dark"]){background:var(--ag-panel-popover-bg,var(--ag-panel-elevated,#ffffff));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#0f172a));border-color:var(--ag-host-control-border,var(--ag-host-border,rgba(15,23,42,0.16)));box-shadow:0 10px 26px rgba(15,23,42,0.14);}',
@@ -1518,10 +1518,9 @@
     function attachMenuObserverOnDemand() {
       if (disposed || !started || !doc?.body) return;
       const MutationObsCtor = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
-      if (!MutationObsCtor) return;
       if (!menuObserver) {
         try {
-          menuObserver = new MutationObsCtor((mutations) => {
+          const handleRehomeMenuMutations = (mutations) => {
             if (disposed || !started || !lastContextSessionId) {
               detachMenuObserver();
               return;
@@ -1530,7 +1529,7 @@
               clearContextSessionTrigger();
               return;
             }
-            for (const m of mutations) {
+            for (const m of mutations || []) {
               for (const added of Array.from(m.addedNodes || [])) {
                 if (!added || added.nodeType !== 1) continue;
                 const menu = added.getAttribute?.('role') === 'menu'
@@ -1546,8 +1545,15 @@
                 }
               }
             }
-          });
-          menuObserver.observe(doc.body, { childList: true, subtree: true });
+          };
+          const sharedBusRehome = (win || doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+          if (sharedBusRehome && sharedBusRehome.doc === doc && sharedBusRehome.bodyDomBus && typeof sharedBusRehome.bodyDomBus.subscribe === 'function') {
+            const unsubRehome = sharedBusRehome.bodyDomBus.subscribe(handleRehomeMenuMutations);
+            menuObserver = { disconnect: unsubRehome };
+          } else if (MutationObsCtor) {
+            menuObserver = new MutationObsCtor(handleRehomeMenuMutations);
+            menuObserver.observe(doc.body, { childList: true, subtree: true });
+          }
         } catch {
           menuObserver = null;
         }

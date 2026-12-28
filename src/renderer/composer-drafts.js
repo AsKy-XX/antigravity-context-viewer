@@ -2585,7 +2585,10 @@
             handleEmptyEditor(editorEl);
           }
         });
-        activeDraftObserver.observe(observedRoot, { characterData: true, childList: true, subtree: true });
+        const allowDraftChar = Boolean(observedRoot && observedRoot !== doc?.body && observedRoot !== doc?.documentElement);
+        activeDraftObserver.observe(observedRoot, allowDraftChar
+          ? { characterData: true, childList: true, subtree: true }
+          : { childList: true, subtree: true });
       } catch {
         detachActiveDraftObserver();
       }
@@ -3100,7 +3103,12 @@
           const convView = doc?.querySelector?.(`[data-cascade-id="${info.targetUuid}"], [data-testid="conversation-view"]`);
           if (convView && convView.isConnected !== false) targets.add(convView);
           for (const t of targets) {
-            try { inFlightSendObserver.observe(t, { childList: true, subtree: true, characterData: true }); } catch { }
+            const allowInFlightChar = Boolean(t && t !== doc?.body && t !== doc?.documentElement);
+            try {
+              inFlightSendObserver.observe(t, allowInFlightChar
+                ? { childList: true, subtree: true, characterData: true }
+                : { childList: true, subtree: true });
+            } catch { }
           }
         } catch {
           if (inFlightSendObserver) { try { inFlightSendObserver.disconnect(); } catch { } }
@@ -3249,7 +3257,10 @@
               if (!enabled || disposed || !started) return;
               scheduleEntryReconcile();
             });
-            entry.observer.observe(convRoot, { childList: true, subtree: true, characterData: true });
+            const allowConvChar = Boolean(convRoot && convRoot !== doc?.body && convRoot !== doc?.documentElement);
+            entry.observer.observe(convRoot, allowConvChar
+              ? { childList: true, subtree: true, characterData: true }
+              : { childList: true, subtree: true });
           }
         } catch {
           entry.observer = null;
@@ -3658,10 +3669,12 @@
       bannerHost.__agBoundEditor = editorEl;
       markDraftPluginNode(bannerHost);
       const sr = bannerHost.attachShadow ? bannerHost.attachShadow({ mode: 'open' }) : bannerHost;
-
-      const st = doc.createElement('style');
-      st.textContent = buildBannerCss();
-      sr.appendChild(st);
+      const bannerCss = buildBannerCss();
+      if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function' && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-composer-drafts-v1', bannerCss))) {
+        const st = doc.createElement('style');
+        st.textContent = bannerCss;
+        sr.appendChild(st);
+      }
 
       const wrap = doc.createElement('div');
       wrap.className = 'ag-cd-wrap';
@@ -5893,12 +5906,12 @@
 
     function onInput(ev) {
       if (!enabled || !started || isRestoring || isProgrammaticSubmitNow()) return;
+      if (isComposing || ev?.isComposing) return;
       const editorEl = resolveEditorFromEventTarget(ev?.target);
       if (!editorEl) return;
       cancelEditorSample();
       getVoiceGuard().resume(editorEl);
       syncScope({ editorEl });
-      if (isComposing || ev?.isComposing) return;
       const text = readEditorText(editorEl);
       if (isProgrammaticResidue(text)) return;
       if (!text.trim()) {
@@ -6907,7 +6920,6 @@
       win?.[method]?.('blur', onWindowBlur);
       win?.[method]?.('ag-host-theme-palette-change', onHostThemePaletteChange);
       win?.[method]?.('ag-host-theme-config-updated', onHostThemePaletteChange);
-      doc?.[method]?.('ag-host-theme-palette-change', onHostThemePaletteChange);
       win?.[method]?.('ag-lite-mode-change', onLiteModeChange);
       win?.[method]?.('ag:lite-mode-changed', onLiteModeChange);
       doc?.[method]?.('ag-lite-mode-change', onLiteModeChange);

@@ -2420,9 +2420,16 @@
       ? hostEl.attachShadow({ mode: 'open' })
       : hostEl;
 
-    const styleEl = doc.createElement('style');
-    styleEl.textContent = (typeof AG_UI_FEEDBACK_CSS === 'string' ? (AG_UI_FEEDBACK_CSS + '\n') : '') + REQUESTS_TABLE_CSS;
-    shadow.appendChild(styleEl);
+    const rtLayers = [];
+    if (typeof AG_UI_FEEDBACK_CSS === 'string' && AG_UI_FEEDBACK_CSS) {
+      rtLayers.push({ key: 'ag-ui-feedback-shadow-v1', css: AG_UI_FEEDBACK_CSS });
+    }
+    rtLayers.push({ key: 'ag-requests-table-v1', css: REQUESTS_TABLE_CSS });
+    if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCssLayers === 'function' && globalThis.__AGAdoptSharedShadowCssLayers(shadow, rtLayers))) {
+      const styleEl = doc.createElement('style');
+      styleEl.textContent = rtLayers.map((l) => l.css).join('\n');
+      shadow.appendChild(styleEl);
+    }
 
     const rootEl = doc.createElement('div');
     rootEl.className = 'rt-root';
@@ -2542,7 +2549,6 @@
     }
 
     win?.addEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);
-    doc.addEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);
     win?.addEventListener?.('ag-lite-mode-change', onLiteModeChange);
     win?.addEventListener?.('ag:lite-mode-changed', onLiteModeChange);
     doc.addEventListener?.('ag-lite-mode-change', onLiteModeChange);
@@ -6610,7 +6616,6 @@
       try { doc.removeEventListener?.('pointerdown', onDocumentPointerDown, true); } catch { }
       try { doc.removeEventListener?.('visibilitychange', onVisibilityChange); } catch { }
       try { win?.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
-      try { doc.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
       try { win?.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }
       try { win?.removeEventListener?.('ag:lite-mode-changed', onLiteModeChange); } catch { }
       try { doc.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }

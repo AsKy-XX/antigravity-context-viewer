@@ -1118,9 +1118,11 @@
       hostEl.setAttribute('data-ag-ws-owned', 'true');
       hostEl.setAttribute('data-ag-theme-tri-switch', 'true');
       const sr = hostEl.attachShadow ? hostEl.attachShadow({ mode: 'open' }) : hostEl;
-      const st = doc.createElement('style');
-      st.textContent = STYLE;
-      sr.appendChild(st);
+      if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function' && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-theme-tri-switch-v1', STYLE))) {
+        const st = doc.createElement('style');
+        st.textContent = STYLE;
+        sr.appendChild(st);
+      }
       const wrap = doc.createElement('div');
       wrap.className = 'wrap';
       const track = doc.createElement('div');
