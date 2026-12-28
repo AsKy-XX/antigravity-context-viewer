@@ -1692,7 +1692,6 @@ function renderAgentCollabInto(containerEl, data, opts = {}) {
   try { win?.addEventListener?.('resize', onVisibilityChange); } catch { }
   try { win?.addEventListener?.('blur', onVisibilityChange); } catch { }
   try { win?.addEventListener?.('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
-  try { doc.addEventListener?.('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
 
   const ResizeObsCtor = win?.ResizeObserver || (typeof ResizeObserver !== 'undefined' ? ResizeObserver : null);
   if (ResizeObsCtor) {
@@ -3427,7 +3426,6 @@ function renderAgentCollabInto(containerEl, data, opts = {}) {
     try { win?.removeEventListener?.('resize', onVisibilityChange); } catch { }
     try { win?.removeEventListener?.('blur', onVisibilityChange); } catch { }
     try { win?.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
-    try { doc.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
     st.sigSnapCache.clear();
     st.cachedSnap = null;
     st.data = null;

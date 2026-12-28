@@ -1749,7 +1749,6 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
     }
     if (doc && typeof doc.addEventListener === 'function') {
       doc.addEventListener('pointerdown', onOutsidePointerDown, true);
-      doc.addEventListener('ag-host-theme-palette-change', onPaletteChange);
       doc.addEventListener('ag-lite-mode-change', onLiteModeChange);
       doc.addEventListener('ag:lite-mode-changed', onLiteModeChange);
     }
@@ -1856,7 +1855,6 @@ body[data-ag-lite-mode="true"] .ag-replay-backdrop *,
         win.removeEventListener('keydown', onKeyDown);
       }
       if (doc && typeof doc.removeEventListener === 'function') {
-        doc.removeEventListener('ag-host-theme-palette-change', onPaletteChange);
         doc.removeEventListener('ag-lite-mode-change', onLiteModeChange);
         doc.removeEventListener('ag:lite-mode-changed', onLiteModeChange);
       }

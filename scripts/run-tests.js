@@ -611,7 +611,8 @@ const TEST_FILES = [
   'tests/meter-w76-native-sidecar-watch-deadlock.test.js',
   'tests/meter-perf-zero-waste-waves1-4.test.js',
   'tests/meter-w78-cold-start-sidebar-hydration.test.js',
-  'tests/meter-storage-truncation-scrollbar-and-sidebar-rescue.test.js'
+  'tests/meter-storage-truncation-scrollbar-and-sidebar-rescue.test.js',
+  'tests/meter-perf-storage-renderer-ime.test.js'
 ];
 
 const extraArgs = process.argv.slice(2);

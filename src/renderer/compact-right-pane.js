@@ -13710,10 +13710,11 @@
         addTracked(overlayEl, 'click', onBackdropClick);
         addTracked(doc, 'keydown', onKeyDown, true);
         addTracked(doc, 'ag-lite-mode-change', onLiteModeChange, false);
-        addTracked(doc, 'ag-host-theme-palette-change', onPaletteChange, false);
         if (win && win !== doc) {
           addTracked(win, 'ag-lite-mode-change', onLiteModeChange, false);
           addTracked(win, 'ag-host-theme-palette-change', onPaletteChange, false);
+        } else {
+          addTracked(doc, 'ag-host-theme-palette-change', onPaletteChange, false);
         }
       }
 

@@ -5715,7 +5715,6 @@ renderExecutionTraceInto = function renderExecutionTraceInto(containerEl, data, 
   win?.addEventListener?.('keydown', onWinKeyDown);
   win?.addEventListener?.('ag-timeline-prefs-change', onTimelinePrefsChange);
   win?.addEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);
-  doc.addEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);
   win?.addEventListener?.('ag-lite-mode-change', onLiteModeChange);
   win?.addEventListener?.('ag:lite-mode-changed', onLiteModeChange);
   doc.addEventListener?.('ag-lite-mode-change', onLiteModeChange);
@@ -7564,6 +7563,7 @@ renderExecutionTraceInto = function renderExecutionTraceInto(containerEl, data, 
       track.setAttribute('height', String(laneH - 5));
       track.setAttribute('rx', '3');
       track.setAttribute('fill', 'rgba(148, 163, 184, 0.08)');
+      track.setAttribute('data-ag-svg-interactive', 'true');
       frag.push(track);
 
       const lbl = doc.createElementNS(SVG_NS, 'text');
@@ -7624,6 +7624,7 @@ renderExecutionTraceInto = function renderExecutionTraceInto(containerEl, data, 
       if (outOfRange) rect.setAttribute('data-om-trace-out-of-range', 'true');
       rect.setAttribute('data-om-lane', n.lane);
       rect.setAttribute('data-om-node-id', n.id);
+      rect.setAttribute('data-ag-svg-interactive', 'true');
       rect.style.cursor = 'pointer';
 
       if (!compactSwimMode) {
@@ -8882,7 +8883,6 @@ renderExecutionTraceInto = function renderExecutionTraceInto(containerEl, data, 
     win?.removeEventListener?.('keydown', onWinKeyDown);
     win?.removeEventListener?.('ag-timeline-prefs-change', onTimelinePrefsChange);
     win?.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);
-    try { doc.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChange); } catch { }
     win?.removeEventListener?.('ag-lite-mode-change', onLiteModeChange);
     win?.removeEventListener?.('ag:lite-mode-changed', onLiteModeChange);
     try { doc.removeEventListener?.('ag-lite-mode-change', onLiteModeChange); } catch { }

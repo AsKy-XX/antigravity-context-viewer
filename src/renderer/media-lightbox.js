@@ -562,7 +562,9 @@
   function mountShadow(host, css) {
     markOwned(host);
     const root = host.attachShadow({ mode: 'open' });
-    root.append(element('style', css));
+    if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function' && globalThis.__AGAdoptSharedShadowCss(root, `ag-media-lightbox-${css.length}`, css))) {
+      root.append(element('style', css));
+    }
     return root;
   }
 
@@ -4062,7 +4064,6 @@
     let conversationWidthPreset = normalizeConversationWidthPreset(options.conversationWidth || options.getConversationWidth?.());
     let currentDialog;
     let observer;
-    let headStyleObserver;
     let docStyleObserver;
     let lastObservedMaxConvWidthCss = '';
     let visible;
@@ -4786,8 +4787,24 @@
       }
       setTheme();
     };
+    let observerPausedForHidden = false;
+    const BODY_OBSERVER_OPTS = {
+      subtree: true, childList: true, attributes: true,
+      attributeFilter: ['href', 'data-uri', 'data-file-path', 'data-local-path', 'src', 'title']
+    };
     const handleVisibilityChange = () => {
-      if (typeof document !== 'undefined' && document.hidden) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        if (observer && !observerPausedForHidden) {
+          try { observer.disconnect(); } catch { }
+          observerPausedForHidden = true;
+          deferredHiddenScan = true;
+        }
+        return;
+      }
+      if (observer && observerPausedForHidden && document.body) {
+        observerPausedForHidden = false;
+        try { observer.observe(document.body, BODY_OBSERVER_OPTS); } catch { }
+      }
       if (deferredHiddenTheme) {
         deferredHiddenTheme = false;
         setTheme();
@@ -6148,15 +6165,13 @@
           scheduleMutationSlice();
         }
       });
-      observer.observe(document.body, {
-        subtree: true, childList: true, attributes: true,
-        attributeFilter: ['href', 'data-uri', 'data-file-path', 'data-local-path', 'src', 'title']
-      });
-      lastObservedMaxConvWidthCss = readLiveMaxConvWidthCss(true);
-      if (document.head && typeof MutationObserver === 'function') {
-        headStyleObserver = new MutationObserver(scheduleLiveMaxConvWidthCheck);
-        headStyleObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
+      if (!(typeof document !== 'undefined' && document.hidden)) {
+        observer.observe(document.body, BODY_OBSERVER_OPTS);
+      } else {
+        observerPausedForHidden = true;
+        deferredHiddenScan = true;
       }
+      lastObservedMaxConvWidthCss = readLiveMaxConvWidthCss(true);
       if (document.documentElement && typeof MutationObserver === 'function') {
         docStyleObserver = new MutationObserver(records => {
           const hasLiteChange = Array.isArray(records) && records.some(r => r && r.attributeName === LITE_MODE_ATTR);
@@ -6229,8 +6244,6 @@
       observedAncestorRefs.clear();
       galleryResizeObserver?.disconnect();
       galleryResizeObserver = null;
-      headStyleObserver?.disconnect();
-      headStyleObserver = null;
       docStyleObserver?.disconnect();
       docStyleObserver = null;
       detachLiteModeWatchers();

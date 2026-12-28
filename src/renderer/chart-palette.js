@@ -729,6 +729,53 @@ const __AG_CHART_PALETTE__ = (function (rootScope) {
     });
   }
 
+  const VIZ_RANK_SERIES_SEMANTICS = Object.freeze([
+    'tool',
+    'fresh',
+    'cache',
+    'output',
+    'cacheWrite',
+    'user',
+    'thinking',
+    'injection'
+  ]);
+
+  function getVizSeriesPalette(themeOrIsLight) {
+    const pal = getVizPalette(themeOrIsLight);
+    return VIZ_RANK_SERIES_SEMANTICS.map((sem) => pal.semantics[sem]?.mid || pal.semantics.fresh.mid);
+  }
+
+  function getVizSeriesColor(index, themeOrIsLight) {
+    const series = getVizSeriesPalette(themeOrIsLight);
+    const i = Math.abs(Number(index) || 0) % series.length;
+    return series[i];
+  }
+
+  function getAdaptiveSurfacePalette(themeOrIsLight, hostStyleOrTokens = null) {
+    const base = getVizPalette(themeOrIsLight).surface;
+    const readVar = (propName) => {
+      try {
+        if (hostStyleOrTokens && typeof hostStyleOrTokens.getPropertyValue === 'function') {
+          return String(hostStyleOrTokens.getPropertyValue(propName) || '').trim();
+        }
+        if (typeof document !== 'undefined' && document.documentElement?.style?.getPropertyValue) {
+          return String(document.documentElement.style.getPropertyValue(propName) || '').trim();
+        }
+      } catch { }
+      return '';
+    };
+    const tok = hostStyleOrTokens && typeof hostStyleOrTokens === 'object' && typeof hostStyleOrTokens.getPropertyValue !== 'function'
+      ? hostStyleOrTokens
+      : null;
+    return {
+      canvas: tok?.bg || readVar('--ag-custom-panel-bg') || readVar('--ag-host-theme-bg') || readVar('--ag-host-bg') || base.canvas,
+      card: tok?.panelCard || readVar('--ag-panel-card') || readVar('--ag-host-card') || base.card,
+      sub: tok?.panelSurface || readVar('--ag-panel-surface') || readVar('--ag-host-surface') || base.sub,
+      border: tok?.border || readVar('--ag-host-border') || base.border,
+      track: tok?.panelInset || readVar('--ag-panel-inset') || base.track
+    };
+  }
+
   function clearPaletteCacheForTest() {
     for (const lru of Object.values(_allPaletteLrus)) {
       lru.clear();
@@ -742,6 +789,7 @@ const __AG_CHART_PALETTE__ = (function (rootScope) {
   const api = Object.freeze({
     PALETTE_LRU_MAX,
     VIZ_SEMANTIC_KEYS,
+    VIZ_RANK_SERIES_SEMANTICS,
     VIZ_CSS_SLUG,
     VIZ_SEMANTIC_ALIASES,
     VIZ_PALETTES,
@@ -749,6 +797,9 @@ const __AG_CHART_PALETTE__ = (function (rootScope) {
     EVENT_TYPE_TO_SEMANTIC,
     normalizeVizSemantic,
     getVizPalette,
+    getVizSeriesPalette,
+    getVizSeriesColor,
+    getAdaptiveSurfacePalette,
     getVizToken,
     getVizCssVarName,
     getVizCssVar,

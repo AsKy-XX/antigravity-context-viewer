@@ -3992,8 +3992,8 @@
           });
           try { rootResizeObserver.observe(doc.documentElement); } catch { }
         }
-        if (!docObserver && watchDocumentMutations && typeof MutationObserver === 'function' && (doc.body || doc.documentElement)) {
-          docObserver = new MutationObserver((mutations) => {
+        if (!docObserver && watchDocumentMutations && (doc.body || doc.documentElement)) {
+          const handleGlowBodyMutations = (mutations) => {
             if (disposed || !config.enabled || isDocumentHidden() || detectStandalonePageActiveFast(doc)) return;
             const shellsHealthy = allCachedShellsConnected();
             let externalLayoutMutated = false;
@@ -4022,10 +4022,17 @@
               }
               return;
             }
-          });
-          try {
-            docObserver.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-          } catch { }
+          };
+          const sharedBusGlow = (doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+          if (sharedBusGlow && sharedBusGlow.doc === doc && sharedBusGlow.bodyDomBus && typeof sharedBusGlow.bodyDomBus.subscribe === 'function') {
+            const unsubGlow = sharedBusGlow.bodyDomBus.subscribe(handleGlowBodyMutations);
+            docObserver = { disconnect: unsubGlow };
+          } else if (typeof MutationObserver === 'function') {
+            docObserver = new MutationObserver(handleGlowBodyMutations);
+            try {
+              docObserver.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+            } catch { }
+          }
         }
       };
 

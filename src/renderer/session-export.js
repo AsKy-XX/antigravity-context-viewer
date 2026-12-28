@@ -2365,9 +2365,11 @@
       modalHost.classList?.add?.('ag-i18n-skip-editor-instance');
       const currentAccent = applyAccentToHost(modalHost);
       const sr = modalHost.attachShadow ? modalHost.attachShadow({ mode: 'open' }) : modalHost;
-      const style = doc.createElement('style');
-      style.textContent = MODAL_CSS;
-      sr.appendChild(style);
+      if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function' && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-session-export-v1', MODAL_CSS))) {
+        const style = doc.createElement('style');
+        style.textContent = MODAL_CSS;
+        sr.appendChild(style);
+      }
 
       const state = {
         format: initialFormat,

@@ -1132,6 +1132,7 @@
 
     const release = (opts = {}) => {
       const shouldLoseContext = opts?.loseContext !== false;
+      try { docObj?.documentElement?.removeAttribute?.('data-ag-webgl-live'); } catch { }
       if (gl) {
         try {
           if (glBuffer) gl.deleteBuffer?.(glBuffer);
@@ -1233,6 +1234,7 @@
         clearCssFallback();
         mode = 'webgl';
         contextLost = false;
+        try { docObj?.documentElement?.setAttribute?.('data-ag-webgl-live', 'true'); } catch { }
         return true;
       } catch {
         return false;
@@ -2000,6 +2002,24 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background-color: rgba(250, 252, 255, 0.90) !important;
+}
+html.ag-dynbg-active.ag-dynbg-webgl-live.ag-dynbg-full-immersive [data-ag-dynbg-chrome="sidebar"]::before,
+html.ag-dynbg-active.ag-dynbg-webgl-live.ag-dynbg-full-immersive [data-ag-dynbg-chrome="topbar"],
+html.ag-dynbg-active.ag-dynbg-webgl-live [data-ag-dynbg-glass="chip"]:not([role="dialog"]):not([aria-modal="true"]),
+html.ag-dynbg-active.ag-dynbg-webgl-live [data-ag-dynbg-glass="chip-subtle"]:not([role="dialog"]):not([aria-modal="true"]),
+html.ag-dynbg-active.ag-dynbg-webgl-live [data-ag-dynbg-glass="title-pill"]:not([role="dialog"]):not([aria-modal="true"]) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgba(18, 19, 24, 0.78) !important;
+}
+html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live.ag-dynbg-full-immersive [data-ag-dynbg-chrome="sidebar"]::before,
+html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live.ag-dynbg-full-immersive [data-ag-dynbg-chrome="topbar"],
+html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="chip"]:not([role="dialog"]):not([aria-modal="true"]),
+html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="chip-subtle"]:not([role="dialog"]):not([aria-modal="true"]),
+html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="title-pill"]:not([role="dialog"]):not([aria-modal="true"]) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgba(248, 250, 252, 0.84) !important;
 }
 `;
   }
@@ -3375,6 +3395,21 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
         rafId = null;
       }
       pausedReason = reason;
+      try { doc?.documentElement?.classList?.remove?.('ag-dynbg-webgl-live'); } catch { }
+    }
+
+    function syncWebglLiveOverdrawGuard() {
+      const rootEl = doc?.documentElement;
+      if (!rootEl || !rootEl.classList) return;
+      const webglLiveOverdrawGuard = Boolean(
+        isCanvasRenderActive()
+        && rafId !== null
+        && !isDocumentHiddenNow()
+        && !isLiteModeSuspended()
+        && !isReducedMotionNow()
+        && (activeState === 'thinking' || activeState === 'answering' || typingBurstActive)
+      );
+      try { rootEl.classList.toggle('ag-dynbg-webgl-live', webglLiveOverdrawGuard); } catch { }
     }
 
     function scheduleNextRaf() {
@@ -3385,6 +3420,7 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
       if (!reqFn) return;
       pausedReason = '';
       rafId = reqFn(onAnimationFrame);
+      syncWebglLiveOverdrawGuard();
     }
 
     function stopLivePollTimer() {
@@ -3494,6 +3530,7 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
         rootEl.classList?.remove?.(
           'ag-dynbg-active',
           'ag-dynbg-thinking',
+          'ag-dynbg-webgl-live',
           'ag-dynbg-light',
           'ag-dynbg-scope-canvas',
           'ag-dynbg-scope-full',
@@ -5250,6 +5287,7 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
       }
       rootEl.classList.toggle('ag-dynbg-active', active);
       rootEl.classList.toggle('ag-dynbg-thinking', thinkingNow);
+      syncWebglLiveOverdrawGuard();
       if (prevActive !== active) {
         try {
           if (typeof win?.dispatchEvent === 'function' && typeof win?.CustomEvent === 'function') {
@@ -5607,6 +5645,10 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
         stopRaf('document_hidden');
         return;
       }
+      if (isLiteModeSuspended()) {
+        stopRaf('lite_mode');
+        return;
+      }
       if (activeState === 'done' && getMaxTarget() <= DYNAMIC_BG_IDLE_EPSILON && getMaxWeight() <= DYNAMIC_BG_IDLE_EPSILON) {
         if (playbackPhase === 'fading') playbackPhase = 'completed';
         releaseActiveCanvasSurface('idle_done');
@@ -5727,11 +5769,20 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
     }
 
     function getTargetFrameIntervalMs() {
+      if (isDocumentHiddenNow() || isLiteModeSuspended()) return 1000;
       if (typingBurstActive) return DYNAMIC_BG_TYPING_BURST_FRAME_INTERVAL_MS;
+      if (activeState === 'answering') {
+        return Math.max(66, cfg.dynamicBgPerfPolicy === 'eco'
+          ? DYNAMIC_BG_ECO_THINKING_FRAME_INTERVAL_MS
+          : DYNAMIC_BG_THINKING_FRAME_INTERVAL_MS);
+      }
       if (isThinkingThrottleActive()) {
         return cfg.dynamicBgPerfPolicy === 'eco'
           ? DYNAMIC_BG_ECO_THINKING_FRAME_INTERVAL_MS
           : DYNAMIC_BG_THINKING_FRAME_INTERVAL_MS;
+      }
+      if (activeState === 'done' || activeState === 'welcome') {
+        return 33;
       }
       return 15;
     }
@@ -5744,6 +5795,10 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
       }
       if (isDocumentHiddenNow()) {
         stopRaf('document_hidden');
+        return;
+      }
+      if (isLiteModeSuspended()) {
+        stopRaf('lite_mode');
         return;
       }
 

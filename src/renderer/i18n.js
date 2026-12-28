@@ -280,6 +280,17 @@ const _EFFECTIVE_RAW_LOCALE_SOURCE = (
   ? _RAW_LOCALE_INSERT
   : (_PREDEFINED_SANDBOX_LOCALE_BUNDLES || {});
 
+const _PRELOADED_EXTERNAL_LOCALES = (
+  (typeof window !== 'undefined' && window && window.__AG_PRELOADED_PANEL_LOCALES__ && typeof window.__AG_PRELOADED_PANEL_LOCALES__ === 'object' && window.__AG_PRELOADED_PANEL_LOCALES__)
+  || (typeof globalThis !== 'undefined' && globalThis && globalThis.__AG_PRELOADED_PANEL_LOCALES__ && typeof globalThis.__AG_PRELOADED_PANEL_LOCALES__ === 'object' && globalThis.__AG_PRELOADED_PANEL_LOCALES__)
+  || null
+);
+const _IS_EXTERNALIZED_LOCALE_MODE = Boolean(
+  _EFFECTIVE_RAW_LOCALE_SOURCE
+  && _EFFECTIVE_RAW_LOCALE_SOURCE.__agPackedLocalesV1__ === 1
+  && _EFFECTIVE_RAW_LOCALE_SOURCE.externalized === true
+);
+
 const _IS_PACKED_LOCALE_MODE = Boolean(
   _EFFECTIVE_RAW_LOCALE_SOURCE
   && _EFFECTIVE_RAW_LOCALE_SOURCE.__agPackedLocalesV1__ === 1
@@ -289,19 +300,102 @@ const _IS_PACKED_LOCALE_MODE = Boolean(
   && !Array.isArray(_EFFECTIVE_RAW_LOCALE_SOURCE.payloads)
 );
 
-const _PACKED_LOCALE_KEYS_JSON = _IS_PACKED_LOCALE_MODE ? _EFFECTIVE_RAW_LOCALE_SOURCE.keysJson : '';
-const _PACKED_LOCALE_PAYLOADS = _IS_PACKED_LOCALE_MODE ? _EFFECTIVE_RAW_LOCALE_SOURCE.payloads : null;
+let _PACKED_LOCALE_KEYS_JSON = _IS_PACKED_LOCALE_MODE ? _EFFECTIVE_RAW_LOCALE_SOURCE.keysJson : '';
+const _PACKED_LOCALE_PAYLOADS = _IS_PACKED_LOCALE_MODE ? Object.assign({}, _EFFECTIVE_RAW_LOCALE_SOURCE.payloads) : null;
+if (_IS_PACKED_LOCALE_MODE && _PRELOADED_EXTERNAL_LOCALES && _PRELOADED_EXTERNAL_LOCALES.__agPackedLocalesV1__ === 1) {
+  if (typeof _PRELOADED_EXTERNAL_LOCALES.keysJson === 'string' && _PRELOADED_EXTERNAL_LOCALES.keysJson.length > 2) {
+    _PACKED_LOCALE_KEYS_JSON = _PRELOADED_EXTERNAL_LOCALES.keysJson;
+  }
+  if (_PRELOADED_EXTERNAL_LOCALES.payloads && typeof _PRELOADED_EXTERNAL_LOCALES.payloads === 'object') {
+    Object.assign(_PACKED_LOCALE_PAYLOADS, _PRELOADED_EXTERNAL_LOCALES.payloads);
+  }
+}
 const _PACKED_LOCALE_CODES = Object.freeze(
   _IS_PACKED_LOCALE_MODE
-    ? Object.keys(_PACKED_LOCALE_PAYLOADS).filter((code) => (
-      code !== '__proto__'
-      && code !== 'constructor'
-      && code !== 'prototype'
-      && typeof _PACKED_LOCALE_PAYLOADS[code] === 'string'
-    ))
+    ? Array.from(new Set([
+        ...Object.keys(_PACKED_LOCALE_PAYLOADS).filter((code) => (
+          code !== '__proto__'
+          && code !== 'constructor'
+          && code !== 'prototype'
+          && typeof _PACKED_LOCALE_PAYLOADS[code] === 'string'
+        )),
+        ...(Array.isArray(_EFFECTIVE_RAW_LOCALE_SOURCE.availableCodes)
+          ? _EFFECTIVE_RAW_LOCALE_SOURCE.availableCodes.filter((code) => (
+              typeof code === 'string' && code !== '__proto__' && code !== 'constructor' && code !== 'prototype'
+            ))
+          : [])
+      ])).sort()
     : []
 );
 const _PACKED_LOCALE_CODE_SET = new Set(_PACKED_LOCALE_CODES);
+const _inflightExternalLocaleLoads = new Map();
+
+function registerExternalPackedLocalePayload(code, keysJson, payloadStr) {
+  if (!_IS_PACKED_LOCALE_MODE || typeof code !== 'string' || !_PACKED_LOCALE_CODE_SET.has(code)) return false;
+  if (typeof keysJson === 'string' && keysJson.length > 2 && (!_PACKED_LOCALE_KEYS_JSON || _PACKED_LOCALE_KEYS_JSON === '[]')) {
+    _PACKED_LOCALE_KEYS_JSON = keysJson;
+    _parsedSharedLocaleKeys = null;
+  }
+  if (typeof payloadStr === 'string' && payloadStr.length > 2) {
+    _PACKED_LOCALE_PAYLOADS[code] = payloadStr;
+    _hydratedBuiltinLocales.delete(code);
+    _purgeLocaleDerivedCaches(code);
+    return true;
+  }
+  return false;
+}
+
+function requestExternalLocaleLoad(code) {
+  if (!_IS_EXTERNALIZED_LOCALE_MODE || typeof code !== 'string' || !_PACKED_LOCALE_CODE_SET.has(code)) return null;
+  if (typeof _PACKED_LOCALE_PAYLOADS[code] === 'string' && _PACKED_LOCALE_PAYLOADS[code].length > 2) return null;
+  if (_inflightExternalLocaleLoads.has(code)) return _inflightExternalLocaleLoads.get(code);
+  const winRef = typeof window !== 'undefined' ? window : null;
+  const loader = (async () => {
+    try {
+      let data = null;
+      if (winRef && typeof winRef.contextMeterAPI?.getPanelLocale === 'function') {
+        data = await winRef.contextMeterAPI.getPanelLocale(code);
+      } else {
+        const bridge = winRef && (winRef.__AGContextMeterBridge || winRef.agContextMeterBridge);
+        if (bridge && typeof bridge.invoke === 'function') {
+          data = await bridge.invoke('context-meter:get-panel-locale', { lang: code });
+        }
+      }
+      if ((!data || !data.ok) && typeof fetch === 'function' && winRef) {
+        const live = winRef.__AGContextMeterLive;
+        if (live && live.port) {
+          const headers = {};
+          if (live.token) headers['X-AG-Context-Token'] = String(live.token);
+          const resp = await fetch(`http://127.0.0.1:${live.port}/panel-locale?lang=${encodeURIComponent(code)}`, { headers });
+          if (resp && resp.ok) data = await resp.json();
+        } else if (winRef.__AGContextMeterBootBackend?.httpBase) {
+          const base = String(winRef.__AGContextMeterBootBackend.httpBase).replace(/\/+$/, '');
+          const resp = await fetch(`${base}/panel-locale?lang=${encodeURIComponent(code)}`);
+          if (resp && resp.ok) data = await resp.json();
+        }
+      }
+      if (data && data.ok && typeof data.payload === 'string') {
+        if (registerExternalPackedLocalePayload(code, data.keysJson, data.payload)) {
+          try {
+            if (winRef && typeof winRef.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+              winRef.dispatchEvent(new CustomEvent('ag-panel-locale-hydrated', { detail: { lang: code } }));
+            }
+          } catch { }
+        }
+      }
+    } catch { }
+    finally {
+      _inflightExternalLocaleLoads.delete(code);
+    }
+  })();
+  _inflightExternalLocaleLoads.set(code, loader);
+  return loader;
+}
+try {
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__AGRequestExternalLocaleLoad = requestExternalLocaleLoad;
+  }
+} catch { }
 
 let _parsedSharedLocaleKeys = null;
 let _localePayloadParseCount = 0;
@@ -345,7 +439,13 @@ function _hydratePackedBuiltinLocale(code) {
     return cached;
   }
   const rawPayload = _PACKED_LOCALE_PAYLOADS[code];
-  if (typeof rawPayload !== 'string') return undefined;
+  if (typeof rawPayload !== 'string') {
+    if (_IS_EXTERNALIZED_LOCALE_MODE) {
+      requestExternalLocaleLoad(code);
+      return {};
+    }
+    return undefined;
+  }
   const sharedKeys = _ensureSharedLocaleKeysParsed();
   const tuple = JSON.parse(rawPayload);
   _localePayloadParseCount += 1;

@@ -3950,16 +3950,17 @@
 
     const onCompositionUpdate = () => {
       isComposing = true;
-      measureAndSyncCaret(false);
+      if (disposed || !getConfig().enabled) return;
+      scheduleCaretSync({ refresh: false, accept: false, sparks: false });
     };
 
     const onCompositionEnd = () => {
       isComposing = false;
       lastCompositionEndAt = nowMs();
+      if (disposed || !getConfig().enabled) return;
       markInteractiveActivity();
       keystrokeEnergy = Math.min(1, keystrokeEnergy + 0.42);
-      syncEditorFrameState(false, true, false);
-      spawnKeystrokeSparks();
+      scheduleCaretSync({ refresh: true, accept: false, sparks: true });
       ensureLoopRunning();
     };
 
@@ -4004,8 +4005,12 @@
         lastObservedChildCount = editorEl.childNodes ? editorEl.childNodes.length : 0;
         lastObservedScrollSig = `${Number(editorEl.scrollTop) || 0}:${Number(editorEl.scrollLeft) || 0}`;
         bumpFrameReadEpoch(win);
-        syncEditorFrameState(force, needRefresh, false);
-        if (needSparks && !isComposing) spawnKeystrokeSparks();
+        if (isComposing && !needRefresh && !force) {
+          measureAndSyncCaret(false);
+        } else {
+          syncEditorFrameState(force, needRefresh, false);
+          if (needSparks && !isComposing) spawnKeystrokeSparks();
+        }
         if (needAccept) checkPendingAcceptance();
       });
     }

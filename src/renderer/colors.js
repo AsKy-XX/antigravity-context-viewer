@@ -1713,6 +1713,16 @@ function syncHostThemeSurfaceCssVars(isLightOverride, opts = {}) {
   const tokenSig = `${isLight ? 'L' : 'D'}|${popoverTone}|${tokens.rawHostBg}|${tokens.bg}|${tokens.fg}|${tokens.card}|${tokens.surface}|${tokens.inset}|${tokens.elevated}|${tokens.popoverBg}|${tokens.rowBg}|${tokens.border}|${tokens.controlBorder}|${docRootStatusVars['--ag-viz-status-warn']}|${docRootStatusVars['--ag-viz-status-error']}`;
   let changed = false;
   const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+  if (typeof globalThis !== 'undefined' && typeof globalThis.__AGWithInternalRootStyleWrite !== 'function') {
+    globalThis.__AGWithInternalRootStyleWrite = (fn) => {
+      _internalRootStyleWriteDepth += 1;
+      try {
+        return typeof fn === 'function' ? fn() : undefined;
+      } finally {
+        _internalRootStyleWriteDepth = Math.max(0, _internalRootStyleWriteDepth - 1);
+      }
+    };
+  }
   _internalRootStyleWriteDepth += 1;
   try {
     for (const node of [host, docEl]) {
@@ -2613,7 +2623,7 @@ function syncHostAccentCssVar(opts = {}) {
     } finally {
       _internalRootStyleWriteDepth = Math.max(0, _internalRootStyleWriteDepth - 1);
     }
-    if (!opts.lightOnly) {
+    if (!opts.lightOnly && !opts.skipFanout) {
       if (typeof syncHostSettingsThemeAttrs === 'function') {
         syncHostSettingsThemeAttrs();
       }
@@ -4327,6 +4337,7 @@ function applyTheme(opts = {}) {
   _lastAppliedFullThemeSig = fullThemeSig;
   syncHostAccentCssVar({
     force: needsFanout,
+    skipFanout: true,
     _precomputedAccent: preAccentHex,
     _surfaceTokens: surfaceSync,
     _awaitingHostPolarityFlip: awaitingHostFlip
@@ -4385,7 +4396,25 @@ function applyTheme(opts = {}) {
   } catch { }
   notifyFspThemeOnly(activeTheme, paletteSig, { tokens: surfaceSync });
   try { if (typeof applyOrbPositionToDom === 'function') applyOrbPositionToDom({ force: true }); } catch { }
-  syncNativeOverlayTheme();
+  scheduleSyncNativeOverlayTheme();
+}
+
+let _syncNativeOverlayThemeRafId = null;
+function scheduleSyncNativeOverlayTheme() {
+  const canDeferBrowserRaf = typeof requestAnimationFrame === 'function'
+    && typeof window !== 'undefined'
+    && typeof window.CSS?.supports === 'function'
+    && !window.__AG_TEST_SYNC_OVERLAY__;
+  if (!canDeferBrowserRaf) {
+    syncNativeOverlayTheme();
+    return;
+  }
+  if (_syncNativeOverlayThemeRafId != null) return;
+  _syncNativeOverlayThemeRafId = requestAnimationFrame(() => {
+    _syncNativeOverlayThemeRafId = null;
+    if (typeof state !== 'undefined' && state?.disposed) return;
+    syncNativeOverlayTheme();
+  });
 }
 
 let lastSyncedOverlayKey = '';
@@ -5038,7 +5067,7 @@ try {
         }
       });
       headStyleObserver.observe(document.head, {
-        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href', 'disabled', 'media']
+        childList: true
       });
       for (const target of [document.documentElement, document.body]) {
         if (!target) continue;
@@ -5122,6 +5151,25 @@ try {
   try { window.addEventListener?.('focus', onWindowFocusAccentSync); } catch { }
   try { window.addEventListener?.('ag-dynbg-active-changed', onDynBgActiveChanged); } catch { }
   try { window.addEventListener?.('ag-host-theme-config-updated', onHostThemeConfigUpdated); } catch { }
+  let unsubIpcHostThemeConfig = null;
+  try {
+    if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.onHostThemeConfigUpdated === 'function') {
+      unsubIpcHostThemeConfig = window.contextMeterAPI.onHostThemeConfigUpdated((cfg) => {
+        if (!cfg || typeof cfg !== 'object') return;
+        try { window.__AGHostThemeConfig = cfg; } catch { }
+        let dispatched = false;
+        try {
+          if (typeof CustomEvent === 'function' && typeof window.dispatchEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('ag-host-theme-config-updated', { detail: cfg }));
+            dispatched = true;
+          }
+        } catch { }
+        if (!dispatched) {
+          onHostThemeConfigUpdated({ detail: cfg });
+        }
+      });
+    }
+  } catch { }
   try { document.addEventListener?.('visibilitychange', onDocVisibilityAccentSync); } catch { }
   if (typeof activeDisposers !== 'undefined' && typeof activeDisposers?.add === 'function') {
     pickerDisposerRegistered = true;
@@ -5179,6 +5227,10 @@ try {
       try { window.removeEventListener?.('focus', onWindowFocusAccentSync); } catch { }
       try { window.removeEventListener?.('ag-dynbg-active-changed', onDynBgActiveChanged); } catch { }
       try { window.removeEventListener?.('ag-host-theme-config-updated', onHostThemeConfigUpdated); } catch { }
+      if (typeof unsubIpcHostThemeConfig === 'function') {
+        try { unsubIpcHostThemeConfig(); } catch { }
+        unsubIpcHostThemeConfig = null;
+      }
       try { document.removeEventListener?.('visibilitychange', onDocVisibilityAccentSync); } catch { }
       try { themeObserver?.disconnect?.(); } catch { }
       themeObserver = null;

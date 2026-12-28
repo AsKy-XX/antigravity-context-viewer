@@ -4180,7 +4180,11 @@
       });
 
       for (let i = 0; i < observedTargets.length; i += 1) {
-        observer.observe(observedTargets[i], { childList: true, subtree: true, characterData: true });
+        const tgt = observedTargets[i];
+        const allowCharData = Boolean(tgt && tgt !== doc.body && tgt !== doc.documentElement);
+        observer.observe(tgt, allowCharData
+          ? { childList: true, subtree: true, characterData: true }
+          : { childList: true, subtree: true });
       }
       return true;
     }
@@ -4216,6 +4220,13 @@
             scanTimer = null;
           }
           cancelPendingScanRaf();
+          if (observer) {
+            try { observer.disconnect(); } catch { }
+            observer = null;
+            observedTargets = [];
+            observingChatRoot = false;
+            pendingWhileHidden = true;
+          }
           return;
         }
         if (ev && ev.type === 'blur') return;

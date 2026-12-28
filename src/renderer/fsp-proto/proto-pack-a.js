@@ -10,6 +10,46 @@
         return { left: 0, top: 0, right: vw, bottom: vh, minX: pad, maxX: Math.max(pad + 1, vw - pad), minY: pad, maxY: Math.max(pad + 1, vh - pad), availW: Math.max(120, vw - pad * 2), availH: Math.max(60, vh - pad * 2), originX: 0, originY: 0 };
       };
   const __AGFspScrollGuard = rootScope.__AGFspScrollGuard || { capture: () => null, restore: () => {} };
+  function createGuardedProtoResizeObserverA(targetEl, onResize) {
+    if (typeof ResizeObserver === 'undefined' || !targetEl || typeof onResize !== 'function') return null;
+    let lastW = -1;
+    let lastH = -1;
+    let rafId = null;
+    const schedule = () => {
+      if (typeof requestAnimationFrame === 'function') {
+        if (rafId != null) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          onResize();
+        });
+      } else {
+        onResize();
+      }
+    };
+    const ro = new ResizeObserver((entries) => {
+      const entry = Array.isArray(entries) && entries.length ? entries[entries.length - 1] : null;
+      const cr = entry && entry.contentRect;
+      if (cr && Number.isFinite(cr.width) && Number.isFinite(cr.height)) {
+        const nw = Math.round(cr.width);
+        const nh = Math.round(cr.height);
+        if (nw <= 0 && nh <= 0) return;
+        if (lastW >= 0 && Math.abs(nw - lastW) < 1 && Math.abs(nh - lastH) < 1) return;
+        lastW = nw;
+        lastH = nh;
+      }
+      schedule();
+    });
+    ro.observe(targetEl);
+    return {
+      disconnect() {
+        if (rafId != null && typeof cancelAnimationFrame === 'function') {
+          try { cancelAnimationFrame(rafId); } catch { }
+          rafId = null;
+        }
+        try { ro.disconnect(); } catch { }
+      }
+    };
+  }
   const __AG_TR__ = function __agProtoTr(lang, zhCn, zhTw, en, vars) {
     const fn = (typeof globalThis !== 'undefined' && typeof globalThis.__AG_TR__ === 'function')
       ? globalThis.__AG_TR__
@@ -2478,8 +2518,7 @@
 
     let ro = null;
     if (!opts.disableResizeObserver && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => render());
-      ro.observe(container);
+      ro = createGuardedProtoResizeObserverA(container, () => render());
     }
     render();
 
@@ -3631,8 +3670,7 @@
 
     let ro = null;
     if (!opts.disableResizeObserver && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => render());
-      ro.observe(container);
+      ro = createGuardedProtoResizeObserverA(container, () => render());
     }
     render();
 
@@ -4866,8 +4904,7 @@
 
     let ro = null;
     if (!opts.disableResizeObserver && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => render());
-      ro.observe(container);
+      ro = createGuardedProtoResizeObserverA(container, () => render());
     }
     render();
 

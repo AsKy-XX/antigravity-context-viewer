@@ -13307,8 +13307,13 @@
         st.deferredOffscreenRafId = requestAnimationFrame(pumpDeferredSlice);
       }
       if (!isLightResize && !deferOffscreen && shouldSnapGeom && !hadNoAnim && !isPointerInteracting() && !st.isLiveResizing) {
-        void grid.offsetWidth;
-        root.classList.remove('fsp-no-card-anim');
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            if (!st.disposed && root) root.classList.remove('fsp-no-card-anim');
+          });
+        } else {
+          root.classList.remove('fsp-no-card-anim');
+        }
       } else if (deferOffscreen && shouldSnapGeom && !hadNoAnim && typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(() => {
           if (!st.disposed && root) root.classList.remove('fsp-no-card-anim');
@@ -16055,10 +16060,35 @@
       }
     }
 
+    function ensureFspProtoStylesMounted(rootEl) {
+      try {
+        const cssText = typeof __AG_FSP_PROTO_CSS__ === 'string' ? __AG_FSP_PROTO_CSS__ : '';
+        if (!cssText) return;
+        const targetRoot = (rootEl && typeof rootEl.getRootNode === 'function') ? rootEl.getRootNode() : null;
+        if (!targetRoot) return;
+        if (typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function') {
+          if (globalThis.__AGAdoptSharedShadowCss(targetRoot, 'ag-fsp-proto-css-v1', cssText, 'ag-fsp-proto-styles')) {
+            return;
+          }
+        }
+        const existing = typeof targetRoot.querySelector === 'function' ? targetRoot.querySelector('#ag-fsp-proto-styles') : null;
+        if (existing) return;
+        const docObj = targetRoot.ownerDocument || (typeof document !== 'undefined' ? document : null);
+        if (!docObj || typeof docObj.createElement !== 'function') return;
+        const stEl = docObj.createElement('style');
+        stEl.id = 'ag-fsp-proto-styles';
+        stEl.textContent = cssText;
+        if (typeof targetRoot.appendChild === 'function') {
+          targetRoot.appendChild(stEl);
+        }
+      } catch { }
+    }
+
     function mount(mountOpts = null) {
       if (st.mounted) return true;
       const root = qs('#fsp-root');
       if (!root) return false;
+      ensureFspProtoStylesMounted(root);
       ensureFspWave1aStyleInjected(root);
       st.liteModeActive = syncFspLiteModeDom(root);
       st.mounted = true;
@@ -16575,30 +16605,36 @@
       const track = _fspRgbaFromHex(t1, light ? 0.06 : 0.065, g('--fsp-track') || (light ? 'rgba(28,29,34,0.06)' : 'rgba(236,236,239,0.065)'));
       const hover = _fspRgbaFromHex(t1, light ? 0.035 : 0.04, g('--fsp-hover') || (light ? 'rgba(28,29,34,0.035)' : 'rgba(236,236,239,0.04)'));
       const sel = _fspRgbaFromHex(t1, light ? 0.06 : 0.07, g('--fsp-sel') || (light ? 'rgba(28,29,34,0.06)' : 'rgba(236,236,239,0.07)'));
-      const ok = g('--fsp-ok') || (light ? '#15803D' : '#2FBF71');
-      const warn = g('--fsp-warn') || (light ? '#B45309' : '#E0A028');
-      const bad = g('--fsp-bad') || _fspMixHex(light ? '#C53030' : '#F08A8A', light ? 0.88 : 0.54, t1, light ? '#C53030' : '#E5534B');
-      const live = g('--fsp-live') || (light ? '#2563EB' : '#338CED');
-      const lv1 = g('--fsp-lv1') || (light ? '#2563EB' : '#338CED');
-      const lv2 = g('--fsp-lv2') || (light ? '#008A70' : '#00A888');
-      const lv3 = g('--fsp-lv3') || (light ? '#B57700' : '#E0A028');
-      const lv4 = g('--fsp-lv4') || (light ? '#DC2626' : '#E5534B');
-      const cMsg = g('--fsp-c-msg') || (light ? '#2563EB' : '#338CED');
-      const cUser = g('--fsp-c-user') || (light ? '#3B82F6' : '#5CA6F8');
-      const cSkill = g('--fsp-c-skill') || (light ? '#828A97' : '#ACACB4');
-      const cMem = g('--fsp-c-mem') || (light ? '#8D95A2' : '#9D9DA7');
+      const vizApi = (typeof globalThis !== 'undefined' && globalThis.__AGChartPalette) || null;
+      const vizPal = vizApi && typeof vizApi.getVizPalette === 'function' ? vizApi.getVizPalette(light) : null;
+      const vizSurf = vizApi && typeof vizApi.getAdaptiveSurfacePalette === 'function'
+        ? vizApi.getAdaptiveSurfacePalette(light, hostTokens || hs || null)
+        : null;
+      const vizTok = (sem, fallback) => vizPal?.semantics?.[sem]?.mid || fallback;
+      const ok = g('--fsp-ok') || vizPal?.status?.ok || (light ? '#15803D' : '#2FBF71');
+      const warn = g('--fsp-warn') || vizPal?.status?.warn || (light ? '#B45309' : '#E0A028');
+      const bad = g('--fsp-bad') || _fspMixHex(vizPal?.status?.error || (light ? '#C53030' : '#F08A8A'), light ? 0.88 : 0.54, t1, light ? '#C53030' : '#E5534B');
+      const live = g('--fsp-live') || vizTok('fresh', light ? '#2563EB' : '#338CED');
+      const lv1 = g('--fsp-lv1') || vizTok('fresh', light ? '#2563EB' : '#338CED');
+      const lv2 = g('--fsp-lv2') || vizTok('cache', light ? '#008A70' : '#00A888');
+      const lv3 = g('--fsp-lv3') || vizTok('tool', light ? '#B57700' : '#E0A028');
+      const lv4 = g('--fsp-lv4') || vizPal?.status?.error || (light ? '#DC2626' : '#E5534B');
+      const cMsg = g('--fsp-c-msg') || vizTok('fresh', light ? '#2563EB' : '#338CED');
+      const cUser = g('--fsp-c-user') || vizTok('user', light ? '#3B82F6' : '#5CA6F8');
+      const cSkill = g('--fsp-c-skill') || vizTok('skills', light ? '#828A97' : '#ACACB4');
+      const cMem = g('--fsp-c-mem') || vizTok('summary', light ? '#8D95A2' : '#9D9DA7');
       const cUnacc = g('--fsp-c-unacc') || (light ? '#9CA3AF' : '#686872');
-      const cStool = g('--fsp-c-stool') || (light ? '#D95A1B' : '#E76624');
-      const cInj = g('--fsp-c-inj') || (light ? '#6B7280' : '#8A8A94');
-      const cSys = g('--fsp-c-sys') || (light ? '#B57700' : '#D28E05');
-      const cMcp = g('--fsp-c-mcp') || (light ? '#008A70' : '#00A888');
+      const cStool = g('--fsp-c-stool') || vizTok('tool', light ? '#D95A1B' : '#E76624');
+      const cInj = g('--fsp-c-inj') || vizTok('injection', light ? '#6B7280' : '#8A8A94');
+      const cSys = g('--fsp-c-sys') || vizTok('system', light ? '#B57700' : '#D28E05');
+      const cMcp = g('--fsp-c-mcp') || vizTok('toolDefs', light ? '#008A70' : '#00A888');
       const cFree = _fspMixHex(t1, light ? 0.11 : 0.12, card, g('--fsp-c-free') || (light ? 'rgba(28,29,34,0.11)' : 'rgba(236,236,239,0.12)'));
       const cellE = _fspRgbaFromHex(t1, light ? 0.045 : 0.04, g('--fsp-cell-e') || (light ? 'rgba(28,29,34,0.045)' : 'rgba(236,236,239,0.04)'));
       const cellS = _fspRgbaFromHex(t1, light ? 0.09 : 0.085, g('--fsp-cell-s') || (light ? 'rgba(28,29,34,0.09)' : 'rgba(236,236,239,0.085)'));
       const ff = st._cachedFspFont || g('--fsp-ff') || '"Google Sans Flex","Google Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif';
       if (!st._cachedFspFont && ff) st._cachedFspFont = ff;
       const vars = {
-        '--card': card, '--raise': raise, '--chrome': chrome, '--canvas': canvas,
+        '--card': card || vizSurf?.card, '--raise': raise, '--chrome': chrome, '--canvas': canvas || vizSurf?.canvas,
         '--t1': t1, '--t2': t2, '--t3': t3, '--ink': t1, '--soft': t2,
         '--line': line, '--line-2': line2, '--track': track, '--hover': hover, '--sel': sel,
         '--ok': ok, '--warn': warn, '--bad': bad, '--live': live,
@@ -16606,17 +16642,17 @@
         '--c-msg': cMsg, '--c-user': cUser, '--c-skill': cSkill, '--c-mem': cMem,
         '--c-unacc': cUnacc, '--c-stool': cStool, '--c-inj': cInj, '--c-sys': cSys, '--c-mcp': cMcp,
         '--c-free': cFree, '--cell-e': cellE, '--cell-s': cellS,
-        '--k-fresh': light ? '#5B8DEF' : '#5F8DE8',
-        '--k-cw': light ? '#C0872A' : '#C9973F',
-        '--k-cache': light ? '#389A8B' : '#3E9E8F',
-        '--k-out': light ? '#2F945A' : '#46AD72',
-        '--k-think': light ? '#C45064' : '#D46A7E',
-        '--c-ttft': light ? '#8693A8' : '#6F7C91',
-        '--c-out': light ? '#2E74D6' : '#3B87E8',
-        '--c-tool': light ? '#BF8128' : '#B9832F',
-        '--c-slow': light ? '#D94E56' : '#E56B6F',
-        '--fresh': light ? '#396bca' : '#75a1f7',
-        '--drop': light ? '#c0382d' : '#ff8376',
+        '--k-fresh': vizTok('fresh', light ? '#5B8DEF' : '#5F8DE8'),
+        '--k-cw': vizTok('cacheWrite', light ? '#C0872A' : '#C9973F'),
+        '--k-cache': vizTok('cache', light ? '#389A8B' : '#3E9E8F'),
+        '--k-out': vizTok('output', light ? '#2F945A' : '#46AD72'),
+        '--k-think': vizTok('thinking', light ? '#C45064' : '#D46A7E'),
+        '--c-ttft': vizTok('system', light ? '#8693A8' : '#6F7C91'),
+        '--c-out': vizTok('fresh', light ? '#2E74D6' : '#3B87E8'),
+        '--c-tool': vizTok('tool', light ? '#BF8128' : '#B9832F'),
+        '--c-slow': vizTok('error', light ? '#D94E56' : '#E56B6F'),
+        '--fresh': vizTok('fresh', light ? '#396bca' : '#75a1f7'),
+        '--drop': vizTok('error', light ? '#c0382d' : '#ff8376'),
         '--free': _fspRgbaFromHex(t1, light ? 0.06 : 0.05, light ? 'rgba(28,29,34,0.06)' : 'rgba(236,236,239,0.05)'),
         '--rb-fill': _fspRgbaFromHex(t1, light ? 0.065 : 0.075, light ? 'rgba(28,29,34,0.065)' : 'rgba(244,244,246,0.075)'),
         '--rb-line': _fspRgbaFromHex(t1, light ? 0.80 : 0.85, light ? 'rgba(28,29,34,0.80)' : 'rgba(244,244,246,0.85)'),
@@ -16625,18 +16661,18 @@
         '--hatch': _fspRgbaFromHex(t1, light ? 0.055 : 0.06, light ? 'rgba(28,29,34,0.055)' : 'rgba(255,255,255,0.06)'),
         '--bar-res-fill': _fspRgbaFromHex(t1, light ? 0.095 : 0.13, light ? 'rgba(28,29,34,0.095)' : 'rgba(235,237,242,0.13)'),
         '--bar-dyn-fill': _fspRgbaFromHex(t1, light ? 0.05 : 0.07, light ? 'rgba(28,29,34,0.05)' : 'rgba(235,237,242,0.07)'),
-        '--k-system': light ? '#7E8BA0' : '#6F7C91',
-        '--k-tools': light ? '#2485B0' : '#3B9CC9',
-        '--k-rules': light ? '#7D8C3F' : '#7E8F3C',
-        '--k-skills': light ? '#A87D30' : '#96773F',
-        '--k-dialogue': light ? '#4E80E3' : '#5F8DE8',
-        '--k-toolresults': light ? '#CF6F32' : '#C9733A',
-        '--k-files': light ? '#319182' : '#3E9E8F',
-        '--k-thinking': light ? '#C4556B' : '#D46A7E',
-        '--c-write': light ? '#4B7BE0' : '#5F8DE8',
-        '--c-read': light ? '#2C8D7E' : '#3E9E8F',
-        '--c-search': light ? '#B8811E' : '#D49B38',
-        '--c-add': light ? '#15803D' : '#2FBF71',
+        '--k-system': vizTok('system', light ? '#7E8BA0' : '#6F7C91'),
+        '--k-tools': vizTok('toolDefs', light ? '#2485B0' : '#3B9CC9'),
+        '--k-rules': vizTok('injection', light ? '#7D8C3F' : '#7E8F3C'),
+        '--k-skills': vizTok('skills', light ? '#A87D30' : '#96773F'),
+        '--k-dialogue': vizTok('fresh', light ? '#4E80E3' : '#5F8DE8'),
+        '--k-toolresults': vizTok('tool', light ? '#CF6F32' : '#C9733A'),
+        '--k-files': vizTok('cache', light ? '#319182' : '#3E9E8F'),
+        '--k-thinking': vizTok('thinking', light ? '#C4556B' : '#D46A7E'),
+        '--c-write': vizTok('fresh', light ? '#4B7BE0' : '#5F8DE8'),
+        '--c-read': vizTok('cache', light ? '#2C8D7E' : '#3E9E8F'),
+        '--c-search': vizTok('cacheWrite', light ? '#B8811E' : '#D49B38'),
+        '--c-add': ok,
         '--c-del': light ? '#DC2626' : '#E5534B',
         '--dir-bg': _fspRgbaFromHex(t1, light ? 0.028 : 0.026, light ? 'rgba(28,29,34,0.028)' : 'rgba(255,255,255,0.026)'),
         '--dir-bd': _fspRgbaFromHex(t1, light ? 0.10 : 0.095, light ? 'rgba(28,29,34,0.10)' : 'rgba(255,255,255,0.095)'),

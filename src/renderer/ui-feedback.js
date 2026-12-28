@@ -53,6 +53,8 @@ const {
   AG_UI_FEEDBACK_STYLE_ID,
   AG_UI_FEEDBACK_CSS,
   ensureUiFeedbackStyles,
+  adoptSharedShadowCss,
+  adoptSharedShadowCssLayers,
   syncUiFeedbackVisibilityState,
   showFeedbackToast,
   dismissFeedbackToast,
@@ -141,13 +143,10 @@ const {
     '.ag-widget-resize-handle',
     '.ctx-widget-resize-edge',
     '.ag-widget-resize-edge',
-    'svg rect[style*="cursor"]',
-    'svg circle[style*="cursor"]',
     'rect[data-step-idx]',
     'circle[data-step-idx]',
     '.om-trace-bar',
-    'svg rect:not(.om-qa-hit-rect):not([data-qa-inspect])',
-    'svg circle',
+    '[data-ag-svg-interactive="true"]',
     '.heat-cell',
     '.heat-dot',
     '.heat-day-cell',
@@ -205,8 +204,7 @@ const {
       `${scopePrefix}.wb-t:active`,
       `${scopePrefix}.sgd.fsp-seg:active`,
       `${scopePrefix}canvas.overlay:active`,
-      `${scopePrefix}svg rect:not(.om-qa-hit-rect):not([data-qa-inspect]):active`,
-      `${scopePrefix}svg circle:active`
+      `${scopePrefix}[data-ag-svg-interactive="true"]:active`
     ].join(',\n');
     const switchRowHoverTargets = [
       `${scopePrefix}.ag-ns-row.is-switch-row:hover:not([data-switch-disabled="true"])`,
@@ -734,21 +732,21 @@ ${activeReadySel} {
 }
 #${GLOBAL_TOAST_ID}[data-tone="ok"],
 .ag-fb-toast[data-tone="ok"] {
-  border-color: rgba(34, 197, 94, 0.44);
+  border-color: color-mix(in srgb, var(--ag-viz-status-ok, #22c55e) 44%, transparent);
 }
 #${GLOBAL_TOAST_ID}[data-tone="info"],
 .ag-fb-toast[data-tone="info"] {
-  border-color: rgba(96, 165, 250, 0.42);
+  border-color: color-mix(in srgb, var(--ag-viz-status-info, var(--ag-host-accent, #60a5fa)) 42%, transparent);
 }
 #${GLOBAL_TOAST_ID}[data-tone="warn"],
 .ag-fb-toast[data-tone="warn"] {
-  border-color: rgba(245, 158, 11, 0.52);
-  color: #fde68a;
+  border-color: color-mix(in srgb, var(--ag-viz-status-warn, #f59e0b) 52%, transparent);
+  color: color-mix(in srgb, var(--ag-viz-status-warn, #fde68a) 78%, var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6)));
 }
 #${GLOBAL_TOAST_ID}[data-tone="err"],
 .ag-fb-toast[data-tone="err"] {
-  border-color: rgba(239, 68, 68, 0.56);
-  color: #fecaca;
+  border-color: color-mix(in srgb, var(--ag-viz-status-error, #ef4444) 56%, transparent);
+  color: color-mix(in srgb, var(--ag-viz-status-error, #fecaca) 78%, var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6)));
 }
 html[data-ag-popover-tone="light"] #${GLOBAL_TOAST_ID}[data-tone="warn"],
 html[data-ag-popover-tone="light"] .ag-fb-toast[data-tone="warn"],
@@ -757,8 +755,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
 [data-ag-page-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-fb-toast[data-tone="warn"],
 #${GLOBAL_TOAST_ID}[data-theme="light"][data-tone="warn"],
 .ag-fb-toast[data-theme="light"][data-tone="warn"] {
-  border-color: rgba(180, 83, 9, 0.44);
-  color: #92400e;
+  border-color: color-mix(in srgb, var(--ag-viz-status-warn, #b45309) 46%, transparent);
+  color: color-mix(in srgb, var(--ag-viz-status-warn, #92400e) 82%, var(--ag-panel-popover-fg, #18181b));
 }
 html[data-ag-popover-tone="light"] #${GLOBAL_TOAST_ID}[data-tone="err"],
 html[data-ag-popover-tone="light"] .ag-fb-toast[data-tone="err"],
@@ -767,8 +765,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) #${GLOBAL_TOAST_ID}[
 [data-ag-page-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-fb-toast[data-tone="err"],
 #${GLOBAL_TOAST_ID}[data-theme="light"][data-tone="err"],
 .ag-fb-toast[data-theme="light"][data-tone="err"] {
-  border-color: rgba(185, 28, 28, 0.45);
-  color: #b91c1c;
+  border-color: color-mix(in srgb, var(--ag-viz-status-error, #b91c1c) 48%, transparent);
+  color: color-mix(in srgb, var(--ag-viz-status-error, #b91c1c) 84%, var(--ag-panel-popover-fg, #18181b));
 }
 #${GLOBAL_TOAST_ID}.is-leaving,
 .ag-fb-toast.is-leaving {
@@ -1101,13 +1099,97 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
   ];
 
   const AG_UI_FEEDBACK_CSS = buildGlobalUiFeedbackCss() + '\n' + buildFeedbackCss('');
+  const LIGHT_SCOPE_COMBINED_SELECTOR = LIGHT_SCOPES.map((sc) => String(sc || '').trim()).filter(Boolean).join(', ');
+  let _cachedLightDomFeedbackCss = '';
+  const _sharedFeedbackSheetByWin = new WeakMap();
+  const _lightScopeTaggedDocs = new WeakSet();
+
+  function markLightFeedbackScopeEl(el) {
+    try {
+      if (el && el.nodeType === 1 && typeof el.setAttribute === 'function') {
+        if (el.getAttribute?.('data-ag-fb') !== '1') el.setAttribute('data-ag-fb', '1');
+        if (el.getAttribute?.('data-ag-fb-scope') !== 'true') el.setAttribute('data-ag-fb-scope', 'true');
+      }
+    } catch { }
+  }
+
+  function tagLightFeedbackScopes(docObj) {
+    try {
+      if (!docObj || !LIGHT_SCOPE_COMBINED_SELECTOR || typeof docObj.querySelectorAll !== 'function') return;
+      const matches = docObj.querySelectorAll(LIGHT_SCOPE_COMBINED_SELECTOR);
+      for (let i = 0; i < matches.length; i += 1) markLightFeedbackScopeEl(matches[i]);
+      if (_lightScopeTaggedDocs.has(docObj)) return;
+      _lightScopeTaggedDocs.add(docObj);
+      const scanAdded = (records) => {
+        if (!Array.isArray(records)) return;
+        for (let i = 0; i < records.length; i += 1) {
+          const added = records[i]?.addedNodes;
+          if (!added || !added.length) continue;
+          const tgt = records[i]?.target;
+          if (tgt && tgt.nodeType === 1 && typeof tgt.closest === 'function' && tgt.closest('[data-ag-fb="1"]')) {
+            continue;
+          }
+          for (let j = 0; j < added.length; j += 1) {
+            const node = added[j];
+            if (!node || node.nodeType !== 1) continue;
+            try {
+              if (typeof node.matches === 'function' && node.matches(LIGHT_SCOPE_COMBINED_SELECTOR)) {
+                markLightFeedbackScopeEl(node);
+                continue;
+              }
+              if (node.childElementCount > 0 && typeof node.querySelectorAll === 'function') {
+                const sub = node.querySelectorAll(LIGHT_SCOPE_COMBINED_SELECTOR);
+                for (let k = 0; k < sub.length; k += 1) markLightFeedbackScopeEl(sub[k]);
+              }
+            } catch { }
+          }
+        }
+      };
+      const winObj = docObj.defaultView || (typeof window !== 'undefined' ? window : null);
+      const bus = winObj?.__AGHostDomMutationBus || winObj?.__AGSharedDomBus;
+      if (bus && bus.doc === docObj && bus.bodyDomBus && typeof bus.bodyDomBus.subscribe === 'function') {
+        bus.bodyDomBus.subscribe(scanAdded);
+      } else if (typeof MutationObserver === 'function' && (docObj.body || docObj.documentElement)) {
+        const mo = new MutationObserver(scanAdded);
+        mo.observe(docObj.body || docObj.documentElement, { childList: true, subtree: true });
+      }
+      // Re-scan once whenever returning from hidden state, since bodyDomBus disconnects while hidden
+      docObj.addEventListener?.('visibilitychange', () => {
+        if (docObj.hidden) return;
+        try {
+          const refreshed = docObj.querySelectorAll(LIGHT_SCOPE_COMBINED_SELECTOR);
+          for (let i = 0; i < refreshed.length; i += 1) markLightFeedbackScopeEl(refreshed[i]);
+        } catch { }
+      }, { passive: true });
+    } catch { }
+  }
+
+  function compactFeedbackCssText(cssText) {
+    const raw = String(cssText || '');
+    if (!raw) return '';
+    const tokens = [];
+    const masked = raw.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, (m) => {
+      const idx = tokens.length;
+      tokens.push(m);
+      return `__AG_CSS_STR_${idx}__`;
+    });
+    const compacted = masked
+      .replace(/\s+/g, ' ')
+      .replace(/\s*\{\s*/g, '{')
+      .replace(/\s*\}\s*/g, '}')
+      .replace(/\s*;\s*/g, ';')
+      .replace(/,\s+/g, ',')
+      .replace(/;\}/g, '}')
+      .trim();
+    return compacted.replace(/__AG_CSS_STR_(\d+)__/g, (_, i) => tokens[Number(i)] || '');
+  }
 
   function buildLightDomFeedbackCss() {
-    const parts = [buildGlobalUiFeedbackCss()];
-    for (const sc of LIGHT_SCOPES) {
-      parts.push(buildFeedbackCss(sc));
-    }
-    parts.push(`
+    if (_cachedLightDomFeedbackCss) return _cachedLightDomFeedbackCss;
+    const parts = [
+      buildGlobalUiFeedbackCss(),
+      buildFeedbackCss('[data-ag-fb] '),
+      `
 .ag-cm-host-nav-item:hover:not(:disabled) { cursor: pointer; filter: brightness(1.06); transition: transform 80ms cubic-bezier(0.2, 0, 0, 1), filter 110ms ease, opacity 110ms ease; }
 .ag-cm-host-nav-item:active:not(:disabled) { transform: translate3d(0, 0, 0) scale(0.97); filter: brightness(0.92); transition: transform 65ms cubic-bezier(0.2, 0, 0, 1), filter 65ms ease, opacity 65ms ease; }
 .ag-cm-host-nav-item:focus-visible { outline: 2px solid var(--ag-host-accent, var(--primary, #4f8cff)); outline-offset: 2px; }
@@ -1118,8 +1200,126 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
     transform: none !important;
   }
 }
-    `.trim());
-    return parts.join('\n');
+      `.trim()
+    ];
+    _cachedLightDomFeedbackCss = compactFeedbackCssText(parts.join('\n'));
+    return _cachedLightDomFeedbackCss;
+  }
+
+  function tryAdoptSharedFeedbackSheet(target, isDoc, cssText) {
+    try {
+      if (!target || !Array.isArray(target.adoptedStyleSheets)) return false;
+      const docObj = isDoc ? target : (target.ownerDocument || (typeof document !== 'undefined' ? document : null));
+      const winObj = docObj?.defaultView || (typeof window !== 'undefined' ? window : null);
+      const SheetCtor = winObj?.CSSStyleSheet || (typeof CSSStyleSheet === 'function' ? CSSStyleSheet : null);
+      if (typeof SheetCtor !== 'function') return false;
+      const cacheKeyObj = winObj || docObj || target;
+      let bucket = _sharedFeedbackSheetByWin.get(cacheKeyObj);
+      if (!bucket) {
+        bucket = { docSheet: null, docCss: '', shadowSheet: null, shadowCss: '' };
+        _sharedFeedbackSheetByWin.set(cacheKeyObj, bucket);
+      }
+      let sheet = isDoc ? bucket.docSheet : bucket.shadowSheet;
+      const prevSheet = sheet;
+      const prevCss = isDoc ? bucket.docCss : bucket.shadowCss;
+      if (!sheet || prevCss !== cssText) {
+        sheet = new SheetCtor();
+        if (typeof sheet.replaceSync !== 'function') return false;
+        sheet.replaceSync(cssText);
+        if (isDoc) {
+          bucket.docSheet = sheet;
+          bucket.docCss = cssText;
+        } else {
+          bucket.shadowSheet = sheet;
+          bucket.shadowCss = cssText;
+        }
+      }
+      const curSheets = target.adoptedStyleSheets;
+      const filtered = (prevSheet && prevSheet !== sheet)
+        ? curSheets.filter((s) => s !== prevSheet)
+        : curSheets;
+      if (!filtered.includes(sheet)) {
+        target.adoptedStyleSheets = [...filtered, sheet];
+      } else if (filtered !== curSheets) {
+        target.adoptedStyleSheets = filtered;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const _sharedNamedSheetsByWin = new WeakMap();
+
+  function adoptSharedShadowCssLayers(target, layers, fallbackStyleId) {
+    if (!target) return false;
+    const validLayers = Array.isArray(layers)
+      ? layers.filter((layer) => layer && typeof layer.css === 'string' && layer.css.length > 0)
+      : [];
+    if (validLayers.length === 0) return true;
+    try {
+      if (Array.isArray(target.adoptedStyleSheets)) {
+        const docObj = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
+        const winObj = docObj?.defaultView || (typeof window !== 'undefined' ? window : null);
+        const SheetCtor = winObj?.CSSStyleSheet || (typeof CSSStyleSheet === 'function' ? CSSStyleSheet : null);
+        if (typeof SheetCtor === 'function') {
+          const cacheKeyObj = winObj || docObj || target;
+          let sheetMap = _sharedNamedSheetsByWin.get(cacheKeyObj);
+          if (!sheetMap) {
+            sheetMap = new Map();
+            _sharedNamedSheetsByWin.set(cacheKeyObj, sheetMap);
+          }
+          const staleSheets = new Set();
+          const toAdd = [];
+          for (const layer of validLayers) {
+            const key = String(layer.key || '');
+            let entry = key ? sheetMap.get(key) : null;
+            if (!entry || entry.css !== layer.css) {
+              if (entry && entry.sheet) staleSheets.add(entry.sheet);
+              const sheet = new SheetCtor();
+              if (typeof sheet.replaceSync !== 'function') throw new Error('no-replaceSync');
+              sheet.replaceSync(layer.css);
+              entry = { sheet, css: layer.css };
+              if (key) sheetMap.set(key, entry);
+            }
+            if (!target.adoptedStyleSheets.includes(entry.sheet) && !toAdd.includes(entry.sheet)) {
+              toAdd.push(entry.sheet);
+            }
+          }
+          if (staleSheets.size > 0 || toAdd.length > 0) {
+            const baseList = staleSheets.size > 0
+              ? target.adoptedStyleSheets.filter((s) => !staleSheets.has(s))
+              : target.adoptedStyleSheets;
+            target.adoptedStyleSheets = [...baseList, ...toAdd];
+          }
+          return true;
+        }
+      }
+    } catch { }
+    try {
+      const docObj = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
+      if (!docObj || typeof docObj.createElement !== 'function') return false;
+      const mergedCss = validLayers.map((l) => l.css).join('\n');
+      let styleEl = fallbackStyleId
+        ? ((typeof target.getElementById === 'function' ? target.getElementById(fallbackStyleId) : null)
+          || target.querySelector?.(`#${fallbackStyleId}`))
+        : null;
+      if (!styleEl) {
+        styleEl = docObj.createElement('style');
+        if (fallbackStyleId) styleEl.id = fallbackStyleId;
+        styleEl.textContent = mergedCss;
+        target.appendChild(styleEl);
+      } else if (styleEl.textContent !== mergedCss) {
+        styleEl.textContent = mergedCss;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function adoptSharedShadowCss(target, sheetKey, cssText, fallbackStyleId) {
+    return adoptSharedShadowCssLayers(target, [{ key: sheetKey, css: cssText }], fallbackStyleId);
   }
 
   const trackedShadowHostsByDoc = new WeakMap();
@@ -1293,8 +1493,12 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       const target = rootOrDoc || (typeof document !== 'undefined' ? document : null);
       if (!target) return null;
       const isDoc = target.nodeType === 9;
-      if (isDoc) syncUiFeedbackVisibilityState(target);
-      else registerShadowHostForVisibility(target);
+      if (isDoc) {
+        syncUiFeedbackVisibilityState(target);
+        tagLightFeedbackScopes(target);
+      } else {
+        registerShadowHostForVisibility(target);
+      }
       installMagneticSegmentedGliderDelegate(target);
       enhanceRangeSliders(target);
       const parent = isDoc ? (target.head || target.documentElement) : target;
@@ -1302,27 +1506,28 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       const existing = isDoc
         ? (typeof target.getElementById === 'function' ? target.getElementById(AG_UI_FEEDBACK_STYLE_ID) : null)
         : (typeof target.querySelector === 'function' ? target.querySelector(`#${AG_UI_FEEDBACK_STYLE_ID}`) : null);
+      const cssText = isDoc ? buildLightDomFeedbackCss() : AG_UI_FEEDBACK_CSS;
       if (existing) {
-        const nextCss = isDoc ? buildLightDomFeedbackCss() : AG_UI_FEEDBACK_CSS;
-        if (typeof existing.textContent === 'string' && existing.textContent !== nextCss) {
-          existing.textContent = nextCss;
+        if (typeof existing.textContent === 'string' && existing.textContent !== cssText) {
+          existing.textContent = cssText;
         }
         return existing;
       }
       if (!isDoc && typeof target.querySelector === 'function') {
         const baseStyle = target.querySelector('style');
-        if (baseStyle && typeof baseStyle.textContent === 'string' && baseStyle.getAttribute?.('data-ag-ui-feedback-appended') !== 'true' && !baseStyle.textContent.includes('@keyframes agFbSpin')) {
-          baseStyle.textContent += '\n' + AG_UI_FEEDBACK_CSS;
-          try { baseStyle.setAttribute?.('data-ag-ui-feedback-appended', 'true'); } catch { }
+        if (baseStyle && typeof baseStyle.textContent === 'string' && (baseStyle.getAttribute?.('data-ag-ui-feedback-appended') === 'true' || baseStyle.textContent.includes('@keyframes agFbSpin'))) {
           return baseStyle;
         }
+      }
+      if (tryAdoptSharedFeedbackSheet(target, isDoc, cssText)) {
+        return target;
       }
       const docObj = isDoc ? target : (target.ownerDocument || (typeof document !== 'undefined' ? document : null));
       if (!docObj || typeof docObj.createElement !== 'function') return null;
       if (!isDoc && typeof target.querySelector !== 'function') return null;
       const st = docObj.createElement('style');
       st.id = AG_UI_FEEDBACK_STYLE_ID;
-      st.textContent = isDoc ? buildLightDomFeedbackCss() : AG_UI_FEEDBACK_CSS;
+      st.textContent = cssText;
       parent.appendChild(st);
       return st;
     } catch {
@@ -2325,6 +2530,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
     AG_UI_FEEDBACK_STYLE_ID,
     AG_UI_FEEDBACK_CSS,
     ensureUiFeedbackStyles,
+    adoptSharedShadowCss,
+    adoptSharedShadowCssLayers,
     syncUiFeedbackVisibilityState,
     showFeedbackToast,
     dismissFeedbackToast,
@@ -3138,6 +3345,8 @@ try {
     globalThis.__agEnhanceRangeSliders = enhanceRangeSliders;
     globalThis.computeRangeSliderPercent = computeRangeSliderPercent;
     globalThis.syncRangeSliderPercent = syncRangeSliderPercent;
+    globalThis.__AGAdoptSharedShadowCss = adoptSharedShadowCss;
+    globalThis.__AGAdoptSharedShadowCssLayers = adoptSharedShadowCssLayers;
   }
 } catch { }
 
@@ -3148,6 +3357,8 @@ if (typeof module !== 'undefined' && module.exports) {
     AG_UI_FEEDBACK_CSS,
     isUiFeedbackHiddenOrMinimized,
     ensureUiFeedbackStyles,
+    adoptSharedShadowCss,
+    adoptSharedShadowCssLayers,
     syncUiFeedbackVisibilityState,
     showFeedbackToast,
     dismissFeedbackToast,

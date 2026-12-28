@@ -3850,8 +3850,15 @@ const {
     }, 3000);
   }
 
-  function buildNativeSettingsPageCss() {
-    var cssResult = `
+  let _cachedNativeSettingsBaseCss = '';
+
+  function buildNativeSettingsPageCss(options) {
+    const opts = options && typeof options === 'object' ? options : null;
+    const scope = opts && typeof opts.scope === 'string' ? opts.scope : 'full';
+    const includeUiFeedback = opts && opts.includeUiFeedback === false ? false : true;
+    const baseOnly = Boolean(opts && opts.baseOnly === true);
+    if (!_cachedNativeSettingsBaseCss) {
+      _cachedNativeSettingsBaseCss = `
 :host {
   display: block;
   position: relative;
@@ -3892,8 +3899,8 @@ b, strong { font-weight: 450; }
   --ag-ns-surface: var(--ag-hs-surface, var(--ag-custom-panel-bg, var(--ag-host-bg, var(--background, #181818))));
   --ag-ns-surface-subtle: color-mix(in srgb, var(--ag-ns-text-primary) 5%, var(--ag-ns-surface));
   --ag-ns-bg-card: transparent;
-  --ag-ns-bg-modal: var(--ag-panel-card, #1e1e24);
-  --ag-ns-border-modal: rgba(255, 255, 255, 0.14);
+  --ag-ns-bg-modal: var(--ag-panel-popover-bg, var(--ag-panel-card, #1e1e24));
+  --ag-ns-border-modal: var(--ag-panel-popover-border, var(--ag-host-border, rgba(255, 255, 255, 0.14)));
   --ag-ns-shadow-modal: 0 24px 56px rgba(0, 0, 0, 0.58);
   --ag-ns-modal-risk-fg: #f87171;
   --ag-ns-modal-risk-bg: rgba(239, 68, 68, 0.16);
@@ -3946,8 +3953,8 @@ b, strong { font-weight: 450; }
   --ag-ns-accent-soft: var(--ag-ns-accent-text);
   --ag-ns-accent-ring: color-mix(in srgb, var(--ag-ns-accent-border) 28%, transparent);
   --ag-ns-accent-selected-bg: color-mix(in srgb, var(--ag-ns-accent) 16%, transparent);
-  --ag-ns-dd-menu-bg: var(--ag-panel-card, #1e1e22);
-  --ag-ns-dd-menu-border: rgba(255, 255, 255, 0.14);
+  --ag-ns-dd-menu-bg: var(--ag-panel-popover-bg, var(--ag-panel-card, #1e1e22));
+  --ag-ns-dd-menu-border: var(--ag-panel-popover-border, var(--ag-host-border, rgba(255, 255, 255, 0.14)));
   --ag-ns-dd-menu-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.38);
   --ag-ns-dd-item-hover: rgba(255, 255, 255, 0.08);
   --ag-ns-cand-checked-bg: color-mix(in srgb, var(--ag-ns-accent) 15%, transparent);
@@ -3967,8 +3974,8 @@ b, strong { font-weight: 450; }
   --ag-ns-surface: var(--ag-hs-surface, var(--ag-custom-panel-bg, var(--ag-host-bg, var(--background, #FFFFFF))));
   --ag-ns-surface-subtle: color-mix(in srgb, var(--ag-ns-text-primary) 5%, var(--ag-ns-surface));
   --ag-ns-bg-card: transparent;
-  --ag-ns-bg-modal: var(--ag-panel-card, #FFFFFF);
-  --ag-ns-border-modal: rgba(15, 23, 42, 0.12);
+  --ag-ns-bg-modal: var(--ag-panel-popover-bg, var(--ag-panel-card, #FFFFFF));
+  --ag-ns-border-modal: var(--ag-panel-popover-border, var(--ag-host-border, rgba(15, 23, 42, 0.12)));
   --ag-ns-shadow-modal: 0 24px 56px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
   --ag-ns-modal-risk-fg: #dc2626;
   --ag-ns-modal-risk-bg: rgba(220, 38, 38, 0.10);
@@ -4022,8 +4029,8 @@ b, strong { font-weight: 450; }
   --ag-ns-accent-soft: var(--ag-ns-accent-text);
   --ag-ns-accent-ring: color-mix(in srgb, var(--ag-ns-accent-border) 24%, transparent);
   --ag-ns-accent-selected-bg: color-mix(in srgb, var(--ag-ns-accent) 12%, transparent);
-  --ag-ns-dd-menu-bg: var(--ag-panel-card, #FFFFFF);
-  --ag-ns-dd-menu-border: rgba(0, 0, 0, 0.12);
+  --ag-ns-dd-menu-bg: var(--ag-panel-popover-bg, var(--ag-panel-card, #FFFFFF));
+  --ag-ns-dd-menu-border: var(--ag-panel-popover-border, var(--ag-host-border, rgba(0, 0, 0, 0.12)));
   --ag-ns-dd-menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.08);
   --ag-ns-dd-item-hover: rgba(0, 0, 0, 0.05);
   --ag-ns-cand-checked-bg: color-mix(in srgb, var(--ag-ns-accent) 10%, transparent);
@@ -7954,13 +7961,32 @@ svg[hidden] {
 #ag-star-claimed-box[hidden] {
   display: none !important;
 }
-` + (typeof AG_UI_FEEDBACK_CSS === 'string' ? ('\n' + AG_UI_FEEDBACK_CSS) : '') + (resolveTypingPredictionFxHelper()?.buildTypingPredictionSettingsCss?.() || '') + (resolveDynamicBgHelper()?.buildDynamicBgSettingsCss?.() || '') + (resolveStarBadgeHelper()?.buildStarBadgeCss?.() || '') + (resolveQuickPortalHelper()?.buildQuickPortalCss?.() || '') + (typeof globalThis !== 'undefined' && typeof globalThis.AGPlanPageRedesign?.buildMetallicTierBadgeCss === 'function' ? ('\n' + globalThis.AGPlanPageRedesign.buildMetallicTierBadgeCss({ scope: '', lightScope: ':host([data-theme="light"]), :host([data-panel-tone="light"])' })) : '');
+`;
+    }
+    if (baseOnly) return _cachedNativeSettingsBaseCss;
+    const isFullOrSettings = scope === 'full' || scope === 'settings';
+    const isAccounts = scope === 'accounts';
+    let cssResult = opts && opts.skipBase ? '' : _cachedNativeSettingsBaseCss;
+    if (includeUiFeedback && typeof AG_UI_FEEDBACK_CSS === 'string') {
+      cssResult += '\n' + AG_UI_FEEDBACK_CSS;
+    }
+    if (isFullOrSettings) {
+      cssResult += (resolveTypingPredictionFxHelper()?.buildTypingPredictionSettingsCss?.() || '')
+        + (resolveDynamicBgHelper()?.buildDynamicBgSettingsCss?.() || '')
+        + (resolveStarBadgeHelper()?.buildStarBadgeCss?.() || '')
+        + (resolveQuickPortalHelper()?.buildQuickPortalCss?.() || '');
+    }
+    if ((isFullOrSettings || isAccounts) && typeof globalThis !== 'undefined' && typeof globalThis.AGPlanPageRedesign?.buildMetallicTierBadgeCss === 'function') {
+      cssResult += '\n' + globalThis.AGPlanPageRedesign.buildMetallicTierBadgeCss({ scope: '', lightScope: ':host([data-theme="light"]), :host([data-panel-tone="light"])' });
+    }
     // @ag-ide-exclude-start:config-backup-sync
-    var cbsCss = resolveConfigBackupSyncHelper()?.buildConfigBackupSyncCss?.() || '';
-    if (cbsCss) cssResult += '\n' + cbsCss;
+    if (isFullOrSettings) {
+      var cbsCss = resolveConfigBackupSyncHelper()?.buildConfigBackupSyncCss?.() || '';
+      if (cbsCss) cssResult += '\n' + cbsCss;
+    }
     // @ag-ide-exclude-end:config-backup-sync
     // @ag-ide-exclude-start:gemini-reset-announcement
-    if (typeof buildGeminiResetAnnouncementCss === 'function') {
+    if ((isFullOrSettings || isAccounts) && typeof buildGeminiResetAnnouncementCss === 'function') {
       cssResult += '\n' + buildGeminiResetAnnouncementCss();
     }
     // @ag-ide-exclude-end:gemini-reset-announcement
@@ -12030,10 +12056,21 @@ svg[hidden] {
 
       var thumbSx = w / baseW;
       var thumbSy = h / baseH;
-      pillEl.style.transform = 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, 0) scale(' + thumbSx.toFixed(4) + ', ' + thumbSy.toFixed(4) + ')';
+      var isLitePaint = Boolean(
+        (typeof document !== 'undefined' && (document.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true' || document.body?.getAttribute?.('data-ag-lite-mode') === 'true'))
+        || trackEl.closest?.('[data-ag-lite-mode="true"]')
+        || trackEl.getRootNode?.()?.host?.getAttribute?.('data-ag-lite-mode') === 'true'
+      );
+      if (isLitePaint) {
+        var needsScale = Math.abs(thumbSx - 1) > 0.002 || Math.abs(thumbSy - 1) > 0.002;
+        pillEl.style.transform = 'translate(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px)'
+          + (needsScale ? (' scale(' + thumbSx.toFixed(4) + ', ' + thumbSy.toFixed(4) + ')') : '');
+      } else {
+        pillEl.style.transform = 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, 0) scale(' + thumbSx.toFixed(4) + ', ' + thumbSy.toFixed(4) + ')';
+      }
       pillEl.style.opacity = clamp(1 - liftClamped * 4, 0, 1).toFixed(3);
 
-      var lensOn = (liftClamped > 0.015 || isPointerDown || isDragging) && !isReducedMotion();
+      var lensOn = (liftClamped > 0.015 || isPointerDown || isDragging) && !isReducedMotion() && !isLitePaint;
       if (lensEl && lensEl.style) {
         var effGrowX = Math.min(growX, Math.max(10, w * 0.34));
         var effGrowY = Math.min(growY, Math.max(8, h * 0.50));
@@ -12046,7 +12083,11 @@ svg[hidden] {
         var lensY = y - curGrowY * 0.5;
         var lensSx = (lensW / baseW) * (1 + velStretch);
         var lensSy = (lensH / baseH) * (1 - velStretch * 0.35);
-        lensEl.style.transform = 'translate3d(' + lensX.toFixed(2) + 'px, ' + lensY.toFixed(2) + 'px, 0) scale(' + lensSx.toFixed(4) + ', ' + lensSy.toFixed(4) + ')';
+        if (isLitePaint) {
+          lensEl.style.transform = 'none';
+        } else {
+          lensEl.style.transform = 'translate3d(' + lensX.toFixed(2) + 'px, ' + lensY.toFixed(2) + 'px, 0) scale(' + lensSx.toFixed(4) + ', ' + lensSy.toFixed(4) + ')';
+        }
         lensEl.style.opacity = lensOn ? clamp(liftClamped * 4, 0, 1).toFixed(3) : '0';
         if (lensVisible !== lensOn) {
           lensVisible = lensOn;

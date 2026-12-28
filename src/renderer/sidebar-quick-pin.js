@@ -1362,7 +1362,7 @@
       const MO = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
       if (MO && doc.body) {
         refreshCachedConvViews();
-        observer = new MO((mutations) => {
+        const handleQuickPinMutations = (mutations) => {
           if (disposed || !mutations || mutations.length === 0) return;
           refreshCachedConvViews(false, mutations);
           refreshCachedSidebarEl();
@@ -1397,15 +1397,22 @@
             }
           }
           if (needsSchedule) scheduleSync();
-        });
-        try {
-          observer.observe(doc.body, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ['data-pinned']
-          });
-        } catch { }
+        };
+        const sharedBusQp = (doc.defaultView || (typeof window !== 'undefined' ? window : null))?.__AGHostDomMutationBus;
+        if (sharedBusQp && sharedBusQp.doc === doc && sharedBusQp.bodyAttrDomBus && typeof sharedBusQp.bodyAttrDomBus.subscribe === 'function') {
+          const unsubQp = sharedBusQp.bodyAttrDomBus.subscribe(handleQuickPinMutations);
+          observer = { disconnect: unsubQp };
+        } else {
+          observer = new MO(handleQuickPinMutations);
+          try {
+            observer.observe(doc.body, {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ['data-pinned']
+            });
+          } catch { }
+        }
       }
     }
 
