@@ -1,50 +1,84 @@
-# v1.2.19
+# v1.2.20
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.19_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.19_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.19_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.19.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.20_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.20_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.20_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.20.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复存储清理中心内容截断、原生滚动条消失与 Tab 2 底部操作栏遮挡问题 (`#617` / `PR #618`)**. 将「会话状态持久化」与「插件统计缓存与历史备份 / 受保护核心资产」卡片归位至 Tab 3「全局缓存与保险箱」滚动区内, 释放 Tab 1 与 Tab 2 纵向空间; 为全量滚动容器补齐 `data-native-scrollbar="true"` 及高权重 6px 细滚动条覆盖规则并提升滑块与回退态边框对比度. 解耦 Tab 2 滚动躯干 `.ag-scc-all-body-scroll` 与固定底栏 `.ag-scc-footer`, 在 `1280×820` 与 `1440×900` 标准视口消除多余外层双滚动条, 在矮视口下平滑启用外层兜底滚动且保证会话列表末行与底栏物理隔离零遮挡.
-- **独立保留策略复选框样式类名并保持会话选择契约完整 (`PR #618`)**. 将 Tab 3 保留策略子项复选框拆分为独立语义类名 `.ag-scc-retention-checkbox` 并与 `.ag-scc-row-checkbox` 共用自定义复选框主题规则, 保持 Tab 2 会话行批量选择复选框节点契约清晰无冲突.
-- **加固左侧栏「侧栏救援」入口单列防挤压、去重与根边界定位 (`#617` / `PR #618`)**. 清洗宿主行包装的横向 flex 类并强制 `[data-ag-rescue-row="true"]` 单列纵向全宽展示, 补齐 `.ag-panel-rescue-dock-btn` 类选择器主题兜底与 `data-ag-ws-owned` / `data-ag-meter-ui` / `data-ag-plugin-i18n` 白名单属性. 强化 `resolveRescueSidebarNavContainer` 与僵尸节点清理保护, 支持穿透 `1~3` 层单按钮包装容器、跳过插件自有行并守卫 `<aside>` 根边界, 避免掉入会话列表下方或误删浮层与原生导航按钮, 继续优化.
+- **子代理配额归并父任务与美元成本加权分摊 (`#621` / `PR #624`)**. 建立父子任务树与同树并发豁免, 活跃运行态子代理未结束时暂缓父任务封账并自动归并跨池调用与统计, 对账分摊在完整定价时升级为按 `costUSD` 加权并在缺价或零成本混排时安全回退至 Token 权重; 同步加固根会话自指过滤、多层孙代理环路防护、等待期 RPC 抖动防误封账与跨账号同域校验.
+- **4 路并行分屏请求重放、行级差异对比与上下文水合 (`PR #629`)**. 新增主进程 `hydrate-context` IPC 自动水合系统提示词、对话消息、工具声明与基线回复, 支持最多 4 路并行变体分屏重放与实时行级 Diff 对比, 并统一跨面板 Token 口径; 同步加固 `cascadeId` 严格字符白名单与水合阶段默认敏感凭据预脱敏.
+- **SQLite 账本索引分页、OTLP 高水位游标与作用域批注 (`PR #628`)**. 新增 `(timestamp, call_key)` 与账号时间复合索引加速账本分页检索, 引入 OTLP 高水位游标与并发热写回退追踪, 新增共享 `AnnotationStateController` 实现请求台账与执行轨迹抽屉批注实时联动; 同步优化分块 SQL 参数绑定、移除冗余单列索引 `idx_calls_ts` 并补齐 CAS 回退续跑.
+- **自定义模型自定义 HTTP 请求头、免 API Key 与 SenseNova 思考开关修复 (`#626` / `#620`)**. 新增外部模型与自定义服务商的自定义 HTTP 请求头配置 (支持 RFC 7230/CRLF/受限头校验、敏感头脱敏、全协议注入与 32 语种界面), 放宽免 API Key 本地/网关接入; 修复商汤 SenseNova 思考强度开关 UI 与实际请求不一致问题, 补齐 effort 映射与流式/非流式多字段思考响应提取.
+- **设置中心精简筛选与页内搜索、隐藏冗余宿主界面语言设置 (`#623` / `#622`)**. 设置中心新增「常用 / 全部」视图切换与页内实时搜索栏并覆盖 32 语种; 下线冗余的宿主客户端界面汉化设置项并保持宿主 DOM 汉化默认停用 (保留热还原通道且不影响插件自身 32 语种面板与思考步骤翻译器).
+- **会话切换静默窗性能优化与回复尾标布局加固 (`PR #631`)**. 新增视图切换静默窗、精简概览就地更新与按需样式表门控以显著降低切会话主线程开销; 同步加固精简概览首帧样式激活、超限横幅与同极性主题同步、侧栏自愈防缓存漏扫、全屏与微标门控对称性及回复尾标窄宽防塌缩防重叠.
+- **AutoGuard 命令解析、统一外发 HTTP/SSRF 防护与确定性 CI (`PR #627` / `PR #630`)**. 强化 AutoGuard 对 ANSI-C `$'...'`、`\c\` 引号失步、NUL 字节截断与 `$"..."` 本地化引号的拦截, 修复批量 JSON 导出前置过滤与 IDE 状态缓存门控; 抽离统一 `lib/meter-outbound-http.js` 并加固代理隧道私网/CGNAT/ULA 二次拦截、IPv6 过渡前缀 (`64:ff9b:1::/48`、6to4、Teredo) SSRF 防护与 Gzip 解压上限, 新增双向死导出门禁与 `.github/workflows/ci.yml`.
+- **Windows 在线更新锁检测与 NTFS Junction 插件启动修复 (`#619` / `#625`)**. 扩展 `isAsarLockedByRunningHostError` 锁定文案匹配并保留 CLI 结构化错误码以可靠转入退出后自动更新暂存; 通过 `fs.realpathSync` 规范化 Sidecar 与脚本入口路径, 修复 `~/.gemini/config/plugins` 为 NTFS Junction/符号链接时 MCP `initialize` EOF 与 Sidecar 重启循环, 继续优化.
 
 ### 致谢
 
-- 感谢社区贡献者 [@Leon40818](https://github.com/Leon40818) 提交 `PR #618` 修复 `Issue #617` 的存储清理中心截断与侧栏救援布局问题.
+- 感谢社区贡献者 [@creep-crow](https://github.com/creep-crow) 连续贡献 `PR #627`、`PR #628`、`PR #629`、`PR #630`.
+- 感谢社区贡献者 [@AsKy-XX](https://github.com/AsKy-XX) 提出 `#621` 并贡献 `PR #624`.
+- 感谢社区贡献者 [@awasllll0317](https://github.com/awasllll0317) 贡献 `PR #631`.
+- 感谢 [@savingli46-blip](https://github.com/savingli46-blip) (`#619`)、[@China-xiaoluo](https://github.com/China-xiaoluo) (`#620`)、[@cupsouls](https://github.com/cupsouls) (`#622`)、[@Tayi81](https://github.com/Tayi81) (`#623`)、[@Vanuty](https://github.com/Vanuty) (`#625`)、[@callmebanxia](https://github.com/callmebanxia) (`#626`) 的高质量问题反馈与建议.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1219-en">
+<details id="v1220-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.19_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.19_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.19_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.19.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.20_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.20_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.20_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.20.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fixed Storage Cleanup Center Truncation, Missing Scrollbars, and Tab 2 Footer Occlusion (`#617` / `PR #618`)**. Relocated the session status persistence and plugin stats retention cards into the Tab 3 cache scroll area, added `data-native-scrollbar="true"` plus high-specificity 6px thin scrollbar rules with higher thumb and fallback border contrast, and decoupled the Tab 2 `.ag-scc-all-body-scroll` body from the fixed `.ag-scc-footer` so desktop viewports (`1280x820` / `1440x900`) avoid double outer scrollbars while short viewports scroll smoothly with zero footer occlusion of the last session row.
-- **Separated Retention Checkbox Class While Preserving Row Selection Contract (`PR #618`)**. Split Tab 3 retention checkboxes into `.ag-scc-retention-checkbox` sharing the themed checkbox styling with `.ag-scc-row-checkbox`, keeping Tab 2 session row checkbox selectors conflict-free.
-- **Hardened Sidebar Rescue Single-Column Mounting, Deduplication, and Root Boundaries (`#617` / `PR #618`)**. Sanitized cloned horizontal row flex classes, enforced single-column full-width `[data-ag-rescue-row="true"]` layout, mirrored dark/light/layout rules onto `.ag-panel-rescue-dock-btn`, and added full `data-ag-ws-owned` / `data-ag-meter-ui` / `data-ag-plugin-i18n` allowlist attributes. Hardened `resolveRescueSidebarNavContainer` and zombie cleanup to penetrate single-button wrappers, skip plugin-owned rows, guard `<aside>` root boundaries via targeted `insertBefore`, and exclude overlays and protected native nav buttons, with continued optimizations.
+- **Subagent Quota Rollup into Parent Tasks & Cost-Weighted Apportionment (`#621` / `PR #624`)**. Added parent-child task trees with same-tree concurrency exemption, deferred parent settlement while running subagents remain active, and `costUSD`-weighted quota apportionment with safe token fallback on unpriced or mixed zero-cost turns; hardened against root self-references, multi-hop grandchild cycles, transient RPC drops during wait windows, and cross-account switches.
+- **4-Pane Parallel Request Replay, Line Diff & Context Hydration (`PR #629`)**. Added main-process `hydrate-context` IPC to hydrate system prompts, conversation messages, tool declarations, and baseline outputs, supporting up to 4 concurrent split-pane replay variants with live inline diff and unified token normalization; hardened with strict `cascadeId` allowlist validation and default secret redaction during hydration.
+- **Indexed SQLite Ledger Pagination, OTLP High-Water Cursor & Scoped Annotations (`PR #628`)**. Added composite `(timestamp, call_key)` and account-time indexes for fast ledger paging, OTLP high-water scan cursor with rewind tracking on concurrent writes, and shared `AnnotationStateController` syncing Request Ledger and Execution Trace drawers; hardened with chunked SQL parameter binding (400/200), removal of redundant `idx_calls_ts`, fast rewind pruning, and CAS rewind continuation.
+- **Custom HTTP Headers, Optional API Key & SenseNova Thinking Fixes (`#626` / `#620`)**. Added custom HTTP header support for external models and providers with RFC 7230/CRLF/restricted-header validation, secret redaction, optional API key probes, and 32-locale UI; fixed SenseNova thinking toggle UI-to-payload consistency, effort mapping, and multi-field thought extraction.
+- **Settings Center Essential/All View, In-Page Search & Deprecated Host Localization Cleanup (`#623` / `#622`)**. Added Essential/All density filtering and live in-page search in the Settings Center across 32 locales; hid redundant host client localization settings and kept host DOM localization disabled by default while preserving hot-restore hooks and keeping the 32-locale plugin UI and step translator independent.
+- **Session-Switch Quiet Window Performance & Turn Footer Layout Hardening (`PR #631`)**. Introduced view-switch quiet windows, in-place compact overview patching, and split head stylesheet gating for faster session switches; hardened compact pane first-frame stylesheet activation, compaction banner and same-polarity theme sync, sidebar self-heal cache accuracy, overlay/badge gate symmetry, and turn footer anti-collapse and anti-overlap layout rules.
+- **AutoGuard Shell Parsing, Unified Outbound HTTP/SSRF & Deterministic CI (`PR #627` / `PR #630`)**. Hardened AutoGuard against ANSI-C `$'...'`, `\c\` quote-desync, NUL-byte truncation, and `$"..."` locale quoting, plus pre-redaction JSON export filtering and IDE status freshness caching; consolidated outbound transport into `lib/meter-outbound-http.js` with tunnel private/CGNAT/ULA IP checks across OTLP and WebDAV, IPv6 transition prefix SSRF checks (`64:ff9b:1::/48`, 6to4, Teredo), bounded gzip decompression, dead-export gating, and `.github/workflows/ci.yml`.
+- **Windows Update Lock Detection & NTFS Junction Entry Guard Fixes (`#619` / `#625`)**. Broadened `isAsarLockedByRunningHostError` lock patterns and preserved structured CLI error codes so online updates cleanly stage deferred restarts; canonicalized script paths via `fs.realpathSync` to fix MCP `initialize` EOF and Sidecar restart loops when `~/.gemini/config/plugins` is an NTFS Junction or symlink, with continued optimizations.
 
 ### Credits
 
-- Thanks to community contributor [@Leon40818](https://github.com/Leon40818) for `PR #618` addressing `Issue #617` on Storage Cleanup Center truncation and sidebar rescue mounting.
+- Thanks to community contributor [@creep-crow](https://github.com/creep-crow) for `PR #627`, `PR #628`, `PR #629`, and `PR #630`.
+- Thanks to community contributor [@AsKy-XX](https://github.com/AsKy-XX) for `#621` and `PR #624`.
+- Thanks to community contributor [@awasllll0317](https://github.com/awasllll0317) for `PR #631`.
+- Thanks to [@savingli46-blip](https://github.com/savingli46-blip) (`#619`), [@China-xiaoluo](https://github.com/China-xiaoluo) (`#620`), [@cupsouls](https://github.com/cupsouls) (`#622`), [@Tayi81](https://github.com/Tayi81) (`#623`), [@Vanuty](https://github.com/Vanuty) (`#625`), and [@callmebanxia](https://github.com/callmebanxia) (`#626`) for their detailed reports and feedback.
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.20 - 2026-12-28
+
+### 简体中文
+- 子代理配额归并父任务与成本加权分摊 (`#621` / `PR #624`, 感谢 `@AsKy-XX`): 建立父子任务树同树并发豁免、活跃子代理延迟封账与 `costUSD` 权重分摊, 并加固自指过滤、多层孙代理环路防护、等待期 RPC 抖动防误封账与跨账号同域校验.
+- 4 路并行分屏重放与上下文水合 (`PR #629`, 感谢 `@creep-crow`): 新增主进程 `hydrate-context` IPC、4 路并行变体对比、行级 Diff 与标准 Token 归一化, 并加固 `cascadeId` 字符白名单与水合默认脱敏.
+- SQLite 账本索引分页、OTLP 高水位游标与作用域批注 (`PR #628`, 感谢 `@creep-crow`): 引入复合索引分页、高水位热写回退追踪与共享 `AnnotationStateController`, 并优化分块 SQL 参数绑定、移除冗余 `idx_calls_ts` 与 CAS 回退续跑.
+- 统一外发 HTTP/SSRF 防护、AutoGuard 命令解析加固与确定性 CI (`PR #627` / `PR #630`, 感谢 `@creep-crow`): 加固 ANSI-C `\c\` 失步、NUL 截断与 `$"..."` 本地化引号防护, 抽离 `lib/meter-outbound-http.js` 并补齐代理隧道私网/CGNAT/ULA 及 IPv6 过渡前缀拦截与 Gzip 上限, 接入死导出门禁与 `.github/workflows/ci.yml`.
+- 切会话静默窗性能优化与渲染加固 (`PR #631`, 感谢 `@awasllll0317`): 引入视图切换静默窗、精简概览就地更新与拆分样式表门控, 并修复精简概览首帧样式激活、侧栏自愈缓存漏扫、跨模块样式门控对称性与回复尾标防塌缩防重叠.
+- 集中修复 6 项社区反馈 (`#619`、`#620`、`#622`、`#623`、`#625`、`#626`): 扩充 Windows 宿主占用锁定检测并保留 CLI 错误码, 修复 SenseNova 思考开关与多字段思考提取, 隐藏冗余宿主汉化入口并默认停用宿主 DOM 汉化, 设置中心新增常用/全部筛选与页内搜索, 修复 NTFS Junction 下 Sidecar 与 MCP 入口守卫, 新增自定义模型自定义 HTTP 请求头与免 API Key 接入, 继续优化.
+
+### English
+- Subagent parent quota rollup and cost-weighted apportionment (`#621` / `PR #624`, thanks `@AsKy-XX`): added same-tree concurrency exemption, deferred settlement for running subagents, and `costUSD` apportionment with root self-ref, multi-hop cycle, RPC jitter, and cross-account hardening.
+- 4-pane split request replay and context hydration (`PR #629`, thanks `@creep-crow`): added `hydrate-context` IPC, 4-way parallel replay with inline line diff, unified token normalization, strict `cascadeId` allowlist checks, and default hydration secret redaction.
+- Indexed SQLite ledger pagination, OTLP high-water cursor, and scoped annotations (`PR #628`, thanks `@creep-crow`): added composite ledger indexes, OTLP high-water rewind tracking, shared `AnnotationStateController`, chunked annotation SQL binding, redundant `idx_calls_ts` cleanup, and CAS rewind continuation.
+- AutoGuard shell parsing, unified outbound HTTP/SSRF, and deterministic CI (`PR #627` / `PR #630`, thanks `@creep-crow`): hardened ANSI-C `\c\` desync, NUL truncation, and `$"..."` locale quoting, unified `lib/meter-outbound-http.js` with OTLP/WebDAV tunnel private IP checks, IPv6 transition prefix SSRF guards, gzip bounds, dead-export checks, and `.github/workflows/ci.yml`.
+- Session-switch quiet window performance and renderer hardening (`PR #631`, thanks `@awasllll0317`): added quiet-window throttling, in-place compact overview patching, split head style gating, and fixes for compact first-frame style activation, sidebar self-heal cache accuracy, gate symmetry, and turn footer layout protection.
+- Resolved 6 community issues (`#619`, `#620`, `#622`, `#623`, `#625`, `#626`): broadened Windows host-lock detection and CLI error codes, fixed SenseNova thinking toggle and multi-field extraction, hid redundant host localization controls with default-off host DOM localization, added Settings Center Essential/All filter and search, fixed NTFS Junction Sidecar/MCP entry guards, and added custom HTTP headers with optional API key support, with continued optimizations.
 
 ## v1.2.19 - 2026-12-28
 
