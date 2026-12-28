@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      run_full_js_suite:
+        description: Run the opt-in sharded full JS test suite
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify-gates:
+    name: Verify Deterministic Gates & Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+
+      - name: Set up Python 3
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.x"
+
+      - name: Verify renderer bundle, locales, UI theme, manifest, cleanliness, and VSIX build
+        shell: bash
+        run: |
+          npm run build:renderer
+          git diff --exit-code -- lib/meter-renderer.js
+          npm run check:locales
+          npm run check:i18n-strict
+          npm run check:ui-theme
+          npm run check:release-manifest
+          npm run check:clean
+          npm run build:vscode
+
+      - name: Run Python attachment scanner tests
+        run: python -m unittest tests/attachment_scan_test.py
+
+  verify-rust-native:
+    name: Verify Rust Native Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo registry and build outputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            native/acv-native/target/
+          key: ci-v2-${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('native/acv-native/Cargo.lock') }}
+          restore-keys: |
+            ci-v2-${{ runner.os }}-${{ runner.arch }}-cargo-
+
+      - name: Run Rust unit tests
+        run: cargo test --locked --manifest-path native/acv-native/Cargo.toml
+
+  verify-js-sharded:
+    name: Full JS Test Suite (${{ matrix.os }}, shard ${{ matrix.shard }}/3)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_full_js_suite != false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+        os:
+          - ubuntu-latest
+          - windows-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 1
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+
+      - name: Run sharded JS test suite
+        env:
+          AG_TEST_CONCURRENCY: "2"
+        run: node scripts/run-tests.js --shard ${{ matrix.shard }}/3
