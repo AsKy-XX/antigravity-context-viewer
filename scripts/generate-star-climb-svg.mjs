@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -841,7 +841,24 @@ export async function generateStarClimbAssets(options = {}) {
   };
 }
 
-const isMainModule = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+const isMainModule = (() => {
+  if (!process.argv[1]) return false;
+  const norm = (rawPath) => {
+    const abs = path.resolve(String(rawPath || ''));
+    let real = abs;
+    try {
+      real = (typeof fs.realpathSync.native === 'function' ? fs.realpathSync.native : fs.realpathSync)(abs);
+    } catch {
+      real = abs;
+    }
+    return process.platform === 'win32' ? real.replace(/^\\\\\?\\/, '').toLowerCase() : real;
+  };
+  try {
+    return norm(__filename) === norm(process.argv[1]);
+  } catch {
+    return false;
+  }
+})();
 
 if (isMainModule) {
   const cliOpts = parseCliArgs(process.argv.slice(2));

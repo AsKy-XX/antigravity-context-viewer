@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
 import { createRequire } from 'node:module';
-import { existsSync, fstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, fstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -3777,14 +3777,31 @@ export function startDirectSidecarProcess({
   };
 }
 
-const isDirectExecution = (() => {
-  if (!process.argv[1]) return false;
+function normalizeEntryPathForCompare(rawPath) {
+  const abs = resolve(String(rawPath || ''));
+  let real = abs;
   try {
-    return resolve(fileURLToPath(import.meta.url)).toLowerCase() === resolve(process.argv[1]).toLowerCase();
+    const realFn = typeof realpathSync.native === 'function' ? realpathSync.native : realpathSync;
+    real = realFn(abs);
+  } catch {
+    real = abs;
+  }
+  if (process.platform === 'win32') {
+    return real.replace(/^\\\\\?\\/, '').toLowerCase();
+  }
+  return real;
+}
+
+export function isSameScriptExecutionPath(metaUrl, argvPath) {
+  if (!metaUrl || !argvPath) return false;
+  try {
+    return normalizeEntryPathForCompare(fileURLToPath(metaUrl)) === normalizeEntryPathForCompare(argvPath);
   } catch {
     return false;
   }
-})();
+}
+
+const isDirectExecution = isSameScriptExecutionPath(import.meta.url, process.argv[1]);
 
 if (isDirectExecution) {
   startDirectSidecarProcess();

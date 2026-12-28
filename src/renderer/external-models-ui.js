@@ -60,6 +60,55 @@ const {
     return true;
   }
 
+  function formatCustomHeadersToTextClient(headers) {
+    if (!headers || typeof headers !== 'object' || Array.isArray(headers)) return '';
+    return Object.entries(headers)
+      .filter(([k, v]) => typeof k === 'string' && k.trim() && typeof v === 'string')
+      .map(([k, v]) => `${k.trim()}: ${v}`)
+      .join('\n');
+  }
+
+  function parseCustomHeadersTextClient(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return { ok: true, value: null };
+    let entries = [];
+    if (text.startsWith('{')) {
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        return { ok: false, error: trExt('extModels.err.invalidCustomHeaders', null, 'Invalid custom headers format. Use "Header-Name: Value" per line or a JSON object.') };
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { ok: false, error: trExt('extModels.err.invalidCustomHeaders', null, 'Invalid custom headers format. Use "Header-Name: Value" per line or a JSON object.') };
+      }
+      entries = Object.entries(parsed);
+    } else {
+      const lines = String(rawText || '').split(/\r?\n/);
+      for (const line of lines) {
+        const clean = line.trim();
+        if (!clean) continue;
+        const idx = clean.indexOf(':');
+        if (idx <= 0) {
+          return { ok: false, error: trExt('extModels.err.invalidCustomHeaders', null, 'Invalid custom headers format. Use "Header-Name: Value" per line or a JSON object.') };
+        }
+        entries.push([clean.slice(0, idx), clean.slice(idx + 1)]);
+      }
+    }
+    const out = {};
+    for (const [rk, rv] of entries) {
+      const k = String(rk || '').trim();
+      if (!k || !/^[!#$%&'*+\-.^_`|~0-9A-Za-z]{1,128}$/.test(k)) {
+        return { ok: false, error: trExt('extModels.err.invalidCustomHeaders', null, 'Invalid custom headers format. Use "Header-Name: Value" per line or a JSON object.') };
+      }
+      if (typeof rv !== 'string' || /[\r\n\u0000]/.test(rv)) {
+        return { ok: false, error: trExt('extModels.err.invalidCustomHeaders', null, 'Invalid custom headers format. Use "Header-Name: Value" per line or a JSON object.') };
+      }
+      out[k] = rv.trim();
+    }
+    return { ok: true, value: Object.keys(out).length > 0 ? out : null };
+  }
+
   const BRAND_PATTERNS = [
     ['deepseek', /(?:^|[\s/_.-])deepseek(?:[-_.:\s\d]|$)/i],
     ['claude', /(?:^|[\s/_.-])(?:claude|anthropic)(?:[-_.:\s\d]|$)/i],
@@ -748,6 +797,25 @@ const {
         outline: none;
         box-shadow: none;
         border-color: var(--ag-ns-border-hover, rgba(127, 127, 127, 0.36));
+      }
+      .ctx-ext-textarea {
+        height: auto;
+        min-height: 66px;
+        padding: 8px 11px;
+        line-height: 1.45;
+        resize: vertical;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        border-color: var(--ag-host-control-border, var(--ag-ns-border));
+        background: var(--ag-panel-inset, var(--ag-ns-input-bg));
+        color: var(--ag-host-fg, var(--ag-ns-text));
+      }
+      .ctx-ext-textarea::placeholder {
+        color: var(--ag-host-placeholder, var(--ag-ns-muted));
+        opacity: 1;
+      }
+      .ctx-ext-textarea:focus-visible {
+        outline: 2px solid var(--ag-host-accent-border, var(--ag-host-accent, var(--ag-ns-accent)));
+        outline-offset: 1px;
       }
       .ctx-ext-select-trigger:focus-visible,
       .ctx-ext-select-wrap.is-open .ctx-ext-select-trigger {
@@ -1595,7 +1663,8 @@ const {
           m.tools !== false ? 1 : 0,
           m.vision ? 1 : 0,
           Array.isArray(m.roles) ? m.roles.join(',') : '',
-          m.pricing ? JSON.stringify(m.pricing) : ''
+          m.pricing ? JSON.stringify(m.pricing) : '',
+          m._customHeadersText !== undefined ? m._customHeadersText : (m.customHeaders ? JSON.stringify(m.customHeaders) : '')
         ].join('|')).join(';');
         return [
           p._key,
@@ -1606,6 +1675,7 @@ const {
           p.enabled !== false ? 1 : 0,
           p.allowLanHttp ? 1 : 0,
           p._unsaved ? 1 : 0,
+          p._customHeadersText !== undefined ? p._customHeadersText : (p.customHeaders ? JSON.stringify(p.customHeaders) : ''),
           modelsSig
         ].join('~');
       }).join('||');
@@ -2884,6 +2954,29 @@ const {
         });
         grid.appendChild(makeField(trExt('extModels.field.apiKey', null, 'API Key'), keyInp));
 
+        const customHeadersInp = doc.createElement('textarea');
+        customHeadersInp.className = 'ctx-ext-input ctx-ext-textarea';
+        customHeadersInp.rows = 2;
+        customHeadersInp.spellcheck = false;
+        customHeadersInp.autocomplete = 'off';
+        customHeadersInp.setAttribute('data-ext-field', 'custom-headers');
+        customHeadersInp.placeholder = trExt('extModels.field.customHeadersPlaceholder', null, 'X-Gateway-Token: your-token\nX-Org-Id: team-a');
+        if (cur._customHeadersText === undefined) {
+          cur._customHeadersText = formatCustomHeadersToTextClient(cur.customHeaders);
+        }
+        customHeadersInp.value = cur._customHeadersText;
+        customHeadersInp.addEventListener('input', () => {
+          cur._customHeadersText = customHeadersInp.value;
+          cur._customHeadersTouched = true;
+          markDirtyInPlace();
+        });
+        const headersHint = doc.createElement('div');
+        headersHint.className = 'ctx-ext-desc';
+        headersHint.textContent = trExt('extModels.field.customHeadersHint', null, 'Optional. One "Header-Name: Value" per line or a JSON object. API Key can be left blank when custom auth headers are set.');
+        const customHeadersWrap = makeField(trExt('extModels.field.customHeaders', null, 'Custom HTTP Headers (Optional)'), customHeadersInp, true);
+        customHeadersWrap.appendChild(headersHint);
+        grid.appendChild(customHeadersWrap);
+
         panel.appendChild(grid);
 
         const toolbar = doc.createElement('div');
@@ -2926,8 +3019,14 @@ const {
           let timedOut = false;
           try {
             const effectiveAllowLan = cur.allowLanHttp === true;
+            const parsedProvHeaders = cur._customHeadersTouched
+              ? parseCustomHeadersTextClient(cur._customHeadersText)
+              : { ok: true, value: cur.customHeaders || undefined };
+            if (!parsedProvHeaders.ok) {
+              throw new Error(parsedProvHeaders.error);
+            }
             const detectApiKey = cur.apiKey || (
-              !hasReusableSavedKey(cur) && isAllowedLocalHttpClient(cur.baseUrl, effectiveAllowLan)
+              !hasReusableSavedKey(cur) && !parsedProvHeaders.value && isAllowedLocalHttpClient(cur.baseUrl, effectiveAllowLan)
                 ? LOCAL_HTTP_FALLBACK_KEY
                 : undefined
             );
@@ -2938,7 +3037,8 @@ const {
                 protocol: cur.protocol,
                 baseUrl: cur.baseUrl,
                 apiKey: detectApiKey,
-                allowLanHttp: effectiveAllowLan
+                allowLanHttp: effectiveAllowLan,
+                ...(parsedProvHeaders.value !== undefined ? { customHeaders: parsedProvHeaders.value } : {})
               }
             }))();
             detectPromise.catch(() => {});
@@ -3319,6 +3419,24 @@ const {
           }
           pricingDetails.appendChild(pGrid);
           drawer.appendChild(pricingDetails);
+
+          const modelHeadersInp = doc.createElement('textarea');
+          modelHeadersInp.className = 'ctx-ext-input ctx-ext-textarea';
+          modelHeadersInp.rows = 2;
+          modelHeadersInp.spellcheck = false;
+          modelHeadersInp.autocomplete = 'off';
+          modelHeadersInp.setAttribute('data-ext-model-input', `${cardKey}:customHeaders`);
+          modelHeadersInp.placeholder = trExt('extModels.field.customHeadersPlaceholder', null, 'X-Gateway-Token: your-token\nX-Org-Id: team-a');
+          if (m._customHeadersText === undefined) {
+            m._customHeadersText = formatCustomHeadersToTextClient(m.customHeaders);
+          }
+          modelHeadersInp.value = m._customHeadersText;
+          modelHeadersInp.addEventListener('input', () => {
+            m._customHeadersText = modelHeadersInp.value;
+            m._customHeadersTouched = true;
+            markDirtyInPlace();
+          });
+          drawer.appendChild(makeField(trExt('extModels.field.modelCustomHeaders', null, 'Model Custom Headers (Optional)'), modelHeadersInp, true));
 
           const rowActions = doc.createElement('div');
           rowActions.className = 'ctx-ext-toolbar';
@@ -3885,14 +4003,34 @@ const {
                 }
                 if (Object.keys(cleanPrice).length > 0) out.pricing = cleanPrice;
               }
+              if (m._customHeadersTouched) {
+                const parsedMH = parseCustomHeadersTextClient(m._customHeadersText);
+                if (!parsedMH.ok) throw new Error(parsedMH.error);
+                if (parsedMH.value) out.customHeaders = parsedMH.value;
+                else out.customHeaders = null;
+              } else if (m.customHeaders && typeof m.customHeaders === 'object' && Object.keys(m.customHeaders).length > 0) {
+                out.customHeaders = m.customHeaders;
+              }
               return out;
             });
+          let resolvedProviderCustomHeaders;
+          let hasProviderCustomHeaders = false;
+          if (p._customHeadersTouched) {
+            const parsedPH = parseCustomHeadersTextClient(p._customHeadersText);
+            if (!parsedPH.ok) throw new Error(parsedPH.error);
+            resolvedProviderCustomHeaders = parsedPH.value;
+            hasProviderCustomHeaders = Boolean(parsedPH.value && Object.keys(parsedPH.value).length > 0);
+          } else if (p.customHeaders && typeof p.customHeaders === 'object' && Object.keys(p.customHeaders).length > 0) {
+            resolvedProviderCustomHeaders = p.customHeaders;
+            hasProviderCustomHeaders = true;
+          }
+          const hasAnyModelCustomHeaders = cleanModels.some((m) => Boolean(m.customHeaders && typeof m.customHeaders === 'object' && Object.keys(m.customHeaders).length > 0));
           const isLocalHttpAllowed = isAllowedLocalHttpClient(p.baseUrl, p.allowLanHttp === true);
-          const needsFallbackKey = !p.apiKey && !hasReusableSavedKey(p) && isLocalHttpAllowed && (
+          const needsFallbackKey = !p.apiKey && !hasReusableSavedKey(p) && !hasProviderCustomHeaders && !hasAnyModelCustomHeaders && isLocalHttpAllowed && (
             cleanModels.length > 0 || String(p.baseUrl || '').trim() !== String(p._preset?.baseUrl || '').trim()
           );
           const effectiveApiKey = p.apiKey || (needsFallbackKey ? LOCAL_HTTP_FALLBACK_KEY : '');
-          if (p._unsaved && !effectiveApiKey && cleanModels.length === 0) continue;
+          if (p._unsaved && !effectiveApiKey && !hasProviderCustomHeaders && !hasAnyModelCustomHeaders && cleanModels.length === 0) continue;
           const entry = {
             id: p.id,
             name: p.name,
@@ -3904,14 +4042,19 @@ const {
           };
           if (p.preset) entry.preset = p.preset;
           if (effectiveApiKey) entry.apiKey = effectiveApiKey;
+          if (resolvedProviderCustomHeaders !== undefined) entry.customHeaders = resolvedProviderCustomHeaders;
           providersToSave.push(entry);
         }
         const hasConfiguredIntent = providersToSave.some((entry) => {
           if (entry.enabled === false) return false;
           const wp = workingProviders.find((item) => item.id === entry.id);
           const hasStoredOrNewKey = Boolean(entry.apiKey) || Boolean(wp && !wp._unsaved);
+          const hasCustomHeaders = Boolean(
+            (entry.customHeaders && typeof entry.customHeaders === 'object' && Object.keys(entry.customHeaders).length > 0)
+            || (Array.isArray(entry.models) && entry.models.some((m) => m.customHeaders && typeof m.customHeaders === 'object' && Object.keys(m.customHeaders).length > 0))
+          );
           const hasEnabledModel = Array.isArray(entry.models) && entry.models.some((m) => m.enabled !== false);
-          return Boolean(entry.apiKey) || (hasStoredOrNewKey && hasEnabledModel);
+          return Boolean(entry.apiKey) || hasCustomHeaders || (hasStoredOrNewKey && hasEnabledModel);
         });
         if (!draftConfig.enabled && !userExplicitlyDisabledMaster && hasConfiguredIntent) {
           draftConfig.enabled = true;

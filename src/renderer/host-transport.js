@@ -4,7 +4,7 @@ const DEFAULT_DESKTOP_HOST_CAPABILITIES = {
   nativeSettings: true,
   nextPrompt: true,
   asarInstall: true,
-  chineseLocalization: true,
+  chineseLocalization: false,
   proxyNoTun: true,
   scan: true,
   turnState: true,

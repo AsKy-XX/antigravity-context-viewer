@@ -21,8 +21,11 @@ const {
   resolveAccountVerifiedModelsMeta,
   formatHumanPoolTitle,
   SETTINGS_SUBPAGES,
+  ESSENTIAL_SETTING_ROW_IDS,
   resolveSubpageForSection,
   setContextSettingsView,
+  setContextSettingsDensity,
+  applySettingsViewFilter,
   bindLiquidGlassPillTabs,
   enhanceNativeSelect,
   closeAllNativeDropdowns,
@@ -4202,8 +4205,166 @@ svg[hidden] {
   top: 0;
   z-index: 65;
   margin: -14px -16px 6px;
-  padding: 14px 16px 14px;
+  padding: 14px 16px 10px;
   background: var(--ag-hs-surface, var(--ag-ns-bg-content));
+}
+.ag-ns-view-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px var(--ag-ns-close-safe-end, 12px) 2px 0;
+}
+.ag-ns-filter-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 200px;
+  min-width: 160px;
+}
+.ag-ns-filter-search-icon {
+  position: absolute;
+  left: 11px;
+  width: 14px;
+  height: 14px;
+  color: var(--ag-ns-text-secondary, var(--ag-host-fg-secondary));
+  pointer-events: none;
+}
+.ag-ns-page[dir="rtl"] .ag-ns-filter-search-icon {
+  left: auto;
+  right: 11px;
+}
+.ag-ns-filter-input {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0 30px 0 32px;
+  border-radius: 999px;
+  border: 1px solid var(--ag-ns-border-control, var(--ag-host-control-border));
+  background: var(--ag-ns-bg-input, var(--ag-panel-inset));
+  color: var(--ag-ns-text-primary, var(--ag-host-fg));
+  font-size: 12.5px;
+  font-family: inherit;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.ag-ns-page[dir="rtl"] .ag-ns-filter-input {
+  padding: 0 32px 0 30px;
+}
+.ag-ns-filter-input::placeholder {
+  color: var(--ag-host-placeholder, var(--ag-ns-text-muted));
+  opacity: 1;
+}
+.ag-ns-filter-input:focus-visible {
+  outline: 2px solid var(--ag-ns-accent-border, var(--ag-host-accent-border, var(--ag-ns-accent)));
+  outline-offset: 2px;
+}
+.ag-ns-filter-clear {
+  position: absolute;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ag-ns-text-secondary, var(--ag-host-fg-secondary));
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ag-ns-page[dir="rtl"] .ag-ns-filter-clear {
+  right: auto;
+  left: 6px;
+}
+.ag-ns-filter-clear[hidden] {
+  display: none !important;
+}
+.ag-ns-filter-clear:hover {
+  color: var(--ag-ns-text-primary, var(--ag-host-fg));
+  background: var(--ag-ns-bg-card-subtle, var(--ag-panel-row-bg));
+}
+.ag-ns-filter-clear:focus-visible {
+  outline: 2px solid var(--ag-ns-accent-border, var(--ag-host-accent-border, var(--ag-ns-accent)));
+  outline-offset: 1px;
+}
+.ag-ns-density-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--ag-ns-border-control, var(--ag-host-control-border));
+  background: var(--ag-ns-bg-seg-track, var(--ag-panel-inset));
+  flex: none;
+}
+.ag-ns-density-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  min-height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ag-ns-text-secondary, var(--ag-host-fg-secondary));
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.ag-ns-density-btn:hover {
+  color: var(--ag-ns-text-primary, var(--ag-host-fg));
+}
+.ag-ns-density-btn.is-active,
+.ag-ns-density-btn[aria-checked="true"] {
+  background: var(--ag-ns-bg-seg-active, var(--ag-panel-elevated));
+  color: var(--ag-ns-text-primary, var(--ag-host-fg));
+  border-color: var(--ag-ns-border-control, var(--ag-host-control-border));
+  font-weight: 500;
+  box-shadow: var(--ag-ns-seg-shadow);
+}
+.ag-ns-density-btn:focus-visible {
+  outline: 2px solid var(--ag-ns-accent-border, var(--ag-host-accent-border, var(--ag-ns-accent)));
+  outline-offset: 2px;
+}
+.ag-ns-expand-all-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 14px 0 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--ag-ns-border-control, var(--ag-host-control-border));
+  background: var(--ag-ns-bg-card-subtle, var(--ag-panel-row-bg));
+}
+.ag-ns-expand-all-bar[hidden],
+.ag-ns-filter-empty[hidden] {
+  display: none !important;
+}
+.ag-ns-filter-empty {
+  margin: 18px 0;
+  padding: 20px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ag-ns-border-card, var(--ag-host-border));
+  background: var(--ag-ns-bg-card-subtle, var(--ag-panel-card));
+  color: var(--ag-ns-text-secondary, var(--ag-host-fg-secondary));
+  text-align: center;
+  font-size: 13px;
+}
+#ag-ns-row-client-lang[data-ag-deprecated-host-i18n="true"],
+[data-ag-ns-density-hidden="true"],
+[data-ag-ns-search-hidden="true"] {
+  display: none !important;
+}
+.ag-ns-group[data-ag-ns-search-force-show="true"] {
+  display: block !important;
 }
 .ag-ns-flat-tabs {
   position: relative;
@@ -7979,7 +8140,7 @@ svg[hidden] {
     }
     // @ag-ide-exclude-end:gemini-reset-announcement
     return `
-<section id="ag-ns-root" class="ag-ns-page" aria-label="Context Viewer 设置" data-i18n-aria="ns.settings.aria" data-ag-ns-view="flat" data-ag-ns-flat-active="panel">
+<section id="ag-ns-root" class="ag-ns-page" aria-label="Context Viewer 设置" data-i18n-aria="ns.settings.aria" data-ag-ns-view="flat" data-ag-ns-flat-active="panel" data-ag-ns-density="all">
   <header id="ag-ns-header-hub" class="ag-ns-header">
     <div class="ag-ns-title-wrap">
       <h1 id="ag-ns-title" class="ag-ns-title">Context Viewer</h1>
@@ -7997,6 +8158,17 @@ svg[hidden] {
     <button type="button" id="ag-ns-flat-tab-about" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="about" data-i18n="ns.flatTab.about">语言与关于</button>
     <span class="ag-glisse-lens" aria-hidden="true"><span class="ag-glisse-rim"></span></span>
   </nav>
+  <div id="ag-ns-view-toolbar" class="ag-ns-view-toolbar">
+    <div class="ag-ns-filter-search-wrap">
+      <svg class="ag-ns-filter-search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg>
+      <input type="search" id="ag-ns-filter-search" class="ag-ns-filter-input" data-i18n-placeholder="ns.viewFilter.searchPlaceholder" data-i18n-aria="ns.viewFilter.searchPlaceholder" placeholder="筛选设置项…" autocomplete="off" spellcheck="false" />
+      <button type="button" id="ag-ns-filter-clear" class="ag-ns-filter-clear" data-i18n-aria="ns.viewFilter.clearSearch" aria-label="清空筛选词" hidden>×</button>
+    </div>
+    <div id="ag-ns-density-toggle" class="ag-ns-density-seg" role="radiogroup" data-ag-ns-density-toggle="true" aria-label="设置视图筛选" data-i18n-aria="ns.viewFilter.aria">
+      <button type="button" id="ag-ns-density-essential" class="ag-ns-density-btn" role="radio" aria-checked="false" data-ag-ns-density-btn="essential" data-i18n="ns.viewFilter.essential">常用</button>
+      <button type="button" id="ag-ns-density-all" class="ag-ns-density-btn is-active" role="radio" aria-checked="true" data-ag-ns-density-btn="all" data-i18n="ns.viewFilter.all">全部</button>
+    </div>
+  </div>
   </div>
 
   <div id="ag-ns-subpage-bar" class="ag-ns-subpage-bar" hidden>
@@ -9388,6 +9560,7 @@ svg[hidden] {
         </div>
         <div class="ag-ns-control">
           <button id="ag-hs-btn-open-accounts" class="ag-ns-btn" type="button" data-ag-ns-action="openAccountsTab" data-i18n="accountsPage.navLabel">账号与额度</button>
+          <button id="ag-hs-btn-open-models" class="ag-ns-btn" type="button" data-ag-ns-cat="models" data-i18n="modelsPage.navLabel">模型提供方</button>
           <button id="ag-hs-btn-open-quota" class="ag-ns-btn" type="button" data-ag-ns-action="openQuotaBoard" data-i18n="hostSettings.btn.quota">模型额度看板</button>
           <button id="ag-hs-btn-open-tokens" class="ag-ns-btn" type="button" data-ag-ns-action="openTokensBoard" data-i18n="hostSettings.btn.tokens">已记录用量</button>
         </div>
@@ -9416,7 +9589,7 @@ svg[hidden] {
   <div id="ag-ns-sec-i18n" class="ag-ns-group" data-section-id="client-brand-lang-card" data-ag-ns-subpage="appearance" data-ag-ns-flat-tab="about" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.i18n">客户端界面语言与品牌</h2>
     <div class="ag-ns-card">
-      <div id="ag-ns-row-client-lang" class="ag-ns-row ag-ns-row-stack">
+      <div id="ag-ns-row-client-lang" class="ag-ns-deprecated-row ag-ns-row-stack" hidden data-ag-deprecated-host-i18n="true">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div class="ag-ns-row-text">
             <div class="ag-ns-row-title" data-i18n="ns.clientLang.title">Antigravity 客户端界面语言</div>
@@ -9950,6 +10123,11 @@ svg[hidden] {
         </div>
       </div>
     </div>
+  </div>
+
+  <div id="ag-ns-filter-empty" class="ag-ns-filter-empty" role="status" aria-live="polite" data-i18n="ns.viewFilter.noMatches" hidden>未找到匹配的设置项</div>
+  <div id="ag-ns-expand-all-bar" class="ag-ns-expand-all-bar" hidden>
+    <button type="button" id="ag-ns-btn-show-all-settings" class="ag-ns-btn ag-ns-expand-all-btn" data-ag-ns-action="showAllSettings">展开全部高级设置</button>
   </div>
 
   <div id="ag-ns-direct-query-confirm" class="ag-ac-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ag-ns-dq-confirm-title" hidden>
@@ -13191,6 +13369,67 @@ svg[hidden] {
     var flatTabsNav = byId(root, 'ag-ns-flat-tabs');
     var flatTabBtns = container.querySelectorAll ? container.querySelectorAll('[data-ag-ns-flat-trigger]') : [];
 
+    var densityToggle = byId(root, 'ag-ns-density-toggle');
+    if (densityToggle) {
+      var densityBtns = densityToggle.querySelectorAll ? densityToggle.querySelectorAll('[data-ag-ns-density-btn]') : [];
+      for (var di = 0; di < densityBtns.length; di++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            var mode = btn.getAttribute('data-ag-ns-density-btn') === 'essential' ? 'essential' : 'all';
+            setContextSettingsDensity(root, mode);
+          });
+          btn.addEventListener('keydown', function (event) {
+            if (!event || event.altKey || event.ctrlKey || event.metaKey) return;
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            var allBtns = Array.from(densityBtns);
+            if (allBtns.length < 2) return;
+            event.preventDefault();
+            event.stopPropagation();
+            var idx = allBtns.indexOf(btn);
+            var nextIdx = event.key === 'Home' ? 0 : (event.key === 'End' ? allBtns.length - 1 : (idx + (event.key === 'ArrowRight' ? 1 : -1) + allBtns.length) % allBtns.length);
+            var targetBtn = allBtns[nextIdx];
+            if (targetBtn) {
+              targetBtn.focus?.({ preventScroll: true });
+              var mode = targetBtn.getAttribute('data-ag-ns-density-btn') === 'essential' ? 'essential' : 'all';
+              setContextSettingsDensity(root, mode);
+            }
+          });
+        })(densityBtns[di]);
+      }
+    }
+
+    var filterSearchInput = byId(root, 'ag-ns-filter-search');
+    var filterClearBtn = byId(root, 'ag-ns-filter-clear');
+    if (filterSearchInput) {
+      filterSearchInput.addEventListener('input', function () {
+        applySettingsViewFilter(root);
+      });
+      filterSearchInput.addEventListener('keydown', function (event) {
+        if (!event || event.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Escape' && filterSearchInput.value) {
+          event.preventDefault();
+          event.stopPropagation();
+          filterSearchInput.value = '';
+          applySettingsViewFilter(root);
+        }
+      });
+    }
+    if (filterClearBtn) {
+      filterClearBtn.addEventListener('click', function () {
+        if (filterSearchInput) {
+          filterSearchInput.value = '';
+          filterSearchInput.focus?.({ preventScroll: true });
+        }
+        applySettingsViewFilter(root);
+      });
+    }
+    var showAllBtn = byId(root, 'ag-ns-btn-show-all-settings');
+    if (showAllBtn) {
+      showAllBtn.addEventListener('click', function () {
+        setContextSettingsDensity(root, 'all');
+      });
+    }
+
     var navigateFlatTab = function (tabId) {
       if (!tabId) return;
       pendingSettingsFocus.delete(container);
@@ -16275,6 +16514,7 @@ svg[hidden] {
       data: data,
       showVersionTags: readShowSettingVersionTagsPref(root, settings)
     });
+    applySettingsViewFilter(root);
 
     if (data.toastMessage) showToast(root, data.toastMessage);
     if (nsFocusGuard && !container._agNsPendingLinkedFocus) {
@@ -23223,6 +23463,177 @@ svg[hidden] {
     return 'panel';
   }
 
+  var ESSENTIAL_SETTING_ROW_IDS = Object.freeze([
+    'ag-ns-row-display-mode',
+    'ag-ns-row-topbar-usage-style',
+    'ag-ns-row-panel-dock-mode',
+    'ag-ns-row-profile-home-enabled',
+    'ag-ns-row-auto-quota-refresh',
+    'ag-ns-row-shortcuts',
+    'ag-ns-row-show-composer-bar',
+    'ag-ns-row-composer-glow-inline',
+    'ag-ns-row-session-four-views-enabled',
+    'ag-ns-row-radial-orb',
+    'ag-ns-row-rehydrate',
+    'ag-ns-row-auto-compact',
+    'ag-ns-row-proxy-enabled',
+    'ag-ns-row-host-guard',
+    'ag-ns-row-lite-performance-mode',
+    'ag-ns-row-theme-mode',
+    'ag-ns-row-panel-lang',
+    'ag-ns-row-version-update'
+  ]);
+  var ESSENTIAL_SETTING_ROW_ID_SET = new Set(ESSENTIAL_SETTING_ROW_IDS);
+
+  function collectDirectSettingRowsInGroup(groupEl) {
+    if (!groupEl || typeof groupEl.querySelectorAll !== 'function') return [];
+    var rows = Array.from(groupEl.querySelectorAll('.ag-ns-row, .ag-ns-shortcut-row, .ag-ns-presets-card'));
+    return rows.filter(function (row) {
+      if (!row || row.getAttribute?.('data-ag-deprecated-host-i18n') === 'true') return false;
+      if (row.closest && row.closest('dialog')) return false;
+      var parentRow = row.parentElement && row.parentElement.closest
+        ? row.parentElement.closest('.ag-ns-row, .ag-ns-shortcut-row, .ag-ns-presets-card')
+        : null;
+      return !parentRow;
+    });
+  }
+
+  function applySettingsViewFilter(root, opts) {
+    var container = byId(root, 'ag-ns-root');
+    if (!container) return { density: 'all', searchQuery: '', hiddenCount: 0, matchedCount: 0 };
+    var o = opts || {};
+    var density = o.density === 'essential' || o.density === 'all'
+      ? o.density
+      : (container.getAttribute('data-ag-ns-density') === 'essential' ? 'essential' : 'all');
+    container.setAttribute('data-ag-ns-density', density);
+
+    var searchInput = byId(root, 'ag-ns-filter-search');
+    var clearBtn = byId(root, 'ag-ns-filter-clear');
+    var rawQuery = o.searchQuery !== undefined
+      ? String(o.searchQuery || '')
+      : (searchInput ? String(searchInput.value || '') : '');
+    if (o.searchQuery !== undefined && searchInput && searchInput.value !== rawQuery) {
+      searchInput.value = rawQuery;
+    }
+    var query = rawQuery.trim().toLowerCase();
+    var tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    container.setAttribute('data-ag-ns-filtering', query ? 'true' : 'false');
+    if (clearBtn) clearBtn.hidden = !query;
+
+    var densityToggle = byId(root, 'ag-ns-density-toggle');
+    if (densityToggle && typeof densityToggle.querySelectorAll === 'function') {
+      var dBtns = densityToggle.querySelectorAll('[data-ag-ns-density-btn]');
+      for (var dbi = 0; dbi < dBtns.length; dbi++) {
+        var bMode = dBtns[dbi].getAttribute('data-ag-ns-density-btn');
+        var isAct = bMode === density;
+        dBtns[dbi].classList?.toggle?.('is-active', isAct);
+        dBtns[dbi].setAttribute?.('aria-checked', isAct ? 'true' : 'false');
+      }
+    }
+
+    var activeTab = container.getAttribute('data-ag-ns-flat-active') || 'panel';
+    var groups = container.querySelectorAll
+      ? Array.from(container.querySelectorAll('.ag-ns-group[data-ag-ns-flat-tab], .ag-ns-group[data-ag-ns-subpage]'))
+      : [];
+    var activeTabHiddenCount = 0;
+    var totalHiddenCount = 0;
+    var matchedCount = 0;
+
+    for (var gi = 0; gi < groups.length; gi++) {
+      var group = groups[gi];
+      var gFlat = group.getAttribute('data-ag-ns-flat-tab') || LEGACY_SUBPAGE_TO_FLAT_TAB[group.getAttribute('data-ag-ns-subpage') || ''] || 'panel';
+      var isInActiveTab = gFlat === activeTab;
+      var rows = collectDirectSettingRowsInGroup(group);
+
+      if (query) {
+        group.removeAttribute('data-ag-ns-density-hidden');
+        var groupMatched = 0;
+        for (var ri = 0; ri < rows.length; ri++) {
+          var row = rows[ri];
+          row.removeAttribute('data-ag-ns-density-hidden');
+          var hay = [
+            row.textContent || '',
+            row.id || '',
+            row.getAttribute?.('data-switch-row') || '',
+            group.querySelector?.('.ag-ns-group-title')?.textContent || ''
+          ].join(' ').toLowerCase();
+          var hit = tokens.every(function (tk) { return hay.indexOf(tk) !== -1; });
+          if (hit) {
+            row.removeAttribute('data-ag-ns-search-hidden');
+            groupMatched += 1;
+            matchedCount += 1;
+          } else {
+            row.setAttribute('data-ag-ns-search-hidden', 'true');
+          }
+        }
+        if (groupMatched > 0) {
+          group.removeAttribute('data-ag-ns-search-hidden');
+          group.setAttribute('data-ag-ns-search-force-show', 'true');
+        } else {
+          group.setAttribute('data-ag-ns-search-hidden', 'true');
+          group.removeAttribute('data-ag-ns-search-force-show');
+        }
+      } else {
+        group.removeAttribute('data-ag-ns-search-hidden');
+        group.removeAttribute('data-ag-ns-search-force-show');
+        if (density === 'essential') {
+          var visibleRowsInGroup = 0;
+          for (var ei = 0; ei < rows.length; ei++) {
+            var eRow = rows[ei];
+            eRow.removeAttribute('data-ag-ns-search-hidden');
+            var isEssential = Boolean(
+              (eRow.id && ESSENTIAL_SETTING_ROW_ID_SET.has(eRow.id))
+              || eRow.getAttribute?.('data-ag-ns-essential') === 'true'
+            );
+            if (isEssential) {
+              eRow.removeAttribute('data-ag-ns-density-hidden');
+              visibleRowsInGroup += 1;
+            } else {
+              eRow.setAttribute('data-ag-ns-density-hidden', 'true');
+              totalHiddenCount += 1;
+              if (isInActiveTab) activeTabHiddenCount += 1;
+            }
+          }
+          if (rows.length > 0 && visibleRowsInGroup === 0) {
+            group.setAttribute('data-ag-ns-density-hidden', 'true');
+          } else {
+            group.removeAttribute('data-ag-ns-density-hidden');
+          }
+        } else {
+          group.removeAttribute('data-ag-ns-density-hidden');
+          for (var ai = 0; ai < rows.length; ai++) {
+            rows[ai].removeAttribute('data-ag-ns-search-hidden');
+            rows[ai].removeAttribute('data-ag-ns-density-hidden');
+          }
+        }
+      }
+    }
+
+    var emptyEl = byId(root, 'ag-ns-filter-empty');
+    if (emptyEl) {
+      emptyEl.hidden = !(query && matchedCount === 0);
+    }
+    var effectiveHidden = activeTabHiddenCount > 0 ? activeTabHiddenCount : totalHiddenCount;
+    var expandBar = byId(root, 'ag-ns-expand-all-bar');
+    var expandBtn = byId(root, 'ag-ns-btn-show-all-settings');
+    if (expandBar) {
+      expandBar.hidden = !(density === 'essential' && !query && effectiveHidden > 0);
+    }
+    if (expandBtn && effectiveHidden > 0) {
+      expandBtn.textContent = nsT(
+        'ns.viewFilter.expandAll',
+        { count: effectiveHidden },
+        'Show all advanced settings (' + effectiveHidden + ' hidden)'
+      );
+    }
+    return { density: density, searchQuery: query, hiddenCount: effectiveHidden, totalHiddenCount: totalHiddenCount, matchedCount: matchedCount };
+  }
+
+  function setContextSettingsDensity(root, mode) {
+    var nextMode = mode === 'essential' ? 'essential' : 'all';
+    return applySettingsViewFilter(root, { density: nextMode });
+  }
+
   function setContextSettingsView(root, opts) {
     var container = byId(root, 'ag-ns-root');
     if (!container) return { view: 'flat', subpage: 'panel' };
@@ -23294,6 +23705,18 @@ svg[hidden] {
         segCtrl.sync({ animate: false });
       }
     }
+
+    if (o.targetId && container.getAttribute('data-ag-ns-density') === 'essential') {
+      var jumpTargetEl = byId(root, o.targetId);
+      var targetRowEl = jumpTargetEl && jumpTargetEl.closest ? jumpTargetEl.closest('.ag-ns-row, .ag-ns-shortcut-row, .ag-ns-presets-card') : jumpTargetEl;
+      var targetIsEssential = Boolean(
+        targetRowEl && ((targetRowEl.id && ESSENTIAL_SETTING_ROW_ID_SET.has(targetRowEl.id)) || targetRowEl.getAttribute?.('data-ag-ns-essential') === 'true')
+      );
+      if (jumpTargetEl && !targetIsEssential) {
+        container.setAttribute('data-ag-ns-density', 'all');
+      }
+    }
+    applySettingsViewFilter(root);
 
     return { view: 'flat', subpage: nextFlatTab };
   }
@@ -23625,14 +24048,6 @@ svg[hidden] {
         add(dbgEntries[dbi]);
       }
     }
-    add({
-      id: 'appearance.clientLanguage',
-      label: tx('ns.clientLang.title', 'Antigravity 客户端界面语言'),
-      description: tx('settings.clientLang.applyRestart', '应用并重启'),
-      subpage: 'appearance',
-      targetId: 'ag-ns-row-client-lang',
-      keywords: ['language', 'i18n', '汉化', '中文', 'English', '客户端语言', '界面语言']
-    });
     add({
       id: 'appearance.workStepsTranslateEnabled',
       label: tx('ns.workStepsI18n.title', '实时工作步骤与思考过程汉化'),

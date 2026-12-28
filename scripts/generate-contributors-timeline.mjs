@@ -1498,7 +1498,26 @@ export async function generateAll(argv = process.argv.slice(2)) {
   return summary;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
+const isTimelineDirectRun = (() => {
+  if (!process.argv[1]) return false;
+  const norm = (rawPath) => {
+    const abs = path.resolve(String(rawPath || ''));
+    let real = abs;
+    try {
+      real = (typeof fs.realpathSync.native === 'function' ? fs.realpathSync.native : fs.realpathSync)(abs);
+    } catch {
+      real = abs;
+    }
+    return process.platform === 'win32' ? real.replace(/^\\\\\?\\/, '').toLowerCase() : real;
+  };
+  try {
+    return norm(__filename) === norm(process.argv[1]);
+  } catch {
+    return false;
+  }
+})();
+
+if (isTimelineDirectRun) {
   generateAll().catch((err) => {
     console.error('[generate-contributors-timeline] Fatal:', err);
     process.exit(1);
