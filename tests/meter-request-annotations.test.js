@@ -816,7 +816,9 @@ test('4. Live-host HTTP API supports POST /v1/request/:callKey/score (loopback s
     assert.equal(listJson.ok, true);
     assert.equal(listJson.count, 3);
     assert.equal(listJson.byCallKey['http-call-42'].sentiment, 'positive');
-    assert.equal(listJson.byCallKey['http-call-42'].numericValue, 4);
+    assert.equal(listJson.byCallKey['http-call-42'].booleanValue, true);
+    assert.equal(listJson.byCallKey['http-call-42'].numericValue, null);
+    assert.equal(listJson.byCallKey['http-call-42'].scores.quality_rating, 4);
     assert.ok(listJson.byCallKey['http-call-42'].labels.includes('accurate'));
   } finally {
     if (prevAgDir === undefined) delete process.env.AG_DIR;
@@ -939,6 +941,10 @@ test('5. Request Ledger UI: collapsed score badges, annotation filter updates ro
     tableCtrl.setAnnotationFilter('all');
     assert.equal(tableRoot.querySelectorAll('.rt-row').length, 3);
 
+    const annControllerSrc = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+      'utf8'
+    );
     const traceSrc = fs.readFileSync(
       path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
       'utf8'
@@ -961,6 +967,8 @@ test('5. Request Ledger UI: collapsed score badges, annotation filter updates ro
       setTimeout,
       clearTimeout
     };
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(annControllerSrc, sandbox);
     vm.runInNewContext(traceSrc, sandbox);
 
     const traceMount = doc.createElement('div');
@@ -1023,7 +1031,9 @@ test('5. Request Ledger UI: collapsed score badges, annotation filter updates ro
     assert.ok(posBtn && numBtn && noteEl && saveBtn, 'drawer annotation controls must render');
 
     posBtn.click();
+    await new Promise((r) => setTimeout(r, 15));
     numBtn.click();
+    await new Promise((r) => setTimeout(r, 15));
     noteEl.value = 'Great plan from trace drawer';
     noteEl.dispatchEvent({ type: 'input', bubbles: true });
     saveBtn.click();
@@ -1522,6 +1532,10 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
       'only ui-call-2 should show a collapsed badge on shared stepIndex 1'
     );
 
+    const annControllerSrc = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+      'utf8'
+    );
     const traceSrc = fs.readFileSync(
       path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
       'utf8'
@@ -1544,6 +1558,8 @@ test('9. Execution Trace drawer and Request Ledger isolate explicit callId annot
       setTimeout,
       clearTimeout
     };
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(annControllerSrc, sandbox);
     vm.runInNewContext(traceSrc, sandbox);
 
     const traceMount = doc.createElement('div');
@@ -2173,6 +2189,10 @@ test('12. ExecutionTrace loads event annotations past 1,000 cascade rows, reject
     );
 
     const { doc, win } = createMockDom();
+    const annControllerSrc = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+      'utf8'
+    );
     const traceSrc = fs.readFileSync(
       path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
       'utf8'
@@ -2195,6 +2215,8 @@ test('12. ExecutionTrace loads event annotations past 1,000 cascade rows, reject
       setTimeout,
       clearTimeout
     };
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(annControllerSrc, sandbox);
     vm.runInNewContext(traceSrc, sandbox);
 
     let releaseStaleMountList = null;
@@ -2534,4 +2556,3280 @@ test('Annotation config bounds reject oversized specs and deletion preserves col
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('13. Custom rubric scores stay in scores/scoreSummary without overriding user_feedback sentiment or UI drafts', async () => {
+  const { querySqliteLedgerPageSync } = require('../lib/meter-storage');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-sentiment-scope-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const now = Date.UTC(2026, 9, 10, 10, 0, 0);
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'call-rated-5',
+        cascadeId: 'sess-scope',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 1000,
+        outputTokens: 200,
+        timestamp: now
+      },
+      {
+        callId: 'call-custom-only',
+        cascadeId: 'sess-scope',
+        stepIndex: 1,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 800,
+        outputTokens: 150,
+        timestamp: now - 1000
+      }
+    ]);
+
+    // Human rates call-rated-5 as 5/5 under user_feedback
+    const ufRes = upsertRequestAnnotation(
+      {
+        callKey: 'call-rated-5',
+        scoreNumeric: 5,
+        labels: ['helpful'],
+        note: 'Great answer'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(ufRes.ok, true);
+    assert.equal(ufRes.summary.sentiment, 'positive');
+    assert.equal(ufRes.summary.numericValue, 5);
+
+    // Automated evaluator posts accuracy: 0.95 after the human rating
+    const scoreRes = submitHttpRequestScores(
+      'call-rated-5',
+      { scores: { accuracy: 0.95 } },
+      { ledgerJsonPath }
+    );
+    assert.equal(scoreRes.ok, true);
+    assert.equal(scoreRes.summary.sentiment, 'positive');
+    assert.equal(scoreRes.summary.numericValue, 5);
+    assert.equal(scoreRes.summary.scores.accuracy, 0.95);
+    assert.ok(scoreRes.summary.scoreSummary.includes('5/5'));
+    assert.ok(scoreRes.summary.scoreSummary.includes('accuracy:0.95'));
+
+    // Automated evaluator posts accuracy: 0.95 on a request with NO user_feedback -> neutral, numericValue null
+    const customOnlyRes = submitHttpRequestScores(
+      'call-custom-only',
+      { scores: { accuracy: 0.95 } },
+      { ledgerJsonPath }
+    );
+    assert.equal(customOnlyRes.ok, true);
+    assert.equal(customOnlyRes.summary.sentiment, 'neutral');
+    assert.equal(customOnlyRes.summary.numericValue, null);
+    assert.equal(customOnlyRes.summary.booleanValue, null);
+    assert.equal(customOnlyRes.summary.scores.accuracy, 0.95);
+    assert.equal(customOnlyRes.summary.scoreSummary, 'accuracy:0.95');
+
+    // SQLite queries keep positiveFilterCount === 1 and negativeFilterCount === 0
+    const posPage = querySqliteLedgerPageSync(ledgerJsonPath, {
+      offset: 0,
+      limit: 20,
+      annotationFilter: 'positive'
+    });
+    const negPage = querySqliteLedgerPageSync(ledgerJsonPath, {
+      offset: 0,
+      limit: 20,
+      annotationFilter: 'negative'
+    });
+    const annPage = querySqliteLedgerPageSync(ledgerJsonPath, {
+      offset: 0,
+      limit: 20,
+      annotationFilter: 'annotated'
+    });
+    assert.equal(posPage.totalCount, 1);
+    assert.equal(posPage.records[0].callId, 'call-rated-5');
+    assert.equal(negPage.totalCount, 0);
+    assert.equal(annPage.totalCount, 2);
+
+    // Ledger exports match SQLite query counts
+    const expPos = await exportLedgerContentAsync(
+      { format: 'json', annotationFilter: 'positive' },
+      { ledgerJsonPath }
+    );
+    const expNeg = await exportLedgerContentAsync(
+      { format: 'json', annotationFilter: 'negative' },
+      { ledgerJsonPath }
+    );
+    assert.equal(expPos.count, 1);
+    assert.equal(expNeg.count, 0);
+
+    // UI drafts in RequestsTable must not inherit custom rubric score 0.95 into numeric buttons
+    const { doc, win } = createMockDom();
+    const mount = doc.createElement('div');
+    doc.body.appendChild(mount);
+    const uiRecords = [
+      {
+        callId: 'call-custom-only',
+        cascadeId: 'sess-scope',
+        stepIndex: 1,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 800,
+        outputTokens: 150,
+        totalTokens: 950,
+        timestamp: now - 1000
+      }
+    ];
+    const tbl = requestsTable.createRequestsTable(mount, {
+      document: doc,
+      window: win,
+      initialWidth: 1200,
+      getRecords: () => uiRecords,
+      resolveUnifiedSpeed: (rec, opts) => core.computeUnifiedDisplaySpeed(rec, opts),
+      initialAnnotations: listRequestAnnotations({}, { ledgerJsonPath }),
+      annotationsApi: {
+        list: async (q) => listRequestAnnotations(q, { ledgerJsonPath }),
+        upsert: async (p) => upsertRequestAnnotation(p, { ledgerJsonPath }),
+        delete: async (p) => deleteRequestAnnotation(p, { ledgerJsonPath })
+      }
+    });
+    const tableRoot = tbl.shadow;
+    const row = tableRoot.querySelector('.rt-row');
+    assert.ok(row);
+    row.click();
+    await new Promise((r) => setTimeout(r, 20));
+    const activeNumBtns = tableRoot.querySelectorAll('[data-rt-ann-num].is-active');
+    assert.equal(activeNumBtns.length, 0, 'custom rubric 0.95 must not activate any 1-5 button');
+    tbl.destroy();
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('14. Partial HTTP score updates preserve existing booleanValue, labels, and note', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-http-patch-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'call-patch-1',
+        cascadeId: 'sess-patch',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        timestamp: Date.UTC(2026, 9, 11, 10, 0, 0)
+      }
+    ]);
+
+    const initial = upsertRequestAnnotation(
+      {
+        callKey: 'call-patch-1',
+        booleanValue: true,
+        labels: ['helpful', 'accurate'],
+        note: 'Initial human review'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(initial.ok, true);
+
+    const patchRes = submitHttpRequestScores(
+      'call-patch-1',
+      { name: 'user_feedback', value: 5 },
+      { ledgerJsonPath }
+    );
+    assert.equal(patchRes.ok, true);
+    assert.equal(patchRes.count, 1);
+    assert.equal(patchRes.annotations[0].booleanValue, true);
+    assert.equal(patchRes.annotations[0].numericValue, 5);
+    assert.deepEqual(patchRes.annotations[0].labels, ['helpful', 'accurate']);
+    assert.equal(patchRes.annotations[0].note, 'Initial human review');
+    assert.equal(patchRes.annotations[0].scoreType, 'composite');
+    assert.equal(patchRes.summary.sentiment, 'positive');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('15. Mid-batch error in submitHttpRequestScores rolls back the entire SQLite transaction', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-tx-rollback-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'call-tx-1',
+        cascadeId: 'sess-tx',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        timestamp: Date.UTC(2026, 9, 12, 10, 0, 0)
+      }
+    ]);
+
+    // Install a SQLite trigger that aborts on the 2nd score entry
+    withPricingDatabaseSync(ledgerJsonPath, false, (db) => {
+      db.exec(`
+        CREATE TRIGGER fail_second_score
+        BEFORE INSERT ON request_annotations
+        WHEN NEW.score_name = 'fail_me'
+        BEGIN
+          SELECT RAISE(ABORT, 'injected_mid_batch_failure');
+        END;
+      `);
+    });
+
+    const batchRes = submitHttpRequestScores(
+      'call-tx-1',
+      {
+        scores: {
+          accuracy: 0.92,
+          fail_me: 0.5,
+          completeness: 0.8
+        }
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(batchRes.ok, false);
+    assert.equal(batchRes.statusCode, 500);
+    assert.match(String(batchRes.error), /injected_mid_batch_failure/);
+
+    // Zero partial rows must be committed in request_annotations
+    const rawCount = withPricingDatabaseSync(ledgerJsonPath, true, (db) => {
+      return db
+        .prepare('SELECT COUNT(*) AS cnt FROM request_annotations WHERE call_key = ?')
+        .get('call-tx-1').cnt;
+    });
+    assert.equal(rawCount, 0, 'failed multi-entry batch must leave zero partial rows');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('16. Toggling off the only rating in RequestsTable and ExecutionTrace deletes the empty row and clears filters/badges', async () => {
+  const { querySqliteLedgerPageSync } = require('../lib/meter-storage');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-toggle-prune-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const now = Date.UTC(2026, 9, 13, 10, 0, 0);
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'call-toggle-rt',
+        cascadeId: 'sess-toggle',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 500,
+        outputTokens: 100,
+        timestamp: now
+      },
+      {
+        callId: 'call-toggle-trace',
+        cascadeId: 'sess-toggle',
+        stepIndex: 1,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 600,
+        outputTokens: 120,
+        timestamp: now - 1000
+      }
+    ]);
+
+    upsertRequestAnnotation({ callKey: 'call-toggle-rt', booleanValue: true }, { ledgerJsonPath });
+    upsertRequestAnnotation({ callKey: 'call-toggle-trace', numericValue: 5 }, { ledgerJsonPath });
+
+    const annotationsApi = {
+      list: async (q) => listRequestAnnotations(q, { ledgerJsonPath }),
+      upsert: async (p) => upsertRequestAnnotation(p, { ledgerJsonPath }),
+      delete: async (p) => deleteRequestAnnotation(p, { ledgerJsonPath })
+    };
+
+    // 1) Toggle off thumbs-up in RequestsTable
+    const { doc, win } = createMockDom();
+    const mount = doc.createElement('div');
+    doc.body.appendChild(mount);
+    const rtRecords = [
+      {
+        callId: 'call-toggle-rt',
+        cascadeId: 'sess-toggle',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 500,
+        outputTokens: 100,
+        totalTokens: 600,
+        timestamp: now
+      }
+    ];
+    const tbl = requestsTable.createRequestsTable(mount, {
+      document: doc,
+      window: win,
+      initialWidth: 1200,
+      getRecords: () => rtRecords,
+      resolveUnifiedSpeed: (rec, opts) => core.computeUnifiedDisplaySpeed(rec, opts),
+      initialAnnotations: listRequestAnnotations({}, { ledgerJsonPath }),
+      annotationsApi
+    });
+    const tableRoot = tbl.shadow;
+    assert.ok(tableRoot.querySelector('.rt-ann-badge'), 'badge must exist before toggle-off');
+    const row = tableRoot.querySelector('.rt-row');
+    assert.ok(row);
+    row.click();
+    await new Promise((r) => setTimeout(r, 20));
+    const upBtn = tableRoot.querySelector('[data-rt-ann-bool="true"]');
+    assert.ok(upBtn && upBtn.classList.contains('is-active'));
+    upBtn.click();
+    await new Promise((r) => setTimeout(r, 30));
+
+    const rtDbCount = withPricingDatabaseSync(ledgerJsonPath, true, (db) => {
+      return db
+        .prepare('SELECT COUNT(*) AS cnt FROM request_annotations WHERE call_key = ?')
+        .get('call-toggle-rt').cnt;
+    });
+    assert.equal(rtDbCount, 0, 'toggling off the only rating in RequestsTable must delete the row');
+    assert.equal(
+      tableRoot.querySelector('.rt-ann-badge'),
+      null,
+      'badge must be cleared after toggle-off'
+    );
+    tbl.destroy();
+
+    // 2) Toggle off star rating in ExecutionTrace
+    const traceCode = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+      'utf8'
+    );
+    const traceDom = createMockDom();
+    const sandbox = {
+      window: traceDom.win,
+      document: traceDom.doc,
+      console,
+      setTimeout,
+      clearTimeout,
+      Map,
+      Set,
+      Promise,
+      Date,
+      Math,
+      JSON,
+      Object,
+      Array,
+      Number,
+      String,
+      Boolean,
+      Error
+    };
+    sandbox.window.document = traceDom.doc;
+    const annCtrlCode = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+      'utf8'
+    );
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(annCtrlCode, sandbox);
+    vm.runInNewContext(traceCode, sandbox);
+
+    const traceMount = traceDom.doc.createElement('div');
+    traceDom.doc.body.appendChild(traceMount);
+    const traceCtrl = sandbox.window.renderExecutionTraceInto(
+      traceMount,
+      {
+        cascadeId: 'sess-toggle',
+        executionTrace: {
+          totalSpanSec: 2,
+          nodes: [
+            {
+              id: 'node-toggle',
+              callId: 'call-toggle-trace',
+              cascadeId: 'sess-toggle',
+              lane: 'model',
+              category: 'assistant',
+              label: 'claude-sonnet-4-5',
+              startMs: now - 1000,
+              endMs: now,
+              durationSec: 1,
+              inputTokens: 600,
+              outputTokens: 120,
+              status: 'ok',
+              turnIndex: 1,
+              stepIndex: 1
+            }
+          ]
+        }
+      },
+      {
+        lang: 'en',
+        active: true,
+        annotationsApi
+      }
+    );
+    await new Promise((r) => setTimeout(r, 25));
+    traceCtrl.openEventDrawer('node-toggle');
+    await new Promise((r) => setTimeout(r, 20));
+    const num5Btn = traceMount.querySelector('[data-om-tl-ann-num="5"]');
+    assert.ok(num5Btn && num5Btn.classList.contains('is-active'));
+    num5Btn.click();
+    await new Promise((r) => setTimeout(r, 30));
+    traceCtrl.destroy();
+
+    const traceDbCount = withPricingDatabaseSync(ledgerJsonPath, true, (db) => {
+      return db
+        .prepare('SELECT COUNT(*) AS cnt FROM request_annotations WHERE call_key = ?')
+        .get('call-toggle-trace').cnt;
+    });
+    assert.equal(
+      traceDbCount,
+      0,
+      'toggling off the only rating in ExecutionTrace must delete the row'
+    );
+
+    // SQLite annotated filter and export must yield count: 0
+    const annPage = querySqliteLedgerPageSync(ledgerJsonPath, {
+      offset: 0,
+      limit: 20,
+      annotationFilter: 'annotated'
+    });
+    assert.equal(annPage.totalCount, 0);
+    assert.equal(annPage.summary.count, 0);
+
+    const expAnn = await exportLedgerContentAsync(
+      { format: 'json', annotationFilter: 'annotated' },
+      { ledgerJsonPath }
+    );
+    assert.equal(expAnn.count, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('17. Legacy pre-existing empty ghost rows in SQLite are excluded from annotated filters and exports', async () => {
+  const { querySqliteLedgerPageSync } = require('../lib/meter-storage');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-legacy-ghost-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const now = Date.UTC(2026, 9, 14, 10, 0, 0);
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'call-ghost-1',
+        cascadeId: 'sess-ghost',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 400,
+        outputTokens: 80,
+        timestamp: now
+      }
+    ]);
+
+    // Insert a legacy empty ghost row directly into request_annotations
+    withPricingDatabaseSync(ledgerJsonPath, false, (db) => {
+      db.prepare(
+        `
+        INSERT INTO request_annotations (
+          annotation_id, call_key, cascade_id_lower, step_index,
+          config_key, score_name, score_type,
+          boolean_value, numeric_value, string_value,
+          labels_json, note, source, created_at_ms, updated_at_ms
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, '[]', '', 'ui', ?, ?)
+      `
+      ).run(
+        'ann_legacy_ghost',
+        'call-ghost-1',
+        'sess-ghost',
+        0,
+        'user_feedback',
+        'user_feedback',
+        'note',
+        now,
+        now
+      );
+    });
+
+    const listRes = listRequestAnnotations({ status: 'annotated' }, { ledgerJsonPath });
+    assert.equal(listRes.ok, true);
+    assert.equal(listRes.count, 0);
+    assert.equal(listRes.byCallKey['call-ghost-1'], undefined);
+
+    const annPage = querySqliteLedgerPageSync(ledgerJsonPath, {
+      offset: 0,
+      limit: 20,
+      annotationFilter: 'annotated'
+    });
+    assert.equal(annPage.ok, true);
+    assert.equal(annPage.totalCount, 0);
+    assert.equal(annPage.summary.count, 0);
+
+    const expAnn = await exportLedgerContentAsync(
+      { format: 'json', annotationFilter: 'annotated' },
+      { ledgerJsonPath }
+    );
+    assert.equal(expAnn.ok, true);
+    assert.equal(expAnn.count, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+
+test('18. upsertRequestAnnotation keeps explicit callKey writes call-scoped without hijacking unbound step annotations', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-scope-upsert-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const sharedCascade = 'Cascade-Shared-Step-13';
+    const sharedStep = 4;
+
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'call-a',
+        cascadeId: sharedCascade,
+        stepIndex: sharedStep,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 400,
+        outputTokens: 120,
+        timestamp: Date.UTC(2026, 9, 10, 10, 0, 0)
+      },
+      {
+        callId: 'call-b',
+        cascadeId: sharedCascade,
+        stepIndex: sharedStep,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 450,
+        outputTokens: 130,
+        timestamp: Date.UTC(2026, 9, 10, 10, 0, 5)
+      }
+    ]);
+
+    // Save an unbound step-level annotation (no callKey; multi-call step stays unbound)
+    const unboundRes = upsertRequestAnnotation(
+      {
+        cascadeId: sharedCascade,
+        stepIndex: sharedStep,
+        booleanValue: true,
+        note: 'Shared step note'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(unboundRes.ok, true);
+    assert.equal(unboundRes.annotation.callKey, '');
+    const unboundId = unboundRes.annotation.annotationId;
+
+    // Save a call-specific annotation for call-a -> must create a new row, NOT hijack unboundId
+    const callARes = upsertRequestAnnotation(
+      {
+        callKey: 'call-a',
+        cascadeId: sharedCascade,
+        stepIndex: sharedStep,
+        booleanValue: false,
+        note: 'Call A specific note'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(callARes.ok, true);
+    assert.equal(callARes.annotation.callKey, 'call-a');
+    assert.notEqual(
+      callARes.annotation.annotationId,
+      unboundId,
+      'explicit callKey write must not overwrite the unbound step row in place'
+    );
+
+    // call-b must still resolve the shared unbound step note in queries and exports
+    const listB = listRequestAnnotations(
+      { callKey: 'call-b', cascadeId: sharedCascade, stepIndex: sharedStep },
+      { ledgerJsonPath }
+    );
+    assert.equal(listB.ok, true);
+    assert.equal(listB.count, 1);
+    assert.equal(listB.annotations[0].annotationId, unboundId);
+    assert.equal(listB.annotations[0].callKey, '');
+    assert.equal(listB.annotations[0].note, 'Shared step note');
+
+    const expRes = await exportLedgerContentAsync(
+      { format: 'json', annotationFilter: 'annotated' },
+      { ledgerJsonPath }
+    );
+    assert.equal(expRes.ok, true);
+    assert.equal(expRes.count, 2);
+    const recs = JSON.parse(expRes.content).records;
+    const recA = recs.find((r) => r.callId === 'call-a');
+    const recB = recs.find((r) => r.callId === 'call-b');
+    assert.equal(recA.annotationNote, 'Call A specific note');
+    assert.equal(recA.annotationSentiment, 'negative');
+    assert.equal(recB.annotationNote, 'Shared step note');
+    assert.equal(recB.annotationSentiment, 'positive');
+
+    // Updating with omitted callKey updates the unbound row in place
+    const updateUnboundByStep = upsertRequestAnnotation(
+      {
+        cascadeId: sharedCascade,
+        stepIndex: sharedStep,
+        note: 'Shared step note v2'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(updateUnboundByStep.ok, true);
+    assert.equal(updateUnboundByStep.annotation.annotationId, unboundId);
+    assert.equal(updateUnboundByStep.annotation.callKey, '');
+    assert.equal(updateUnboundByStep.annotation.note, 'Shared step note v2');
+
+    // Updating by explicit annotationId updates the targeted unbound row
+    const updateUnboundById = upsertRequestAnnotation(
+      {
+        annotationId: unboundId,
+        cascadeId: sharedCascade,
+        stepIndex: sharedStep,
+        note: 'Shared step note v3'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(updateUnboundById.ok, true);
+    assert.equal(updateUnboundById.annotation.annotationId, unboundId);
+    assert.equal(updateUnboundById.annotation.note, 'Shared step note v3');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('19. deleteRequestAnnotation clears archived & multi-call steps matching listRequestAnnotations; ExecutionTrace passes clearStep and surfaces clear errors', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-step-clear-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const archivedCascade = 'Cascade-Archived-14';
+    const multiCascade = 'Cascade-Multi-14';
+
+    // Seed multi-call step in hot calls; archivedCascade has NO hot calls (simulates cold-archived call)
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'multi-call-1',
+        cascadeId: multiCascade,
+        stepIndex: 2,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 200,
+        outputTokens: 60,
+        timestamp: Date.UTC(2026, 9, 11, 10, 0, 0)
+      },
+      {
+        callId: 'multi-call-2',
+        cascadeId: multiCascade,
+        stepIndex: 2,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 220,
+        outputTokens: 70,
+        timestamp: Date.UTC(2026, 9, 11, 10, 0, 5)
+      }
+    ]);
+
+    // Bound annotation on a cold-archived call (not in hot `calls`)
+    const archUp = upsertRequestAnnotation(
+      {
+        callKey: 'archived-call-1',
+        cascadeId: archivedCascade,
+        stepIndex: 9,
+        booleanValue: true,
+        note: 'Archived call note'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(archUp.ok, true);
+
+    // Step-scoped list finds it, and step-scoped delete (no callKey) must delete it and report deleted: 1
+    assert.equal(
+      listRequestAnnotations({ cascadeId: archivedCascade, stepIndex: 9 }, { ledgerJsonPath })
+        .count,
+      1
+    );
+    const delArchived = deleteRequestAnnotation(
+      { cascadeId: archivedCascade, stepIndex: 9 },
+      { ledgerJsonPath }
+    );
+    assert.equal(delArchived.ok, true);
+    assert.equal(delArchived.deleted, 1, 'cold-archived step delete must delete bound row');
+    assert.equal(
+      listRequestAnnotations({ cascadeId: archivedCascade, stepIndex: 9 }, { ledgerJsonPath })
+        .count,
+      0
+    );
+
+    // Multi-call step with 2 bound annotations + 1 unbound step annotation
+    assert.equal(
+      upsertRequestAnnotation(
+        { cascadeId: multiCascade, stepIndex: 2, note: 'Unbound step note' },
+        { ledgerJsonPath }
+      ).ok,
+      true
+    );
+    assert.equal(
+      upsertRequestAnnotation(
+        { callKey: 'multi-call-1', cascadeId: multiCascade, stepIndex: 2, note: 'Bound 1' },
+        { ledgerJsonPath }
+      ).ok,
+      true
+    );
+    assert.equal(
+      upsertRequestAnnotation(
+        { callKey: 'multi-call-2', cascadeId: multiCascade, stepIndex: 2, note: 'Bound 2' },
+        { ledgerJsonPath }
+      ).ok,
+      true
+    );
+    assert.equal(
+      listRequestAnnotations({ cascadeId: multiCascade, stepIndex: 2 }, { ledgerJsonPath }).count,
+      3
+    );
+
+    // ExecutionTrace drawer on a trace event without callId:
+    // 1) Backend error on clear must surface error state and preserve draft
+    // 2) Successful clear must pass clearStep: true and remove all 3 rows
+    const { doc, win } = createMockDom();
+    const traceCode = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+      'utf8'
+    );
+    const sandbox = {
+      window: win,
+      document: doc,
+      console,
+      setTimeout,
+      clearTimeout,
+      requestAnimationFrame: (fn) => setTimeout(fn, 0),
+      cancelAnimationFrame: (id) => clearTimeout(id),
+      Intl,
+      Date,
+      Math,
+      Number,
+      String,
+      Array,
+      Object,
+      Map,
+      Set,
+      Promise
+    };
+    sandbox.globalThis = sandbox;
+    sandbox.self = sandbox;
+    const annCtrlCode = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+      'utf8'
+    );
+    vm.runInNewContext(annCtrlCode, sandbox, { filename: 'annotation-state-controller.js' });
+    vm.runInNewContext(traceCode, sandbox, { filename: 'execution-trace.js' });
+
+    let failNextDelete = true;
+    const capturedDeletePayloads = [];
+    const annotationsApi = {
+      list: async (query) => listRequestAnnotations(query, { ledgerJsonPath }),
+      upsert: async (payload) => upsertRequestAnnotation(payload, { ledgerJsonPath }),
+      delete: async (payload) => {
+        capturedDeletePayloads.push(payload);
+        if (failNextDelete) {
+          failNextDelete = false;
+          return { ok: false, error: 'sqlite_busy' };
+        }
+        return deleteRequestAnnotation(payload, { ledgerJsonPath });
+      }
+    };
+
+    const nowMs = Date.UTC(2026, 9, 11, 10, 0, 0);
+    const traceData = {
+      cascadeId: multiCascade,
+      executionTrace: {
+        totalSpanSec: 2,
+        nodes: [
+          {
+            id: 'ev-step-2',
+            cascadeId: multiCascade,
+            lane: 'model',
+            category: 'assistant',
+            label: 'Step 2',
+            startMs: nowMs,
+            endMs: nowMs + 1000,
+            durationSec: 1.0,
+            inputTokens: 200,
+            outputTokens: 60,
+            status: 'ok',
+            turnIndex: 1,
+            stepIndex: 2
+          }
+        ]
+      }
+    };
+
+    const mount = doc.createElement('div');
+    doc.body.appendChild(mount);
+    const traceCtrl = sandbox.window.renderExecutionTraceInto(mount, traceData, {
+      lang: 'en',
+      active: true,
+      annotationsApi
+    });
+    await new Promise((r) => setTimeout(r, 25));
+
+    traceCtrl.openEventDrawer('ev-step-2');
+    await new Promise((r) => setTimeout(r, 25));
+
+    const clearBtn = mount.querySelector('[data-om-tl-ann-delete="true"]');
+    const statusEl = mount.querySelector('[data-om-tl-ann-status="true"]');
+    const noteEl = mount.querySelector('.om-tl-ann-note');
+    assert.ok(clearBtn && statusEl && noteEl);
+    assert.ok(noteEl.value.length > 0, 'drawer should display hydrated step note before clear');
+
+    // First click fails with sqlite_busy -> must surface error and NOT wipe noteEl
+    clearBtn.click();
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(capturedDeletePayloads.length, 1);
+    assert.equal(capturedDeletePayloads[0].clearStep, true);
+    assert.equal(statusEl.classList.contains('is-err'), true);
+    assert.equal(statusEl.getAttribute('data-om-tl-ann-error'), 'sqlite_busy');
+    assert.ok(noteEl.value.length > 0, 'note draft must remain intact on clear failure');
+    assert.equal(
+      listRequestAnnotations({ cascadeId: multiCascade, stepIndex: 2 }, { ledgerJsonPath }).count,
+      3
+    );
+
+    // Second click succeeds -> must delete all 3 rows and clear UI
+    clearBtn.click();
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(capturedDeletePayloads.length, 2);
+    assert.equal(capturedDeletePayloads[1].clearStep, true);
+    assert.equal(statusEl.classList.contains('is-err'), false);
+    assert.equal(noteEl.value, '');
+    assert.equal(
+      listRequestAnnotations({ cascadeId: multiCascade, stepIndex: 2 }, { ledgerJsonPath }).count,
+      0,
+      'all bound and unbound rows for the multi-call step must be deleted'
+    );
+
+    traceCtrl.destroy();
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('20. querySqliteLedgerPageSync attaches canonical callKey and requests-table never saves synthetic DOM keys for legacy rows', async () => {
+  const { querySqliteLedgerPageSync } = require('../lib/meter-storage');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-legacy-key-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const ts = Date.UTC(2026, 9, 12, 12, 0, 0);
+
+    // Seed a legacy SQLite row whose payload omits `callId` (only SQLite `call_key` exists)
+    const seedRes = upsertSqliteLedgerCallsSync(ledgerJsonPath, {
+      version: '1.0.0',
+      updatedAt: new Date(ts).toISOString(),
+      upserts: [
+        {
+          key: 'canonical-legacy-key-1',
+          value: {
+            cascadeId: 'Cascade-Legacy-15',
+            stepIndex: 3,
+            model: 'claude-sonnet-4-5',
+            inputTokens: 600,
+            outputTokens: 200,
+            timestamp: ts
+          }
+        }
+      ]
+    });
+    assert.equal(seedRes.ok, true);
+
+    // querySqliteLedgerPageSync must attach canonical callKey onto returned record
+    const pageRes = querySqliteLedgerPageSync(ledgerJsonPath, { limit: 10, offset: 0 });
+    assert.equal(pageRes.ok, true);
+    assert.equal(pageRes.records.length, 1);
+    assert.equal(pageRes.records[0].callKey, 'canonical-legacy-key-1');
+
+    // Now test RequestsTable with a legacy record that has NO callKey and NO callId (in-memory)
+    const { doc, win } = createMockDom();
+    const host = doc.createElement('div');
+    doc.body.appendChild(host);
+    const savedPayloads = [];
+    const legacyRec = {
+      source: 'ide',
+      cascadeId: 'Cascade-Legacy-15',
+      stepIndex: 3,
+      model: 'claude-sonnet-4-5',
+      inputTokens: 600,
+      outputTokens: 200,
+      timestamp: ts
+    };
+    const table = requestsTable.createRequestsTable(host, {
+      document: doc,
+      window: win,
+      lang: 'en',
+      initialWidth: 1200,
+      debounceMs: 0,
+      getRecords: () => [legacyRec],
+      resolveUnifiedSpeed: (rec, opts) => core.computeUnifiedDisplaySpeed(rec, opts),
+      annotationsApi: {
+        list: async (q) => listRequestAnnotations(q, { ledgerJsonPath }),
+        upsert: async (payload) => {
+          savedPayloads.push(payload);
+          return upsertRequestAnnotation(payload, { ledgerJsonPath });
+        },
+        delete: async (payload) => deleteRequestAnnotation(payload, { ledgerJsonPath })
+      }
+    });
+    await new Promise((r) => setTimeout(r, 25));
+
+    // Expand the legacy row and save a note
+    const rowEl = table.shadow.querySelector('.rt-row');
+    assert.ok(rowEl, 'legacy row must render');
+    rowEl.click();
+    await new Promise((r) => setTimeout(r, 25));
+
+    const noteArea = table.shadow.querySelector('[data-rt-ann-note="true"]');
+    const saveBtn = table.shadow.querySelector('[data-rt-ann-save="true"]');
+    assert.ok(noteArea && saveBtn);
+    noteArea.value = 'Legacy row feedback';
+    noteArea.dispatchEvent({ type: 'input' });
+    saveBtn.click();
+    await new Promise((r) => setTimeout(r, 35));
+
+    assert.equal(savedPayloads.length, 1);
+    assert.equal(
+      savedPayloads[0].callKey,
+      '',
+      'legacy record without callKey/callId must save with empty callKey, never synthetic DOM key'
+    );
+    assert.equal(savedPayloads[0].cascadeId, 'Cascade-Legacy-15');
+    assert.equal(savedPayloads[0].stepIndex, 3);
+
+    // SQLite annotationFilter and ledger export must both find the annotated legacy row
+    const filteredPage = querySqliteLedgerPageSync(ledgerJsonPath, {
+      annotationFilter: 'annotated',
+      limit: 10,
+      offset: 0
+    });
+    assert.equal(filteredPage.ok, true);
+    assert.equal(filteredPage.totalCount, 1);
+    assert.equal(filteredPage.records[0].callKey, 'canonical-legacy-key-1');
+
+    const expRes = await exportLedgerContentAsync(
+      { format: 'json', annotationFilter: 'annotated' },
+      { ledgerJsonPath }
+    );
+    assert.equal(expRes.ok, true);
+    assert.equal(expRes.count, 1);
+    const exported = JSON.parse(expRes.content).records[0];
+    assert.equal(exported.annotationNote, 'Legacy row feedback');
+
+    table.destroy();
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('21. exportSqliteLedgerToJsonSync streams annotationConfigs and requestAnnotations and ensureSqliteLedgerMigratedSync restores them', () => {
+  const {
+    exportSqliteLedgerToJsonSync,
+    ensureSqliteLedgerMigratedSync
+  } = require('../lib/meter-storage');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-backup-restore-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const backupJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json.bak-repair');
+    const ts = Date.UTC(2026, 9, 13, 14, 0, 0);
+
+    seedSqliteLedger(ledgerJsonPath, [
+      {
+        callId: 'backup-call-1',
+        cascadeId: 'Cascade-Backup-16',
+        stepIndex: 1,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 900,
+        outputTokens: 300,
+        timestamp: ts
+      }
+    ]);
+
+    // Add a custom rubric and two annotations (one bound, one unbound)
+    const cfgRes = upsertAnnotationConfig(
+      {
+        configKey: 'safety_rubric',
+        name: 'Safety Rubric',
+        kind: 'categorical',
+        description: 'Checks policy adherence',
+        spec: { categorical: { enabled: true, options: ['safe', 'unsafe'] } }
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(cfgRes.ok, true);
+
+    const ann1 = upsertRequestAnnotation(
+      {
+        callKey: 'backup-call-1',
+        cascadeId: 'Cascade-Backup-16',
+        stepIndex: 1,
+        booleanValue: true,
+        numericValue: 5,
+        labels: ['helpful', 'accurate'],
+        note: 'Bound backup note'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(ann1.ok, true);
+
+    const ann2 = upsertRequestAnnotation(
+      {
+        cascadeId: 'Cascade-Backup-16',
+        stepIndex: 8,
+        configKey: 'safety_rubric',
+        scoreName: 'safety_rubric',
+        stringValue: 'safe',
+        labels: ['safe'],
+        note: 'Unbound backup note'
+      },
+      { ledgerJsonPath }
+    );
+    assert.equal(ann2.ok, true);
+
+    // Export repair backup JSON
+    const expRes = exportSqliteLedgerToJsonSync(ledgerJsonPath, backupJsonPath);
+    assert.equal(expRes.ok, true);
+    assert.equal(expRes.written, 1);
+    assert.ok(expRes.annotationConfigsWritten >= 2);
+    assert.equal(expRes.requestAnnotationsWritten, 2);
+
+    const backupObj = JSON.parse(fs.readFileSync(backupJsonPath, 'utf8'));
+    assert.equal(backupObj.version, '1.0.0');
+    assert.ok(backupObj.calls['backup-call-1']);
+    assert.ok(Array.isArray(backupObj.annotationConfigs));
+    assert.ok(Array.isArray(backupObj.requestAnnotations));
+    assert.ok(backupObj.annotationConfigs.some((c) => c.configKey === 'safety_rubric'));
+    assert.equal(backupObj.requestAnnotations.length, 2);
+
+    // Restore into a brand-new directory via ensureSqliteLedgerMigratedSync
+    const restoreDir = path.join(tmpDir, 'restored');
+    fs.mkdirSync(restoreDir, { recursive: true });
+    const restoredJsonPath = path.join(restoreDir, 'pricing_ledger_v1.json');
+    fs.copyFileSync(backupJsonPath, restoredJsonPath);
+
+    const migRes = ensureSqliteLedgerMigratedSync(restoredJsonPath, { force: true, minBytes: 0 });
+    assert.equal(migRes.ok, true);
+    assert.equal(migRes.migrated, true);
+    assert.equal(migRes.totalCalls, 1);
+    assert.ok(migRes.restoredAnnotationConfigs >= 2);
+    assert.equal(migRes.restoredRequestAnnotations, 2);
+
+    // Verify 100% of custom rubrics and annotations were restored
+    const restoredConfigs = listAnnotationConfigs({ ledgerJsonPath: restoredJsonPath });
+    assert.equal(restoredConfigs.ok, true);
+    const safetyCfg = restoredConfigs.configs.find((c) => c.configKey === 'safety_rubric');
+    assert.ok(safetyCfg, 'custom rubric must be restored from backup JSON');
+    assert.equal(safetyCfg.name, 'Safety Rubric');
+    assert.deepEqual(safetyCfg.spec.categorical.options, ['safe', 'unsafe']);
+
+    const restoredAnns = listRequestAnnotations({}, { ledgerJsonPath: restoredJsonPath });
+    assert.equal(restoredAnns.ok, true);
+    assert.equal(restoredAnns.count, 2);
+    const r1 = restoredAnns.annotations.find(
+      (a) => a.annotationId === ann1.annotation.annotationId
+    );
+    const r2 = restoredAnns.annotations.find(
+      (a) => a.annotationId === ann2.annotation.annotationId
+    );
+    assert.ok(r1 && r2);
+    assert.equal(r1.callKey, 'backup-call-1');
+    assert.equal(r1.booleanValue, true);
+    assert.equal(r1.numericValue, 5);
+    assert.deepEqual(r1.labels, ['helpful', 'accurate']);
+    assert.equal(r1.note, 'Bound backup note');
+    assert.equal(r2.callKey, '');
+    assert.equal(r2.configKey, 'safety_rubric');
+    assert.equal(r2.stringValue, 'safe');
+    assert.equal(r2.note, 'Unbound backup note');
+
+    // Verify backward compatibility with older JSON files omitting annotation keys
+    const legacyDir = path.join(tmpDir, 'legacy-json');
+    fs.mkdirSync(legacyDir, { recursive: true });
+    const legacyJsonPath = path.join(legacyDir, 'pricing_ledger_v1.json');
+    fs.writeFileSync(
+      legacyJsonPath,
+      JSON.stringify({
+        version: '1.0.0',
+        updatedAt: new Date(ts).toISOString(),
+        calls: backupObj.calls
+      }),
+      'utf8'
+    );
+    const legacyMig = ensureSqliteLedgerMigratedSync(legacyJsonPath, { force: true, minBytes: 0 });
+    assert.equal(legacyMig.ok, true);
+    assert.equal(legacyMig.totalCalls, 1);
+    assert.equal(legacyMig.restoredAnnotationConfigs, 0);
+    assert.equal(legacyMig.restoredRequestAnnotations, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('22. Cross-view clearStep contract: unbound null update preserves bound cache, explicit clearStep clears requests-table badges without matching null/empty stepIndex to step 0', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-clearstep-17-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const ts = Date.UTC(2026, 9, 12, 10, 0, 0);
+    const records = [
+      {
+        callKey: 'call-step0-bound',
+        callId: 'call-step0-bound',
+        cascadeId: 'Cascade-Step0-Test',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 800,
+        outputTokens: 200,
+        totalTokens: 1000,
+        durationSec: 1.0,
+        outcomeStatus: 'final',
+        timestamp: ts
+      },
+      {
+        callKey: 'call-null-step',
+        callId: 'call-null-step',
+        cascadeId: 'Cascade-Step0-Test',
+        stepIndex: null,
+        model: 'claude-sonnet-4-5',
+        inputTokens: 600,
+        outputTokens: 150,
+        totalTokens: 750,
+        durationSec: 0.9,
+        outcomeStatus: 'final',
+        timestamp: ts - 1000
+      },
+      {
+        callKey: 'call-empty-step',
+        callId: 'call-empty-step',
+        cascadeId: 'Cascade-Step0-Test',
+        stepIndex: '',
+        model: 'claude-sonnet-4-5',
+        inputTokens: 500,
+        outputTokens: 100,
+        totalTokens: 600,
+        durationSec: 0.8,
+        outcomeStatus: 'final',
+        timestamp: ts - 2000
+      }
+    ];
+    seedSqliteLedger(ledgerJsonPath, [records[0]]);
+
+    const initialAnnotations = {
+      ok: true,
+      byCallKey: {
+        'call-step0-bound': {
+          count: 1,
+          booleanValue: true,
+          numericValue: 5,
+          labels: ['helpful'],
+          note: 'Bound step 0 note',
+          sentiment: 'positive',
+          updatedAtMs: ts,
+          annotations: [
+            {
+              annotationId: 'ann-step0-bound',
+              callKey: 'call-step0-bound',
+              cascadeIdLower: 'cascade-step0-test',
+              stepIndex: 0,
+              booleanValue: true,
+              numericValue: 5,
+              labels: ['helpful'],
+              note: 'Bound step 0 note'
+            }
+          ]
+        },
+        'call-null-step': {
+          count: 1,
+          booleanValue: true,
+          numericValue: 4,
+          labels: ['accurate'],
+          note: 'Null stepIndex annotation',
+          sentiment: 'positive',
+          updatedAtMs: ts,
+          annotations: [
+            {
+              annotationId: 'ann-null-step',
+              callKey: 'call-null-step',
+              cascadeIdLower: 'cascade-step0-test',
+              stepIndex: null,
+              booleanValue: true,
+              numericValue: 4,
+              labels: ['accurate'],
+              note: 'Null stepIndex annotation'
+            }
+          ]
+        },
+        'call-empty-step': {
+          count: 1,
+          booleanValue: false,
+          numericValue: 2,
+          labels: ['slow'],
+          note: 'Empty stepIndex annotation',
+          sentiment: 'negative',
+          updatedAtMs: ts,
+          annotations: [
+            {
+              annotationId: 'ann-empty-step',
+              callKey: 'call-empty-step',
+              cascadeIdLower: 'cascade-step0-test',
+              stepIndex: '',
+              booleanValue: false,
+              numericValue: 2,
+              labels: ['slow'],
+              note: 'Empty stepIndex annotation'
+            }
+          ]
+        }
+      },
+      byUnboundCascadeStep: {
+        'cascade-step0-test#0': {
+          count: 1,
+          booleanValue: true,
+          numericValue: 4,
+          labels: ['helpful'],
+          note: 'Unbound step 0 note',
+          sentiment: 'positive',
+          updatedAtMs: ts,
+          annotations: [
+            {
+              annotationId: 'ann-step0-unbound',
+              callKey: '',
+              cascadeIdLower: 'cascade-step0-test',
+              stepIndex: 0,
+              booleanValue: true,
+              numericValue: 4,
+              labels: ['helpful'],
+              note: 'Unbound step 0 note'
+            }
+          ]
+        }
+      },
+      byCascadeStep: {
+        'cascade-step0-test#0': {
+          count: 2,
+          booleanValue: true,
+          numericValue: 5,
+          labels: ['helpful'],
+          note: 'Step 0 summary',
+          sentiment: 'positive',
+          updatedAtMs: ts,
+          annotations: []
+        }
+      }
+    };
+
+    const { doc, win } = createMockDom();
+    const tableMount = doc.createElement('div');
+    doc.body.appendChild(tableMount);
+    const tableCtrl = requestsTable.createRequestsTable(tableMount, {
+      document: doc,
+      window: win,
+      initialWidth: 1200,
+      getRecords: () => records,
+      resolveUnifiedSpeed: (rec, opts) => core.computeUnifiedDisplaySpeed(rec, opts),
+      initialAnnotations
+    });
+    const tableRoot = tableCtrl.shadow;
+    assert.equal(tableRoot.querySelectorAll('.rt-ann-badge').length, 3);
+
+    const traceSrc = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+      'utf8'
+    );
+    const sandbox = {
+      window: win,
+      document: doc,
+      CustomEvent: win.CustomEvent,
+      console,
+      Math,
+      Date,
+      JSON,
+      Map,
+      Set,
+      Array,
+      Object,
+      Number,
+      String,
+      Promise,
+      setTimeout,
+      clearTimeout
+    };
+    const annCtrlSrc = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+      'utf8'
+    );
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(annCtrlSrc, sandbox);
+    vm.runInNewContext(traceSrc, sandbox);
+
+    const observedEvents = [];
+    win.addEventListener('ag:annotations-updated', (ev) => {
+      if (ev?.detail) observedEvents.push(ev.detail);
+    });
+
+    const traceMount = doc.createElement('div');
+    doc.body.appendChild(traceMount);
+    const traceCtrl = sandbox.window.renderExecutionTraceInto(
+      traceMount,
+      {
+        cascadeId: 'Cascade-Step0-Test',
+        executionTrace: {
+          totalSpanSec: 2,
+          nodes: [
+            {
+              id: 'node-unbound-0',
+              callId: '',
+              cascadeId: 'Cascade-Step0-Test',
+              lane: 'model',
+              category: 'assistant',
+              label: 'claude-sonnet-4-5',
+              startMs: ts,
+              endMs: ts + 1000,
+              durationSec: 1.0,
+              inputTokens: 800,
+              outputTokens: 200,
+              status: 'ok',
+              turnIndex: 1,
+              stepIndex: 0
+            },
+            {
+              id: 'node-bound-0',
+              callId: 'call-step0-bound',
+              cascadeId: 'Cascade-Step0-Test',
+              lane: 'model',
+              category: 'assistant',
+              label: 'claude-sonnet-4-5',
+              startMs: ts,
+              endMs: ts + 1000,
+              durationSec: 1.0,
+              inputTokens: 800,
+              outputTokens: 200,
+              status: 'ok',
+              turnIndex: 1,
+              stepIndex: 0
+            },
+            {
+              id: 'node-null-step',
+              callId: 'call-null-step',
+              cascadeId: 'Cascade-Step0-Test',
+              lane: 'model',
+              category: 'assistant',
+              label: 'claude-sonnet-4-5',
+              startMs: ts - 1000,
+              endMs: ts - 100,
+              durationSec: 0.9,
+              inputTokens: 600,
+              outputTokens: 150,
+              status: 'ok',
+              turnIndex: 1,
+              stepIndex: null
+            }
+          ]
+        }
+      },
+      {
+        lang: 'en',
+        active: true,
+        initialAnnotations,
+        onDeleteAnnotation: async () => ({ ok: true, deleted: 2 })
+      }
+    );
+
+    // 1) Simulate non-clearStep null update for unbound step 0 (e.g. toggling off last rating in #89):
+    //    must NOT evict bound call-step0-bound cache in requests-table or execution-trace.
+    win.dispatchEvent(
+      new win.CustomEvent('ag:annotations-updated', {
+        detail: {
+          sourceId: 'external-test',
+          callKey: '',
+          cascadeId: 'Cascade-Step0-Test',
+          stepIndex: 0,
+          summary: null
+        }
+      })
+    );
+    assert.equal(
+      tableRoot.querySelectorAll('.rt-ann-badge').length,
+      3,
+      'non-clearStep unbound null update must preserve bound call badges in requests-table'
+    );
+    traceCtrl.openEventDrawer('node-bound-0');
+    assert.equal(
+      traceMount.querySelector('.om-tl-ann-note')?.value,
+      'Bound step 0 note',
+      'non-clearStep unbound null update must preserve bound call cache in execution-trace'
+    );
+
+    // 2) Explicit step-wide clear from execution-trace on unbound step 0:
+    //    must dispatch clearStep: true, clear call-step0-bound in both views,
+    //    and NOT falsely match stepIndex: null or stepIndex: '' to step 0.
+    traceCtrl.openEventDrawer('node-unbound-0');
+    const clearBtn = traceMount.querySelector('[data-om-tl-ann-delete="true"]');
+    assert.ok(clearBtn);
+    clearBtn.click();
+    await new Promise((r) => setTimeout(r, 30));
+
+    const lastEvt = observedEvents[observedEvents.length - 1];
+    assert.equal(lastEvt?.clearStep, true, 'step-wide clear must propagate clearStep: true');
+    assert.equal(
+      tableRoot.querySelectorAll('.rt-ann-badge').length,
+      2,
+      'requests-table must remove stale step-0 bound badge while preserving null/empty stepIndex badges'
+    );
+
+    traceCtrl.openEventDrawer('node-bound-0');
+    assert.equal(
+      traceMount.querySelector('.om-tl-ann-note')?.value,
+      '',
+      'bound step-0 annotation must be evicted in execution-trace after clearStep'
+    );
+    traceCtrl.openEventDrawer('node-null-step');
+    assert.equal(
+      traceMount.querySelector('.om-tl-ann-note')?.value,
+      'Null stepIndex annotation',
+      'null stepIndex annotation must NOT be evicted when clearing step 0'
+    );
+
+    tableCtrl.destroy();
+    traceCtrl.destroy();
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('23. Extended JSON backup restore validates/sanitizes columns and skips unchanged rows on file touch', () => {
+  const { ensureSqliteLedgerMigratedSync } = require('../lib/meter-storage');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-ann-restore-validate-18-'));
+  try {
+    const ledgerJsonPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    const ts = Date.UTC(2026, 9, 13, 12, 0, 0);
+    const longNote = `${'A'.repeat(4500)}\0tail`;
+    const backupPayload = {
+      version: '1.0.0',
+      updatedAt: new Date(ts).toISOString(),
+      calls: {
+        'valid-call-1': {
+          callId: 'valid-call-1',
+          cascadeId: 'Cascade-Val-18',
+          stepIndex: 1,
+          model: 'claude-sonnet-4-5',
+          inputTokens: 100,
+          outputTokens: 50,
+          timestamp: ts
+        }
+      },
+      annotationConfigs: [
+        {
+          configKey: 'clean_rubric',
+          name: 'Clean\0Name',
+          kind: 'invalid_kind',
+          description: `${'D'.repeat(600)}\0extra`,
+          specJson: '{broken-json',
+          isBuiltin: false,
+          createdAtMs: ts,
+          updatedAtMs: ts
+        },
+        {
+          configKey: { bad: true },
+          name: 'Should skip'
+        }
+      ],
+      requestAnnotations: [
+        {
+          annotationId: 'ann-bad-callkey-obj',
+          callKey: { bad: true },
+          cascadeIdLower: 'cascade-val-18',
+          stepIndex: 1,
+          note: 'Must be rejected',
+          createdAtMs: ts,
+          updatedAtMs: ts
+        },
+        {
+          annotationId: 'ann-bad-callkey-len',
+          callKey: 'k'.repeat(600),
+          cascadeIdLower: 'cascade-val-18',
+          stepIndex: 1,
+          note: 'Too long callKey must be rejected',
+          createdAtMs: ts,
+          updatedAtMs: ts
+        },
+        {
+          annotationId: 'ann-sanitized-1',
+          callKey: 'valid-call-1\0',
+          cascadeIdLower: 'Cascade-Val-18',
+          stepIndex: 1,
+          configKey: 'clean_rubric',
+          scoreName: 'clean_rubric',
+          scoreType: 'not_a_type',
+          labelsJson: 'not-valid-json',
+          note: longNote,
+          source: 'ui\0',
+          createdAtMs: ts,
+          updatedAtMs: ts
+        },
+        {
+          annotationId: 'ann-sanitized-labels',
+          callKey: '',
+          cascadeIdLower: 'cascade-val-18',
+          stepIndex: 2,
+          labels: ['good\0lbl', { bad: 1 }, 'GOODlbl', 'b'.repeat(100)],
+          note: 'Has\0null',
+          createdAtMs: ts,
+          updatedAtMs: ts
+        }
+      ]
+    };
+    fs.writeFileSync(ledgerJsonPath, JSON.stringify(backupPayload), 'utf8');
+
+    const migRes = ensureSqliteLedgerMigratedSync(ledgerJsonPath, { force: true, minBytes: 0 });
+    assert.equal(migRes.ok, true);
+    assert.equal(migRes.migrated, true);
+    assert.equal(migRes.restoredAnnotationConfigs, 1);
+    assert.equal(migRes.restoredRequestAnnotations, 2);
+
+    const cfgList = listAnnotationConfigs({ ledgerJsonPath });
+    const cleanCfg = cfgList.configs.find((c) => c.configKey === 'clean_rubric');
+    assert.ok(cleanCfg);
+    assert.equal(cleanCfg.name, 'CleanName');
+    assert.equal(cleanCfg.kind, 'composite');
+    assert.equal(cleanCfg.description.length, 500);
+    assert.ok(!cleanCfg.description.includes('\0'));
+    assert.deepEqual(cleanCfg.spec, {});
+
+    const annList = listRequestAnnotations({}, { ledgerJsonPath });
+    assert.equal(annList.count, 2);
+    assert.equal(
+      annList.annotations.some((a) => a.annotationId === 'ann-bad-callkey-obj'),
+      false,
+      'non-string object callKey must be rejected'
+    );
+    assert.equal(
+      annList.annotations.some((a) => a.annotationId === 'ann-bad-callkey-len'),
+      false,
+      'overly long callKey must be rejected'
+    );
+    const san1 = annList.annotations.find((a) => a.annotationId === 'ann-sanitized-1');
+    assert.ok(san1);
+    assert.equal(san1.callKey, 'valid-call-1');
+    assert.equal(san1.scoreType, 'categorical');
+    assert.deepEqual(san1.labels, []);
+    assert.equal(san1.note.length, 4000);
+    assert.ok(!san1.note.includes('\0'));
+    assert.equal(san1.source, 'ui');
+
+    const san2 = annList.annotations.find((a) => a.annotationId === 'ann-sanitized-labels');
+    assert.ok(san2);
+    assert.equal(san2.note, 'Hasnull');
+    assert.deepEqual(san2.labels, ['goodlbl', 'b'.repeat(64)]);
+
+    // Touch JSON file mtime without changing updatedAtMs -> must NOT rewrite identical rows
+    const futureSec = Math.floor(Date.now() / 1000) + 60;
+    fs.utimesSync(ledgerJsonPath, futureSec, futureSec);
+    const touchRes = ensureSqliteLedgerMigratedSync(ledgerJsonPath, { minBytes: 0 });
+    assert.equal(touchRes.ok, true);
+    assert.equal(touchRes.syncedExternalJson, true);
+    assert.equal(touchRes.mergedAnnotationConfigs, 0);
+    assert.equal(touchRes.mergedRequestAnnotations, 0);
+
+    // Bump updatedAtMs by +1 -> MUST update the changed annotation row
+    backupPayload.requestAnnotations[2].updatedAtMs = ts + 1;
+    backupPayload.requestAnnotations[2].note = 'Updated note';
+    fs.writeFileSync(ledgerJsonPath, JSON.stringify(backupPayload), 'utf8');
+    fs.utimesSync(ledgerJsonPath, futureSec + 10, futureSec + 10);
+    const updateRes = ensureSqliteLedgerMigratedSync(ledgerJsonPath, { minBytes: 0 });
+    assert.equal(updateRes.ok, true);
+    assert.equal(updateRes.syncedExternalJson, true);
+    assert.equal(updateRes.mergedRequestAnnotations, 1);
+    const afterUpdate = listRequestAnnotations({ callKey: 'valid-call-1' }, { ledgerJsonPath });
+    assert.equal(afterUpdate.annotations[0].note, 'Updated note');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+
+test('24. Shared AGAnnotationStateController rolls back failed saves/deletes, preserves explicit unsaved note edits, and guards concurrent writes with a busy lock', async () => {
+  const annControllerMod = require('../src/renderer/annotation-state-controller');
+  assert.equal(typeof annControllerMod.createAnnotationStateController, 'function');
+
+  let releaseSave = null;
+  let saveCalls = 0;
+  let saveMode = 'fail_res';
+  let deleteCalls = 0;
+  let deleteMode = 'fail_throw';
+  const saveErrors = [];
+  const deleteErrors = [];
+  const busyTransitions = [];
+
+  const ctrl = annControllerMod.createAnnotationStateController({
+    callKey: 'ctrl-call-1',
+    cascadeId: 'sess-ctrl-1',
+    stepIndex: 3,
+    source: 'ui',
+    hydrated: true,
+    initialSummary: {
+      booleanValue: true,
+      numericValue: 4,
+      labels: ['helpful'],
+      note: 'Committed note'
+    },
+    save: async (payload) => {
+      saveCalls += 1;
+      if (saveMode === 'pending_fail') {
+        await new Promise((resolve) => {
+          releaseSave = resolve;
+        });
+        return { ok: false, error: 'disk_full' };
+      }
+      if (saveMode === 'fail_throw') {
+        throw new Error('network_down');
+      }
+      if (saveMode === 'fail_res') {
+        return { ok: false, error: 'write_denied' };
+      }
+      return {
+        ok: true,
+        summary: {
+          count: 1,
+          booleanValue: payload.booleanValue ?? true,
+          numericValue: payload.numericValue ?? 4,
+          labels: payload.labels || ['helpful'],
+          note: payload.note ?? 'Committed note'
+        }
+      };
+    },
+    delete: async () => {
+      deleteCalls += 1;
+      if (deleteMode === 'fail_throw') {
+        throw new Error('delete_locked');
+      }
+      return { ok: false, error: 'delete_denied' };
+    },
+    onStateChange: (snap) => {
+      busyTransitions.push({ busy: snap.busy, action: snap.busyAction });
+    },
+    onSaveError: (msg) => saveErrors.push(msg),
+    onDeleteError: (msg) => deleteErrors.push(msg)
+  });
+
+  // 1) Busy lock prevents duplicate concurrent writes while a save is pending
+  saveMode = 'pending_fail';
+  const p1 = ctrl.toggleNumeric(2);
+  assert.equal(ctrl.isBusy(), true, 'controller must enter busy state immediately');
+  assert.equal(ctrl.getState().draft.numericValue, 2, 'optimistic draft updates while pending');
+
+  const dupBool = await ctrl.toggleBoolean(false);
+  const dupLabel = await ctrl.toggleLabel('slow');
+  const dupDel = await ctrl.remove();
+  assert.equal(dupBool.ignored, true);
+  assert.equal(dupLabel.ignored, true);
+  assert.equal(dupDel.ignored, true);
+  assert.equal(saveCalls, 1, 'duplicate save clicks must not fire extra save calls');
+  assert.equal(deleteCalls, 0, 'delete click while saving must be ignored');
+
+  releaseSave();
+  const r1 = await p1;
+  assert.equal(r1.ok, false);
+  assert.equal(ctrl.isBusy(), false, 'busy lock must release in finally after failure');
+  assert.equal(
+    ctrl.getState().draft.numericValue,
+    4,
+    'failed save must revert numericValue to last committed snapshot'
+  );
+  assert.equal(ctrl.getState().draft.note, 'Committed note');
+  assert.deepEqual(saveErrors, ['disk_full']);
+
+  // 2) Explicitly edited unsaved note is preserved when a rating save fails (rejected promise)
+  saveMode = 'fail_throw';
+  ctrl.setNoteDraft('Unsaved user draft note');
+  const r2 = await ctrl.toggleBoolean(false);
+  assert.equal(r2.ok, false);
+  assert.equal(ctrl.isBusy(), false);
+  assert.equal(ctrl.getState().draft.booleanValue, true, 'booleanValue must revert to committed');
+  assert.equal(
+    ctrl.getState().draft.note,
+    'Unsaved user draft note',
+    'explicitly edited unsaved note must be preserved on save failure'
+  );
+  assert.equal(ctrl.getState().dirty.note, true);
+  assert.deepEqual(saveErrors, ['disk_full', 'network_down']);
+
+  // 3) Failed delete keeps committed annotation intact and preserves explicit unsaved note
+  deleteMode = 'fail_throw';
+  const d1 = await ctrl.remove();
+  assert.equal(d1.ok, false);
+  assert.equal(ctrl.isBusy(), false);
+  assert.equal(ctrl.getState().committed.booleanValue, true);
+  assert.equal(ctrl.getState().committed.numericValue, 4);
+  assert.deepEqual(ctrl.getState().committed.labels, ['helpful']);
+  assert.equal(ctrl.getState().draft.note, 'Unsaved user draft note');
+  assert.deepEqual(deleteErrors, ['delete_locked']);
+  assert.ok(busyTransitions.some((t) => t.busy === true && t.action === 'save'));
+  assert.ok(busyTransitions.some((t) => t.busy === true && t.action === 'delete'));
+});
+
+test('25. Execution Trace reverts optimistic controls on save failure, preserves state on delete failure, locks controls while busy, and localizes errors', async () => {
+  const annControllerSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+    'utf8'
+  );
+  const traceSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+    'utf8'
+  );
+
+  for (const langCase of [
+    {
+      lang: 'en',
+      savePrefix: 'Failed to save annotation',
+      delPrefix: 'Clear failed',
+      saving: 'Saving…',
+      clearing: 'Clearing…'
+    },
+    {
+      lang: 'zh-CN',
+      savePrefix: '保存标注失败',
+      delPrefix: '清除失败',
+      saving: '保存中…',
+      clearing: '清除中…'
+    },
+    {
+      lang: 'zh-TW',
+      savePrefix: '儲存標註失敗',
+      delPrefix: '清除失敗',
+      saving: '儲存中…',
+      clearing: '清除中…'
+    }
+  ]) {
+    const { doc, win } = createMockDom();
+    const sandbox = {
+      window: win,
+      document: doc,
+      CustomEvent: win.CustomEvent,
+      console,
+      Math,
+      Date,
+      JSON,
+      Map,
+      Set,
+      Array,
+      Object,
+      Number,
+      String,
+      Promise,
+      setTimeout,
+      clearTimeout
+    };
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(annControllerSrc, sandbox);
+    vm.runInNewContext(traceSrc, sandbox);
+
+    const broadcasted = [];
+    win.addEventListener('ag:annotations-updated', (ev) => broadcasted.push(ev.detail));
+
+    let saveCallCount = 0;
+    let deleteCallCount = 0;
+    let releasePendingSave = null;
+    let releasePendingDelete = null;
+    let nextSaveBehavior = 'pending_fail_res';
+    let nextDeleteBehavior = 'pending_fail_throw';
+
+    const now = Date.UTC(2026, 9, 7, 10, 0, 0);
+    const traceMount = doc.createElement('div');
+    doc.body.appendChild(traceMount);
+
+    const traceCtrl = sandbox.window.renderExecutionTraceInto(
+      traceMount,
+      {
+        cascadeId: 'sess-trace-err',
+        executionTrace: {
+          totalSpanSec: 2,
+          nodes: [
+            {
+              id: 'node-err-1',
+              callId: 'trace-err-call-1',
+              cascadeId: 'sess-trace-err',
+              lane: 'model',
+              category: 'assistant',
+              label: 'claude-sonnet-4-5',
+              startMs: now,
+              endMs: now + 1000,
+              durationSec: 1.0,
+              inputTokens: 500,
+              outputTokens: 100,
+              status: 'ok',
+              turnIndex: 1,
+              stepIndex: 1
+            }
+          ]
+        }
+      },
+      {
+        lang: langCase.lang,
+        active: true,
+        initialAnnotations: {
+          byCallKey: {
+            'trace-err-call-1': {
+              count: 1,
+              booleanValue: true,
+              numericValue: 5,
+              labels: ['accurate'],
+              note: 'Saved trace note'
+            }
+          }
+        },
+        onSaveAnnotation: async () => {
+          saveCallCount += 1;
+          if (nextSaveBehavior === 'pending_fail_res') {
+            await new Promise((resolve) => {
+              releasePendingSave = resolve;
+            });
+            return { ok: false, error: 'sqlite_readonly' };
+          }
+          if (nextSaveBehavior === 'fail_throw') {
+            throw new Error('ipc_disconnected');
+          }
+          return { ok: true };
+        },
+        onDeleteAnnotation: async () => {
+          deleteCallCount += 1;
+          if (nextDeleteBehavior === 'pending_fail_throw') {
+            await new Promise((resolve) => {
+              releasePendingDelete = resolve;
+            });
+            throw new Error('delete_io_error');
+          }
+          return { ok: false, error: 'delete_rejected' };
+        }
+      }
+    );
+
+    traceCtrl.openEventDrawer('node-err-1');
+    const annSec = traceMount.querySelector('[data-om-tl-ann-sec="true"]');
+    const statusEl = traceMount.querySelector('[data-om-tl-ann-status="true"]');
+    const upBtn = traceMount.querySelector('[data-om-tl-ann-bool="true"]');
+    const downBtn = traceMount.querySelector('[data-om-tl-ann-bool="false"]');
+    const num2Btn = traceMount.querySelector('[data-om-tl-ann-num="2"]');
+    const num5Btn = traceMount.querySelector('[data-om-tl-ann-num="5"]');
+    const slowChip = traceMount.querySelector('[data-om-tl-ann-chip="slow"]');
+    const accChip = traceMount.querySelector('[data-om-tl-ann-chip="accurate"]');
+    const customIn = traceMount.querySelector('[data-om-tl-ann-custom-label="true"]');
+    const addLblBtn = traceMount.querySelector('[data-om-tl-ann-add-label="true"]');
+    const noteEl = traceMount.querySelector('[data-om-tl-ann-note="true"]');
+    const saveBtn = traceMount.querySelector('[data-om-tl-ann-save="true"]');
+    const clearBtn = traceMount.querySelector('[data-om-tl-ann-delete="true"]');
+
+    assert.equal(upBtn.classList.contains('is-active'), true);
+    assert.equal(num5Btn.classList.contains('is-active'), true);
+    assert.equal(accChip.classList.contains('is-active'), true);
+    assert.equal(noteEl.value, 'Saved trace note');
+
+    // Trigger save failure (ok: false) with pending busy check
+    num2Btn.click();
+    assert.equal(annSec.getAttribute('aria-busy'), 'true');
+    assert.equal(num2Btn.disabled, true);
+    assert.equal(upBtn.disabled, true);
+    assert.equal(slowChip.disabled, true);
+    assert.equal(customIn.disabled, true);
+    assert.equal(addLblBtn.disabled, true);
+    assert.equal(noteEl.disabled, true);
+    assert.equal(saveBtn.disabled, true);
+    assert.equal(clearBtn.disabled, true);
+    assert.equal(statusEl.textContent, langCase.saving);
+
+    // Duplicate click while busy must be ignored
+    downBtn.click();
+    slowChip.click();
+    clearBtn.click();
+    assert.equal(saveCallCount, 1);
+    assert.equal(deleteCallCount, 0);
+
+    releasePendingSave();
+    await new Promise((r) => setTimeout(r, 15));
+
+    // Controls re-enabled & reverted to committed state
+    assert.equal(annSec.getAttribute('aria-busy'), 'false');
+    assert.equal(num2Btn.disabled, false);
+    assert.equal(saveBtn.disabled, false);
+    assert.equal(clearBtn.disabled, false);
+    assert.equal(
+      num2Btn.classList.contains('is-active'),
+      false,
+      'failed numeric toggle must revert'
+    );
+    assert.equal(
+      num5Btn.classList.contains('is-active'),
+      true,
+      'committed numeric score must stay active'
+    );
+    assert.equal(upBtn.classList.contains('is-active'), true);
+    assert.equal(statusEl.classList.contains('is-error'), true);
+    assert.ok(
+      statusEl.textContent.includes(langCase.savePrefix),
+      `expected "${langCase.savePrefix}" in "${statusEl.textContent}"`
+    );
+    assert.equal(broadcasted.length, 0, 'failed save must not broadcast ag:annotations-updated');
+
+    // Explicit unsaved note edit preserved when chip save throws
+    nextSaveBehavior = 'fail_throw';
+    noteEl.value = 'Draft note kept on error';
+    noteEl.dispatchEvent({ type: 'input' });
+    slowChip.click();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(slowChip.classList.contains('is-active'), false, 'failed chip toggle must revert');
+    assert.equal(accChip.classList.contains('is-active'), true, 'committed chip must stay active');
+    assert.equal(
+      noteEl.value,
+      'Draft note kept on error',
+      'explicit unsaved note must be preserved'
+    );
+    assert.equal(statusEl.classList.contains('is-error'), true);
+    assert.ok(statusEl.textContent.includes(langCase.savePrefix));
+
+    // Failed delete (rejected promise) keeps annotation intact, does NOT broadcast null, shows delete error
+    clearBtn.click();
+    assert.equal(annSec.getAttribute('aria-busy'), 'true');
+    assert.equal(clearBtn.disabled, true);
+    assert.equal(statusEl.textContent, langCase.clearing);
+    // Duplicate delete click ignored
+    clearBtn.click();
+    assert.equal(deleteCallCount, 1);
+
+    releasePendingDelete();
+    await new Promise((r) => setTimeout(r, 15));
+
+    assert.equal(annSec.getAttribute('aria-busy'), 'false');
+    assert.equal(clearBtn.disabled, false);
+    assert.equal(
+      upBtn.classList.contains('is-active'),
+      true,
+      'failed delete must keep thumbs active'
+    );
+    assert.equal(
+      num5Btn.classList.contains('is-active'),
+      true,
+      'failed delete must keep rating active'
+    );
+    assert.equal(
+      accChip.classList.contains('is-active'),
+      true,
+      'failed delete must keep chip active'
+    );
+    assert.equal(statusEl.classList.contains('is-error'), true);
+    assert.ok(
+      statusEl.textContent.includes(langCase.delPrefix),
+      `expected "${langCase.delPrefix}" in "${statusEl.textContent}"`
+    );
+    assert.equal(broadcasted.length, 0, 'failed delete must not broadcast null');
+
+    traceCtrl.destroy();
+  }
+});
+
+test('26. Request Ledger reverts optimistic controls on save failure, shows distinct delete-failure toast on delete error, and locks controls while busy', async () => {
+  for (const langCase of [
+    {
+      lang: 'en',
+      saveFailPrefix: 'Failed to save annotation:',
+      delFailPrefix: 'Failed to clear annotation:',
+      saving: 'Saving…',
+      deleting: 'Clearing…'
+    },
+    {
+      lang: 'zh-CN',
+      saveFailPrefix: '保存标注失败：',
+      delFailPrefix: '清除标注失败：',
+      saving: '保存中…',
+      deleting: '清除中…'
+    },
+    {
+      lang: 'zh-TW',
+      saveFailPrefix: '儲存標註失敗：',
+      delFailPrefix: '清除標註失敗：',
+      saving: '儲存中…',
+      deleting: '清除中…'
+    }
+  ]) {
+    const { doc, win } = createMockDom();
+    const mount = doc.createElement('div');
+    doc.body.appendChild(mount);
+
+    const broadcasted = [];
+    win.addEventListener('ag:annotations-updated', (ev) => broadcasted.push(ev.detail));
+
+    let saveCalls = 0;
+    let deleteCalls = 0;
+    let releaseSave = null;
+    let releaseDelete = null;
+    let saveMode = 'pending_fail_res';
+    let deleteMode = 'pending_fail_res';
+
+    const rec = {
+      callId: 'rt-err-call-1',
+      cascadeId: 'sess-rt-err',
+      stepIndex: 2,
+      sessionTitle: 'Error Handling Session',
+      model: 'claude-sonnet-4-5',
+      inputTokens: 1000,
+      outputTokens: 200,
+      totalTokens: 1200,
+      durationSec: 1.2,
+      outcomeStatus: 'final',
+      timestamp: Date.UTC(2026, 9, 7, 11, 0, 0)
+    };
+
+    const tableCtrl = requestsTable.createRequestsTable(mount, {
+      document: doc,
+      window: win,
+      lang: langCase.lang,
+      initialWidth: 1200,
+      pageSize: 10,
+      debounceMs: 0,
+      getRecords: () => [rec],
+      resolveUnifiedSpeed: (r, opts) => core.computeUnifiedDisplaySpeed(r, opts),
+      initialAnnotations: {
+        byCallKey: {
+          'rt-err-call-1': {
+            count: 1,
+            booleanValue: true,
+            numericValue: 4,
+            labels: ['helpful'],
+            note: 'Committed ledger note',
+            sentiment: 'positive'
+          }
+        }
+      },
+      onSaveAnnotation: async () => {
+        saveCalls += 1;
+        if (saveMode === 'pending_fail_res') {
+          await new Promise((resolve) => {
+            releaseSave = resolve;
+          });
+          return { ok: false, error: 'db_busy' };
+        }
+        if (saveMode === 'fail_throw') {
+          throw new Error('save_crashed');
+        }
+        return { ok: true };
+      },
+      onDeleteAnnotation: async () => {
+        deleteCalls += 1;
+        if (deleteMode === 'pending_fail_res') {
+          await new Promise((resolve) => {
+            releaseDelete = resolve;
+          });
+          return { ok: false, error: 'delete_blocked' };
+        }
+        throw new Error('delete_crashed');
+      }
+    });
+
+    // Expand row to render inline annotation panel
+    const row = tableCtrl.shadow.querySelector('.rt-row');
+    assert.ok(row);
+    row.click();
+
+    const annPanel = tableCtrl.shadow.querySelector('[data-rt-ann-panel="true"]');
+    const upBtn = tableCtrl.shadow.querySelector('[data-rt-ann-bool="true"]');
+    const downBtn = tableCtrl.shadow.querySelector('[data-rt-ann-bool="false"]');
+    const num1Btn = tableCtrl.shadow.querySelector('[data-rt-ann-num="1"]');
+    const num4Btn = tableCtrl.shadow.querySelector('[data-rt-ann-num="4"]');
+    const helpfulChip = tableCtrl.shadow.querySelector('[data-rt-ann-chip="helpful"]');
+    const slowChip = tableCtrl.shadow.querySelector('[data-rt-ann-chip="slow"]');
+    const customIn = tableCtrl.shadow.querySelector('[data-rt-ann-custom-label="true"]');
+    const addLblBtn = tableCtrl.shadow.querySelector('[data-rt-ann-add-label="true"]');
+    const noteArea = tableCtrl.shadow.querySelector('[data-rt-ann-note="true"]');
+    const saveBtn = tableCtrl.shadow.querySelector('[data-rt-ann-save="true"]');
+    const delBtn = tableCtrl.shadow.querySelector('[data-rt-ann-delete="true"]');
+
+    assert.equal(upBtn.classList.contains('is-active'), true);
+    assert.equal(num4Btn.classList.contains('is-active'), true);
+    assert.equal(helpfulChip.classList.contains('is-active'), true);
+    assert.equal(noteArea.value, 'Committed ledger note');
+
+    // Click thumbs down -> enters busy state and disables all annotation controls
+    downBtn.click();
+    assert.equal(annPanel.getAttribute('aria-busy'), 'true');
+    assert.equal(upBtn.disabled, true);
+    assert.equal(downBtn.disabled, true);
+    assert.equal(num1Btn.disabled, true);
+    assert.equal(slowChip.disabled, true);
+    assert.equal(customIn.disabled, true);
+    assert.equal(addLblBtn.disabled, true);
+    assert.equal(noteArea.disabled, true);
+    assert.equal(saveBtn.disabled, true);
+    assert.equal(delBtn.disabled, true);
+    assert.equal(saveBtn.textContent, langCase.saving);
+
+    // Duplicate clicks while pending are ignored
+    num1Btn.click();
+    delBtn.click();
+    assert.equal(saveCalls, 1);
+    assert.equal(deleteCalls, 0);
+
+    releaseSave();
+    await new Promise((r) => setTimeout(r, 15));
+
+    // Re-enabled, reverted to committed state, and shows save-failure toast
+    assert.equal(annPanel.getAttribute('aria-busy'), 'false');
+    assert.equal(downBtn.disabled, false);
+    assert.equal(saveBtn.disabled, false);
+    assert.equal(downBtn.classList.contains('is-active'), false, 'failed thumbs down must revert');
+    assert.equal(
+      upBtn.classList.contains('is-active'),
+      true,
+      'committed thumbs up must remain active'
+    );
+    assert.equal(num4Btn.classList.contains('is-active'), true);
+    const toastAfterSaveFail = tableCtrl.shadow.querySelector('.rt-toast-bar.is-err');
+    assert.ok(toastAfterSaveFail, 'error toast must appear on save failure');
+    assert.ok(
+      toastAfterSaveFail.textContent.includes(langCase.saveFailPrefix),
+      `expected "${langCase.saveFailPrefix}" in "${toastAfterSaveFail.textContent}"`
+    );
+    assert.equal(broadcasted.length, 0);
+
+    // Explicit unsaved note edit preserved when label chip save rejects
+    saveMode = 'fail_throw';
+    noteArea.value = 'Unsaved ledger note';
+    noteArea.dispatchEvent({ type: 'input' });
+    slowChip.click();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(slowChip.classList.contains('is-active'), false, 'failed chip toggle must revert');
+    assert.equal(helpfulChip.classList.contains('is-active'), true);
+    assert.equal(noteArea.value, 'Unsaved ledger note');
+
+    // Failed delete keeps state intact, shows distinct delete-failure toast (NOT save-failure toast)
+    delBtn.click();
+    assert.equal(annPanel.getAttribute('aria-busy'), 'true');
+    assert.equal(delBtn.disabled, true);
+    assert.equal(delBtn.textContent, langCase.deleting);
+    delBtn.click();
+    assert.equal(deleteCalls, 1);
+
+    releaseDelete();
+    await new Promise((r) => setTimeout(r, 15));
+
+    assert.equal(annPanel.getAttribute('aria-busy'), 'false');
+    assert.equal(delBtn.disabled, false);
+    assert.equal(
+      upBtn.classList.contains('is-active'),
+      true,
+      'failed delete must keep thumbs active'
+    );
+    assert.equal(
+      num4Btn.classList.contains('is-active'),
+      true,
+      'failed delete must keep rating active'
+    );
+    assert.equal(
+      helpfulChip.classList.contains('is-active'),
+      true,
+      'failed delete must keep chip active'
+    );
+    const toastAfterDelFail = tableCtrl.shadow.querySelector('.rt-toast-bar.is-err');
+    assert.ok(toastAfterDelFail, 'error toast must appear on delete failure');
+    assert.ok(
+      toastAfterDelFail.textContent.includes(langCase.delFailPrefix),
+      `expected "${langCase.delFailPrefix}" in "${toastAfterDelFail.textContent}"`
+    );
+    assert.ok(
+      !toastAfterDelFail.textContent.includes(langCase.saveFailPrefix),
+      'delete failure toast must not use save failure copy'
+    );
+    assert.equal(broadcasted.length, 0, 'failed delete must not broadcast null');
+
+    tableCtrl.destroy();
+  }
+});
+
+test('27. Empty summary pruning (#89 contract): toggling off sole rating broadcasts null with count 0 and clears ghost badges', async () => {
+  const annControllerMod = require('../src/renderer/annotation-state-controller');
+  const savedSummaries = [];
+  const ctrl = annControllerMod.createAnnotationStateController({
+    callKey: 'empty-prune-call',
+    initialSummary: { count: 1, booleanValue: true, numericValue: null, labels: [], note: '' },
+    hydrated: true,
+    onSaveSuccess: (_res, summary) => savedSummaries.push(summary)
+  });
+
+  // Toggle off the sole thumbs-up rating (local fallback path)
+  const res = await ctrl.toggleBoolean(true);
+  assert.equal(res.ok, true);
+  assert.equal(res.summary, null, 'controller must normalize empty summary to null');
+  assert.deepEqual(
+    savedSummaries,
+    [null],
+    'onSaveSuccess must receive null when all fields are empty'
+  );
+
+  // Requests Table: toggling off sole rating broadcasts summary: null and removes collapsed badge
+  const { doc, win } = createMockDom();
+  const rtBroadcasts = [];
+  win.addEventListener('ag:annotations-updated', (ev) => rtBroadcasts.push(ev.detail));
+  const tableMount = doc.createElement('div');
+  doc.body.appendChild(tableMount);
+  const now = Date.UTC(2026, 9, 7, 12, 0, 0);
+  const tableCtrl = requestsTable.createRequestsTable(tableMount, {
+    document: doc,
+    window: win,
+    lang: 'en',
+    initialWidth: 1200,
+    pageSize: 10,
+    debounceMs: 0,
+    getRecords: () => [
+      {
+        callId: 'empty-rt-call-1',
+        cascadeId: 'sess-empty-1',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        timestamp: now,
+        inputTokens: 100,
+        outputTokens: 50,
+        outcomeStatus: 'final'
+      }
+    ],
+    initialAnnotations: {
+      byCallKey: {
+        'empty-rt-call-1': {
+          count: 1,
+          booleanValue: true,
+          numericValue: null,
+          labels: [],
+          note: ''
+        }
+      }
+    },
+    onSaveAnnotation: async () => ({
+      ok: true,
+      summary: { count: 0, booleanValue: null, numericValue: null, labels: [], note: '' }
+    })
+  });
+  assert.equal(tableCtrl.shadow.querySelectorAll('.rt-ann-badge').length, 1);
+  tableCtrl.shadow.querySelector('.rt-row').click();
+  const upBtn = tableCtrl.shadow.querySelector('[data-rt-ann-bool="true"]');
+  upBtn.click();
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(rtBroadcasts.length, 1);
+  assert.equal(
+    rtBroadcasts[0].summary,
+    null,
+    'Requests Table must broadcast null on empty summary'
+  );
+  assert.equal(
+    tableCtrl.shadow.querySelectorAll('.rt-ann-badge').length,
+    0,
+    'collapsed badge must disappear when sole rating is toggled off'
+  );
+  tableCtrl.destroy();
+
+  // Execution Trace: ag:annotations-updated with empty summary object must clear cached state
+  const annControllerSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+    'utf8'
+  );
+  const traceSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+    'utf8'
+  );
+  const { doc: tDoc, win: tWin } = createMockDom();
+  const sandbox = {
+    window: tWin,
+    document: tDoc,
+    CustomEvent: tWin.CustomEvent,
+    console,
+    Math,
+    Date,
+    JSON,
+    Map,
+    Set,
+    Array,
+    Object,
+    Number,
+    String,
+    Promise,
+    setTimeout,
+    clearTimeout
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(annControllerSrc, sandbox);
+  vm.runInNewContext(traceSrc, sandbox);
+  const traceMount = tDoc.createElement('div');
+  tDoc.body.appendChild(traceMount);
+  const traceCtrl = sandbox.window.renderExecutionTraceInto(
+    traceMount,
+    {
+      cascadeId: 'sess-empty-trace',
+      executionTrace: {
+        totalSpanSec: 1,
+        nodes: [
+          {
+            id: 'node-e1',
+            callId: 'empty-trace-call-1',
+            cascadeId: 'sess-empty-trace',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now,
+            endMs: now + 500,
+            durationSec: 0.5,
+            inputTokens: 100,
+            outputTokens: 50,
+            status: 'ok',
+            turnIndex: 1,
+            stepIndex: 0
+          }
+        ]
+      }
+    },
+    {
+      lang: 'en',
+      active: true,
+      initialAnnotations: {
+        byCallKey: {
+          'empty-trace-call-1': {
+            count: 1,
+            booleanValue: true,
+            numericValue: null,
+            labels: [],
+            note: ''
+          }
+        }
+      }
+    }
+  );
+  traceCtrl.openEventDrawer('node-e1');
+  assert.equal(
+    traceMount.querySelector('[data-om-tl-ann-bool="true"]').classList.contains('is-active'),
+    true
+  );
+  // Dispatch an external update with an empty summary object (count: 0)
+  tWin.dispatchEvent(
+    new tWin.CustomEvent('ag:annotations-updated', {
+      detail: {
+        sourceId: {},
+        callKey: 'empty-trace-call-1',
+        cascadeId: 'sess-empty-trace',
+        stepIndex: 0,
+        summary: { count: 0, booleanValue: null, numericValue: null, labels: [], note: '' }
+      }
+    })
+  );
+  assert.equal(
+    traceMount.querySelector('[data-om-tl-ann-bool="true"]').classList.contains('is-active'),
+    false,
+    'Execution Trace must clear ghost state when receiving empty summary object'
+  );
+  traceCtrl.destroy();
+});
+
+test('28. Canonical callKey & step-wide clear (#90 contract): legacy records never persist synthetic DOM keys and step clear sends clearStep/scope and evicts step-bound call summaries', async () => {
+  const { doc, win } = createMockDom();
+  const savedPayloads = [];
+  const deletedPayloads = [];
+  const now = Date.UTC(2026, 9, 7, 13, 0, 0);
+  const tableMount = doc.createElement('div');
+  doc.body.appendChild(tableMount);
+  const tableCtrl = requestsTable.createRequestsTable(tableMount, {
+    document: doc,
+    window: win,
+    lang: 'en',
+    initialWidth: 1200,
+    pageSize: 10,
+    debounceMs: 0,
+    getRecords: () => [
+      {
+        // Legacy record with no callId and no callKey — only cascadeId + stepIndex
+        cascadeId: 'sess-legacy-90',
+        stepIndex: 3,
+        model: 'claude-sonnet-4-5',
+        timestamp: now,
+        inputTokens: 200,
+        outputTokens: 60,
+        outcomeStatus: 'final'
+      }
+    ],
+    onSaveAnnotation: async (payload) => {
+      savedPayloads.push(payload);
+      return {
+        ok: true,
+        summary: {
+          count: 1,
+          booleanValue: payload.booleanValue,
+          numericValue: null,
+          labels: [],
+          note: ''
+        }
+      };
+    },
+    onDeleteAnnotation: async (payload) => {
+      deletedPayloads.push(payload);
+      return { ok: true, deleted: 1 };
+    }
+  });
+
+  tableCtrl.shadow.querySelector('.rt-row').click();
+  tableCtrl.shadow.querySelector('[data-rt-ann-bool="true"]').click();
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(savedPayloads.length, 1);
+  assert.equal(
+    savedPayloads[0].callKey,
+    '',
+    'legacy record without callKey/callId must not persist synthetic DOM rowKey as callKey'
+  );
+  assert.equal(savedPayloads[0].cascadeId, 'sess-legacy-90');
+  assert.equal(savedPayloads[0].stepIndex, 3);
+
+  tableCtrl.shadow.querySelector('[data-rt-ann-delete="true"]').click();
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(deletedPayloads.length, 1);
+  assert.equal(deletedPayloads[0].callKey, '');
+  assert.equal(deletedPayloads[0].clearStep, true, 'step-wide delete must include clearStep: true');
+  assert.equal(deletedPayloads[0].scope, 'step', 'step-wide delete must include scope: "step"');
+  tableCtrl.destroy();
+
+  // Execution Trace: step-wide clear without callId sends clearStep/scope and evicts step-bound call summaries
+  const annControllerSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+    'utf8'
+  );
+  const traceSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+    'utf8'
+  );
+  const { doc: tDoc, win: tWin } = createMockDom();
+  const sandbox = {
+    window: tWin,
+    document: tDoc,
+    CustomEvent: tWin.CustomEvent,
+    console,
+    Math,
+    Date,
+    JSON,
+    Map,
+    Set,
+    Array,
+    Object,
+    Number,
+    String,
+    Promise,
+    setTimeout,
+    clearTimeout
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(annControllerSrc, sandbox);
+  vm.runInNewContext(traceSrc, sandbox);
+
+  const traceDelPayloads = [];
+  const traceMount = tDoc.createElement('div');
+  tDoc.body.appendChild(traceMount);
+  const traceCtrl = sandbox.window.renderExecutionTraceInto(
+    traceMount,
+    {
+      cascadeId: 'sess-step-clear',
+      executionTrace: {
+        totalSpanSec: 2,
+        nodes: [
+          {
+            id: 'node-unbound',
+            cascadeId: 'sess-step-clear',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now,
+            endMs: now + 500,
+            durationSec: 0.5,
+            inputTokens: 100,
+            outputTokens: 20,
+            status: 'ok',
+            turnIndex: 1,
+            stepIndex: 4
+          },
+          {
+            id: 'node-bound',
+            callId: 'bound-call-step-4',
+            cascadeId: 'sess-step-clear',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now + 600,
+            endMs: now + 1000,
+            durationSec: 0.4,
+            inputTokens: 100,
+            outputTokens: 20,
+            status: 'ok',
+            turnIndex: 1,
+            stepIndex: 4
+          }
+        ]
+      }
+    },
+    {
+      lang: 'en',
+      active: true,
+      initialAnnotations: {
+        byCallKey: {
+          'bound-call-step-4': {
+            count: 1,
+            booleanValue: true,
+            numericValue: 5,
+            labels: ['accurate'],
+            note: 'Bound note',
+            annotations: [{ cascadeId: 'sess-step-clear', stepIndex: 4 }]
+          }
+        },
+        byCascadeStep: {
+          'sess-step-clear#4': {
+            count: 1,
+            booleanValue: true,
+            numericValue: 5,
+            labels: ['accurate'],
+            note: 'Bound note'
+          }
+        }
+      },
+      onDeleteAnnotation: async (payload) => {
+        traceDelPayloads.push(payload);
+        return { ok: true, deleted: 1 };
+      }
+    }
+  );
+
+  traceCtrl.openEventDrawer('node-unbound');
+  traceMount.querySelector('[data-om-tl-ann-delete="true"]').click();
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(traceDelPayloads.length, 1);
+  assert.equal(traceDelPayloads[0].clearStep, true);
+  assert.equal(traceDelPayloads[0].scope, 'step');
+
+  // Opening the bound node on the same step must see its cached summary evicted
+  traceCtrl.openEventDrawer('node-bound');
+  assert.equal(
+    traceMount.querySelector('[data-om-tl-ann-bool="true"]').classList.contains('is-active'),
+    false,
+    'step-wide clear must evict matching step-bound entries from annotationsByCallKey'
+  );
+  traceCtrl.destroy();
+});
+
+test('29. Detached controller dispose() race: collapsing and re-expanding same row or reopening same trace event ignores stale in-flight requests', async () => {
+  const { doc, win } = createMockDom();
+  const broadcasts = [];
+  win.addEventListener('ag:annotations-updated', (ev) => broadcasts.push(ev.detail));
+
+  let releaseStaleSave = null;
+  let saveCalls = 0;
+  const now = Date.UTC(2026, 9, 7, 14, 0, 0);
+  const tableMount = doc.createElement('div');
+  doc.body.appendChild(tableMount);
+  const tableCtrl = requestsTable.createRequestsTable(tableMount, {
+    document: doc,
+    window: win,
+    lang: 'en',
+    initialWidth: 1200,
+    pageSize: 10,
+    debounceMs: 0,
+    getRecords: () => [
+      {
+        callId: 'race-row-1',
+        cascadeId: 'sess-race-1',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        timestamp: now,
+        inputTokens: 100,
+        outputTokens: 50,
+        outcomeStatus: 'final'
+      }
+    ],
+    onSaveAnnotation: async () => {
+      saveCalls += 1;
+      await new Promise((resolve) => {
+        releaseStaleSave = resolve;
+      });
+      return { ok: false, error: 'stale_save_should_be_ignored' };
+    }
+  });
+
+  // Expand row, start save, then collapse and immediately re-expand the SAME row
+  tableCtrl.shadow.querySelector('.rt-row').click();
+  tableCtrl.shadow.querySelector('[data-rt-ann-bool="true"]').click();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(saveCalls, 1);
+  // Collapse
+  tableCtrl.shadow.querySelector('.rt-row').click();
+  // Re-expand same row (expandedCallId matches detailRecKey again!)
+  tableCtrl.shadow.querySelector('.rt-row').click();
+
+  // Now resolve the old detached controller's in-flight save failure
+  releaseStaleSave();
+  await new Promise((r) => setTimeout(r, 20));
+
+  assert.equal(
+    tableCtrl.shadow.querySelector('.rt-toast-bar.is-err'),
+    null,
+    'disposed old detail controller must not show error toast after row collapse & re-expand'
+  );
+  assert.equal(broadcasts.length, 0);
+  tableCtrl.destroy();
+
+  // Execution Trace: close and reopen same event while stale save is in flight
+  const annControllerSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+    'utf8'
+  );
+  const traceSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+    'utf8'
+  );
+  const { doc: tDoc, win: tWin } = createMockDom();
+  const traceBroadcasts = [];
+  tWin.addEventListener('ag:annotations-updated', (ev) => traceBroadcasts.push(ev.detail));
+  const sandbox = {
+    window: tWin,
+    document: tDoc,
+    CustomEvent: tWin.CustomEvent,
+    console,
+    Math,
+    Date,
+    JSON,
+    Map,
+    Set,
+    Array,
+    Object,
+    Number,
+    String,
+    Promise,
+    setTimeout,
+    clearTimeout
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(annControllerSrc, sandbox);
+  vm.runInNewContext(traceSrc, sandbox);
+
+  let releaseStaleTraceSave = null;
+  const traceMount = tDoc.createElement('div');
+  tDoc.body.appendChild(traceMount);
+  const traceCtrl = sandbox.window.renderExecutionTraceInto(
+    traceMount,
+    {
+      cascadeId: 'sess-trace-race',
+      executionTrace: {
+        totalSpanSec: 1,
+        nodes: [
+          {
+            id: 'node-race-1',
+            callId: 'trace-race-call-1',
+            cascadeId: 'sess-trace-race',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now,
+            endMs: now + 500,
+            durationSec: 0.5,
+            inputTokens: 100,
+            outputTokens: 50,
+            status: 'ok',
+            turnIndex: 1,
+            stepIndex: 0
+          }
+        ]
+      }
+    },
+    {
+      lang: 'en',
+      active: true,
+      onSaveAnnotation: async () => {
+        await new Promise((resolve) => {
+          releaseStaleTraceSave = resolve;
+        });
+        return {
+          ok: true,
+          summary: { count: 1, booleanValue: true, numericValue: null, labels: [], note: 'stale' }
+        };
+      }
+    }
+  );
+
+  traceCtrl.openEventDrawer('node-race-1');
+  traceMount.querySelector('[data-om-tl-ann-bool="true"]').click();
+  await new Promise((r) => setTimeout(r, 5));
+  // Reopen same event drawer (disposes previous controller)
+  traceCtrl.openEventDrawer('node-race-1');
+  assert.equal(typeof releaseStaleTraceSave, 'function');
+  releaseStaleTraceSave();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(
+    traceBroadcasts.length,
+    0,
+    'disposed trace controller must not broadcast stale save after reopening same event'
+  );
+  assert.equal(
+    traceMount.querySelector('[data-om-tl-ann-bool="true"]').classList.contains('is-active'),
+    false,
+    'disposed trace controller must not pollute reopened event UI'
+  );
+  traceCtrl.destroy();
+});
+
+test('30. hydrate() vs remove() resurrection race & setNoteDraft() busy guard', async () => {
+  const annControllerMod = require('../src/renderer/annotation-state-controller');
+  let releaseHydrate = null;
+  let releaseDelete = null;
+  let hydratedCalls = 0;
+
+  const ctrl = annControllerMod.createAnnotationStateController({
+    callKey: 'resurrect-call-1',
+    initialSummary: {
+      count: 1,
+      booleanValue: true,
+      numericValue: 4,
+      labels: ['helpful'],
+      note: 'Old note'
+    },
+    hydrated: false,
+    hydrate: async () => {
+      await new Promise((resolve) => {
+        releaseHydrate = resolve;
+      });
+      return {
+        summary: {
+          count: 1,
+          booleanValue: true,
+          numericValue: 5,
+          labels: ['accurate'],
+          note: 'Stale hydrated note'
+        }
+      };
+    },
+    delete: async () => {
+      await new Promise((resolve) => {
+        releaseDelete = resolve;
+      });
+      return { ok: true, deleted: 1 };
+    },
+    onHydrated: () => {
+      hydratedCalls += 1;
+    }
+  });
+
+  // Start initial hydrate, then before it resolves, user clicks remove()
+  const hydratePromise = ctrl.hydrate();
+  const removePromise = ctrl.remove();
+
+  // While remove() is busy, setNoteDraft() must be ignored
+  assert.equal(ctrl.isBusy(), true);
+  ctrl.setNoteDraft('Typed while busy');
+  assert.equal(
+    ctrl.getState().draft.note,
+    'Old note',
+    'setNoteDraft must be ignored while controller is busy'
+  );
+
+  // Finish remove() first, then resolve the stale hydrate()
+  releaseDelete();
+  const delRes = await removePromise;
+  assert.equal(delRes.ok, true);
+  assert.equal(ctrl.getState().committed.booleanValue, null);
+  assert.equal(ctrl.getState().draft.note, '');
+
+  releaseHydrate();
+  const hydRes = await hydratePromise;
+  assert.equal(hydRes, null, 'stale hydrate resolving after remove must be ignored');
+  assert.equal(hydratedCalls, 0, 'onHydrated must not fire for invalidated hydrate');
+  assert.equal(
+    ctrl.getState().committed.booleanValue,
+    null,
+    'deleted annotation must not be resurrected'
+  );
+  assert.equal(ctrl.getState().committed.numericValue, null);
+  assert.deepEqual(ctrl.getState().committed.labels, []);
+  assert.equal(ctrl.getState().draft.note, '');
+});
+
+test('31. Null-safe annCtrlMod: isolated VM without AGAnnotationStateController does not throw TypeError', async () => {
+  const { doc, win } = createMockDom();
+  const now = Date.UTC(2026, 9, 7, 15, 0, 0);
+
+  // Isolated VM for requests-table.js without AGAnnotationStateController or require
+  const rtSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'requests-table.js'),
+    'utf8'
+  );
+  const rtSandbox = {
+    window: win,
+    document: doc,
+    CustomEvent: win.CustomEvent,
+    console,
+    Math,
+    Date,
+    JSON,
+    Map,
+    Set,
+    Array,
+    Object,
+    Number,
+    String,
+    Promise,
+    setTimeout,
+    clearTimeout
+  };
+  rtSandbox.globalThis = rtSandbox;
+  vm.runInNewContext(rtSrc, rtSandbox);
+
+  const tableMount = doc.createElement('div');
+  doc.body.appendChild(tableMount);
+  const tableCtrl = rtSandbox.AGRequestsTable.createRequestsTable(tableMount, {
+    document: doc,
+    window: win,
+    lang: 'en',
+    initialWidth: 1200,
+    pageSize: 10,
+    debounceMs: 0,
+    getRecords: () => [
+      {
+        callId: 'iso-call-1',
+        cascadeId: 'sess-iso',
+        stepIndex: 0,
+        model: 'claude-sonnet-4-5',
+        timestamp: now,
+        inputTokens: 100,
+        outputTokens: 50,
+        outcomeStatus: 'final'
+      }
+    ]
+  });
+  assert.doesNotThrow(() => {
+    tableCtrl.shadow.querySelector('.rt-row').click();
+    tableCtrl.shadow.querySelector('[data-rt-ann-bool="true"]').click();
+    tableCtrl.shadow.querySelector('[data-rt-ann-save="true"]').click();
+    tableCtrl.shadow.querySelector('[data-rt-ann-delete="true"]').click();
+  });
+  tableCtrl.destroy();
+
+  // Isolated VM for execution-trace.js without AGAnnotationStateController
+  const traceSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+    'utf8'
+  );
+  const { doc: tDoc, win: tWin } = createMockDom();
+  const traceSandbox = {
+    window: tWin,
+    document: tDoc,
+    CustomEvent: tWin.CustomEvent,
+    console,
+    Math,
+    Date,
+    JSON,
+    Map,
+    Set,
+    Array,
+    Object,
+    Number,
+    String,
+    Promise,
+    setTimeout,
+    clearTimeout
+  };
+  traceSandbox.globalThis = traceSandbox;
+  vm.runInNewContext(traceSrc, traceSandbox);
+
+  const traceMount = tDoc.createElement('div');
+  tDoc.body.appendChild(traceMount);
+  const traceCtrl = traceSandbox.window.renderExecutionTraceInto(
+    traceMount,
+    {
+      cascadeId: 'sess-iso-trace',
+      executionTrace: {
+        totalSpanSec: 1,
+        nodes: [
+          {
+            id: 'node-iso-1',
+            callId: 'iso-trace-call-1',
+            cascadeId: 'sess-iso-trace',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now,
+            endMs: now + 500,
+            durationSec: 0.5,
+            inputTokens: 100,
+            outputTokens: 50,
+            status: 'ok',
+            turnIndex: 1,
+            stepIndex: 0
+          }
+        ]
+      }
+    },
+    { lang: 'en', active: true }
+  );
+  assert.doesNotThrow(() => {
+    traceCtrl.openEventDrawer('node-iso-1');
+    traceMount.querySelector('[data-om-tl-ann-bool="true"]').click();
+    traceMount.querySelector('[data-om-tl-ann-save="true"]').click();
+    traceMount.querySelector('[data-om-tl-ann-delete="true"]').click();
+  });
+  traceCtrl.destroy();
+});
+
+test('32. Unbound empty summary does not evict bound call summaries without clearStep === true, and stepIndex 0 eviction ignores null/empty/boolean stepIndex', async () => {
+  const annControllerSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'annotation-state-controller.js'),
+    'utf8'
+  );
+  const traceSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'renderer', 'execution-trace.js'),
+    'utf8'
+  );
+  const now = Date.UTC(2026, 9, 15, 10, 0, 0);
+
+  // --- Part A: Execution Trace ---
+  const { doc: tDoc, win: tWin } = createMockDom();
+  const traceSandbox = {
+    window: tWin,
+    document: tDoc,
+    CustomEvent: tWin.CustomEvent,
+    console,
+    Math,
+    Date,
+    JSON,
+    Map,
+    Set,
+    Array,
+    Object,
+    Number,
+    String,
+    Promise,
+    setTimeout,
+    clearTimeout
+  };
+  traceSandbox.globalThis = traceSandbox;
+  vm.runInNewContext(annControllerSrc, traceSandbox);
+  vm.runInNewContext(traceSrc, traceSandbox);
+
+  const traceBroadcasts = [];
+  const traceMount = tDoc.createElement('div');
+  tDoc.body.appendChild(traceMount);
+  tWin.addEventListener('ag:annotations-updated', (ev) => {
+    if (ev.detail && ev.detail.sourceId === traceMount) {
+      traceBroadcasts.push(ev.detail);
+    }
+  });
+  const traceCtrl = traceSandbox.window.renderExecutionTraceInto(
+    traceMount,
+    {
+      cascadeId: 'sess-gate',
+      executionTrace: {
+        totalSpanSec: 3,
+        nodes: [
+          {
+            id: 'node-unbound-0',
+            cascadeId: 'sess-gate',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now,
+            endMs: now + 500,
+            durationSec: 0.5,
+            status: 'ok',
+            turnIndex: 1,
+            stepIndex: 0
+          },
+          {
+            id: 'node-bound-0',
+            callId: 'call-step0',
+            cascadeId: 'sess-gate',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now + 500,
+            endMs: now + 1000,
+            durationSec: 0.5,
+            status: 'ok',
+            turnIndex: 1,
+            stepIndex: 0
+          },
+          {
+            id: 'node-bound-null',
+            callId: 'call-step-null',
+            cascadeId: 'sess-gate',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now + 1000,
+            endMs: now + 1500,
+            durationSec: 0.5,
+            status: 'ok',
+            turnIndex: 1
+          },
+          {
+            id: 'node-bound-empty',
+            callId: 'call-step-empty',
+            cascadeId: 'sess-gate',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now + 1500,
+            endMs: now + 2000,
+            durationSec: 0.5,
+            status: 'ok',
+            turnIndex: 1
+          },
+          {
+            id: 'node-bound-bool',
+            callId: 'call-step-bool',
+            cascadeId: 'sess-gate',
+            lane: 'model',
+            category: 'assistant',
+            label: 'claude-sonnet-4-5',
+            startMs: now + 2000,
+            endMs: now + 2500,
+            durationSec: 0.5,
+            status: 'ok',
+            turnIndex: 1
+          }
+        ]
+      }
+    },
+    {
+      lang: 'en',
+      active: true,
+      initialAnnotations: {
+        byCallKey: {
+          'call-step0': {
+            count: 1,
+            booleanValue: true,
+            numericValue: 5,
+            labels: [],
+            note: 'step 0 bound',
+            annotations: [{ cascadeIdLower: 'sess-gate', stepIndex: 0 }]
+          },
+          'call-step-null': {
+            count: 1,
+            booleanValue: true,
+            numericValue: 4,
+            labels: [],
+            note: 'null step',
+            annotations: [{ cascadeIdLower: 'sess-gate', stepIndex: null }]
+          },
+          'call-step-empty': {
+            count: 1,
+            booleanValue: true,
+            numericValue: 3,
+            labels: [],
+            note: 'empty step',
+            annotations: [{ cascadeIdLower: 'sess-gate', stepIndex: '' }]
+          },
+          'call-step-bool': {
+            count: 1,
+            booleanValue: true,
+            numericValue: 2,
+            labels: [],
+            note: 'bool step',
+            annotations: [{ cascadeIdLower: 'sess-gate', stepIndex: false }]
+          }
+        },
+        byUnboundCascadeStep: {
+          'sess-gate#0': {
+            count: 1,
+            booleanValue: true,
+            numericValue: null,
+            labels: [],
+            note: ''
+          }
+        }
+      },
+      annotationsApi: {
+        upsert: async () => ({ ok: true, summary: null }),
+        delete: async () => ({ ok: true, deleted: 1 })
+      }
+    }
+  );
+
+  // 1) Toggling off sole rating on unbound step 0 broadcasts summary: null WITHOUT clearStep: true
+  traceCtrl.openEventDrawer('node-unbound-0');
+  const tUpBtn = traceMount.querySelector('[data-om-tl-ann-bool="true"]');
+  assert.ok(tUpBtn && tUpBtn.classList.contains('is-active'));
+  tUpBtn.click();
+  await new Promise((r) => setTimeout(r, 25));
+
+  assert.equal(traceBroadcasts.length, 1);
+  assert.equal(traceBroadcasts[0].summary, null);
+  assert.notEqual(traceBroadcasts[0].clearStep, true, 'toggle-off must not set clearStep: true');
+
+  // Bound call on step 0 MUST still be intact
+  traceCtrl.openEventDrawer('node-bound-0');
+  assert.ok(
+    traceMount.querySelector('[data-om-tl-ann-num="5"]').classList.contains('is-active'),
+    'unbound empty save must not evict step-bound call summary in Execution Trace'
+  );
+
+  // 2) External event with summary: null and NO clearStep: true must NOT evict step-bound call summary
+  tWin.dispatchEvent(
+    new tWin.CustomEvent('ag:annotations-updated', {
+      detail: {
+        sourceId: 'other-panel',
+        callKey: '',
+        cascadeId: 'sess-gate',
+        stepIndex: 0,
+        summary: null
+      }
+    })
+  );
+  traceCtrl.openEventDrawer('node-bound-0');
+  assert.ok(
+    traceMount.querySelector('[data-om-tl-ann-num="5"]').classList.contains('is-active'),
+    'external unbound null summary without clearStep must not evict bound call summary'
+  );
+
+  // 3) Explicit Clear on unbound step 0 MUST broadcast clearStep: true and evict stepIndex === 0 ONLY
+  traceCtrl.openEventDrawer('node-unbound-0');
+  traceMount.querySelector('[data-om-tl-ann-delete="true"]').click();
+  await new Promise((r) => setTimeout(r, 25));
+
+  assert.equal(traceBroadcasts.length, 2);
+  assert.equal(traceBroadcasts[1].clearStep, true, 'explicit step clear must pass clearStep: true');
+  assert.equal(traceBroadcasts[1].summary, null);
+
+  traceCtrl.openEventDrawer('node-bound-0');
+  assert.equal(
+    traceMount.querySelector('[data-om-tl-ann-num="5"]').classList.contains('is-active'),
+    false,
+    'explicit clearStep: true must evict bound call summary with stepIndex === 0'
+  );
+  traceCtrl.openEventDrawer('node-bound-null');
+  assert.equal(
+    traceMount.querySelector('[data-om-tl-ann-num="4"]').classList.contains('is-active'),
+    true,
+    'stepIndex: null must not be coerced to 0 and evicted'
+  );
+  traceCtrl.openEventDrawer('node-bound-empty');
+  assert.equal(
+    traceMount.querySelector('[data-om-tl-ann-num="3"]').classList.contains('is-active'),
+    true,
+    'stepIndex: "" must not be coerced to 0 and evicted'
+  );
+  traceCtrl.openEventDrawer('node-bound-bool');
+  assert.equal(
+    traceMount.querySelector('[data-om-tl-ann-num="2"]').classList.contains('is-active'),
+    true,
+    'stepIndex: false must not be coerced to 0 and evicted'
+  );
+  traceCtrl.destroy();
+
+  // --- Part B: Request Ledger ---
+  const { doc: rDoc, win: rWin } = createMockDom();
+  const rMount = rDoc.createElement('div');
+  rDoc.body.appendChild(rMount);
+  const rtRecords = [
+    {
+      callId: 'call-step0',
+      callKey: 'call-step0',
+      cascadeId: 'sess-gate',
+      stepIndex: 0,
+      model: 'claude-sonnet-4-5',
+      inputTokens: 100,
+      outputTokens: 50,
+      totalTokens: 150,
+      timestamp: now
+    },
+    {
+      callId: 'call-step-null',
+      callKey: 'call-step-null',
+      cascadeId: 'sess-gate',
+      model: 'claude-sonnet-4-5',
+      inputTokens: 100,
+      outputTokens: 50,
+      totalTokens: 150,
+      timestamp: now - 1000
+    },
+    {
+      callId: 'call-step-empty',
+      callKey: 'call-step-empty',
+      cascadeId: 'sess-gate',
+      model: 'claude-sonnet-4-5',
+      inputTokens: 100,
+      outputTokens: 50,
+      totalTokens: 150,
+      timestamp: now - 2000
+    },
+    {
+      callId: 'call-step-bool',
+      callKey: 'call-step-bool',
+      cascadeId: 'sess-gate',
+      model: 'claude-sonnet-4-5',
+      inputTokens: 100,
+      outputTokens: 50,
+      totalTokens: 150,
+      timestamp: now - 3000
+    }
+  ];
+  const tbl = requestsTable.createRequestsTable(rMount, {
+    document: rDoc,
+    window: rWin,
+    initialWidth: 1200,
+    getRecords: () => rtRecords,
+    resolveUnifiedSpeed: (rec, opts) => core.computeUnifiedDisplaySpeed(rec, opts),
+    initialAnnotations: {
+      byCallKey: {
+        'call-step0': {
+          count: 1,
+          booleanValue: true,
+          numericValue: 5,
+          labels: [],
+          note: 'step 0 bound',
+          annotations: [{ cascadeIdLower: 'sess-gate', stepIndex: 0 }]
+        },
+        'call-step-null': {
+          count: 1,
+          booleanValue: true,
+          numericValue: 4,
+          labels: [],
+          note: 'null step',
+          annotations: [{ cascadeIdLower: 'sess-gate', stepIndex: null }]
+        },
+        'call-step-empty': {
+          count: 1,
+          booleanValue: true,
+          numericValue: 3,
+          labels: [],
+          note: 'empty step',
+          annotations: [{ cascadeIdLower: 'sess-gate', stepIndex: '' }]
+        },
+        'call-step-bool': {
+          count: 1,
+          booleanValue: true,
+          numericValue: 2,
+          labels: [],
+          note: 'bool step',
+          annotations: [{ cascadeIdLower: 'sess-gate', stepIndex: false }]
+        }
+      },
+      byUnboundCascadeStep: {
+        'sess-gate#0': {
+          count: 1,
+          booleanValue: true,
+          numericValue: null,
+          labels: [],
+          note: ''
+        }
+      }
+    }
+  });
+
+  // External unbound null summary WITHOUT clearStep: true must NOT evict call-step0
+  rWin.dispatchEvent(
+    new rWin.CustomEvent('ag:annotations-updated', {
+      detail: {
+        sourceId: 'other-panel',
+        callKey: '',
+        cascadeId: 'sess-gate',
+        stepIndex: 0,
+        summary: null
+      }
+    })
+  );
+  assert.equal(
+    tbl.shadow.querySelectorAll('.rt-ann-badge').length,
+    4,
+    'unbound empty summary without clearStep must preserve all 4 bound badges in RequestsTable'
+  );
+
+  // External unbound null summary WITH clearStep: true must evict ONLY call-step0 (not null/""/false)
+  rWin.dispatchEvent(
+    new rWin.CustomEvent('ag:annotations-updated', {
+      detail: {
+        sourceId: 'other-panel',
+        callKey: '',
+        cascadeId: 'sess-gate',
+        stepIndex: 0,
+        summary: null,
+        clearStep: true
+      }
+    })
+  );
+  assert.equal(
+    tbl.shadow.querySelectorAll('.rt-ann-badge').length,
+    3,
+    'clearStep: true on step 0 must evict only stepIndex === 0 and preserve null/""/false stepIndex entries'
+  );
+  tbl.destroy();
 });
