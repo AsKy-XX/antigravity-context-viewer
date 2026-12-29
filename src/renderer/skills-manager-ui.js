@@ -253,8 +253,8 @@
   border-radius: 14px;
   background: var(--ag-panel-popover-bg, var(--ag-panel-surface, var(--ag-host-bg)));
   color: var(--ag-panel-popover-fg, var(--ag-host-fg));
-  border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42);
+  border: 1px solid var(--ag-host-border);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.62), 0 10px 28px rgba(0, 0, 0, 0.36);
   overflow: hidden;
 }
 #${MODAL_ID} .ag-sm-header {
@@ -484,8 +484,8 @@
   border-radius: 10px;
   background: var(--ag-panel-popover-bg, var(--ag-panel-surface));
   color: var(--ag-panel-popover-fg, var(--ag-host-fg));
-  border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  border: 1px solid var(--ag-host-border);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42), 0 4px 12px rgba(0, 0, 0, 0.24);
   z-index: 20;
   display: flex;
   flex-direction: column;

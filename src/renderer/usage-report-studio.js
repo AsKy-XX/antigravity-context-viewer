@@ -1579,9 +1579,9 @@
   height: min(880px, calc(100vh - var(--ag-urs-titlebar-inset, 0px) - 24px));
   background: var(--ag-panel-popover-bg);
   color: var(--ag-host-fg);
-  border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
+  border: 1px solid var(--ag-host-border);
   border-radius: 16px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 32px 88px rgba(0, 0, 0, 0.62), 0 12px 32px rgba(0, 0, 0, 0.36);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1866,6 +1866,9 @@
   font-size: 13px;
   color: var(--ag-host-fg);
   cursor: pointer;
+}
+.ag-urs-check-row input[type="checkbox"] {
+  accent-color: var(--ag-host-accent, #3274f6);
 }
 .ag-urs-actions {
   display: grid;

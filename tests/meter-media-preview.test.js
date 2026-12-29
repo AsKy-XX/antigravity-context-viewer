@@ -2670,6 +2670,7 @@ test('Chromium: thinking/work-step inline gallery escapes single-line horizontal
     const anonTitle = document.getElementById('anon-title');
     const anonGals = Array.from(anonStep.querySelectorAll('[data-ag-media-gallery]'));
     const anonSummary = anonGals[0]?.shadowRoot?.querySelector('summary')?.textContent || '';
+    const anonSummaryAria = anonGals[0]?.shadowRoot?.querySelector('summary')?.getAttribute('aria-label') || '';
 
     // Click gallery summary (collapse then re-expand) and card to ensure host role="button" step row is never triggered
     const summaryEl = vfGal?.shadowRoot?.querySelector('summary');
@@ -2702,6 +2703,7 @@ test('Chromium: thinking/work-step inline gallery escapes single-line horizontal
       anonGalParentId: anonGals[0]?.parentElement?.id || '',
       anonGalPrevId: anonGals[0]?.previousElementSibling?.id || '',
       anonSummary,
+      anonSummaryAria,
       mdPNextIsGal: Boolean(document.getElementById('md-p').nextElementSibling?.hasAttribute('data-ag-media-gallery')),
       mdLiContainsGal: Boolean(document.getElementById('md-li').querySelector(':scope > [data-ag-media-gallery]')),
       artCardNextIsGal: Boolean(document.getElementById('art-card').nextElementSibling?.hasAttribute('data-ag-media-gallery'))
@@ -2723,7 +2725,8 @@ test('Chromium: thinking/work-step inline gallery escapes single-line horizontal
   assert.equal(initialReport.anonGalCount, 1, 'anonymous L0/Qpd step with 2 chips must merge into a single gallery');
   assert.equal(initialReport.anonGalParentId, 'anon-step');
   assert.equal(initialReport.anonGalPrevId, 'anon-title');
-  assert.match(initialReport.anonSummary, /·\s*2\b/, 'merged anonymous step gallery must show count 2');
+  assert.equal(initialReport.anonSummary.trim(), '2', 'merged anonymous step gallery must show compact count 2');
+  assert.match(initialReport.anonSummaryAria, /·\s*2\b/, 'merged anonymous step gallery aria-label must preserve count 2');
 
   assert.equal(initialReport.mdPNextIsGal, true, 'Markdown <p> gallery placement must remain after <p>');
   assert.equal(initialReport.mdLiContainsGal, true, 'Markdown <li> gallery placement must remain inside <li>');
