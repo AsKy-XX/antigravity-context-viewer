@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.23 (2026-12-29)</b> · Added Local Skills &amp; Plugins Manager with Cold Vault (#643); auto-discovers T3 Code antigravity-acp sessions via immutable SQLite reads (#649); exempted scheduled patrols from LS watchdog false alerts with toggle &amp; mute (#650); fixed OpenAI Responses tool strict: false, compact right-pane scroll shift, and local project memory scope (#651/#648/#642) · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.24 (2026-12-29)</b> · Added React Fiber host ConnectRPC discovery and cooldown-guarded Redux model picker self-heal in Native Plugin mode (#161); added 12s in-memory LS catalog verification and automatic rebind recovery for coexisting plugins; added Sidecar ensureBound support with default custom-model auto-rebind protection; added ACV proxy ping identification to distinguish third-party wrappers · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>

@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.23 (2026-12-29)</b> · 新增本地技能与插件管理器与冷库收纳 (#643) ; 支持 T3 Code antigravity-acp 会话自动发现与只读解析 (#649) ; 修复 LS 看门狗定时巡检误报并新增独立开关与一键静音 (#650) ; 修复 OpenAI Responses 工具 strict: false、右侧精简面板上移与本地项目记忆灰显 (#651/#648/#642) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.24 (2026-12-29)</b> · 原生插件模式新增 React Fiber 宿主客户端发现与冷却保护 Redux 模型选单自愈 (#161); 多插件共存场景新增 12s 内存级 LS 模型目录巡检与自动重绑恢复; Sidecar 补齐 ensureBound 唤醒与自定义模型防失绑默认护航; 新增本插件反代探活标识区分第三方包装器 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
