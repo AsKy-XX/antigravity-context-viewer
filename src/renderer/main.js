@@ -2594,8 +2594,13 @@
                   refreshed = true;
                 }
                 const configs = userStatus?.cascadeModelConfigData?.clientModelConfigs || [];
-                const labels = configs.map((c) => String(c?.label || ''));
-                const matched = expected.length === 0 || expected.every((lbl) => labels.includes(lbl));
+                const normBaseLabel = (raw) => String(raw || '')
+                  .trim()
+                  .replace(/\s*\((?:Extra\s+High|Off|Minimal|Low|Medium|High|XHigh|Max)\)\s*$/i, '')
+                  .trim()
+                  .toLowerCase();
+                const labelSet = new Set(configs.map((c) => normBaseLabel(c?.label)));
+                const matched = expected.length === 0 || expected.every((lbl) => labelSet.has(normBaseLabel(lbl)));
                 if (refreshed && matched) break;
               }
             }
@@ -73963,6 +73968,73 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     return firstRes;
   }
 
+  let lastCustomModelsEnsureBoundAt = 0;
+  let customModelsEnsureBoundInFlight = null;
+  let startupCustomModelsReduxHealAttempted = false;
+
+  function normalizeExternalPickerBaseLabel(raw) {
+    return String(raw || '')
+      .trim()
+      .replace(/\s*\((?:Extra\s+High|Off|Minimal|Low|Medium|High|XHigh|Max)\)\s*$/i, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  function hostReduxMissingExpectedCustomModels(metaList) {
+    if (!Array.isArray(metaList) || metaList.length === 0) return false;
+    const store = findHostReduxStoreFromDom(false);
+    if (!store || typeof store.getState !== 'function') return false;
+    try {
+      const configs = store.getState()?.userStatus?.cascadeModelConfigData?.clientModelConfigs;
+      if (!Array.isArray(configs) || configs.length === 0) return false;
+      const normLabels = new Set(configs.map((c) => normalizeExternalPickerBaseLabel(c?.label)));
+      return !metaList.some((item) => {
+        const lbl = normalizeExternalPickerBaseLabel(item?.label);
+        return Boolean(lbl && normLabels.has(lbl));
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  async function ensureCustomModelsBoundAndRefreshHost(opts = {}) {
+    if (state.disposed) return { ok: false, reason: 'disposed' };
+    if (customModelsEnsureBoundInFlight) return customModelsEnsureBoundInFlight;
+    const nowMs = Date.now();
+    if (!opts.force && lastCustomModelsEnsureBoundAt > 0 && (nowMs - lastCustomModelsEnsureBoundAt) < 4000) {
+      return { ok: true, throttled: true };
+    }
+    lastCustomModelsEnsureBoundAt = nowMs;
+    const task = (async () => {
+      try {
+        if (!cachedExternalModelBrandMeta.length && externalModelsCtrl) {
+          await externalModelsCtrl.load(false);
+        }
+        if (!cachedExternalModelBrandMeta.length) {
+          return { ok: true, skipped: true };
+        }
+        const boundRes = await callCustomModelsBackend({ ensureBound: true });
+        if (boundRes && Array.isArray(boundRes.brandMeta)) {
+          cachedExternalModelBrandMeta = boundRes.brandMeta;
+        }
+        const expectedLabels = cachedExternalModelBrandMeta.map((item) => item?.label).filter(Boolean);
+        if (typeof window.__AG_METER_REFRESH_HOST_MODELS__ === 'function') {
+          await window.__AG_METER_REFRESH_HOST_MODELS__({ expectedLabels });
+        }
+        try { modelPickerIconsHandle?.refresh?.(cachedExternalModelBrandMeta); } catch { }
+        return { ok: true, refreshed: true };
+      } catch {
+        return { ok: false };
+      }
+    })();
+    customModelsEnsureBoundInFlight = task;
+    try {
+      return await task;
+    } finally {
+      if (customModelsEnsureBoundInFlight === task) customModelsEnsureBoundInFlight = null;
+    }
+  }
+
   function buildModelPickerIconOptions() {
     return {
       getFooterCopy: () => ({
@@ -73973,6 +74045,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       },
       onOpenSettings: () => {
         openModelProvidersSettingsPage();
+      },
+      onEnsureHydrated: () => {
+        if (!state.disposed && externalModelsCtrl) {
+          void externalModelsCtrl.load(false);
+        }
       }
     };
   }
@@ -74008,6 +74085,24 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   const onOpenExtModelsEvent = () => {
     openModelProvidersSettingsPage();
   };
+  const onEnsureCustomModelsBoundEvent = () => {
+    void ensureCustomModelsBoundAndRefreshHost();
+  };
+  const onCustomModelsUpdatedEvent = (ev) => {
+    if (state.disposed) return;
+    if (Array.isArray(ev?.detail)) {
+      cachedExternalModelBrandMeta = ev.detail;
+    }
+    try { modelPickerIconsHandle?.refresh?.(cachedExternalModelBrandMeta); } catch { }
+    if (
+      !startupCustomModelsReduxHealAttempted &&
+      cachedExternalModelBrandMeta.length > 0 &&
+      hostReduxMissingExpectedCustomModels(cachedExternalModelBrandMeta)
+    ) {
+      startupCustomModelsReduxHealAttempted = true;
+      void ensureCustomModelsBoundAndRefreshHost();
+    }
+  };
   const onDocCaptureOpenExtModelsClick = (ev) => {
     const hitBtn = ev?.target?.closest?.('[data-testid="cv-open-external-models-btn"]');
     if (!hitBtn) return;
@@ -74015,8 +74110,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   };
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('cv:open-external-models-settings', onOpenExtModelsEvent);
+    window.addEventListener('cv:ensure-custom-models-bound', onEnsureCustomModelsBoundEvent);
+    window.addEventListener('cv:models-updated', onCustomModelsUpdatedEvent);
     activeDisposers.add(() => {
       try { window.removeEventListener('cv:open-external-models-settings', onOpenExtModelsEvent); } catch { }
+      try { window.removeEventListener('cv:ensure-custom-models-bound', onEnsureCustomModelsBoundEvent); } catch { }
+      try { window.removeEventListener('cv:models-updated', onCustomModelsUpdatedEvent); } catch { }
     });
   }
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
