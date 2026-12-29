@@ -11,8 +11,19 @@
   const LIST_TIMEOUT_MS = 6000;
   const FULLPAGE_Z_INDEX = 40;
   const NARROW_SIDEBAR_PX = 126;
+  const PROGRESSIVE_THRESHOLD = 36;
+  const INITIAL_SYNC_BATCH = 28;
+  const RAF_CHUNK_SIZE = 44;
+  const RAF_BUDGET_MS = 4.5;
+  const SCROLL_PREFETCH_PX = 600;
+  const SCROLL_PREFETCH_BATCH = 60;
+  const SEARCH_DEBOUNCE_MS = 48;
+  const MAX_ROW_CACHE_SIZE = 2000;
   const VALID_FILTERS = new Set(['all', 'active', 'vaulted', 'dormant', 'plugins']);
   const VALID_SORTS = new Set(['dormant', 'tokens', 'usage', 'name']);
+  const NAME_COLLATOR = typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+    ? new Intl.Collator()
+    : null;
 
   const MIRRORED_THEME_VARS = Object.freeze([
     '--ag-panel-popover-bg',
@@ -262,6 +273,13 @@
     });
   }
 
+  function compareItemNames(a, b) {
+    const na = String(a?.name || a?.id || '');
+    const nb = String(b?.name || b?.id || '');
+    if (na === nb) return 0;
+    return NAME_COLLATOR ? NAME_COLLATOR.compare(na, nb) : na.localeCompare(nb);
+  }
+
   function filterAndSortSkillsManagerItems(items, opts = {}) {
     const list = Array.isArray(items) ? items.slice() : [];
     const filter = VALID_FILTERS.has(opts.filter) ? opts.filter : 'all';
@@ -304,14 +322,14 @@
         const ub = Number(b.usageCount ?? -1);
         if (ub !== ua) return ub - ua;
       } else if (sortBy === 'name') {
-        const cmp = String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''));
+        const cmp = compareItemNames(a, b);
         if (cmp !== 0) return cmp;
       } else {
         const da = Number(a.dormantDays ?? 0);
         const db = Number(b.dormantDays ?? 0);
         if (db !== da) return db - da;
       }
-      return String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''));
+      return compareItemNames(a, b);
     });
 
     return filtered;
@@ -800,7 +818,6 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 :is(${scope}) .ag-sm-tab:hover {
   color: var(--sm-fg);
@@ -908,7 +925,9 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
   border-radius: 10px;
   background: var(--sm-card-bg);
   border: 1px solid var(--sm-border);
-  transition: background-color 140ms ease, border-color 140ms ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 86px;
+  contain: layout style paint;
 }
 :is(${scope}) .ag-sm-row:hover {
   background: var(--sm-card-hover-bg);
@@ -1527,9 +1546,67 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
 
     let toastTimer = null;
     let refreshSeq = 0;
+    let searchDebounceTimer = null;
+    const rowCacheByKey = new Map();
+    let rowCacheLangSig = '';
+    let rowTemplateHost = null;
+    let pendingVisible = null;
+    let pendingCursor = 0;
+    let pendingBodyEl = null;
+    let pendingRenderLangSig = '';
+    let progressiveRafId = 0;
+    let progressiveFallbackTimer = null;
+    let renderedRowCount = 0;
+    let totalVisibleCount = 0;
 
     function tx(key, vars) {
       return tr(getCustomT(), key, vars, getLang());
+    }
+
+    function nowMs() {
+      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
+      if (w && w.performance && typeof w.performance.now === 'function') {
+        return w.performance.now();
+      }
+      if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+        return performance.now();
+      }
+      return Date.now();
+    }
+
+    function resolveRowLangSig() {
+      const lang = String(getLang() || '');
+      return `${lang}|${tx('skillsManager.statusActive')}|${tx('skillsManager.btnVault')}|${tx('skillsManager.btnRestore')}`;
+    }
+
+    function cancelProgressiveRender() {
+      if (progressiveRafId) {
+        const cancelRaf = doc?.defaultView?.cancelAnimationFrame;
+        if (typeof cancelRaf === 'function') {
+          try { cancelRaf.call(doc.defaultView, progressiveRafId); } catch { }
+        }
+        progressiveRafId = 0;
+      }
+      if (progressiveFallbackTimer) {
+        clearTimeout(progressiveFallbackTimer);
+        progressiveFallbackTimer = null;
+      }
+      pendingVisible = null;
+      pendingCursor = 0;
+      pendingBodyEl = null;
+      pendingRenderLangSig = '';
+    }
+
+    function cancelSearchDebounce() {
+      if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+      }
+    }
+
+    function cancelPendingWork() {
+      cancelProgressiveRender();
+      cancelSearchDebounce();
     }
 
     function hydrateFromCacheIfEmpty() {
@@ -1589,6 +1666,56 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       }
     }
 
+    function syncTabSelectionInPlace(rootEl) {
+      if (!rootEl || typeof rootEl.querySelectorAll !== 'function') return;
+      const btns = rootEl.querySelectorAll('[data-ag-sm-filter]');
+      for (let i = 0; i < btns.length; i += 1) {
+        const btn = btns[i];
+        btn.setAttribute('aria-selected', btn.getAttribute('data-ag-sm-filter') === state.filter ? 'true' : 'false');
+      }
+    }
+
+    function syncSortMenuVisibilityInPlace(rootEl) {
+      if (!rootEl) return;
+      const sortBtn = rootEl.querySelector('[data-ag-sm-sort-trigger]');
+      if (sortBtn) {
+        sortBtn.setAttribute('aria-expanded', state.sortMenuOpen ? 'true' : 'false');
+      }
+      const sortMenu = rootEl.querySelector('[data-ag-sm-sort-menu]');
+      if (sortMenu) {
+        sortMenu.hidden = !state.sortMenuOpen;
+      }
+    }
+
+    function closeSortMenuInPlace() {
+      if (!state.sortMenuOpen) return;
+      state.sortMenuOpen = false;
+      syncSortMenuVisibilityInPlace(getRootEl());
+    }
+
+    function renderSortControlsOnly(rootEl) {
+      if (!rootEl) return;
+      const sortLabels = {
+        dormant: tx('skillsManager.sortDormant'),
+        tokens: tx('skillsManager.sortTokens'),
+        usage: tx('skillsManager.sortUsage'),
+        name: tx('skillsManager.sortName')
+      };
+      const sortBtn = rootEl.querySelector('[data-ag-sm-sort-trigger]');
+      if (sortBtn) {
+        sortBtn.setAttribute('aria-expanded', state.sortMenuOpen ? 'true' : 'false');
+        sortBtn.innerHTML = `<span>${escapeHtml(tx('skillsManager.sortLabel'))}: ${escapeHtml(sortLabels[state.sortBy] || sortLabels.dormant)}</span>${SVG_ICONS.chevronDown}`;
+      }
+      const sortMenu = rootEl.querySelector('[data-ag-sm-sort-menu]');
+      if (sortMenu) {
+        sortMenu.hidden = !state.sortMenuOpen;
+        sortMenu.innerHTML = ['dormant', 'tokens', 'usage', 'name'].map((sk) => {
+          const sel = state.sortBy === sk ? 'true' : 'false';
+          return `<button type="button" class="ag-sm-sort-option" role="option" aria-selected="${sel}" data-ag-sm-sort="${sk}">${escapeHtml(sortLabels[sk])}</button>`;
+        }).join('');
+      }
+    }
+
     function renderStatsAndToolbar() {
       const rootEl = getRootEl();
       if (!rootEl) return;
@@ -1623,47 +1750,297 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       ];
       const tabsEl = rootEl.querySelector('[data-ag-sm-tabs]');
       if (tabsEl) {
-        tabsEl.innerHTML = tabDefs.map(([key, i18nKey, cnt]) => {
-          const sel = state.filter === key ? 'true' : 'false';
-          return `<button type="button" class="ag-sm-tab" role="tab" aria-selected="${sel}" data-ag-sm-filter="${key}">` +
-            `<span>${escapeHtml(tx(i18nKey))}</span>` +
-            `<span class="ag-sm-tab-cnt">${cnt}</span>` +
-            `</button>`;
-        }).join('');
+        const langKey = resolveRowLangSig();
+        const existingTabs = typeof tabsEl.querySelectorAll === 'function'
+          ? tabsEl.querySelectorAll('[data-ag-sm-filter]')
+          : [];
+        let updatedInPlace = false;
+        if (
+          existingTabs.length === tabDefs.length
+          && tabsEl.getAttribute?.('data-ag-sm-tabs-lang') === langKey
+        ) {
+          let allMatch = true;
+          for (let i = 0; i < tabDefs.length; i += 1) {
+            const btn = existingTabs[i];
+            if (!btn || btn.getAttribute?.('data-ag-sm-filter') !== tabDefs[i][0]) {
+              allMatch = false;
+              break;
+            }
+          }
+          if (allMatch) {
+            for (let i = 0; i < tabDefs.length; i += 1) {
+              const [key, , cnt] = tabDefs[i];
+              const btn = existingTabs[i];
+              btn.setAttribute('aria-selected', state.filter === key ? 'true' : 'false');
+              const cntEl = btn.querySelector?.('.ag-sm-tab-cnt');
+              const cntStr = String(cnt);
+              if (cntEl && cntEl.textContent !== cntStr) {
+                cntEl.textContent = cntStr;
+              }
+            }
+            updatedInPlace = true;
+          }
+        }
+        if (!updatedInPlace) {
+          tabsEl.innerHTML = tabDefs.map(([key, i18nKey, cnt]) => {
+            const sel = state.filter === key ? 'true' : 'false';
+            return `<button type="button" class="ag-sm-tab" role="tab" aria-selected="${sel}" data-ag-sm-filter="${key}">` +
+              `<span>${escapeHtml(tx(i18nKey))}</span>` +
+              `<span class="ag-sm-tab-cnt">${cnt}</span>` +
+              `</button>`;
+          }).join('');
+          tabsEl.setAttribute?.('data-ag-sm-tabs-lang', langKey);
+        }
       }
 
-      const sortLabels = {
-        dormant: tx('skillsManager.sortDormant'),
-        tokens: tx('skillsManager.sortTokens'),
-        usage: tx('skillsManager.sortUsage'),
-        name: tx('skillsManager.sortName')
-      };
-      const sortBtn = rootEl.querySelector('[data-ag-sm-sort-trigger]');
-      if (sortBtn) {
-        sortBtn.setAttribute('aria-expanded', state.sortMenuOpen ? 'true' : 'false');
-        sortBtn.innerHTML = `<span>${escapeHtml(tx('skillsManager.sortLabel'))}: ${escapeHtml(sortLabels[state.sortBy] || sortLabels.dormant)}</span>${SVG_ICONS.chevronDown}`;
-      }
-      const sortMenu = rootEl.querySelector('[data-ag-sm-sort-menu]');
-      if (sortMenu) {
-        sortMenu.hidden = !state.sortMenuOpen;
-        sortMenu.innerHTML = ['dormant', 'tokens', 'usage', 'name'].map((sk) => {
-          const sel = state.sortBy === sk ? 'true' : 'false';
-          return `<button type="button" class="ag-sm-sort-option" role="option" aria-selected="${sel}" data-ag-sm-sort="${sk}">${escapeHtml(sortLabels[sk])}</button>`;
-        }).join('');
-      }
+      renderSortControlsOnly(rootEl);
     }
 
-    function renderRows() {
+    function computeRowSig(item, busy, langSig) {
+      return `${item.kind}|${item.scope}|${item.id}|${item.name}|${item.status}|${item.enabled}|${item.isSelf}|${item.canVault}|${item.canToggle}|${item.catalogTokens}|${item.estimatedTokens}|${item.usageCount}|${item.dormantDays}|${item.isDormant}|${Number(item.lastUsedAtMs) > 0 ? 1 : 0}|${item.version}|${item.ruleFilesCount}|${item.description}|${busy ? 1 : 0}|${langSig}`;
+    }
+
+    function buildRowHtml(item, key, busy, customT, lang) {
+      const scopeLabel = tx(getScopeLabelKey(item.scope));
+      let statusLabel = tx('skillsManager.statusActive');
+      let statusClass = 'is-active';
+      if (item.kind === 'plugin' && item.isSelf) {
+        statusLabel = tx('skillsManager.statusSelf');
+        statusClass = 'is-active';
+      } else if (item.kind === 'plugin' && !item.enabled) {
+        statusLabel = tx('skillsManager.statusDisabled');
+        statusClass = 'is-vaulted';
+      } else if (item.kind === 'skill' && item.status === 'vaulted') {
+        statusLabel = tx('skillsManager.statusVaulted');
+        statusClass = 'is-vaulted';
+      }
+
+      const desc = item.description ? item.description : tx('skillsManager.noDescription');
+      const tokCount = Number(item.catalogTokens ?? item.estimatedTokens ?? 0);
+      const tokPill = tx('skillsManager.metaTokens', { tokens: formatCompactInt(tokCount) });
+      const tokTip = item.kind === 'skill'
+        ? tx('skillsManager.metaTokensTip', { catalog: formatCompactInt(item.catalogTokens), full: formatCompactInt(item.estimatedTokens) })
+        : tokPill;
+
+      const metaPills = [`<span class="ag-sm-pill" title="${escapeHtml(tokTip)}">${escapeHtml(tokPill)}</span>`];
+      if (item.kind === 'plugin') {
+        if (item.version) {
+          metaPills.push(`<span class="ag-sm-pill">v${escapeHtml(item.version)}</span>`);
+        }
+        if (Number(item.ruleFilesCount) > 0) {
+          metaPills.push(`<span class="ag-sm-pill">${escapeHtml(tx('skillsManager.metaRulesCount', { count: item.ruleFilesCount }))}</span>`);
+        }
+      } else {
+        const usageTxt = Number(item.usageCount) > 0
+          ? tx('skillsManager.metaUsageCount', { count: item.usageCount })
+          : tx('skillsManager.metaUsageNone');
+        metaPills.push(`<span class="ag-sm-pill">${escapeHtml(usageTxt)}</span>`);
+        metaPills.push(`<span class="ag-sm-pill">${escapeHtml(formatDormantLabel(item, customT, lang))}</span>`);
+      }
+
+      let actionHtml = '';
+      if (item.kind === 'skill' && item.canVault) {
+        const isVaulted = item.status === 'vaulted';
+        const btnLabel = busy
+          ? tx('skillsManager.btnWorking')
+          : tx(isVaulted ? 'skillsManager.btnRestore' : 'skillsManager.btnVault');
+        const icon = isVaulted ? SVG_ICONS.restore : SVG_ICONS.vault;
+        const accentCls = isVaulted ? ' is-accent' : '';
+        actionHtml = `<button type="button" class="ag-sm-btn${accentCls}" ${busy ? 'disabled aria-busy="true"' : ''} data-ag-sm-action="${isVaulted ? 'restore' : 'vault'}" data-ag-sm-scope="${escapeHtml(item.scope)}" data-ag-sm-id="${escapeHtml(item.id)}" data-ag-sm-name="${escapeHtml(item.name || item.id)}">${icon}<span>${escapeHtml(btnLabel)}</span></button>`;
+      } else if (item.kind === 'plugin' && item.canToggle) {
+        const isEnabled = item.enabled === true;
+        const btnLabel = busy
+          ? tx('skillsManager.btnWorking')
+          : tx(isEnabled ? 'skillsManager.btnDisable' : 'skillsManager.btnEnable');
+        const accentCls = isEnabled ? '' : ' is-accent';
+        actionHtml = `<button type="button" class="ag-sm-btn${accentCls}" ${busy ? 'disabled aria-busy="true"' : ''} data-ag-sm-action="${isEnabled ? 'disable-plugin' : 'enable-plugin'}" data-ag-sm-scope="plugin" data-ag-sm-id="${escapeHtml(item.id)}" data-ag-sm-name="${escapeHtml(item.name || item.id)}">${SVG_ICONS.power}<span>${escapeHtml(btnLabel)}</span></button>`;
+      } else {
+        const roText = item.isSelf
+          ? tx('skillsManager.statusSelf')
+          : tx('skillsManager.badgeReadOnly');
+        actionHtml = `<span class="ag-sm-badge" aria-disabled="true">${SVG_ICONS.lock}<span>${escapeHtml(roText)}</span></span>`;
+      }
+
+      return `<article class="ag-sm-row" data-ag-sm-row="${escapeHtml(key)}">` +
+        `<div class="ag-sm-row-main">` +
+          `<div class="ag-sm-row-head">` +
+            `<span class="ag-sm-row-name">${escapeHtml(item.name || item.id)}</span>` +
+            `<span class="ag-sm-badge">${escapeHtml(scopeLabel)}</span>` +
+            `<span class="ag-sm-badge ${statusClass}">${escapeHtml(statusLabel)}</span>` +
+          `</div>` +
+          `<p class="ag-sm-row-desc" title="${escapeHtml(desc)}">${escapeHtml(desc)}</p>` +
+          `<div class="ag-sm-meta">${metaPills.join('')}</div>` +
+        `</div>` +
+        `<div class="ag-sm-row-actions">${actionHtml}</div>` +
+      `</article>`;
+    }
+
+    function parseSingleRowElement(html) {
+      if (!doc || typeof doc.createElement !== 'function') return null;
+      if (!rowTemplateHost) {
+        const tmpl = doc.createElement('template');
+        if (tmpl && tmpl.content && typeof tmpl.content === 'object') {
+          rowTemplateHost = tmpl;
+        } else {
+          rowTemplateHost = doc.createElement('div');
+        }
+      }
+      rowTemplateHost.innerHTML = html;
+      const container = rowTemplateHost.content || rowTemplateHost;
+      const el = container.firstElementChild
+        || (container.children && container.children[0])
+        || (container.childNodes && container.childNodes[0])
+        || null;
+      if (el && el.parentNode && typeof el.parentNode.removeChild === 'function') {
+        try { el.parentNode.removeChild(el); } catch { }
+      }
+      return el;
+    }
+
+    function getOrCreateRowElement(item, langSig, customT, lang) {
+      const key = getItemKey(item);
+      const busy = state.busyKeys.has(key);
+      const sig = computeRowSig(item, busy, langSig);
+      const cached = rowCacheByKey.get(key);
+      if (cached && cached.sig === sig && cached.el) {
+        return cached.el;
+      }
+      const html = buildRowHtml(item, key, busy, customT, lang);
+      const el = parseSingleRowElement(html);
+      if (!el) return null;
+      if (!rowCacheByKey.has(key) && rowCacheByKey.size >= MAX_ROW_CACHE_SIZE) {
+        const oldestKey = rowCacheByKey.keys().next().value;
+        if (oldestKey !== undefined) rowCacheByKey.delete(oldestKey);
+      }
+      rowCacheByKey.set(key, { sig, el });
+      return el;
+    }
+
+    function replaceBodyWithFragment(bodyEl, frag) {
+      if (typeof bodyEl.replaceChildren === 'function') {
+        bodyEl.replaceChildren(frag);
+        return;
+      }
+      bodyEl.textContent = '';
+      bodyEl.appendChild(frag);
+    }
+
+    function appendPendingBatch(maxItems, budgetMs) {
+      if (!pendingVisible || !pendingBodyEl || pendingCursor >= pendingVisible.length) {
+        cancelProgressiveRender();
+        return false;
+      }
+      if (pendingBodyEl.isConnected === false) {
+        cancelProgressiveRender();
+        return false;
+      }
+      const customT = getCustomT();
+      const lang = getLang();
+      const startMs = budgetMs > 0 ? nowMs() : 0;
+      const chunkSize = maxItems > 0 ? maxItems : (pendingVisible.length - pendingCursor);
+      const limitEnd = budgetMs > 0
+        ? pendingVisible.length
+        : Math.min(pendingVisible.length, pendingCursor + chunkSize);
+
+      while (pendingCursor < limitEnd) {
+        const frag = doc.createDocumentFragment();
+        const stepEnd = Math.min(limitEnd, pendingCursor + chunkSize);
+        let added = 0;
+        while (pendingCursor < stepEnd) {
+          const rowEl = getOrCreateRowElement(pendingVisible[pendingCursor], pendingRenderLangSig, customT, lang);
+          if (rowEl) {
+            frag.appendChild(rowEl);
+            added += 1;
+          }
+          pendingCursor += 1;
+        }
+        if (added > 0) {
+          pendingBodyEl.appendChild(frag);
+          renderedRowCount = pendingCursor;
+        }
+        if (budgetMs <= 0) break;
+        if ((nowMs() - startMs) >= budgetMs) break;
+      }
+
+      if (pendingCursor >= pendingVisible.length) {
+        renderedRowCount = pendingVisible.length;
+        pendingVisible = null;
+        pendingBodyEl = null;
+        pendingRenderLangSig = '';
+        return false;
+      }
+      return true;
+    }
+
+    function scheduleNextProgressiveChunk() {
+      if (!pendingVisible || pendingCursor >= pendingVisible.length) {
+        cancelProgressiveRender();
+        return;
+      }
+      const raf = doc?.defaultView?.requestAnimationFrame;
+      if (typeof raf !== 'function') {
+        appendPendingBatch(0, 0);
+        return;
+      }
+      const runStep = () => {
+        progressiveRafId = 0;
+        if (progressiveFallbackTimer) {
+          clearTimeout(progressiveFallbackTimer);
+          progressiveFallbackTimer = null;
+        }
+        const hasMore = appendPendingBatch(RAF_CHUNK_SIZE, RAF_BUDGET_MS);
+        if (hasMore) {
+          scheduleNextProgressiveChunk();
+        }
+      };
+      progressiveRafId = raf.call(doc.defaultView, runStep);
+      progressiveFallbackTimer = setTimeout(() => {
+        progressiveFallbackTimer = null;
+        if (progressiveRafId) {
+          const cancelRaf = doc?.defaultView?.cancelAnimationFrame;
+          if (typeof cancelRaf === 'function') {
+            try { cancelRaf.call(doc.defaultView, progressiveRafId); } catch { }
+          }
+          progressiveRafId = 0;
+        }
+        runStep();
+      }, 48);
+    }
+
+    function updateSingleRowInPlace(key) {
+      const rootEl = getRootEl();
+      if (!rootEl) return false;
+      const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
+      if (!bodyEl) return false;
+      const item = state.items.find((it) => it && getItemKey(it) === key);
+      if (!item) return false;
+      const cached = rowCacheByKey.get(key);
+      const oldEl = cached && cached.el && cached.el.parentNode === bodyEl ? cached.el : null;
+      if (!oldEl || typeof bodyEl.replaceChild !== 'function') return false;
+      const langSig = resolveRowLangSig();
+      if (langSig !== rowCacheLangSig) return false;
+      const newEl = getOrCreateRowElement(item, langSig, getCustomT(), getLang());
+      if (!newEl || newEl === oldEl) return false;
+      bodyEl.replaceChild(newEl, oldEl);
+      return true;
+    }
+
+    function renderRows(opts = {}) {
+      cancelProgressiveRender();
       const rootEl = getRootEl();
       if (!rootEl) return;
       const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
       if (!bodyEl) return;
 
       if (state.loading && state.items.length === 0) {
+        renderedRowCount = 0;
+        totalVisibleCount = 0;
         bodyEl.innerHTML = `<div class="ag-sm-empty" role="status">${escapeHtml(tx('skillsManager.loading'))}</div>`;
         return;
       }
       if (state.error && state.items.length === 0) {
+        renderedRowCount = 0;
+        totalVisibleCount = 0;
         bodyEl.innerHTML =
           `<div class="ag-sm-empty" role="alert">` +
             `<div>${escapeHtml(tx('skillsManager.errLoadFailed', { reason: state.error }))}</div>` +
@@ -1676,90 +2053,78 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         sortBy: state.sortBy,
         query: state.query
       });
+      totalVisibleCount = visible.length;
       if (visible.length === 0) {
+        renderedRowCount = 0;
         const emptyKey = state.items.length === 0 ? 'skillsManager.emptyAll' : 'skillsManager.emptyFiltered';
         bodyEl.innerHTML = `<div class="ag-sm-empty">${escapeHtml(tx(emptyKey))}</div>`;
         return;
       }
 
+      const langSig = resolveRowLangSig();
+      if (langSig !== rowCacheLangSig) {
+        rowCacheByKey.clear();
+        rowCacheLangSig = langSig;
+      }
+
       const customT = getCustomT();
       const lang = getLang();
-      bodyEl.innerHTML = visible.map((item) => {
-        const key = getItemKey(item);
-        const busy = state.busyKeys.has(key);
-        const scopeLabel = tx(getScopeLabelKey(item.scope));
-        let statusLabel = tx('skillsManager.statusActive');
-        let statusClass = 'is-active';
-        if (item.kind === 'plugin' && item.isSelf) {
-          statusLabel = tx('skillsManager.statusSelf');
-          statusClass = 'is-active';
-        } else if (item.kind === 'plugin' && !item.enabled) {
-          statusLabel = tx('skillsManager.statusDisabled');
-          statusClass = 'is-vaulted';
-        } else if (item.kind === 'skill' && item.status === 'vaulted') {
-          statusLabel = tx('skillsManager.statusVaulted');
-          statusClass = 'is-vaulted';
-        }
+      const canUseDomPool = typeof doc?.createDocumentFragment === 'function';
+      const firstRowEl = canUseDomPool ? getOrCreateRowElement(visible[0], langSig, customT, lang) : null;
+      if (!firstRowEl) {
+        bodyEl.innerHTML = visible.map((item) => {
+          const key = getItemKey(item);
+          return buildRowHtml(item, key, state.busyKeys.has(key), customT, lang);
+        }).join('');
+        renderedRowCount = visible.length;
+        return;
+      }
 
-        const desc = item.description ? item.description : tx('skillsManager.noDescription');
-        const tokCount = Number(item.catalogTokens ?? item.estimatedTokens ?? 0);
-        const tokPill = tx('skillsManager.metaTokens', { tokens: formatCompactInt(tokCount) });
-        const tokTip = item.kind === 'skill'
-          ? tx('skillsManager.metaTokensTip', { catalog: formatCompactInt(item.catalogTokens), full: formatCompactInt(item.estimatedTokens) })
-          : tokPill;
+      const hasRaf = typeof doc?.defaultView?.requestAnimationFrame === 'function';
+      const useProgressive = visible.length > PROGRESSIVE_THRESHOLD && opts?.progressive !== false && hasRaf;
+      const syncCount = useProgressive ? Math.min(INITIAL_SYNC_BATCH, visible.length) : visible.length;
 
-        const metaPills = [`<span class="ag-sm-pill" title="${escapeHtml(tokTip)}">${escapeHtml(tokPill)}</span>`];
-        if (item.kind === 'plugin') {
-          if (item.version) {
-            metaPills.push(`<span class="ag-sm-pill">v${escapeHtml(item.version)}</span>`);
-          }
-          if (Number(item.ruleFilesCount) > 0) {
-            metaPills.push(`<span class="ag-sm-pill">${escapeHtml(tx('skillsManager.metaRulesCount', { count: item.ruleFilesCount }))}</span>`);
-          }
-        } else {
-          const usageTxt = Number(item.usageCount) > 0
-            ? tx('skillsManager.metaUsageCount', { count: item.usageCount })
-            : tx('skillsManager.metaUsageNone');
-          metaPills.push(`<span class="ag-sm-pill">${escapeHtml(usageTxt)}</span>`);
-          metaPills.push(`<span class="ag-sm-pill">${escapeHtml(formatDormantLabel(item, customT, lang))}</span>`);
-        }
+      const frag = doc.createDocumentFragment();
+      frag.appendChild(firstRowEl);
+      for (let i = 1; i < syncCount; i += 1) {
+        const rowEl = getOrCreateRowElement(visible[i], langSig, customT, lang);
+        if (rowEl) frag.appendChild(rowEl);
+      }
+      replaceBodyWithFragment(bodyEl, frag);
+      renderedRowCount = syncCount;
 
-        let actionHtml = '';
-        if (item.kind === 'skill' && item.canVault) {
-          const isVaulted = item.status === 'vaulted';
-          const btnLabel = busy
-            ? tx('skillsManager.btnWorking')
-            : tx(isVaulted ? 'skillsManager.btnRestore' : 'skillsManager.btnVault');
-          const icon = isVaulted ? SVG_ICONS.restore : SVG_ICONS.vault;
-          const accentCls = isVaulted ? ' is-accent' : '';
-          actionHtml = `<button type="button" class="ag-sm-btn${accentCls}" ${busy ? 'disabled aria-busy="true"' : ''} data-ag-sm-action="${isVaulted ? 'restore' : 'vault'}" data-ag-sm-scope="${escapeHtml(item.scope)}" data-ag-sm-id="${escapeHtml(item.id)}" data-ag-sm-name="${escapeHtml(item.name || item.id)}">${icon}<span>${escapeHtml(btnLabel)}</span></button>`;
-        } else if (item.kind === 'plugin' && item.canToggle) {
-          const isEnabled = item.enabled === true;
-          const btnLabel = busy
-            ? tx('skillsManager.btnWorking')
-            : tx(isEnabled ? 'skillsManager.btnDisable' : 'skillsManager.btnEnable');
-          const accentCls = isEnabled ? '' : ' is-accent';
-          actionHtml = `<button type="button" class="ag-sm-btn${accentCls}" ${busy ? 'disabled aria-busy="true"' : ''} data-ag-sm-action="${isEnabled ? 'disable-plugin' : 'enable-plugin'}" data-ag-sm-scope="plugin" data-ag-sm-id="${escapeHtml(item.id)}" data-ag-sm-name="${escapeHtml(item.name || item.id)}">${SVG_ICONS.power}<span>${escapeHtml(btnLabel)}</span></button>`;
-        } else {
-          const roText = item.isSelf
-            ? tx('skillsManager.statusSelf')
-            : tx('skillsManager.badgeReadOnly');
-          actionHtml = `<span class="ag-sm-badge" aria-disabled="true">${SVG_ICONS.lock}<span>${escapeHtml(roText)}</span></span>`;
-        }
+      if (useProgressive && syncCount < visible.length) {
+        pendingVisible = visible;
+        pendingCursor = syncCount;
+        pendingBodyEl = bodyEl;
+        pendingRenderLangSig = langSig;
+        scheduleNextProgressiveChunk();
+      }
+    }
 
-        return `<article class="ag-sm-row" data-ag-sm-row="${escapeHtml(key)}">` +
-          `<div class="ag-sm-row-main">` +
-            `<div class="ag-sm-row-head">` +
-              `<span class="ag-sm-row-name">${escapeHtml(item.name || item.id)}</span>` +
-              `<span class="ag-sm-badge">${escapeHtml(scopeLabel)}</span>` +
-              `<span class="ag-sm-badge ${statusClass}">${escapeHtml(statusLabel)}</span>` +
-            `</div>` +
-            `<p class="ag-sm-row-desc" title="${escapeHtml(desc)}">${escapeHtml(desc)}</p>` +
-            `<div class="ag-sm-meta">${metaPills.join('')}</div>` +
-          `</div>` +
-          `<div class="ag-sm-row-actions">${actionHtml}</div>` +
-        `</article>`;
-      }).join('');
+    function flushPendingRows() {
+      if (searchDebounceTimer) {
+        cancelSearchDebounce();
+        const rootEl = getRootEl();
+        const searchInput = rootEl?.querySelector?.('[data-ag-sm-search]');
+        if (searchInput) state.query = String(searchInput.value || '');
+        renderRows({ progressive: false });
+        return renderedRowCount;
+      }
+      if (pendingVisible && pendingBodyEl && pendingCursor < pendingVisible.length) {
+        const savedVisible = pendingVisible;
+        const savedBodyEl = pendingBodyEl;
+        const savedCursor = pendingCursor;
+        const savedLangSig = pendingRenderLangSig;
+        cancelProgressiveRender();
+        pendingVisible = savedVisible;
+        pendingBodyEl = savedBodyEl;
+        pendingCursor = savedCursor;
+        pendingRenderLangSig = savedLangSig;
+        appendPendingBatch(0, 0);
+        cancelProgressiveRender();
+      }
+      return renderedRowCount;
     }
 
     function renderStaticChrome() {
@@ -1844,7 +2209,9 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       const key = `${kind}:${scope}:${id}`;
       if (state.busyKeys.has(key)) return;
       state.busyKeys.add(key);
-      renderRows();
+      if (!updateSingleRowInPlace(key)) {
+        renderRows();
+      }
       try {
         let payload;
         if (act === 'vault') {
@@ -1939,9 +2306,19 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         if (filterBtn) {
           const next = filterBtn.getAttribute('data-ag-sm-filter');
           if (VALID_FILTERS.has(next)) {
+            if (next === state.filter && !state.sortMenuOpen) return;
+            const filterChanged = next !== state.filter;
             state.filter = next;
-            state.sortMenuOpen = false;
-            renderAll();
+            if (state.sortMenuOpen) {
+              state.sortMenuOpen = false;
+              syncSortMenuVisibilityInPlace(rootEl);
+            }
+            if (filterChanged) {
+              syncTabSelectionInPlace(rootEl);
+              const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
+              if (bodyEl) bodyEl.scrollTop = 0;
+              renderRows({ progressive: true });
+            }
           }
           return;
         }
@@ -1949,16 +2326,27 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         if (sortTrigger) {
           ev.stopPropagation?.();
           state.sortMenuOpen = !state.sortMenuOpen;
-          renderStatsAndToolbar();
+          const sortMenu = rootEl.querySelector('[data-ag-sm-sort-menu]');
+          if (sortMenu && sortMenu.children && sortMenu.children.length > 0) {
+            syncSortMenuVisibilityInPlace(rootEl);
+          } else {
+            renderSortControlsOnly(rootEl);
+          }
           return;
         }
         const sortOpt = ev.target?.closest?.('[data-ag-sm-sort]');
         if (sortOpt) {
           const nextSort = sortOpt.getAttribute('data-ag-sm-sort');
           if (VALID_SORTS.has(nextSort)) {
+            const sortChanged = nextSort !== state.sortBy;
             state.sortBy = nextSort;
             state.sortMenuOpen = false;
-            renderAll();
+            renderSortControlsOnly(rootEl);
+            if (sortChanged) {
+              const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
+              if (bodyEl) bodyEl.scrollTop = 0;
+              renderRows({ progressive: true });
+            }
           }
           return;
         }
@@ -1972,11 +2360,35 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         }
       });
 
+      const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
+      if (bodyEl && typeof bodyEl.addEventListener === 'function') {
+        bodyEl.addEventListener('scroll', () => {
+          if (!pendingVisible || pendingBodyEl !== bodyEl || pendingCursor >= pendingVisible.length) return;
+          const remainingPx = (bodyEl.scrollHeight || 0) - (bodyEl.scrollTop || 0) - (bodyEl.clientHeight || 0);
+          if (remainingPx <= SCROLL_PREFETCH_PX) {
+            appendPendingBatch(SCROLL_PREFETCH_BATCH, 0);
+            if (!pendingVisible || pendingCursor >= pendingVisible.length) {
+              cancelProgressiveRender();
+            }
+          }
+        }, { passive: true });
+      }
+
       const searchInput = rootEl.querySelector('[data-ag-sm-search]');
       if (searchInput) {
         searchInput.addEventListener('input', () => {
           state.query = String(searchInput.value || '');
-          renderRows();
+          cancelSearchDebounce();
+          if (state.items.length <= PROGRESSIVE_THRESHOLD) {
+            if (bodyEl) bodyEl.scrollTop = 0;
+            renderRows({ progressive: false });
+            return;
+          }
+          searchDebounceTimer = setTimeout(() => {
+            searchDebounceTimer = null;
+            if (bodyEl) bodyEl.scrollTop = 0;
+            renderRows({ progressive: true });
+          }, SEARCH_DEBOUNCE_MS);
         });
       }
     }
@@ -1986,6 +2398,12 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         clearTimeout(toastTimer);
         toastTimer = null;
       }
+      cancelPendingWork();
+      rowCacheByKey.clear();
+      rowCacheLangSig = '';
+      rowTemplateHost = null;
+      renderedRowCount = 0;
+      totalVisibleCount = 0;
     }
 
     return {
@@ -1995,6 +2413,11 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       renderAll,
       renderStatsAndToolbar,
       renderRows,
+      flushPendingRows,
+      cancelPendingWork,
+      closeSortMenuInPlace,
+      getRenderedRowCount: () => renderedRowCount,
+      getTotalVisibleCount: () => totalVisibleCount,
       renderStaticChrome,
       renderFooterOnly,
       refresh,
@@ -2033,6 +2456,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
     function buildModalElement() {
       const el = doc.createElement('div');
       el.id = MODAL_ID;
+      el.className = 'ag-i18n-skip-editor-instance';
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       el.setAttribute('aria-labelledby', 'ag-sm-dialog-title');
@@ -2107,8 +2531,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
           ev.stopPropagation?.();
           ev.stopImmediatePropagation?.();
           if (engine.state.sortMenuOpen) {
-            engine.state.sortMenuOpen = false;
-            engine.renderStatsAndToolbar();
+            engine.closeSortMenuInPlace();
             return;
           }
           close();
@@ -2117,8 +2540,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       docClickHandler = (ev) => {
         if (!isOpenFlag || !engine.state.sortMenuOpen) return;
         if (ev.target?.closest?.('.ag-sm-sort-wrap')) return;
-        engine.state.sortMenuOpen = false;
-        engine.renderStatsAndToolbar();
+        engine.closeSortMenuInPlace();
       };
       themeChangeHandler = () => {
         if (overlayEl) syncThemeTokensToElement(doc, overlayEl, resolveTheme);
@@ -2144,6 +2566,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       if (!isOpenFlag && !overlayEl) return false;
       isOpenFlag = false;
       engine.state.sortMenuOpen = false;
+      engine.cancelPendingWork();
       detachGlobalListeners();
       if (overlayEl) {
         overlayEl.hidden = true;
@@ -2169,6 +2592,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       close,
       isOpen: () => isOpenFlag === true,
       refresh: (opts) => engine.refresh(opts),
+      flushPendingRows: () => engine.flushPendingRows(),
       dispose,
       getState: () => ({
         open: isOpenFlag,
@@ -2177,6 +2601,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         filter: engine.state.filter,
         sortBy: engine.state.sortBy,
         query: engine.state.query,
+        renderedRowCount: engine.getRenderedRowCount(),
         summary: { ...engine.state.summary },
         items: engine.state.items.slice()
       })
@@ -2478,7 +2903,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       if (stale && typeof stale.remove === 'function') stale.remove();
       const el = doc.createElement('section');
       el.id = SKILLS_FULLPAGE_ID;
-      el.className = 'ag-sm-page-scope';
+      el.className = 'ag-sm-page-scope ag-i18n-skip-editor-instance';
       el.setAttribute('role', 'region');
       el.setAttribute('aria-labelledby', 'ag-sm-page-title');
       el.setAttribute('data-ag-skills-page', 'true');
@@ -2534,6 +2959,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
 
     function closeFullPage(opts = {}) {
       engine.state.sortMenuOpen = false;
+      engine.cancelPendingWork();
       if (!fullPageOpen) {
         if (pageEl) pageEl.hidden = true;
         if (sidebarBtnEl) {
@@ -2661,8 +3087,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         return;
       }
       if (fullPageOpen && engine.state.sortMenuOpen && !target?.closest?.('.ag-sm-sort-wrap')) {
-        engine.state.sortMenuOpen = false;
-        engine.renderStatsAndToolbar();
+        engine.closeSortMenuInPlace();
       }
       if (fullPageOpen && shouldCloseFullPageOnClick(target, ev)) {
         closeFullPage({ viaNativeNav: true });
@@ -2675,8 +3100,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         ev.preventDefault?.();
         ev.stopPropagation?.();
         if (engine.state.sortMenuOpen) {
-          engine.state.sortMenuOpen = false;
-          engine.renderStatsAndToolbar();
+          engine.closeSortMenuInPlace();
           return;
         }
         closeFullPage({ viaNativeNav: false });
@@ -3110,6 +3534,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       openFullPage,
       closeFullPage,
       refresh: (opts) => engine.refresh(opts),
+      flushPendingRows: () => engine.flushPendingRows(),
       notifyHostRouteChanged,
       destroy,
       getState: () => ({
@@ -3119,6 +3544,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         filter: engine.state.filter,
         sortBy: engine.state.sortBy,
         query: engine.state.query,
+        renderedRowCount: engine.getRenderedRowCount(),
         summary: { ...engine.state.summary },
         items: engine.state.items.slice()
       })
