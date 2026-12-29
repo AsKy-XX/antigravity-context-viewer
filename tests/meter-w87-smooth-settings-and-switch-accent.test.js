@@ -188,15 +188,23 @@ test('W87-S1-0: Lexical zero-comment hygiene (W74-0) and Object.hasOwn complianc
       `${rel} must use Object.hasOwn instead of .hasOwnProperty`
     );
   }
-  const csuSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/renderer/context-settings-ui.js'), 'utf8');
+  const csuSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'src/renderer/context-settings-ui.js'),
+    'utf8'
+  );
   assert.equal(
     /\.hasOwnProperty\s*\(/.test(csuSrc),
     false,
     'src/renderer/context-settings-ui.js must use Object.hasOwn instead of .hasOwnProperty'
   );
   const csuLines = csuSrc.split(/\r?\n/);
-  const csuDirectiveCount = csuLines.filter((l) => /\/\/\s*@ag-ide-exclude-(?:start|end):/.test(l)).length;
-  assert.ok(csuDirectiveCount >= 4, 'Must preserve @ag-ide-exclude build directives in context-settings-ui.js');
+  const csuDirectiveCount = csuLines.filter((l) =>
+    /\/\/\s*@ag-ide-exclude-(?:start|end):/.test(l)
+  ).length;
+  assert.ok(
+    csuDirectiveCount >= 4,
+    'Must preserve @ag-ide-exclude build directives in context-settings-ui.js'
+  );
 });
 
 test('W87-S1-1 & W87-S1-2 (Static HTML Contract): Zero-Lost-Switches invariant, 13 Smooth categories, and Smooth minimalist update card IDs', () => {
@@ -212,15 +220,43 @@ test('W87-S1-1 & W87-S1-2 (Static HTML Contract): Zero-Lost-Switches invariant, 
     return out;
   };
 
-  assert.equal(collectAttr('data-ag-ns-switch').length, 68, 'Must preserve all 68 data-ag-ns-switch controls');
-  assert.equal(collectAttr('data-ag-ns-preset-sw').length, 6, 'Must preserve all 6 data-ag-ns-preset-sw controls');
-  assert.equal(collectAttr('data-ag-ns-seg').length, 26, 'Must preserve all 26 data-ag-ns-seg controls');
-  assert.equal(collectAttr('data-ag-ns-select').length, 2, 'Must preserve all 2 data-ag-ns-select controls');
-  assert.equal(collectAttr('data-ag-ns-input').length, 5, 'Must preserve all 5 data-ag-ns-input controls');
-  assert.equal(collectAttr('data-ag-ns-action').length, 51, 'Must preserve all 51 data-ag-ns-action controls');
+  assert.equal(
+    collectAttr('data-ag-ns-switch').length,
+    68,
+    'Must preserve all 68 data-ag-ns-switch controls'
+  );
+  assert.equal(
+    collectAttr('data-ag-ns-preset-sw').length,
+    6,
+    'Must preserve all 6 data-ag-ns-preset-sw controls'
+  );
+  assert.equal(
+    collectAttr('data-ag-ns-seg').length,
+    26,
+    'Must preserve all 26 data-ag-ns-seg controls'
+  );
+  assert.equal(
+    collectAttr('data-ag-ns-select').length,
+    2,
+    'Must preserve all 2 data-ag-ns-select controls'
+  );
+  assert.equal(
+    collectAttr('data-ag-ns-input').length,
+    5,
+    'Must preserve all 5 data-ag-ns-input controls'
+  );
+  assert.equal(
+    collectAttr('data-ag-ns-action').length,
+    51,
+    'Must preserve all 51 data-ag-ns-action controls'
+  );
 
   const triggers = collectAttr('data-ag-ns-flat-trigger');
-  assert.deepEqual(triggers, [...EXPECTED_SMOOTH_CATEGORIES], 'Must render all 13 Smooth categories in exact order');
+  assert.deepEqual(
+    triggers,
+    [...EXPECTED_SMOOTH_CATEGORIES],
+    'Must render all 13 Smooth categories in exact order'
+  );
   assert.match(html, /class="ag-ns-smooth-shell"/);
   assert.match(html, /class="ag-ns-smooth-rail"/);
   assert.match(html, /class="ag-ns-smooth-main"/);
@@ -243,7 +279,10 @@ test('W87-S1-1 & W87-S1-2 (Static HTML Contract): Zero-Lost-Switches invariant, 
 
   const sidecarCss = fs.readFileSync(path.join(ROOT_DIR, 'sidecars/panel/sidecar-ui.css'), 'utf8');
   assert.match(sidecarCss, /--sc-accent:\s*var\(--ag-host-accent,/);
-  assert.match(sidecarCss, /input\.cv-toggle-switch:checked\s*\{[\s\S]*?background:\s*var\(--ag-host-accent,/);
+  assert.match(
+    sidecarCss,
+    /input\.cv-toggle-switch:checked\s*\{[\s\S]*?background:\s*var\(--ag-host-accent,/
+  );
 });
 
 test('W87-S1-1, W87-S1-2 & W87-S1-3 (Headless Chromium): 13 Smooth categories <= 16 rows, cross-category search, targetId deep-link, responsive < 700px, and client accent alignment across all switches', async (t) => {
@@ -323,7 +362,9 @@ test('W87-S1-1, W87-S1-2 & W87-S1-3 (Headless Chromium): 13 Smooth categories <=
       chromeProc.stdout.on('data', onData);
     });
     const pages = await (
-      await fetch(`${wsUrl.replace(/^ws:/, 'http:').replace(/\/devtools\/browser\/.*$/, '/json/list')}`)
+      await fetch(
+        `${wsUrl.replace(/^ws:/, 'http:').replace(/\/devtools\/browser\/.*$/, '/json/list')}`
+      )
     ).json();
     const targetPage = pages.find((p) => p.type === 'page' && p.webSocketDebuggerUrl) || pages[0];
     cdp = new CdpClient(targetPage.webSocketDebuggerUrl);
@@ -438,7 +479,11 @@ test('W87-S1-1, W87-S1-2 & W87-S1-3 (Headless Chromium): 13 Smooth categories <=
     })()`);
 
     assert.equal(smoothReport.tabCount, 13, 'Must render 13 Smooth categories');
-    assert.equal(smoothReport.twoColumnDesktop, true, 'Desktop wide viewport must render 2-column Smooth shell');
+    assert.equal(
+      smoothReport.twoColumnDesktop,
+      true,
+      'Desktop wide viewport must render 2-column Smooth shell'
+    );
     for (const key of EXPECTED_SMOOTH_CATEGORIES) {
       const cat = smoothReport.perCategory[key];
       assert.ok(cat, `Category ${key} must exist`);
@@ -451,18 +496,42 @@ test('W87-S1-1, W87-S1-2 & W87-S1-3 (Headless Chromium): 13 Smooth categories <=
       assert.ok(cat.headerTitle.length > 0, `Category ${key} must populate right header title`);
     }
     assert.equal(smoothReport.updateIdsPresent, true, 'All required update IDs must exist in DOM');
-    assert.equal(smoothReport.techClosedByDefault, true, 'Update technical details must be closed by default');
-    assert.equal(smoothReport.techContains4Grid, true, 'Update technical details must contain 4-cell grid');
-    assert.equal(smoothReport.proxyVisibleDuringSearch, true, 'Search must match across all 13 categories');
-    assert.equal(smoothReport.proxyGroupForced, true, 'Matched cross-category group must force-show during search');
+    assert.equal(
+      smoothReport.techClosedByDefault,
+      true,
+      'Update technical details must be closed by default'
+    );
+    assert.equal(
+      smoothReport.techContains4Grid,
+      true,
+      'Update technical details must contain 4-cell grid'
+    );
+    assert.equal(
+      smoothReport.proxyVisibleDuringSearch,
+      true,
+      'Search must match across all 13 categories'
+    );
+    assert.equal(
+      smoothReport.proxyGroupForced,
+      true,
+      'Matched cross-category group must force-show during search'
+    );
     assert.equal(smoothReport.deepLinkAbout, 'about');
     assert.equal(smoothReport.deepLinkNetwork, 'network');
     assert.equal(smoothReport.deepLinkAppearance, 'appearance');
     assert.equal(smoothReport.deepLinkSync, 'sync');
     assert.equal(smoothReport.legacyTopbar, 'topbar');
     assert.equal(smoothReport.legacyAccounts, 'quota');
-    assert.equal(smoothReport.narrowShellDisplay, 'flex', 'Narrow container < 700px must stack into single column');
-    assert.equal(smoothReport.narrowTabsDir, 'row', 'Narrow container < 700px must convert rail into horizontal pill strip');
+    assert.equal(
+      smoothReport.narrowShellDisplay,
+      'flex',
+      'Narrow container < 700px must stack into single column'
+    );
+    assert.equal(
+      smoothReport.narrowTabsDir,
+      'row',
+      'Narrow container < 700px must convert rail into horizontal pill strip'
+    );
 
     const accentCheck = await cdp.evaluate(`(async () => {
       const accNav = document.getElementById('ag-cm-host-settings-accounts-nav');
@@ -548,12 +617,36 @@ test('W87-S1-1, W87-S1-2 & W87-S1-3 (Headless Chromium): 13 Smooth categories <=
     })()`);
 
     for (const [label, res] of Object.entries(accentCheck)) {
-      assert.equal(res.acSwitchBg, res.expected, `${label}: #ag-ac-root switch must align to host accent`);
-      assert.equal(res.acAutoSwitchBg, res.expected, `${label}: .ag-ac-autoswitch-toggle must align to host accent`);
-      assert.equal(res.nsSwitchBg, res.expected, `${label}: #ag-ns-root switch must align to host accent`);
-      assert.equal(res.ctxToggleBg, res.expected, `${label}: .ctx-toggle-input track must align to host accent`);
-      assert.equal(res.toggleSwitchBg, res.expected, `${label}: .toggle-switch must align to host accent`);
-      assert.equal(res.sidecarToggleBg, res.expected, `${label}: sidecar cv-toggle-switch must align to host accent`);
+      assert.equal(
+        res.acSwitchBg,
+        res.expected,
+        `${label}: #ag-ac-root switch must align to host accent`
+      );
+      assert.equal(
+        res.acAutoSwitchBg,
+        res.expected,
+        `${label}: .ag-ac-autoswitch-toggle must align to host accent`
+      );
+      assert.equal(
+        res.nsSwitchBg,
+        res.expected,
+        `${label}: #ag-ns-root switch must align to host accent`
+      );
+      assert.equal(
+        res.ctxToggleBg,
+        res.expected,
+        `${label}: .ctx-toggle-input track must align to host accent`
+      );
+      assert.equal(
+        res.toggleSwitchBg,
+        res.expected,
+        `${label}: .toggle-switch must align to host accent`
+      );
+      assert.equal(
+        res.sidecarToggleBg,
+        res.expected,
+        `${label}: sidecar cv-toggle-switch must align to host accent`
+      );
     }
   } finally {
     try {

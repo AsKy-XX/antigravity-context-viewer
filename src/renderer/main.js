@@ -54446,25 +54446,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }
   `;
 
-  function resolveTopbarUpdatePillText(key, vars, fallbackZhCn, fallbackZhTw, fallbackEn) {
+  function resolveTopbarUpdatePillText(key, vars, fallbackEn) {
     try {
       if (typeof t === 'function') {
         const translated = t(key, vars);
         if (translated && translated !== key) return String(translated);
       }
     } catch { }
-    let tpl = fallbackEn || fallbackZhCn;
-    try {
-      if (typeof __AG_TR__ === 'function') {
-        tpl = __AG_TR__(currentPanelLanguage, fallbackZhCn, fallbackZhTw, fallbackEn);
-      } else {
-        const l = String(currentPanelLanguage || '').toLowerCase();
-        if (l.startsWith('zh-tw') || l.startsWith('zh-hk') || l.startsWith('zh-mo') || l.includes('hant')) tpl = fallbackZhTw;
-        else if (l.startsWith('zh')) tpl = fallbackZhCn;
-        else tpl = fallbackEn;
-      }
-    } catch { }
-    let out = String(tpl || '');
+    let out = String(fallbackEn || '');
     if (vars && typeof vars === 'object') {
       for (const [k, v] of Object.entries(vars)) {
         out = out.split(`{${k}}`).join(String(v ?? ''));
@@ -54667,22 +54656,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const labelText = resolveTopbarUpdatePillText(
       'topbarUpdatePill.label',
       { ver: cleanVer },
-      `插件 ↑ ${cleanVer}`,
-      `外掛 ↑ ${cleanVer}`,
       `ACV ↑ ${cleanVer}`
     );
     const tipText = resolveTopbarUpdatePillText(
       'topbarUpdatePill.tooltip',
       { ver: cleanVer },
-      `Context Viewer 插件发现新版本 v${cleanVer}（非客户端更新 · 点击查看或更新）`,
-      `Context Viewer 外掛發現新版本 v${cleanVer}（非用戶端更新 · 點擊查看或更新）`,
       `Context Viewer plugin update v${cleanVer} available (not Antigravity app update · click to view or update)`
     );
     const dismissText = resolveTopbarUpdatePillText(
-      'topbarUpdatePill.dismiss',
+      'topbarUpdatePill.dismissAria',
       { ver: cleanVer },
-      `忽略插件 v${cleanVer} 更新提醒`,
-      `忽略外掛 v${cleanVer} 更新提醒`,
       `Dismiss plugin v${cleanVer} update reminder`
     );
 

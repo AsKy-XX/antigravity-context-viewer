@@ -6471,8 +6471,8 @@ svg[hidden] {
   --ag-ns-accent: var(--ag-host-accent, var(--primary, #3274f6));
   --ag-ns-accent-fg: var(--ag-host-accent-fg, #ffffff);
   --ag-ns-accent-border: var(--ag-host-accent-border, var(--ag-ns-accent));
-  --ag-ns-accent-text: var(--ag-host-accent-text, var(--ag-ns-accent));
-  --ag-ns-accent-soft: var(--ag-host-accent-text, var(--ag-ns-accent));
+  --ag-ns-accent-text: var(--ag-host-accent-text, #93c5fd);
+  --ag-ns-accent-soft: var(--ag-host-accent-text, #93c5fd);
   --ag-ns-switch-on: var(--ag-host-accent, var(--primary, #3274f6));
   --ag-ns-switch-knob: var(--ag-host-accent-knob, #ffffff);
   --ag-ns-switch-on-border: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-ns-switch-on)) 40%, transparent);
@@ -6486,12 +6486,12 @@ svg[hidden] {
 :host([data-panel-tone="light"]) #ag-ac-root,
 :host(:not([data-panel-tone="dark"])) #ag-ac-root[data-theme="light"]:not([data-panel-tone="dark"]),
 #ag-ac-root[data-panel-tone="light"] {
-  --ag-ns-accent: var(--ag-host-accent, var(--primary, #3274f6));
+  --ag-ns-accent: var(--ag-host-accent, var(--primary, #1d4ed8));
   --ag-ns-accent-fg: var(--ag-host-accent-fg, #ffffff);
   --ag-ns-accent-border: var(--ag-host-accent-border, var(--ag-ns-accent));
-  --ag-ns-accent-text: var(--ag-host-accent-text, var(--ag-ns-accent));
-  --ag-ns-accent-soft: var(--ag-host-accent-text, var(--ag-ns-accent));
-  --ag-ns-switch-on: var(--ag-host-accent, var(--primary, #3274f6));
+  --ag-ns-accent-text: var(--ag-host-accent-text, #1e40af);
+  --ag-ns-accent-soft: var(--ag-host-accent-text, #1e40af);
+  --ag-ns-switch-on: var(--ag-host-accent, var(--primary, #1d4ed8));
   --ag-ns-switch-knob: var(--ag-host-accent-knob, #ffffff);
   --ag-ns-switch-on-border: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-ns-switch-on)) 40%, transparent);
   --ag-ac-pro-bg: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 48%, #ddd6fe 100%);

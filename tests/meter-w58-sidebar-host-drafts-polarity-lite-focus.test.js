@@ -1526,9 +1526,9 @@ test('W58-1 4/4: 无头 Chromium 验证 AC-3.1 ~ AC-3.3 轮询滚动与反向选
     await new Promise((r) => setTimeout(r, 80));
 
     const inputSpecs = [
-      { id: 'ag-ns-input-proxyUrl', subpage: 'network', flatTab: 'kernel' },
+      { id: 'ag-ns-input-proxyUrl', subpage: 'network', flatTab: 'network' },
       { id: 'ag-ns-input-updateProxyUrl', subpage: 'updates', flatTab: 'about' },
-      { id: 'ag-ns-input-hostInstallPath', subpage: 'updates', flatTab: 'kernel' }
+      { id: 'ag-ns-input-hostInstallPath', subpage: 'updates', flatTab: 'network' }
     ];
     const inputResults = {};
     for (const spec of inputSpecs) {

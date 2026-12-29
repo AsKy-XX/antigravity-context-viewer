@@ -627,7 +627,9 @@ const TEST_FILES = [
   'tests/meter-w85-compact-footer-icons-and-nav-i18n.test.js',
   'tests/meter-w86-question-nav-style-glass-tone.test.js',
   'tests/meter-w86-fallback-overview-and-live-source.test.js',
-  'tests/meter-w87-overview-fix-minimal-media-modal-update-pill.test.js'
+  'tests/meter-w87-smooth-settings-and-switch-accent.test.js',
+  'tests/meter-w87-overview-fix-minimal-media-modal-update-pill.test.js',
+  'tests/meter-w87-sidebar-popover-soft-border-and-tone.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);

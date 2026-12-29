@@ -508,8 +508,18 @@ test('3. 真 Chromium E2E：严格卡片内 inset:0 填满 3D 滚屏、零重叠
     assert.equal(result.backRetractedAndKeptCard, true, '点击返回按钮应收回滚屏并恢复切号卡片');
     assert.equal(result.escRetractedOnlyWheel, true, '滚屏打开时按 Escape 应仅收回滚屏，不直接关掉整张切号卡片');
     const parseRgbChannels = (value) => {
-      const m = String(value || '').match(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/);
-      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+      const s = String(value || '').trim();
+      const rgbMatch = s.match(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/);
+      if (rgbMatch) return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+      const srgbMatch = s.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);
+      if (srgbMatch) {
+        return [
+          Math.round(Number(srgbMatch[1]) * 255),
+          Math.round(Number(srgbMatch[2]) * 255),
+          Math.round(Number(srgbMatch[3]) * 255)
+        ];
+      }
+      return null;
     };
     const lightRgb = parseRgbChannels(result.lightBgColor);
     const darkRgb = parseRgbChannels(result.darkBgColor);
