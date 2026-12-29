@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Tillägget \"{name}\" inaktiverat. Gäller vid nya sessioner eller omladdning.",
   "skillsManager.toastPluginEnabled": "Tillägget \"{name}\" aktiverat. Gäller vid nya sessioner eller omladdning.",
   "skillsManager.errLoadFailed": "Kunde inte läsa in färdigheter och tillägg: {reason}",
-  "skillsManager.errActionFailed": "Åtgärden kunde inte slutföras: {reason}"
+  "skillsManager.errActionFailed": "Åtgärden kunde inte slutföras: {reason}",
+  "ns.lsHealthWatchdog.title": "Varning vid fryst språkserver",
+  "ns.lsHealthWatchdog.desc": "Visar en snabbomstartsbanner högst upp när språkservern eller chattkörningen inte svarar (på som standard; kan stängas av vid många schemalagda bakgrundschattar)",
+  "lsWatchdog.btnMute": "Stäng av",
+  "lsWatchdog.mutedToast": "Varningar om fryst språkserver har tystats (kan slås på igen i Inställningar)"
 }

@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Wyłączono wtyczkę \"{name}\". Zacznie działać w nowych sesjach lub po przeładowaniu.",
   "skillsManager.toastPluginEnabled": "Włączono wtyczkę \"{name}\". Zacznie działać w nowych sesjach lub po przeładowaniu.",
   "skillsManager.errLoadFailed": "Nie udało się wczytać umiejętności i wtyczek: {reason}",
-  "skillsManager.errActionFailed": "Nie udało się wykonać akcji: {reason}"
+  "skillsManager.errActionFailed": "Nie udało się wykonać akcji: {reason}",
+  "ns.lsHealthWatchdog.title": "Alerty zawieszenia serwera języka",
+  "ns.lsHealthWatchdog.desc": "Wyświetla górny baner szybkiego restartu, gdy serwer języka lub wykonawca czatu nie odpowiada (domyślnie włączone; można wyłączyć przy wielu zaplanowanych czatach w tle)",
+  "lsWatchdog.btnMute": "Wycisz",
+  "lsWatchdog.mutedToast": "Alerty zawieszenia serwera języka zostały wyciszone (można je ponownie włączyć w Ustawieniach)"
 }

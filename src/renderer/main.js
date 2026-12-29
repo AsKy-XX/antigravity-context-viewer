@@ -36898,6 +36898,7 @@
   let compactDispatchEpoch = 0;
   let autoCompactEnabled = false;
   let autoRetryOnTransientError = false;
+  let lsHealthWatchdogEnabled = true;
   let sessionErrorRecoveryCtrl = null;
   let autoCompactThreshold = 85;
   let autoCompactIdleMinutes = AUTO_COMPACT_DEFAULT_IDLE_MINUTES;
@@ -52169,6 +52170,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           const p = settingsRes.uiPreferences || {};
           autoCompactEnabled = p.autoCompactEnabled === true;
           autoRetryOnTransientError = (p.autoRetryOnTransientError ?? settingsRes.autoRetryOnTransientError) === true;
+          lsHealthWatchdogEnabled = (p.lsHealthWatchdogEnabled ?? settingsRes.lsHealthWatchdogEnabled) !== false;
+          if (!lsHealthWatchdogEnabled) {
+            try { lsWatchdogCtrl?.resetAll?.(); } catch { }
+            try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
+          }
           autoCompactThreshold = normalizeAutoCompactThreshold(p.autoCompactThreshold);
           autoCompactIdleMinutes = normalizeAutoCompactIdleMinutes(p.autoCompactIdleMinutes);
           const savedSpeedMode = p.speedDisplayMode ?? settingsRes.speedDisplayMode;
@@ -60613,6 +60619,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             workStepsTranslateEnabled: workStepsTranslateEnabled !== false,
             autoCompactEnabled: Boolean(autoCompactEnabled),
             autoRetryOnTransientError: autoRetryOnTransientError === true,
+            lsHealthWatchdogEnabled: lsHealthWatchdogEnabled !== false,
             antiSilenceNudgeEnabled: Boolean(ndEnabled),
             visualExplainEnabled: currentVisualExplain?.enabled === true,
             visualExplainMode: currentVisualExplain?.mode || 'lite',
@@ -60753,6 +60760,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
                 disabled: ndDisabled
               },
               autoRetryOnTransientError: buildSwFb('autoRetryOnTransientError', autoRetryOnTransientError),
+              lsHealthWatchdogEnabled: buildSwFb('lsHealthWatchdogEnabled', lsHealthWatchdogEnabled !== false),
               proxyEnabled: {
                 busy: Boolean(proxySlowBusy),
                 tone: proxySlowBusy ? 'busy' : 'idle',
@@ -61128,6 +61136,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (key === 'autoRetryOnTransientError') {
           autoRetryOnTransientError = Boolean(value);
           void saveSettingsPayloadBridge?.({ uiPreferences: { autoRetryOnTransientError } });
+          syncHostSettingsUi();
+          return;
+        }
+        if (key === 'lsHealthWatchdogEnabled') {
+          lsHealthWatchdogEnabled = Boolean(value);
+          if (!lsHealthWatchdogEnabled) {
+            try { lsWatchdogCtrl?.resetAll?.(); } catch { }
+            try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
+          }
+          void saveSettingsPayloadBridge?.({ uiPreferences: { lsHealthWatchdogEnabled } });
           syncHostSettingsUi();
           return;
         }
@@ -91490,11 +91508,14 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         restarting: typeof t === 'function' ? t('lsWatchdog.restarting') : 'Restarting...',
         restartOk: typeof t === 'function' ? t('lsWatchdog.restartOk') : 'Language server restarted. Retry sending or start a new chat.',
         restartFail: typeof t === 'function' ? t('lsWatchdog.restartFail') : 'Failed to hot-restart language server. Retry or restart the app manually.',
-        btnDismiss: typeof t === 'function' ? t('lsWatchdog.btnDismiss') : 'Dismiss'
+        btnDismiss: typeof t === 'function' ? t('lsWatchdog.btnDismiss') : 'Dismiss',
+        btnMute: typeof t === 'function' ? t('lsWatchdog.btnMute') : 'Mute',
+        mutedToast: typeof t === 'function' ? t('lsWatchdog.mutedToast') : 'Language server stall alerts muted (re-enable anytime in Settings).'
       });
       const isWatchdogSuppressed = () => Boolean(
         state.disposed
         || state.pluginSuspended
+        || lsHealthWatchdogEnabled === false
         || (pluginToggleGate && typeof pluginToggleGate.isSuspended === 'function' && pluginToggleGate.isSuspended())
       );
       const flushComposerDraftsBeforeLsRestart = async (timeoutMs = 1500) => {
@@ -91588,6 +91609,13 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             onRestart: triggerLsHotRestart,
             onDismiss: (dismissedPayload) => {
               try { lsWatchdogCtrl?.noteAlertDismissed?.(dismissedPayload || alertPayload); } catch { }
+            },
+            onMute: () => {
+              lsHealthWatchdogEnabled = false;
+              try { lsWatchdogCtrl?.resetAll?.(); } catch { }
+              try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
+              void saveSettingsPayloadBridge?.({ uiPreferences: { lsHealthWatchdogEnabled: false } });
+              try { syncHostSettingsUi(); } catch { }
             }
           });
         }

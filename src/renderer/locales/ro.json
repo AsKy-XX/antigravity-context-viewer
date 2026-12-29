@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Pluginul „{name}” a fost dezactivat. Se aplică la sesiuni noi sau la reîncărcare.",
   "skillsManager.toastPluginEnabled": "Pluginul „{name}” a fost activat. Se aplică la sesiuni noi sau la reîncărcare.",
   "skillsManager.errLoadFailed": "Nu s-au putut încărca abilitățile și pluginurile: {reason}",
-  "skillsManager.errActionFailed": "Acțiunea nu s-a finalizat: {reason}"
+  "skillsManager.errActionFailed": "Acțiunea nu s-a finalizat: {reason}",
+  "ns.lsHealthWatchdog.title": "Alertă blocare server de limbaj",
+  "ns.lsHealthWatchdog.desc": "Afișează sus un banner de repornire rapidă când serverul de limbaj sau executorul chatului nu răspunde (activat implicit; poate fi dezactivat pentru chat-uri programate în fundal)",
+  "lsWatchdog.btnMute": "Dezactivează",
+  "lsWatchdog.mutedToast": "Alertele de blocare ale serverului de limbaj au fost dezactivate (se pot reactiva din Setări)"
 }

@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "प्लगइन \"{name}\" अक्षम किया गया। नए सत्र या रीलोड पर लागू होगा।",
   "skillsManager.toastPluginEnabled": "प्लगइन \"{name}\" सक्षम किया गया। नए सत्र या रीलोड पर लागू होगा।",
   "skillsManager.errLoadFailed": "स्किल्स और प्लगइन लोड करने में विफल: {reason}",
-  "skillsManager.errActionFailed": "कार्रवाई पूरी नहीं हुई: {reason}"
+  "skillsManager.errActionFailed": "कार्रवाई पूरी नहीं हुई: {reason}",
+  "ns.lsHealthWatchdog.title": "लैंग्वेज सर्वर अवरोध निगरानी चेतावनी",
+  "ns.lsHealthWatchdog.desc": "लैंग्वेज सर्वर या चैट निष्पादक के लंबे समय तक प्रतिक्रिया न देने पर शीर्ष पर त्वरित रीस्टार्ट बैनर दिखाता है (डिफ़ॉल्ट रूप से चालू; कई शेड्यूल्ड बैकग्राउंड चैट के लिए बंद कर सकते हैं)",
+  "lsWatchdog.btnMute": "म्यूट करें",
+  "lsWatchdog.mutedToast": "लैंग्वेज सर्वर अवरोध चेतावनियां म्यूट कर दी गई हैं (सेटिंग्स में कभी भी फिर से चालू करें)"
 }

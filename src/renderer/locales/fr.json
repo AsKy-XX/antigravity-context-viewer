@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Plugin « {name} » désactivé. Effectif aux nouvelles sessions ou au rechargement.",
   "skillsManager.toastPluginEnabled": "Plugin « {name} » activé. Effectif aux nouvelles sessions ou au rechargement.",
   "skillsManager.errLoadFailed": "Échec du chargement des compétences et plugins : {reason}",
-  "skillsManager.errActionFailed": "Action incomplète : {reason}"
+  "skillsManager.errActionFailed": "Action incomplète : {reason}",
+  "ns.lsHealthWatchdog.title": "Surveillance de blocage du serveur de langage",
+  "ns.lsHealthWatchdog.desc": "Affiche une bannière de redémarrage rapide en haut lorsque le serveur de langage ou exécuteur de discussion ne répond plus (activé par défaut ; désactivable pour les tâches planifiées en arrière-plan)",
+  "lsWatchdog.btnMute": "Couper les alertes",
+  "lsWatchdog.mutedToast": "Alertes de blocage du serveur de langage désactivées (réactivables à tout moment dans les Paramètres)"
 }

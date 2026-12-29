@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Плагин «{name}» отключён. Применится в новых сессиях или после перезагрузки.",
   "skillsManager.toastPluginEnabled": "Плагин «{name}» включён. Применится в новых сессиях или после перезагрузки.",
   "skillsManager.errLoadFailed": "Не удалось загрузить навыки и плагины: {reason}",
-  "skillsManager.errActionFailed": "Действие не выполнено: {reason}"
+  "skillsManager.errActionFailed": "Действие не выполнено: {reason}",
+  "ns.lsHealthWatchdog.title": "Контроль зависания языкового сервера",
+  "ns.lsHealthWatchdog.desc": "Показывает верхний баннер быстрого перезапуска, если языковой сервер или исполнитель чата не отвечает (включено по умолчанию; можно отключить при множестве фоновых задач по расписанию)",
+  "lsWatchdog.btnMute": "Больше не показывать",
+  "lsWatchdog.mutedToast": "Оповещения о зависании языкового сервера отключены (можно снова включить в Настройках)"
 }

@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Plugin \"{name}\" desativado. Vale em novas sessões ou ao recarregar.",
   "skillsManager.toastPluginEnabled": "Plugin \"{name}\" ativado. Vale em novas sessões ou ao recarregar.",
   "skillsManager.errLoadFailed": "Falha ao carregar skills e plugins: {reason}",
-  "skillsManager.errActionFailed": "Ação não concluída: {reason}"
+  "skillsManager.errActionFailed": "Ação não concluída: {reason}",
+  "ns.lsHealthWatchdog.title": "Alerta de travamento do servidor de linguagem",
+  "ns.lsHealthWatchdog.desc": "Exibe um banner de reinício rápido no topo quando o servidor de linguagem ou executor de chat parar de responder (ativado por padrão; desative se usar vários chats agendados em segundo plano)",
+  "lsWatchdog.btnMute": "Silenciar",
+  "lsWatchdog.mutedToast": "Alertas de travamento do servidor de linguagem silenciados (reative quando quiser nas Configurações)"
 }

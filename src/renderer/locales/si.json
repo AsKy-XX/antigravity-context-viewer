@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "\"{name}\" ප්ලගිනය අක්‍රිය කළා. නව සැසිවලදී හෝ නැවත පූරණයේදී ක්‍රියාත්මක වේ.",
   "skillsManager.toastPluginEnabled": "\"{name}\" ප්ලගිනය සක්‍රිය කළා. නව සැසිවලදී හෝ නැවත පූරණයේදී ක්‍රියාත්මක වේ.",
   "skillsManager.errLoadFailed": "කුසලතා සහ ප්ලගින පූරණය අසාර්ථකයි: {reason}",
-  "skillsManager.errActionFailed": "ක්‍රියාව සම්පූර්ණ නොවීය: {reason}"
+  "skillsManager.errActionFailed": "ක්‍රියාව සම්පූර්ණ නොවීය: {reason}",
+  "ns.lsHealthWatchdog.title": "භාෂා සේවාදායක අවහිරතා අනතුරු ඇඟවීම",
+  "ns.lsHealthWatchdog.desc": "භාෂා සේවාදායකය හෝ කතාබස් ක්‍රියාත්මක කරන්නා ප්‍රතිචාර නොදක්වන විට ඉහළින් ඉක්මන් නැවත ආරම්භ කිරීමේ බැනරය පෙන්වයි (පෙරනිමියෙන් සක්‍රීයයි; පසුබිම් කාලසටහන් කතාබස් සඳහා අක්‍රීය කළ හැක)",
+  "lsWatchdog.btnMute": "නිහඬ කරන්න",
+  "lsWatchdog.mutedToast": "භාෂා සේවාදායක අවහිරතා අනතුරු ඇඟවීම් නිහඬ කරන ලදී (සැකසුම් තුළින් ඕනෑම වේලාවක නැවත සක්‍රීය කරන්න)"
 }

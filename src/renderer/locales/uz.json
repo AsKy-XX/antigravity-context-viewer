@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "\"{name}\" plagini o‘chirildi. Yangi sessiya yoki qayta yuklashda kuchga kiradi.",
   "skillsManager.toastPluginEnabled": "\"{name}\" plagini yoqildi. Yangi sessiya yoki qayta yuklashda kuchga kiradi.",
   "skillsManager.errLoadFailed": "Ko‘nikma va plaginlarni yuklab bo‘lmadi: {reason}",
-  "skillsManager.errActionFailed": "Amal bajarilmadi: {reason}"
+  "skillsManager.errActionFailed": "Amal bajarilmadi: {reason}",
+  "ns.lsHealthWatchdog.title": "Til serveri qotib qolish ogohlantirishi",
+  "ns.lsHealthWatchdog.desc": "Til serveri yoki chat ijrochisi javob bermaganda yuqorida tezkor qayta ishga tushirish bannerini ko‘rsatadi (sukut bo‘yicha yoqilgan; ko‘p rejalashtirilgan fon chatlarida o‘chirish mumkin)",
+  "lsWatchdog.btnMute": "Ogohlantirishni o‘chirish",
+  "lsWatchdog.mutedToast": "Til serveri qotib qolish ogohlantirishlari o‘chirildi (Sozlamalarda istalgan vaqtda qayta yoqish mumkin)"
 }

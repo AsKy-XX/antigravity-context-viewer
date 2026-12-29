@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Плагін «{name}» вимкнено. Застосується в нових сесіях або після перезавантаження.",
   "skillsManager.toastPluginEnabled": "Плагін «{name}» увімкнено. Застосується в нових сесіях або після перезавантаження.",
   "skillsManager.errLoadFailed": "Не вдалося завантажити навички та плагіни: {reason}",
-  "skillsManager.errActionFailed": "Дію не завершено: {reason}"
+  "skillsManager.errActionFailed": "Дію не завершено: {reason}",
+  "ns.lsHealthWatchdog.title": "Сповіщення про зависання мовного сервера",
+  "ns.lsHealthWatchdog.desc": "Показує верхній банер швидкого перезапуску, коли мовний сервер або виконавець чату не відповідає (увімкнено за замовчуванням; можна вимкнути для фонових завдань за розкладом)",
+  "lsWatchdog.btnMute": "Вимкнути сповіщення",
+  "lsWatchdog.mutedToast": "Сповіщення про зависання мовного сервера вимкнено (можна знову увімкнути в Налаштуваннях)"
 }

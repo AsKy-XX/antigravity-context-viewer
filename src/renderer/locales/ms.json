@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Pemalam \"{name}\" dinyahdayakan. Berkuat kuasa pada sesi baharu atau muat semula.",
   "skillsManager.toastPluginEnabled": "Pemalam \"{name}\" didayakan. Berkuat kuasa pada sesi baharu atau muat semula.",
   "skillsManager.errLoadFailed": "Gagal memuatkan kemahiran dan pemalam: {reason}",
-  "skillsManager.errActionFailed": "Tindakan tidak selesai: {reason}"
+  "skillsManager.errActionFailed": "Tindakan tidak selesai: {reason}",
+  "ns.lsHealthWatchdog.title": "Amaran sekatan pelayan bahasa",
+  "ns.lsHealthWatchdog.desc": "Memaparkan sepanduk mula semula pantas di bahagian atas apabila pelayan bahasa atau pelaksana sembang tidak bertindak balas (aktif secara lalai; matikan jika menjalankan banyak sembang berjadual)",
+  "lsWatchdog.btnMute": "Senyapkan",
+  "lsWatchdog.mutedToast": "Amaran sekatan pelayan bahasa telah disenyapkan (boleh diaktifkan semula dalam Tetapan)"
 }

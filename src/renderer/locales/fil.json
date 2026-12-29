@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Na-disable ang plugin na \"{name}\". Magkakabisa sa bagong session o pag-reload.",
   "skillsManager.toastPluginEnabled": "Na-enable ang plugin na \"{name}\". Magkakabisa sa bagong session o pag-reload.",
   "skillsManager.errLoadFailed": "Nabigong i-load ang mga skill at plugin: {reason}",
-  "skillsManager.errActionFailed": "Hindi natapos ang aksyon: {reason}"
+  "skillsManager.errActionFailed": "Hindi natapos ang aksyon: {reason}",
+  "ns.lsHealthWatchdog.title": "Bantay sa paghinto ng language server",
+  "ns.lsHealthWatchdog.desc": "Nagpapakita ng mabilisang restart banner sa itaas kapag matagal na hindi sumasagot ang language server o chat executor (naka-on bilang default; maaaring i-off para sa maraming nakaiskedyul na chat)",
+  "lsWatchdog.btnMute": "I-mute",
+  "lsWatchdog.mutedToast": "Naka-mute na ang mga alerto ng language server (maaaring i-on muli sa Mga Setting)"
 }

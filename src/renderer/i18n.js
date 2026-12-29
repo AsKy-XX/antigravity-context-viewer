@@ -6546,6 +6546,8 @@ const PANEL_I18N = {
   'ns.webhook.evSessionError': { 'zh-CN': "请求异常中断", 'zh-TW': "請求異常中斷", en: "Request Error Interruption" },
   'ns.autoRetryTransient.title': { 'zh-CN': "瞬时请求异常自动安全重试", 'zh-TW': "瞬時請求異常自動安全重試", en: "Auto-retry safe transient request errors" },
   'ns.autoRetryTransient.desc': { 'zh-CN': "仅对网络波动、5xx 或短限流且未执行写入/命令工具的轮次自动安全重试（最多 2 次），随时可点击取消", 'zh-TW': "僅對網路波動、5xx 或短限流且未執行寫入/命令工具的輪次自動安全重試（最多 2 次），隨時可點擊取消", en: "Automatically retry transient network, 5xx, or short rate-limit errors (up to 2 times) only when no write/command tools ran; cancel anytime" },
+  'ns.lsHealthWatchdog.title': { 'zh-CN': "语言服务卡死检测告警", 'zh-TW': "語言服務卡死偵測告警", en: "Language server stall watchdog" },
+  'ns.lsHealthWatchdog.desc': { 'zh-CN': "检测对话执行器或语言服务长时间无响应时在顶部弹出热重启横幅（默认开启，多并发定时任务场景可按需关闭）", 'zh-TW': "偵測對話執行器或語言服務長時間無回應時在頂部彈出熱重啟橫幅（預設開啟，多並行定時任務場景可按需關閉）", en: "Show a hot-restart alert banner when the language server or chat executor stalls (enabled by default; disable if running many scheduled background chats)" },
   'ns.webhook.dailyCapLabel': { 'zh-CN': "每日上限 (USD)", 'zh-TW': "每日上限 (USD)", en: "Daily Cap (USD)" },
   'ns.webhook.monthlyCapLabel': { 'zh-CN': "每月上限 (USD)", 'zh-TW': "每月上限 (USD)", en: "Monthly Cap (USD)" },
   'ns.webhook.warningPctLabel': { 'zh-CN': "预警阈值 (%)", 'zh-TW': "預警閾值 (%)", en: "Warning (%)" },
@@ -7871,6 +7873,8 @@ const PANEL_I18N = {
   "lsWatchdog.restartOk": { 'zh-CN': "语言服务已热重启，请重试发送或新建对话", 'zh-TW': "語言服務已熱重啟，請重試傳送或建立新對話", en: "Language server restarted. Retry sending or start a new chat." },
   "lsWatchdog.restartFail": { 'zh-CN': "语言服务热重启失败，请稍后重试或手动重启客户端", 'zh-TW': "語言服務熱重啟失敗，請稍後重試或手動重啟用戶端", en: "Failed to hot-restart language server. Retry or restart the app manually." },
   "lsWatchdog.btnDismiss": { 'zh-CN': "忽略", 'zh-TW': "忽略", en: "Dismiss" },
+  "lsWatchdog.btnMute": { 'zh-CN': "不再提示", 'zh-TW': "不再提示", en: "Mute" },
+  "lsWatchdog.mutedToast": { 'zh-CN': "已关闭语言服务卡死告警（可在设置中重新开启）", 'zh-TW': "已關閉語言服務卡死告警（可在設定中重新開啟）", en: "Language server stall alerts muted (re-enable anytime in Settings)." },
   // @ag-ide-exclude-end:ls-health-watchdog-i18n
   // @ag-ide-exclude-start:session-error-recovery-i18n
   "sessionRecovery.kind.network_error": { 'zh-CN': "网络故障", 'zh-TW': "網路故障", en: "Network error" },

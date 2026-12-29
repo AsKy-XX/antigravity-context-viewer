@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "\"{name}\" eklentisi devre dışı bırakıldı. Yeni oturumlarda veya yenilemede geçerli olur.",
   "skillsManager.toastPluginEnabled": "\"{name}\" eklentisi etkinleştirildi. Yeni oturumlarda veya yenilemede geçerli olur.",
   "skillsManager.errLoadFailed": "Yetenekler ve eklentiler yüklenemedi: {reason}",
-  "skillsManager.errActionFailed": "İşlem tamamlanamadı: {reason}"
+  "skillsManager.errActionFailed": "İşlem tamamlanamadı: {reason}",
+  "ns.lsHealthWatchdog.title": "Dil sunucusu donma uyarısı",
+  "ns.lsHealthWatchdog.desc": "Dil sunucusu veya sohbet yürütücüsü yanıt vermediğinde üstte hızlı yeniden başlatma çubuğu gösterir (varsayılan açık; zamanlanmış arka plan sohbetleri için kapatılabilir)",
+  "lsWatchdog.btnMute": "Sessize al",
+  "lsWatchdog.mutedToast": "Dil sunucusu donma uyarıları sessize alındı (Ayarlar içinden yeniden açabilirsiniz)"
 }

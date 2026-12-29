@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Plug-in \"{name}\" uitgeschakeld. Geldt vanaf nieuwe sessies of herladen.",
   "skillsManager.toastPluginEnabled": "Plug-in \"{name}\" ingeschakeld. Geldt vanaf nieuwe sessies of herladen.",
   "skillsManager.errLoadFailed": "Laden van vaardigheden en plug-ins mislukt: {reason}",
-  "skillsManager.errActionFailed": "Actie niet voltooid: {reason}"
+  "skillsManager.errActionFailed": "Actie niet voltooid: {reason}",
+  "ns.lsHealthWatchdog.title": "Waarschuwing voor vastgelopen taalserver",
+  "ns.lsHealthWatchdog.desc": "Toont bovenaan een snelle herstartbanner wanneer de taalserver of chat-uitvoerder niet reageert (standaard aan; uitschakelbaar bij meerdere geplande achtergrondchats)",
+  "lsWatchdog.btnMute": "Dempen",
+  "lsWatchdog.mutedToast": "Waarschuwingen voor vastgelopen taalserver gedempt (altijd weer in te schakelen in Instellingen)"
 }

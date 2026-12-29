@@ -3479,7 +3479,8 @@ const {
     timelineMagneticSnapEnabled: '1.1.39',
     secondClickToggleDismissEnabled: '1.1.39',
     geminiResetAnnouncementEnabled: '1.1.40',
-    litePerformanceMode: '1.1.81'
+    litePerformanceMode: '1.1.81',
+    lsHealthWatchdogEnabled: '1.2.23'
   });
 
   function resolveSettingSinceVersionFromKey(rawKey) {
@@ -9813,6 +9814,19 @@ svg[hidden] {
           <div class="ag-ns-switch-wrap">
             <span id="ag-ns-status-autoRetryOnTransientError" class="ag-ns-switch-state" data-ag-ns-sw-status="autoRetryOnTransientError" aria-live="polite" hidden></span>
             <button type="button" id="ag-ns-sw-autoRetryOnTransientError" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="autoRetryOnTransientError" aria-labelledby="ag-ns-title-autoRetryOnTransientError" aria-describedby="ag-ns-desc-autoRetryOnTransientError"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-ls-health-watchdog" class="ag-ns-row is-switch-row" data-switch-row="lsHealthWatchdogEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-lsHealthWatchdogEnabled" class="ag-ns-row-title" data-i18n="ns.lsHealthWatchdog.title">语言服务卡死检测告警</div>
+          <div id="ag-ns-desc-lsHealthWatchdogEnabled" class="ag-ns-row-desc" data-i18n="ns.lsHealthWatchdog.desc">检测对话执行器或语言服务长时间无响应时在顶部弹出热重启横幅（默认开启，多并发定时任务场景可按需关闭）.</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-lsHealthWatchdogEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="lsHealthWatchdogEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-lsHealthWatchdogEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="lsHealthWatchdogEnabled" aria-labelledby="ag-ns-title-lsHealthWatchdogEnabled" aria-describedby="ag-ns-desc-lsHealthWatchdogEnabled"></button>
           </div>
         </div>
       </div>
@@ -24876,6 +24890,14 @@ svg[hidden] {
       subpage: 'compaction',
       targetId: 'ag-ns-row-auto-retry-transient',
       keywords: ['auto retry', 'transient', 'network error', '500', '429', 'recovery']
+    });
+    add({
+      id: 'compaction.lsHealthWatchdog',
+      label: tx('ns.lsHealthWatchdog.title', 'Language server stall watchdog'),
+      description: tx('ns.lsHealthWatchdog.desc', ''),
+      subpage: 'compaction',
+      targetId: 'ag-ns-row-ls-health-watchdog',
+      keywords: ['watchdog', '看门狗', '卡死', '语言服务', 'ls', 'freeze', 'fleet', 'stall', 'banner', '告警']
     });
     add({
       id: 'compaction.autoGuard',

@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "ปิดปลั๊กอิน \"{name}\" แล้ว มีผลในเซสชันใหม่หรือเมื่อโหลดใหม่",
   "skillsManager.toastPluginEnabled": "เปิดปลั๊กอิน \"{name}\" แล้ว มีผลในเซสชันใหม่หรือเมื่อโหลดใหม่",
   "skillsManager.errLoadFailed": "โหลดทักษะและปลั๊กอินไม่สำเร็จ: {reason}",
-  "skillsManager.errActionFailed": "ดำเนินการไม่สำเร็จ: {reason}"
+  "skillsManager.errActionFailed": "ดำเนินการไม่สำเร็จ: {reason}",
+  "ns.lsHealthWatchdog.title": "แจ้งเตือนเมื่อเซิร์ฟเวอร์ภาษาค้าง",
+  "ns.lsHealthWatchdog.desc": "แสดงแบนเนอร์รีสตาร์ตด่วนด้านบนเมื่อเซิร์ฟเวอร์ภาษาหรือตัวประมวลผลแชตไม่ตอบสนอง (เปิดเป็นค่าเริ่มต้น ปิดได้หากมีงานตั้งเวลาทำงานพื้นหลังหลายรายการ)",
+  "lsWatchdog.btnMute": "ปิดการแจ้งเตือน",
+  "lsWatchdog.mutedToast": "ปิดการแจ้งเตือนเซิร์ฟเวอร์ภาษาค้างแล้ว (เปิดใหม่ได้ทุกเมื่อในการตั้งค่า)"
 }

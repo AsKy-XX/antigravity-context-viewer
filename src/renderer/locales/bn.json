@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "প্লাগইন \"{name}\" বন্ধ করা হয়েছে। নতুন সেশন বা রিলোডে কার্যকর হবে।",
   "skillsManager.toastPluginEnabled": "প্লাগইন \"{name}\" চালু করা হয়েছে। নতুন সেশন বা রিলোডে কার্যকর হবে।",
   "skillsManager.errLoadFailed": "স্কিল ও প্লাগইন লোড ব্যর্থ হয়েছে: {reason}",
-  "skillsManager.errActionFailed": "কাজটি সম্পূর্ণ হয়নি: {reason}"
+  "skillsManager.errActionFailed": "কাজটি সম্পূর্ণ হয়নি: {reason}",
+  "ns.lsHealthWatchdog.title": "ল্যাঙ্গুয়েজ সার্ভার স্টল সতর্কতা",
+  "ns.lsHealthWatchdog.desc": "ল্যাঙ্গুয়েজ সার্ভার বা চ্যাট এক্সিকিউটর দীর্ঘক্ষণ সাড়া না দিলে উপরে দ্রুত রিস্টার্ট ব্যানার দেখায় (ডিফল্টভাবে চালু; একাধিক শিডিউল্ড ব্যাকগ্রাউন্ড চ্যাট চললে বন্ধ করতে পারেন)",
+  "lsWatchdog.btnMute": "আবার দেখাবেন না",
+  "lsWatchdog.mutedToast": "ল্যাঙ্গুয়েজ সার্ভার স্টল সতর্কতা মিউট করা হয়েছে (সেটিংস থেকে আবার চালু করা যাবে)"
 }

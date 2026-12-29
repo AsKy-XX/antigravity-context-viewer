@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "\"{name}\" плагині өшірілді. Жаңа сессияда немесе қайта жүктегенде күшіне енеді.",
   "skillsManager.toastPluginEnabled": "\"{name}\" плагині қосылды. Жаңа сессияда немесе қайта жүктегенде күшіне енеді.",
   "skillsManager.errLoadFailed": "Дағдылар мен плагиндерді жүктеу сәтсіз аяқталды: {reason}",
-  "skillsManager.errActionFailed": "Әрекет орындалмады: {reason}"
+  "skillsManager.errActionFailed": "Әрекет орындалмады: {reason}",
+  "ns.lsHealthWatchdog.title": "Тіл серверінің тоқтап қалу ескертуі",
+  "ns.lsHealthWatchdog.desc": "Тіл сервері немесе чат орындаушысы ұзақ жауап бермесе, жоғарыда жылдам қайта іске қосу баннерін көрсетеді (әдепкі бойынша қосулы; фондық жоспарланған чаттар үшін өшіруге болады)",
+  "lsWatchdog.btnMute": "Өшіру",
+  "lsWatchdog.mutedToast": "Тіл серверінің тоқтау ескертулері өшірілді (Параметрлерден кез келген уақытта қайта қосуға болады)"
 }

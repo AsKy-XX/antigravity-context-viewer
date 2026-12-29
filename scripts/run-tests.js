@@ -618,7 +618,11 @@ const TEST_FILES = [
   'tests/meter-subagent-parent-quota-rollup.test.js',
   'tests/meter-w80-issues-619-620-622-623-625-626.test.js',
   'tests/meter-perf-storage-renderer-ime.test.js',
-  'tests/meter-issue649-t3code-acp-discovery.test.js'
+  'tests/meter-issue642-project-memory-local-scope.test.js',
+  'tests/meter-issue643-skills-plugins-manager.test.js',
+  'tests/meter-issue648-right-pane-no-host-scroll-shift.test.js',
+  'tests/meter-issue649-t3code-acp-discovery.test.js',
+  'tests/meter-issue650-651-watchdog-toggle-and-responses-strict.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);

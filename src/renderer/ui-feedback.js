@@ -1036,6 +1036,11 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
   background: var(--ag-host-accent-soft-bg, rgba(245, 158, 11, 0.18));
   color: var(--ag-host-accent-on-soft, var(--ag-panel-popover-fg, var(--ag-host-fg, #fef3c7)));
 }
+.ag-ls-alert-btn-subtle {
+  border-color: var(--ag-host-border, var(--ag-host-control-border, rgba(255, 255, 255, 0.14)));
+  background: transparent;
+  color: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, inherit));
+}
 .ag-ls-alert-btn[hidden],
 .ag-se-alert-btn[hidden] {
   display: none !important;
@@ -2120,6 +2125,7 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       const restartLabel = String(copy.btnRestart || 'Hot Restart Server');
       const restartingLabel = String(copy.restarting || 'Restarting...');
       const dismissLabel = String(copy.btnDismiss || 'Dismiss');
+      const muteLabel = String(copy.btnMute || 'Mute');
 
       let regionEl = typeof docObj.getElementById === 'function' ? docObj.getElementById(LS_ALERT_REGION_ID) : null;
       if (!regionEl) {
@@ -2173,8 +2179,14 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
         dismissBtn.type = 'button';
         dismissBtn.className = 'ag-ls-alert-btn';
         dismissBtn.setAttribute('data-testid', 'ag-ls-health-dismiss-btn');
+        const muteBtn = docObj.createElement('button');
+        muteBtn.type = 'button';
+        muteBtn.className = 'ag-ls-alert-btn ag-ls-alert-btn-subtle';
+        muteBtn.setAttribute('data-testid', 'ag-ls-health-mute-btn');
+        muteBtn.hidden = true;
         actionsEl.appendChild(restartBtn);
         actionsEl.appendChild(dismissBtn);
+        actionsEl.appendChild(muteBtn);
 
         alertEl.appendChild(bodyEl);
         alertEl.appendChild(actionsEl);
@@ -2187,6 +2199,18 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
           dismissLsHealthAlertBanner(docObj);
           if (typeof onDismissFn === 'function') {
             try { onDismissFn(lastPayload); } catch { }
+          }
+        });
+        muteBtn.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          const onMuteFn = alertEl._agLsOnMute;
+          const lastPayload = alertEl._agLsLastPayload;
+          dismissLsHealthAlertBanner(docObj);
+          if (typeof onMuteFn === 'function') {
+            try { onMuteFn(lastPayload); } catch { }
+          }
+          if (alertEl._agLsMutedToastText) {
+            showFeedbackToast(alertEl._agLsMutedToastText, { tone: 'ok', document: docObj, durationMs: 4000 });
           }
         });
         restartBtn.addEventListener('click', async (ev) => {
@@ -2230,18 +2254,25 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       const descNode = alertEl.querySelector?.('.ag-ls-alert-desc');
       const restartBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-restart-btn"]');
       const dismissBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-dismiss-btn"]');
+      const muteBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-mute-btn"]');
       if (titleNode) titleNode.textContent = titleText;
       if (descNode) descNode.textContent = descText;
       if (restartBtn && !alertEl._agLsRestartBusy) restartBtn.textContent = restartLabel;
       if (dismissBtn) dismissBtn.textContent = dismissLabel;
+      if (muteBtn) {
+        muteBtn.textContent = muteLabel;
+        muteBtn.hidden = typeof opts.onMute !== 'function';
+      }
 
       alertEl._agLsOnRestart = typeof opts.onRestart === 'function' ? opts.onRestart : null;
       alertEl._agLsOnDismiss = typeof opts.onDismiss === 'function' ? opts.onDismiss : null;
+      alertEl._agLsOnMute = typeof opts.onMute === 'function' ? opts.onMute : null;
       alertEl._agLsLastPayload = payload;
       alertEl._agLsRestartLabel = restartLabel;
       alertEl._agLsRestartingLabel = restartingLabel;
       alertEl._agLsRestartOkText = String(copy.restartOk || 'Language server restarted. Retry sending or start a new chat.');
       alertEl._agLsRestartFailText = String(copy.restartFail || 'Failed to hot-restart language server. Retry or restart the app manually.');
+      alertEl._agLsMutedToastText = typeof copy.mutedToast === 'string' ? copy.mutedToast : '';
       if (alertEl.hidden) {
         alertEl._agLsPrevFocus = docObj.activeElement || null;
       }

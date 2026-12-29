@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Plugin \"{name}\" disattivato. Effettivo alle nuove sessioni o al ricaricamento.",
   "skillsManager.toastPluginEnabled": "Plugin \"{name}\" attivato. Effettivo alle nuove sessioni o al ricaricamento.",
   "skillsManager.errLoadFailed": "Caricamento di skill e plugin non riuscito: {reason}",
-  "skillsManager.errActionFailed": "Operazione non completata: {reason}"
+  "skillsManager.errActionFailed": "Operazione non completata: {reason}",
+  "ns.lsHealthWatchdog.title": "Avviso blocco del server linguistico",
+  "ns.lsHealthWatchdog.desc": "Mostra un banner di riavvio rapido in alto quando il server linguistico o esecutore chat non risponde (attivo per impostazione predefinita; disattivabile con più chat pianificate in background)",
+  "lsWatchdog.btnMute": "Silenzia",
+  "lsWatchdog.mutedToast": "Avvisi di blocco del server linguistico silenziati (riattivabili in qualsiasi momento dalle Impostazioni)"
 }

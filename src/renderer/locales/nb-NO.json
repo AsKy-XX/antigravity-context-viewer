@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Tillegg \"{name}\" deaktivert. Gjelder i nye økter eller ved ny innlasting.",
   "skillsManager.toastPluginEnabled": "Tillegg \"{name}\" aktivert. Gjelder i nye økter eller ved ny innlasting.",
   "skillsManager.errLoadFailed": "Kunne ikke laste ferdigheter og tillegg: {reason}",
-  "skillsManager.errActionFailed": "Handlingen kunne ikke fullføres: {reason}"
+  "skillsManager.errActionFailed": "Handlingen kunne ikke fullføres: {reason}",
+  "ns.lsHealthWatchdog.title": "Varsling for frossen språkserver",
+  "ns.lsHealthWatchdog.desc": "Viser et hurtigomstart-banner øverst når språkserveren eller chat-utføreren ikke svarer (på som standard; kan slås av ved mange planlagte bakgrunnschatter)",
+  "lsWatchdog.btnMute": "Demp",
+  "lsWatchdog.mutedToast": "Varsler for frossen språkserver er dempet (kan slås på igjen i Innstillinger)"
 }

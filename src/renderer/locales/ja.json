@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "プラグイン「{name}」を無効化しました。新しいセッションまたは再読み込み後に反映されます。",
   "skillsManager.toastPluginEnabled": "プラグイン「{name}」を有効化しました。新しいセッションまたは再読み込み後に反映されます。",
   "skillsManager.errLoadFailed": "スキル・プラグインの読み込みに失敗しました: {reason}",
-  "skillsManager.errActionFailed": "操作を完了できませんでした: {reason}"
+  "skillsManager.errActionFailed": "操作を完了できませんでした: {reason}",
+  "ns.lsHealthWatchdog.title": "言語サーバーの停止監視アラート",
+  "ns.lsHealthWatchdog.desc": "言語サーバーまたはチャット実行部が長時間応答しないときに上部へ即時再起動バナーを表示します（既定でオン、定時バックグラウンド会話が多い場合はオフにできます）",
+  "lsWatchdog.btnMute": "今後表示しない",
+  "lsWatchdog.mutedToast": "言語サーバー停止アラートをミュートしました（設定からいつでも再開できます）"
 }

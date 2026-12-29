@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Lisäosa \"{name}\" poistettiin käytöstä. Voimassa uusissa istunnoissa tai uudelleenlatauksessa.",
   "skillsManager.toastPluginEnabled": "Lisäosa \"{name}\" otettiin käyttöön. Voimassa uusissa istunnoissa tai uudelleenlatauksessa.",
   "skillsManager.errLoadFailed": "Taitojen ja lisäosien lataus epäonnistui: {reason}",
-  "skillsManager.errActionFailed": "Toiminto epäonnistui: {reason}"
+  "skillsManager.errActionFailed": "Toiminto epäonnistui: {reason}",
+  "ns.lsHealthWatchdog.title": "Kielipalvelimen jumiutumisvalvonta",
+  "ns.lsHealthWatchdog.desc": "Näyttää yläreunassa pikauudelleenkäynnistyspalkin, kun kielipalvelin tai keskustelun suorittaja ei vastaa (oletuksena päällä; voidaan poistaa käytöstä ajastetuissa taustakeskusteluissa)",
+  "lsWatchdog.btnMute": "Mykistä",
+  "lsWatchdog.mutedToast": "Kielipalvelimen jumiutumishälytykset mykistetty (voidaan ottaa uudelleen käyttöön Asetuksissa)"
 }

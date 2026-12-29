@@ -545,6 +545,7 @@ const {
 
     function emitAlertRespectingDismiss(payload) {
       if (!payload || typeof payload !== 'object') return false;
+      if (payload.cleared !== true && isSuppressed()) return false;
       if (isAlertDismissed(payload)) return false;
       onAlert(payload);
       return true;
@@ -1287,7 +1288,6 @@ const {
 
       syncHostLiveBackgroundTracks(hostLive, activeCid, now);
 
-      // Historical conversation cold-load stall detection (detects LS CascadeManager.LoadTrajectory deadlock)
       if (!activeCid || isCompacting || pendingStartCascade) {
         if (!activeCid) pendingRouteLoad = null;
       } else {

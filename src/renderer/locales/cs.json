@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Plugin \"{name}\" byl vypnut. Projeví se v nových relacích nebo po restartu.",
   "skillsManager.toastPluginEnabled": "Plugin \"{name}\" byl zapnut. Projeví se v nových relacích nebo po restartu.",
   "skillsManager.errLoadFailed": "Načtení dovedností a pluginů selhalo: {reason}",
-  "skillsManager.errActionFailed": "Operace nebyla dokončena: {reason}"
+  "skillsManager.errActionFailed": "Operace nebyla dokončena: {reason}",
+  "ns.lsHealthWatchdog.title": "Hlídání zamrznutí jazykového serveru",
+  "ns.lsHealthWatchdog.desc": "Zobrazí horní banner pro rychlý restart, když jazykový server nebo spouštěč chatu přestane reagovat (výchozí zapnuto; lze vypnout při více plánovaných úlohách na pozadí)",
+  "lsWatchdog.btnMute": "Ztlumit",
+  "lsWatchdog.mutedToast": "Upozornění na zamrznutí jazykového serveru ztlumena (lze znovu zapnout v Nastavení)"
 }

@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Đã tắt plugin \"{name}\". Áp dụng ở phiên mới hoặc khi tải lại.",
   "skillsManager.toastPluginEnabled": "Đã bật plugin \"{name}\". Áp dụng ở phiên mới hoặc khi tải lại.",
   "skillsManager.errLoadFailed": "Không thể tải danh sách kỹ năng và plugin: {reason}",
-  "skillsManager.errActionFailed": "Thao tác chưa hoàn tất: {reason}"
+  "skillsManager.errActionFailed": "Thao tác chưa hoàn tất: {reason}",
+  "ns.lsHealthWatchdog.title": "Cảnh báo treo máy chủ ngôn ngữ",
+  "ns.lsHealthWatchdog.desc": "Hiển thị biểu ngữ khởi động lại nhanh ở trên cùng khi máy chủ ngôn ngữ hoặc trình thực thi trò chuyện không phản hồi (mặc định bật; có thể tắt khi chạy nhiều phiên định kỳ nền)",
+  "lsWatchdog.btnMute": "Tắt nhắc",
+  "lsWatchdog.mutedToast": "Đã tắt cảnh báo treo máy chủ ngôn ngữ (có thể bật lại bất cứ lúc nào trong Cài đặt)"
 }

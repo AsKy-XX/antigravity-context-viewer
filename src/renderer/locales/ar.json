@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "تم تعطيل الإضافة \"{name}\". يسري في الجلسات الجديدة أو بعد إعادة التحميل.",
   "skillsManager.toastPluginEnabled": "تم تفعيل الإضافة \"{name}\". يسري في الجلسات الجديدة أو بعد إعادة التحميل.",
   "skillsManager.errLoadFailed": "فشل تحميل المهارات والإضافات: {reason}",
-  "skillsManager.errActionFailed": "تعذر إكمال العملية: {reason}"
+  "skillsManager.errActionFailed": "تعذر إكمال العملية: {reason}",
+  "ns.lsHealthWatchdog.title": "تنبيه توقف خادم اللغة",
+  "ns.lsHealthWatchdog.desc": "يعرض شريط إعادة التشغيل السريع في الأعلى عندما يتوقف خادم اللغة أو منفذ المحادثة عن الاستجابة (مفعل افتراضيا؛ يمكن تعطيله عند تشغيل عدة مهام مجدولة في الخلفية)",
+  "lsWatchdog.btnMute": "عدم الإظهار مجددا",
+  "lsWatchdog.mutedToast": "تم كتم تنبيهات توقف خادم اللغة (يمكن إعادة تفعيلها في الإعدادات)"
 }

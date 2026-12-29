@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Plugin \"{name}\" deaktiviert. Gilt ab neuer Sitzung oder Neustart.",
   "skillsManager.toastPluginEnabled": "Plugin \"{name}\" aktiviert. Gilt ab neuer Sitzung oder Neustart.",
   "skillsManager.errLoadFailed": "Laden von Skills und Plugins fehlgeschlagen: {reason}",
-  "skillsManager.errActionFailed": "Aktion fehlgeschlagen: {reason}"
+  "skillsManager.errActionFailed": "Aktion fehlgeschlagen: {reason}",
+  "ns.lsHealthWatchdog.title": "Sprachserver-Stillstandsüberwachung",
+  "ns.lsHealthWatchdog.desc": "Zeigt oben ein Schnellneustart-Banner an, wenn der Sprachserver oder Chat-Executor nicht mehr reagiert (standardmäßig aktiv; bei vielen geplanten Hintergrund-Chats deaktivierbar)",
+  "lsWatchdog.btnMute": "Stummschalten",
+  "lsWatchdog.mutedToast": "Stillstandswarnungen für den Sprachserver stummgeschaltet (jederzeit in den Einstellungen aktivierbar)"
 }

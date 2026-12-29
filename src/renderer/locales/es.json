@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Complemento \"{name}\" desactivado. Se aplicará en nuevas sesiones o al recargar.",
   "skillsManager.toastPluginEnabled": "Complemento \"{name}\" activado. Se aplicará en nuevas sesiones o al recargar.",
   "skillsManager.errLoadFailed": "No se pudieron cargar habilidades y complementos: {reason}",
-  "skillsManager.errActionFailed": "No se completó la acción: {reason}"
+  "skillsManager.errActionFailed": "No se completó la acción: {reason}",
+  "ns.lsHealthWatchdog.title": "Alerta de bloqueo del servidor de lenguaje",
+  "ns.lsHealthWatchdog.desc": "Muestra un aviso superior de reinicio rápido cuando el servidor de lenguaje o el ejecutor de chat deja de responder (activado por defecto; desactívelo si ejecuta varios chats programados)",
+  "lsWatchdog.btnMute": "Silenciar",
+  "lsWatchdog.mutedToast": "Alertas de bloqueo del servidor de lenguaje silenciadas (puede reactivarlas en Ajustes)"
 }

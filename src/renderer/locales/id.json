@@ -9069,5 +9069,9 @@
   "skillsManager.toastPluginDisabled": "Plugin \"{name}\" dinonaktifkan. Berlaku pada sesi baru atau saat muat ulang.",
   "skillsManager.toastPluginEnabled": "Plugin \"{name}\" diaktifkan. Berlaku pada sesi baru atau saat muat ulang.",
   "skillsManager.errLoadFailed": "Gagal memuat skill dan plugin: {reason}",
-  "skillsManager.errActionFailed": "Tindakan gagal diselesaikan: {reason}"
+  "skillsManager.errActionFailed": "Tindakan gagal diselesaikan: {reason}",
+  "ns.lsHealthWatchdog.title": "Peringatan kemacetan server bahasa",
+  "ns.lsHealthWatchdog.desc": "Menampilkan spanduk mulai ulang cepat di atas saat server bahasa atau eksekutor obrolan tidak merespons (aktif secara default; nonaktifkan jika menjalankan banyak obrolan terjadwal di latar belakang)",
+  "lsWatchdog.btnMute": "Bisukan",
+  "lsWatchdog.mutedToast": "Peringatan kemacetan server bahasa dibisukan (aktifkan lagi kapan saja di Pengaturan)"
 }
