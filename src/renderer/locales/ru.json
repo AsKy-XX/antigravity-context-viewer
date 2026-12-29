@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Плагин ↑ {ver}",
   "topbarUpdatePill.tooltip": "Доступно обновление плагина Context Viewer v{ver} (обновление плагина, не Antigravity IDE · нажмите для просмотра или обновления)",
   "topbarUpdatePill.dismissAria": "Скрыть напоминание для этой версии",
-  "topbarUpdatePill.aria": "Посмотреть обновление плагина Context Viewer v{ver}"
+  "topbarUpdatePill.aria": "Посмотреть обновление плагина Context Viewer v{ver}",
+  "skillsManager.navLabel": "Навыки и плагины"
 }

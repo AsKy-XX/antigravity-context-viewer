@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Pemalam ↑ {ver}",
   "topbarUpdatePill.tooltip": "Kemas kini pemalam Context Viewer v{ver} tersedia (kemas kini pemalam, bukan Antigravity IDE · klik untuk mengemas kini)",
   "topbarUpdatePill.dismissAria": "Abaikan peringatan untuk versi ini",
-  "topbarUpdatePill.aria": "Lihat kemas kini pemalam Context Viewer v{ver}"
+  "topbarUpdatePill.aria": "Lihat kemas kini pemalam Context Viewer v{ver}",
+  "skillsManager.navLabel": "Kemahiran & Pemalam"
 }

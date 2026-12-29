@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Plug-in ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer-plug-inupdate v{ver} beschikbaar (plug-inupdate, niet Antigravity IDE · klik om bij te werken)",
   "topbarUpdatePill.dismissAria": "Herinnering voor deze versie negeren",
-  "topbarUpdatePill.aria": "Context Viewer-plug-inupdate v{ver} bekijken"
+  "topbarUpdatePill.aria": "Context Viewer-plug-inupdate v{ver} bekijken",
+  "skillsManager.navLabel": "Vaardigheden & plug-ins"
 }

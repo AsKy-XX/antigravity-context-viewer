@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Plagin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer plagin yangilanishi v{ver} mavjud (Antigravity IDE emas, plagin yangilanishi · yangilash uchun bosing)",
   "topbarUpdatePill.dismissAria": "Ushbu versiya eslatmasini yopish",
-  "topbarUpdatePill.aria": "Context Viewer plagin yangilanishi v{ver} ni ko‘rish"
+  "topbarUpdatePill.aria": "Context Viewer plagin yangilanishi v{ver} ni ko‘rish",
+  "skillsManager.navLabel": "Ko‘nikmalar va plaginlar"
 }

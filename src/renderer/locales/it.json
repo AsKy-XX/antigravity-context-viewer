@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Aggiornamento plugin Context Viewer v{ver} disponibile (aggiornamento plugin, non Antigravity IDE · clicca per aggiornare)",
   "topbarUpdatePill.dismissAria": "Ignora promemoria per questa versione",
-  "topbarUpdatePill.aria": "Visualizza aggiornamento plugin Context Viewer v{ver}"
+  "topbarUpdatePill.aria": "Visualizza aggiornamento plugin Context Viewer v{ver}",
+  "skillsManager.navLabel": "Skill e Plugin"
 }

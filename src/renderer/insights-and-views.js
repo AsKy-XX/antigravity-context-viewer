@@ -4848,7 +4848,7 @@
 
   function sanitizeSidebarBtnClass(refBtn) {
     return String(refBtn?.className || '')
-      .replace(/\b(bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-card|bg-background|border|border-border|text-foreground|text-secondary-foreground|text-muted-foreground|text-white|text-black|is-active|active|selected|font-semibold|font-bold|absolute|fixed|inset-0|top-0|left-0|right-0|bottom-0|justify-center)\b/g, '')
+      .replace(/\b(bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-card|bg-background|border|border-border|text-foreground|text-secondary-foreground|text-muted-foreground|text-white|text-black|is-active|active|selected|font-semibold|font-bold|absolute|fixed|inset-0|top-0|left-0|right-0|bottom-0|justify-center|ag-sidebar-community-nav-btn|ag-sidebar-skills-nav-btn)\b/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -4911,13 +4911,15 @@
         || n.getAttribute?.('data-ag-sidebar-insights') === 'true'
         || n.id === 'ag-sidebar-community-btn'
         || n.getAttribute?.('data-ag-sidebar-community') === 'true'
+        || n.id === 'ag-sidebar-skills-btn'
+        || n.getAttribute?.('data-ag-sidebar-skills') === 'true'
         || n.getAttribute?.('data-ag-ws-owned') === 'true'
       ) return true;
       const tid = String(n.getAttribute?.('data-testid') || '').toLowerCase();
       if (tid === 'customize-sidebar-button' || tid === 'conversation-row-sidebar') return true;
       const href = String(n.getAttribute?.('href') || '');
       if (/^\/c\//.test(href)) return true;
-      if (typeof n.closest === 'function' && n.closest('#ag-cmdk-nav-root, #ag-topbar-storage-wrap, #ag-storage-cleanup-modal, #ag-context-meter, #ag-community-lounge-page, #ag-context-insights-page, .ag-sbm-dock, [data-ag-ws-owned="true"], [data-testid="conversation-row-sidebar"], [data-cascade-id], [data-session-id], [data-sidebar-section-drop-id], [data-sidebar-row-id]')) {
+      if (typeof n.closest === 'function' && n.closest('#ag-cmdk-nav-root, #ag-topbar-storage-wrap, #ag-storage-cleanup-modal, #ag-context-meter, #ag-community-lounge-page, #ag-context-insights-page, #ag-skills-manager-page, #ag-skills-manager-modal, .ag-sbm-dock, [data-ag-ws-owned="true"], [data-testid="conversation-row-sidebar"], [data-cascade-id], [data-session-id], [data-sidebar-section-drop-id], [data-sidebar-row-id]')) {
         return true;
       }
       return false;
@@ -8637,7 +8639,9 @@
       if (pageEl?.contains?.(el) || profileEl?.contains?.(el)) return true;
       const clNode = doc?.getElementById?.(COMMUNITY_FULLPAGE_ID);
       if (clNode && (el === clNode || clNode.contains?.(el))) return true;
-      return Boolean(el.closest?.('[data-ag-insights-page="true"], [data-ag-profile-home-page="true"], #ag-community-lounge-page'));
+      const smNode = doc?.getElementById?.('ag-skills-manager-page');
+      if (smNode && (el === smNode || smNode.contains?.(el))) return true;
+      return Boolean(el.closest?.('[data-ag-insights-page="true"], [data-ag-profile-home-page="true"], #ag-community-lounge-page, #ag-skills-manager-page'));
     }
 
     function isExcludedFromNativeScrollSnap(el) {
@@ -8880,7 +8884,7 @@
         'button, a, [role="button"], [role="listitem"], [data-session-id], [data-cascade-id], [data-testid*="conversation"], a[href*="/c/"], .left-nav-item'
       ) || []);
       for (const item of items) {
-        if (!item || item === sidebarBtnEl || item.id === 'ag-sidebar-community-btn') continue;
+        if (!item || item === sidebarBtnEl || item.id === 'ag-sidebar-community-btn' || item.id === 'ag-sidebar-skills-btn') continue;
         const hadAriaCurrent = item.getAttribute?.('aria-current');
         const hadAriaSelected = item.getAttribute?.('aria-selected');
         const hadDataActive = item.getAttribute?.('data-active');
@@ -15408,7 +15412,9 @@
     function syncFullpageActiveAttr() {
       const clNode = doc?.getElementById?.(COMMUNITY_FULLPAGE_ID);
       const communityActive = Boolean(clNode && clNode.isConnected !== false && !clNode.hidden);
-      const active = Boolean(pageCtrl.getState().active || profileActive || communityActive);
+      const smNode = doc?.getElementById?.('ag-skills-manager-page');
+      const skillsActive = Boolean(smNode && smNode.isConnected !== false && !smNode.hidden);
+      const active = Boolean(pageCtrl.getState().active || profileActive || communityActive || skillsActive);
       const nextVal = active ? 'true' : 'false';
       try {
         const htmlEl = doc?.documentElement;
@@ -15785,7 +15791,11 @@
         const tid = String(hitBtn.getAttribute?.('data-testid') || '').toLowerCase();
         const lbl = String(hitBtn.textContent || hitBtn.getAttribute?.('aria-label') || '').trim();
         if (
-          tid.includes('settings')
+          hitBtn.id === 'ag-sidebar-skills-btn'
+          || hitBtn.getAttribute?.('data-ag-sidebar-skills') === 'true'
+          || hitBtn.id === 'ag-sidebar-community-btn'
+          || hitBtn.getAttribute?.('data-ag-sidebar-community') === 'true'
+          || tid.includes('settings')
           || tid === 'new-conversation-button'
           || tid === 'automations-button'
           || tid === 'plugins-button'
@@ -16220,6 +16230,12 @@
       }
     };
 
+    const onOpenSkillsManagerEvent = () => {
+      if (disposed) return;
+      if (pageCtrl.getState().active) pageCtrl.closePage({ viaNativeNav: true });
+      if (profileActive) closeProfileHome({ viaNativeNav: true });
+    };
+
     let globalListenersBound = false;
     function bindGlobalListeners() {
       if (globalListenersBound) return;
@@ -16236,6 +16252,7 @@
       win?.addEventListener?.('ag-host-theme-palette-change', onHostThemePaletteChange);
       win?.addEventListener?.('ag-lite-mode-change', onLiteModeChange);
       win?.addEventListener?.('ag-open-context-details', onOpenContextDetailsEvent);
+      win?.addEventListener?.('ag-open-skills-manager', onOpenSkillsManagerEvent);
       win?.addEventListener?.('ag-plan-material-change', onPlanMaterialChangeEvent);
       win?.addEventListener?.('ag-heatmap-threshold-change', onHeatThresholdChangeEvent);
       win?.addEventListener?.('ag-sidebar-batch-mutated', onRehomeMutatedEvent);
@@ -16247,7 +16264,7 @@
     function collectAllSidebarInsightsButtons() {
       const nodes = [];
       const seen = new Set();
-      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, #ag-usage-report-studio-host, #ag-usage-report-public-confirm-host, #ag-usage-report-export-dock, #ag-usage-report-toast, #ag-usage-report-handoff-banner';
+      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-skills-manager-page, #ag-skills-manager-modal, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, #ag-usage-report-studio-host, #ag-usage-report-public-confirm-host, #ag-usage-report-export-dock, #ag-usage-report-toast, #ag-usage-report-handoff-banner';
       const pushUnique = (n) => {
         if (!n || seen.has(n)) return;
         if (n.getAttribute?.('data-ag-si-retired') === '1') return;
@@ -16855,6 +16872,7 @@
         win?.removeEventListener?.('ag-host-theme-palette-change', onHostThemePaletteChange);
         win?.removeEventListener?.('ag-lite-mode-change', onLiteModeChange);
         win?.removeEventListener?.('ag-open-context-details', onOpenContextDetailsEvent);
+        win?.removeEventListener?.('ag-open-skills-manager', onOpenSkillsManagerEvent);
         win?.removeEventListener?.('ag-plan-material-change', onPlanMaterialChangeEvent);
         win?.removeEventListener?.('ag-heatmap-threshold-change', onHeatThresholdChangeEvent);
         win?.removeEventListener?.('ag-sidebar-batch-mutated', onRehomeMutatedEvent);

@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Tillägg ↑ {ver}",
   "topbarUpdatePill.tooltip": "Uppdatering av Context Viewer-tillägget v{ver} tillgänglig (tilläggsuppdatering, inte Antigravity IDE · klicka för att uppdatera)",
   "topbarUpdatePill.dismissAria": "Avfärda påminnelse för den här versionen",
-  "topbarUpdatePill.aria": "Visa uppdatering för Context Viewer-tillägget v{ver}"
+  "topbarUpdatePill.aria": "Visa uppdatering för Context Viewer-tillägget v{ver}",
+  "skillsManager.navLabel": "Färdigheter och tillägg"
 }

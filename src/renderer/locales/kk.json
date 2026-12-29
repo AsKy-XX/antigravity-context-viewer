@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Плагин ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer плагинінің v{ver} жаңартуы қолжетімді (Antigravity IDE емес, плагин жаңартуы · көру немесе жаңарту үшін басыңыз)",
   "topbarUpdatePill.dismissAria": "Осы нұсқа туралы еске салғышты жасыру",
-  "topbarUpdatePill.aria": "Context Viewer плагинінің v{ver} жаңартуын көру"
+  "topbarUpdatePill.aria": "Context Viewer плагинінің v{ver} жаңартуын көру",
+  "skillsManager.navLabel": "Дағдылар мен плагиндер"
 }

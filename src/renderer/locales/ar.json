@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "إضافة ↑ {ver}",
   "topbarUpdatePill.tooltip": "يتوفر تحديث لإضافة Context Viewer الإصدار v{ver} (تحديث للإضافة وليس لتطبيق Antigravity · انقر للعرض أو التحديث)",
   "topbarUpdatePill.dismissAria": "تجاهل التذكير لهذا الإصدار",
-  "topbarUpdatePill.aria": "عرض تحديث إضافة Context Viewer الإصدار v{ver}"
+  "topbarUpdatePill.aria": "عرض تحديث إضافة Context Viewer الإصدار v{ver}",
+  "skillsManager.navLabel": "المهارات والإضافات"
 }

@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "প্লাগইন ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer প্লাগইনের নতুন সংস্করণ v{ver} উপলব্ধ (এটি প্লাগইন আপডেট, Antigravity IDE নয় · দেখতে বা আপডেট করতে ক্লিক করুন)",
   "topbarUpdatePill.dismissAria": "এই সংস্করণের রিমাইন্ডার বাদ দিন",
-  "topbarUpdatePill.aria": "Context Viewer প্লাগইন আপডেট v{ver} দেখুন"
+  "topbarUpdatePill.aria": "Context Viewer প্লাগইন আপডেট v{ver} দেখুন",
+  "skillsManager.navLabel": "স্কিল ও প্লাগইন"
 }

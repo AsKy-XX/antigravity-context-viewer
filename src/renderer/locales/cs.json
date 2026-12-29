@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Je dostupná aktualizace pluginu Context Viewer v{ver} (aktualizace pluginu, nikoli Antigravity IDE · klikněte pro aktualizaci)",
   "topbarUpdatePill.dismissAria": "Skrýt připomenutí pro tuto verzi",
-  "topbarUpdatePill.aria": "Zobrazit aktualizaci pluginu Context Viewer v{ver}"
+  "topbarUpdatePill.aria": "Zobrazit aktualizaci pluginu Context Viewer v{ver}",
+  "skillsManager.navLabel": "Dovednosti a pluginy"
 }
