@@ -1,54 +1,74 @@
-# v1.2.22
+# v1.2.23
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.22_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.22_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.22_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.22.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.23_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.23_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.23_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.23.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **用量报告与分享工坊、闭合分享图标与单账号历史认领安全加固 (`#639` / `PR #640`)**. 新增个人用量报告与分享工坊, 支持 32 语种本地化预览、SHA-256 CSP 隔离沙箱、离线 PNG/PDF 导出与受控 AI 交接提示词, 并统一个人主页闭合分享图标; 全面加固单账号历史认领的冷归档多账号 Fail-Closed 校验、冷热双层认领与回滚、IDE 桥接与 Sidecar 的 `planToken` 防重放及传输脱敏, 同步补齐 VS Code 运行时清单与 `postMessage` 来源守卫.
-- **Language Server 看门狗流式参数零增长复检与 `/boost`・`/swarm` 派生子树活性 (`#637` / `PR #638`)**. 为 `PLANNER_RESPONSE / GENERATING` 长参数生成建立跨轮零增长基线复检并修复过期 `stepSig` 覆盖循环, 引入 `/boost` 与 `/swarm` 派生子树活性判定、死锁父会话豁免撤销、单子代理误抑制修复及 `backgroundTaskCount` 粘滞 A/B 隔离.
-- **笔记本休眠唤醒 CDP Bridge 自愈与跨重置额度同步 (`PR #636`)**. 将直连探测升级为三态并记录 `everBridgedPageIds` 避免唤醒冻结毒化缓存, 接入 Sidecar 休眠时间跳变自愈与跨重置未满桶一次 `forceRefresh` 自动升级, 同步加固 60s 恢复冷却、30s 成功底线与禁用/无权限桶过滤.
-- **外部自定义模型自动探测修复、SenseNova 元数据同步与选单自愈 (`#641` / `#161`)**. 修复外部模型页 DOM 重建后自动探测停滞与按钮状态卡死, 完善 SenseNova `/v1/models` 响应解析与已保存模型元数据一键同步, 加固模型选单自动水合与重绑自愈, 并修复浅色系统下 Sidecar 暗色下拉选中对比度延迟问题, 继续优化.
+- **本地技能与插件管理器与冷库收纳 (`#643`)**. 新增可视化本地技能与插件管理面板, 支持扫描、筛选、排序本地 Skills 与 Plugins 并一键停用至冷库或恢复启用, 降低常驻上下文开销并全量接入 32 语种与宿主主题令牌.
+- **T3 Code `antigravity-acp` 会话自动发现与只读解析 (`#649`)**. 自动识别 T3 Code 的 `antigravity-acp` 数据目录并采用只读无写锁的 SQLite `immutable` 解析通道, 将会话统计、搜索索引与导出能力无缝纳入本地监控与存储中心.
+- **Language Server 看门狗定时巡检豁免与独立开关・一键静音 (`#650`)**. 修复定时与后台巡检会话在 `PLANNER_RESPONSE(DONE)` 后附带 `SYSTEM_MESSAGE(DONE)` 或 `GENERIC(DONE)` 时反复误报 `fleet_sessions_stalled` 的问题, 并在设置页新增「语言服务卡死检测告警」独立开关及告警横幅「不再提示」快捷静音按钮.
+- **OpenAI Responses 协议工具 `strict: false` 兼容修复 (`#651`)**. 为自定义模型 `responses` 协议构造 function tool 时显式传入 `strict: false`, 修复 `read_file` 等带可选参数的工具被上游强制填满二进制参数并陷入报错循环的问题, 不影响 `chat` 与 `claude` 协议.
+- **右侧精简面板局部滚动隔离修复主窗口上移 (`#648`)**. 将右侧精简面板与轮次定位改为局部滚动容器受控滚动并自动复位 `overflow: hidden` 宿主工作区偏移, 消除打开右侧精简面板后主窗口整体上移导致顶栏与侧栏顶部被裁切的问题.
+- **本地项目内记忆作用域与开关灰显修复 (`#642`)**. 修复本地 CDP 桥接错误标记远端状态及增量扫描缓存丢失 `memoryScope` 导致本地项目中记忆开关与「管理记忆」持续灰显提示 `no-project` 的问题, 继续优化.
 
 ### 致谢
 
-- 感谢社区贡献者 [@Leon40818](https://github.com/Leon40818) 提出 `#637`、`#639` 并贡献 `PR #638`、`PR #640`.
-- 感谢社区贡献者 [@liujunchao-nju](https://github.com/liujunchao-nju) 贡献 `PR #636`.
+- 感谢社区用户 [@awasllll0317](https://github.com/awasllll0317) (`#642`)、[@w819334680](https://github.com/w819334680) (`#643`)、[@single-jie](https://github.com/single-jie) (`#648`)、[@fantasticzd](https://github.com/fantasticzd) (`#649`)、[@lingweiliang2510579032](https://github.com/lingweiliang2510579032) (`#650`) 与 [@juanmao1z](https://github.com/juanmao1z) (`#651`) 提供详实的复现线索与改进建议.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1222-en">
+<details id="v1223-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.22_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.22_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.22_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.22.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.23_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.23_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.23_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.23.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Usage Report & Share Studio, Closed Share Icon & Single-Account Claim Hardening (`#639` / `PR #640`)**. Added the Usage Report & Share Studio with 32-language localized previews, SHA-256 CSP sandbox isolation, offscreen PNG/PDF export, guarded AI handoff prompts, and the closed Share icon on Personal Stats Home. Hardened single-account history claim with fail-closed cold-archive multi-account inspection, hot/cold claim and rollback parity, `planToken` and response sanitization across IDE Bridge and Sidecar routes, VS Code runtime manifest parity, and strict `postMessage` source checks.
-- **LS Watchdog Streaming Zero-Growth Recheck & `/boost`・`/swarm` Derived Subtree Liveness (`#637` / `PR #638`)**. Added cross-probe zero-growth baseline verification for `PLANNER_RESPONSE / GENERATING` streams while fixing stale `stepSig` overwrites, introduced `/boost` and `/swarm` derived subtree liveness with deadlocked parent exemption revocation and sole-subagent suppression fixes, and separated sticky `backgroundTaskCount` states.
-- **Laptop Sleep/Wake CDP Bridge Recovery & Passed-Reset Quota Sync (`PR #636`)**. Upgraded loopback probing to tri-state with bounded `everBridgedPageIds` reattachment so wake freezes never poison probe caches, wired Sidecar sleep-jump recovery and single `forceRefresh` upgrades for passed unfull reset buckets, and tightened 60s recovery cooldowns, 30s success floors, and disabled/no-permission bucket guards.
-- **External Custom Models Auto-Detect Fix, SenseNova Parsing & Model Picker Self-Heal (`#641` / `#161`)**. Resolved orphan-DOM auto-detect freezes on the External Models view, added SenseNova `/v1/models` parsing and saved-model metadata sync, strengthened automatic model picker hydration and rebinding, and eliminated dark-theme Sidecar dropdown contrast lag on light OS themes, with continued optimizations.
+- **Local Skills & Plugins Manager with Cold Vault (`#643`)**. Added a local Skills and Plugins manager with filtering, sorting, and reversible cold-vault archiving to trim persistent context overhead, wired across all 32 languages and host theme tokens.
+- **T3 Code `antigravity-acp` Auto-Discovery & Immutable SQLite Reads (`#649`)**. Automatically discovers T3 Code `antigravity-acp` session directories and reads SQLite stores in immutable read-only mode for unified storage analytics, search indexing, and export.
+- **LS Watchdog Scheduled-Session Exemption & Independent Toggle / Mute (`#650`)**. Exempted scheduled and background patrol sessions whose tail ends in `PLANNER_RESPONSE(DONE)` followed by `SYSTEM_MESSAGE(DONE)` or `GENERIC(DONE)` from false `fleet_sessions_stalled` alerts, and added an independent Language Server Stall Watchdog setting plus a one-click Mute button on the alert banner.
+- **OpenAI Responses API Tool Schema `strict: false` Fix (`#651`)**. Explicitly passes `strict: false` on function tools for the OpenAI `responses` protocol so tools with optional parameters such as `read_file` are no longer forced to populate invalid binary fields, leaving `chat` and `claude` protocols unchanged.
+- **Compact Right-Pane Local Scroll Isolation Fixing Workbench Upward Shift (`#648`)**. Scoped compact right-pane scrolling to its local pane container and reset unintended `overflow: hidden` workbench scroll shifts, preventing the top bar and sidebar header from clipping upward.
+- **Local Project Memory Scope & Disabled-Toggle Fix (`#642`)**. Fixed local CDP bridge remote-flag misclassification and incremental collector cache loss of `memoryScope` that kept Project Memory toggles and Manage Memory disabled with `no-project` in local workspaces, with continued optimizations.
 
 ### Credits
 
-- Thanks to community contributor [@Leon40818](https://github.com/Leon40818) for filing `#637` and `#639` and contributing `PR #638` and `PR #640`.
-- Thanks to community contributor [@liujunchao-nju](https://github.com/liujunchao-nju) for contributing `PR #636`.
+- Thanks to community reporters [@awasllll0317](https://github.com/awasllll0317) (`#642`), [@w819334680](https://github.com/w819334680) (`#643`), [@single-jie](https://github.com/single-jie) (`#648`), [@fantasticzd](https://github.com/fantasticzd) (`#649`), [@lingweiliang2510579032](https://github.com/lingweiliang2510579032) (`#650`), and [@juanmao1z](https://github.com/juanmao1z) (`#651`) for detailed diagnostics and feedback.
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.23 - 2026-12-29
+
+### 简体中文
+- 本地技能与插件管理器与冷库收纳 (`#643`, 感谢 `@w819334680`). 新增本地 Skills 与 Plugins 扫描、筛选、排序及可逆冷库收纳能力, 接入 32 语种与宿主主题引擎.
+- T3 Code `antigravity-acp` 会话自动发现与只读解析 (`#649`, 感谢 `@fantasticzd`). 自动发现 T3 Code `antigravity-acp` 会话目录并采用只读 `immutable` SQLite 通道汇总统计、搜索与导出.
+- Language Server 看门狗定时巡检豁免与独立开关・一键静音 (`#650`, 感谢 `@lingweiliang2510579032`). 豁免定时与后台巡检尾部 `PLANNER_RESPONSE(DONE)` 后附带 `SYSTEM_MESSAGE(DONE)` 或 `GENERIC(DONE)` 产生的误报, 新增设置页独立开关与横幅一键「不再提示」按钮.
+- OpenAI Responses 协议工具 `strict: false` 兼容修复 (`#651`, 感谢 `@juanmao1z`). 为 `responses` 协议 function tool 显式补充 `strict: false`, 避免 `read_file` 等工具被强制填充可选二进制参数引发报错循环.
+- 右侧精简面板局部滚动隔离修复主窗口上移 (`#648`, 感谢 `@single-jie`). 将右侧精简面板滚动限制在局部滚动容器并自动复位宿主 `overflow: hidden` 容器偏移, 解决顶栏与侧栏顶部裁切.
+- 本地项目内记忆作用域与开关灰显修复 (`#642`, 感谢 `@awasllll0317`). 修复本地 CDP 桥接远端标记与增量缓存丢失 `memoryScope`, 恢复本地项目内记忆开关与管理入口, 继续优化.
+
+### English
+- Local Skills & Plugins Manager with Cold Vault (`#643`, thanks `@w819334680`). Added local Skills and Plugins discovery, filtering, sorting, and reversible cold-vault archiving with 32-language and host theme-token support.
+- T3 Code `antigravity-acp` auto-discovery and immutable SQLite reads (`#649`, thanks `@fantasticzd`). Automatically discovers T3 Code `antigravity-acp` sessions and aggregates stats, search indexing, and exports via immutable read-only SQLite reads.
+- LS watchdog scheduled-session exemption and independent toggle / mute (`#650`, thanks `@lingweiliang2510579032`). Exempted scheduled/patrol sessions ending in `PLANNER_RESPONSE(DONE)` followed by `SYSTEM_MESSAGE(DONE)` or `GENERIC(DONE)` from false `fleet_sessions_stalled` alerts, and added a Settings toggle plus a banner Mute button.
+- OpenAI Responses API tool schema `strict: false` fix (`#651`, thanks `@juanmao1z`). Explicitly emits `strict: false` on function tools under the `responses` protocol so tools with optional arguments like `read_file` do not populate invalid binary fields.
+- Compact right-pane local scroll isolation fixing workbench upward shift (`#648`, thanks `@single-jie`). Scoped compact right-pane scrolling to its local scroller and reset `overflow: hidden` host scroll offsets to prevent topbar/sidebar clipping.
+- Local project memory scope and disabled-toggle fix (`#642`, thanks `@awasllll0317`). Fixed local CDP bridge remote-flag handling and incremental cache retention of `memoryScope` to restore Project Memory controls in local workspaces, with continued optimizations.
 
 ## v1.2.22 - 2026-12-29
 
