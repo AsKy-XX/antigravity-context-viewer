@@ -162,6 +162,52 @@ function resolveExplicitPanelLanguagePref() {
   return null;
 }
 
+function readHostReactI18nLocale(doc) {
+  try {
+    const rootEl = doc && typeof doc.getElementById === 'function' ? doc.getElementById('root') : null;
+    if (!rootEl) return '';
+    const keys = Object.keys(rootEl);
+    let containerKey = '';
+    for (let i = 0; i < keys.length; i += 1) {
+      if (keys[i].startsWith('__reactContainer$')) {
+        containerKey = keys[i];
+        break;
+      }
+    }
+    if (!containerKey) return '';
+    const rawContainer = rootEl[containerKey];
+    const startFiber = (rawContainer && rawContainer.current) || rawContainer;
+    if (!startFiber || typeof startFiber !== 'object') return '';
+    const queue = [startFiber];
+    const visited = new Set();
+    let head = 0;
+    let visitedCount = 0;
+    while (head < queue.length && visitedCount < 250) {
+      const fiber = queue[head++];
+      if (!fiber || typeof fiber !== 'object' || visited.has(fiber)) continue;
+      visited.add(fiber);
+      visitedCount += 1;
+      const mp = fiber.memoizedProps;
+      if (mp && typeof mp === 'object') {
+        const store = mp.i18n && typeof mp.i18n === 'object' ? mp.i18n : null;
+        if (store && store.enabled !== false && Array.isArray(store.supportedLocales)) {
+          const snap = typeof store.getLocaleSnapshot === 'function' ? store.getLocaleSnapshot() : null;
+          const loc = String((snap && snap.locale) || store.locale || '').trim();
+          if (loc) return loc;
+        }
+        const ctxVal = mp.value && typeof mp.value === 'object' ? mp.value : null;
+        if (ctxVal && ctxVal.enabled !== false && Array.isArray(ctxVal.supportedLocales)) {
+          const loc = String(ctxVal.locale || '').trim();
+          if (loc) return loc;
+        }
+      }
+      if (fiber.child && !visited.has(fiber.child)) queue.push(fiber.child);
+      if (fiber.sibling && !visited.has(fiber.sibling)) queue.push(fiber.sibling);
+    }
+  } catch { }
+  return '';
+}
+
 function resolveHostClientLanguageSignal() {
   const winRef = typeof window !== 'undefined' ? window : null;
   const gRef = typeof globalThis !== 'undefined' ? globalThis : null;
@@ -184,6 +230,14 @@ function resolveHostClientLanguageSignal() {
     if (rawDocLang) {
       const exactDoc = normalizePanelLanguageExact(rawDocLang);
       if (exactDoc) return exactDoc;
+    }
+  } catch { }
+  try {
+    const doc = typeof document !== 'undefined' ? document : (winRef?.document || null);
+    const reactLoc = readHostReactI18nLocale(doc);
+    if (reactLoc) {
+      const exactReact = normalizePanelLanguageExact(reactLoc);
+      if (exactReact) return exactReact;
     }
   } catch { }
   try {

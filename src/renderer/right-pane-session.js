@@ -1055,18 +1055,31 @@
     style.id = 'ag-rp-native-flash-style';
     style.textContent = [
       '@keyframes agRpMsgPulse {',
-      '  0% { box-shadow: 0 0 0 0 rgba(50, 116, 246, 0.55); background-color: rgba(50, 116, 246, 0.16); }',
-      '  35% { box-shadow: 0 0 0 4px rgba(50, 116, 246, 0.28); background-color: rgba(50, 116, 246, 0.12); }',
-      '  100% { box-shadow: 0 0 0 0 rgba(50, 116, 246, 0); background-color: transparent; }',
+      '  0% { outline-color: transparent; box-shadow: 0 0 0 0 transparent; background-color: transparent; }',
+      '  16% { outline-color: color-mix(in srgb, var(--ag-rp-lock-accent) 78%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ag-rp-lock-accent) 16%, transparent); background-color: color-mix(in srgb, var(--ag-rp-lock-accent) 10%, transparent); }',
+      '  48% { outline-color: color-mix(in srgb, var(--ag-rp-lock-accent) 68%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ag-rp-lock-accent) 10%, transparent); background-color: color-mix(in srgb, var(--ag-rp-lock-accent) 6%, transparent); }',
+      '  100% { outline-color: transparent; box-shadow: 0 0 0 0 transparent; background-color: transparent; }',
       '}',
       '.ag-rp-native-msg-flash {',
-      '  border-radius: 10px !important;',
-      '  outline: 2px solid rgba(50, 116, 246, 0.65) !important;',
-      '  outline-offset: 3px !important;',
-      '  animation: agRpMsgPulse 2.4s ease-out 1 !important;',
+      '  --ag-rp-lock-accent: var(--ag-host-accent, var(--ag-host-focus-border, var(--primary, #3b82f6)));',
+      '  border-radius: 12px !important;',
+      '  outline: 1.5px solid transparent !important;',
+      '  outline-offset: 4px !important;',
+      '  animation: agRpMsgPulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards !important;',
+      '}',
+      ':root[data-founder-gold-theme="true"] .ag-rp-native-msg-flash,',
+      'body[data-founder-gold-theme="true"] .ag-rp-native-msg-flash {',
+      '  --ag-rp-lock-accent: var(--ag-host-accent, var(--ag-founder-gold-accent, #f5c451));',
       '}',
       '@media (prefers-reduced-motion: reduce) {',
-      '  .ag-rp-native-msg-flash { animation: none !important; }',
+      '  .ag-rp-native-msg-flash { animation: none !important; outline-color: color-mix(in srgb, var(--ag-rp-lock-accent) 68%, transparent) !important; transition: outline-color 240ms ease !important; }',
+      '}',
+      ':root[data-ag-lite-mode="true"] .ag-rp-native-msg-flash,',
+      'body[data-ag-lite-mode="true"] .ag-rp-native-msg-flash {',
+      '  animation: none !important;',
+      '  outline-color: color-mix(in srgb, var(--ag-rp-lock-accent) 70%, transparent) !important;',
+      '  box-shadow: none !important;',
+      '  transition: outline-color 220ms ease !important;',
       '}'
     ].join('\n');
     doc.head.appendChild(style);
@@ -1092,6 +1105,7 @@
     activeFlashEl = el;
     try {
       el.classList?.remove?.('ag-rp-native-msg-flash');
+      void el.offsetWidth;
       el.setAttribute?.('data-ag-rp-flash-step', String(stepIndex));
       el.classList?.add?.('ag-rp-native-msg-flash');
     } catch { }

@@ -623,7 +623,8 @@ const TEST_FILES = [
   'tests/meter-issue648-right-pane-no-host-scroll-shift.test.js',
   'tests/meter-issue649-t3code-acp-discovery.test.js',
   'tests/meter-issue650-651-watchdog-toggle-and-responses-strict.test.js',
-  'tests/meter-code-collapse-thinking-exclusion.test.js'
+  'tests/meter-code-collapse-thinking-exclusion.test.js',
+  'tests/meter-w85-compact-footer-icons-and-nav-i18n.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);

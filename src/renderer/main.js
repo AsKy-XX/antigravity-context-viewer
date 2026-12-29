@@ -46221,6 +46221,232 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     } catch { }
   }
 
+  let cachedHostNativeI18nCtrl = null;
+  let cachedHostNativeI18nRoot = null;
+  let hostNativeI18nMissUntil = 0;
+  let suppressHostLangEchoUntil = 0;
+  let lastProgrammaticHostPanelLang = '';
+  let lastProgrammaticHostTargetLang = '';
+  let lastObservedHostRawLang = '';
+  let hostNativeI18nUnsub = null;
+  let subscribedHostNativeI18nCtrl = null;
+
+  function findHostNativeI18nController() {
+    try {
+      const rootEl = typeof document?.getElementById === 'function' ? document.getElementById('root') : null;
+      if (!rootEl) {
+        cachedHostNativeI18nCtrl = null;
+        cachedHostNativeI18nRoot = null;
+        return null;
+      }
+      if (cachedHostNativeI18nCtrl && cachedHostNativeI18nRoot === rootEl && rootEl.isConnected !== false) {
+        return cachedHostNativeI18nCtrl;
+      }
+      const nowMs = Date.now();
+      if (nowMs < hostNativeI18nMissUntil) return null;
+      const keys = Object.keys(rootEl);
+      let containerKey = '';
+      for (let i = 0; i < keys.length; i += 1) {
+        if (keys[i].startsWith('__reactContainer$')) {
+          containerKey = keys[i];
+          break;
+        }
+      }
+      if (!containerKey) {
+        hostNativeI18nMissUntil = nowMs + 3000;
+        return null;
+      }
+      const rawContainer = rootEl[containerKey];
+      const startFiber = (rawContainer && rawContainer.current) || rawContainer;
+      if (!startFiber || typeof startFiber !== 'object') {
+        hostNativeI18nMissUntil = nowMs + 3000;
+        return null;
+      }
+      const queue = [startFiber];
+      const visited = new Set();
+      let head = 0;
+      let visitedCount = 0;
+      let fallbackCtx = null;
+      while (head < queue.length && visitedCount < 300) {
+        const fiber = queue[head++];
+        if (!fiber || typeof fiber !== 'object' || visited.has(fiber)) continue;
+        visited.add(fiber);
+        visitedCount += 1;
+        const mp = fiber.memoizedProps;
+        if (mp && typeof mp === 'object') {
+          const store = mp.i18n && typeof mp.i18n === 'object' ? mp.i18n : null;
+          if (store && typeof store.setLocale === 'function' && Array.isArray(store.supportedLocales)) {
+            cachedHostNativeI18nCtrl = store;
+            cachedHostNativeI18nRoot = rootEl;
+            hostNativeI18nMissUntil = 0;
+            return store;
+          }
+          const ctxVal = mp.value && typeof mp.value === 'object' ? mp.value : null;
+          if (!fallbackCtx && ctxVal && typeof ctxVal.setLocale === 'function' && Array.isArray(ctxVal.supportedLocales)) {
+            fallbackCtx = ctxVal;
+          }
+        }
+        if (fiber.child && !visited.has(fiber.child)) queue.push(fiber.child);
+        if (fiber.sibling && !visited.has(fiber.sibling)) queue.push(fiber.sibling);
+      }
+      if (fallbackCtx) {
+        cachedHostNativeI18nCtrl = fallbackCtx;
+        cachedHostNativeI18nRoot = rootEl;
+        hostNativeI18nMissUntil = 0;
+        return fallbackCtx;
+      }
+      hostNativeI18nMissUntil = nowMs + 3000;
+    } catch { }
+    return null;
+  }
+
+  function resolveSupportedHostLocale(panelLang, supportedLocales, isResetAuto = false) {
+    if (isResetAuto) return 'auto';
+    const raw = String(panelLang || '').trim();
+    if (!raw) return '';
+    const list = Array.isArray(supportedLocales)
+      ? supportedLocales.map((x) => String(x || '').trim()).filter(Boolean)
+      : [];
+    if (list.length === 0) return raw;
+    const lowerMap = new Map();
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i];
+      const low = item.toLowerCase();
+      if (!lowerMap.has(low)) lowerMap.set(low, item);
+    }
+    const rawLow = raw.toLowerCase();
+    if (lowerMap.has(rawLow)) return lowerMap.get(rawLow);
+    const baseTag = rawLow.split('-')[0];
+    if (baseTag && lowerMap.has(baseTag)) return lowerMap.get(baseTag);
+    if (lowerMap.has('en')) return lowerMap.get('en');
+    return list[0] || 'en';
+  }
+
+  function syncHostClientLanguageFromPlugin(nextLang, syncOpts = {}) {
+    const isResetAuto = Boolean(syncOpts?.isResetAuto);
+    const isSyncSandbox = Boolean(syncOpts?.isSyncSandbox);
+    suppressHostLangEchoUntil = Date.now() + 1500;
+    lastProgrammaticHostPanelLang = nextLang;
+    lastProgrammaticHostTargetLang = nextLang;
+
+    try {
+      const hostI18n = findHostNativeI18nController();
+      if (hostI18n && typeof hostI18n.setLocale === 'function') {
+        const snap = typeof hostI18n.getLocaleSnapshot === 'function' ? hostI18n.getLocaleSnapshot() : hostI18n;
+        const targetHostLoc = resolveSupportedHostLocale(nextLang, hostI18n.supportedLocales, isResetAuto);
+        if (targetHostLoc && targetHostLoc !== 'auto') {
+          lastProgrammaticHostTargetLang = normalizePanelLanguageExact(targetHostLoc) || targetHostLoc;
+        }
+        const curPref = String(snap?.preference || hostI18n.preference || '').trim();
+        const curLoc = String(snap?.locale || hostI18n.locale || '').trim();
+        if (targetHostLoc && (isResetAuto ? curPref !== 'auto' : curLoc !== targetHostLoc)) {
+          lastObservedHostRawLang = isResetAuto ? curLoc : targetHostLoc;
+          hostI18n.setLocale(targetHostLoc);
+        }
+      }
+    } catch { }
+
+    const wantChineseDom = nextLang === 'zh-CN';
+    const targetClientModuleLang = wantChineseDom ? 'zh-CN' : 'en';
+    const prevChineseEnabled = Boolean(currentChineseEnabled);
+    try {
+      const winRef = typeof window !== 'undefined' ? window : null;
+      if (winRef) {
+        const baseCfg = (winRef.__AGY_I18N_CONFIG__ && typeof winRef.__AGY_I18N_CONFIG__ === 'object' ? winRef.__AGY_I18N_CONFIG__ : null)
+          || (winRef.__AGY_CHINESE_CONFIG__ && typeof winRef.__AGY_CHINESE_CONFIG__ === 'object' ? winRef.__AGY_CHINESE_CONFIG__ : null);
+        const nextRuntimeCfg = {
+          ...(baseCfg || {}),
+          enabled: wantChineseDom,
+          language: targetClientModuleLang
+        };
+        if (winRef.__AGY_I18N_CONFIG__ && typeof winRef.__AGY_I18N_CONFIG__ === 'object') {
+          winRef.__AGY_I18N_CONFIG__ = nextRuntimeCfg;
+        }
+        if (winRef.__AGY_CHINESE_CONFIG__ && typeof winRef.__AGY_CHINESE_CONFIG__ === 'object') {
+          winRef.__AGY_CHINESE_CONFIG__ = nextRuntimeCfg;
+        }
+        if (typeof winRef.__AGY_I18N_HOT_UPDATE__ === 'function') {
+          winRef.__AGY_I18N_HOT_UPDATE__(null, nextRuntimeCfg);
+        }
+      }
+    } catch { }
+
+    currentChineseEnabled = wantChineseDom;
+    if (!isClientLangBusy) {
+      selectedClientLanguage = targetClientModuleLang;
+      try { syncClientLanguageButtons(); } catch { }
+    }
+    if (!isSyncSandbox && !isClientLangBusy && prevChineseEnabled !== wantChineseDom && typeof invokeModulesApi === 'function') {
+      try {
+        void Promise.resolve(
+          invokeModulesApi('toggle', 'chinese', wantChineseDom, {
+            language: targetClientModuleLang,
+            brandTitle: currentBrandTitle
+          })
+        ).catch(() => { });
+      } catch { }
+    }
+  }
+
+  function handleObservedHostLanguageChange(rawLang, observeOpts = {}) {
+    if (state.disposed) return;
+    const trimmed = String(rawLang || '').trim();
+    if (!trimmed || trimmed === lastObservedHostRawLang) return;
+    lastObservedHostRawLang = trimmed;
+    const nextHostPanelLang = normalizePanelLanguageExact(trimmed);
+    if (!nextHostPanelLang) return;
+    if (
+      Date.now() < suppressHostLangEchoUntil
+      && (nextHostPanelLang === lastProgrammaticHostPanelLang || nextHostPanelLang === lastProgrammaticHostTargetLang)
+    ) {
+      return;
+    }
+    const fromNativeHostI18n = Boolean(observeOpts?.fromNativeHostI18n);
+    if (!fromNativeHostI18n && (hasExplicitPanelLanguage || resolveExplicitPanelLanguagePref())) {
+      return;
+    }
+    if (nextHostPanelLang !== currentPanelLanguage) {
+      void applyPanelLanguage(nextHostPanelLang, {
+        persist: fromNativeHostI18n,
+        syncLocal: fromNativeHostI18n,
+        syncHostClient: false,
+        fromHostSync: true
+      });
+    }
+  }
+
+  function subscribeHostNativeI18nChanges() {
+    if (state.disposed) return false;
+    const hostI18n = findHostNativeI18nController();
+    if (!hostI18n || typeof hostI18n.subscribe !== 'function') return false;
+    if (subscribedHostNativeI18nCtrl === hostI18n && typeof hostNativeI18nUnsub === 'function') {
+      return true;
+    }
+    if (typeof hostNativeI18nUnsub === 'function') {
+      try { hostNativeI18nUnsub(); } catch { }
+      hostNativeI18nUnsub = null;
+    }
+    subscribedHostNativeI18nCtrl = hostI18n;
+    try {
+      const initSnap = typeof hostI18n.getLocaleSnapshot === 'function' ? hostI18n.getLocaleSnapshot() : hostI18n;
+      const initLoc = String(initSnap?.locale || hostI18n.locale || '').trim();
+      if (initLoc && !lastObservedHostRawLang) lastObservedHostRawLang = initLoc;
+      const unsub = hostI18n.subscribe(() => {
+        if (state.disposed) return;
+        try {
+          const snap = typeof hostI18n.getLocaleSnapshot === 'function' ? hostI18n.getLocaleSnapshot() : hostI18n;
+          const nextLoc = String(snap?.locale || hostI18n.locale || '').trim();
+          if (nextLoc) handleObservedHostLanguageChange(nextLoc, { fromNativeHostI18n: true });
+        } catch { }
+      });
+      if (typeof unsub === 'function') hostNativeI18nUnsub = unsub;
+      return true;
+    } catch {
+      subscribedHostNativeI18nCtrl = null;
+      return false;
+    }
+  }
+
   async function applyPanelLanguage(lang, opts = {}) {
     const applySeq = ++panelLanguageApplySeq;
     cancelPendingLanguageSlices();
@@ -46315,6 +46541,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     currentPanelLanguage = nextLang;
     try { if (typeof globalThis !== 'undefined') globalThis.__AG_PANEL_LANG__ = nextLang; } catch { }
     try { syncPluginDirectionForLanguage(nextLang); } catch { }
+    try { cmdPaletteNavUiCtrl?.setLang?.(nextLang, { force: true }); } catch { }
 
     const isSyncSandbox = (
       typeof requestAnimationFrame !== 'function'
@@ -46322,6 +46549,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       || Boolean(state.forceRenderForTest)
       || (typeof process !== 'undefined' && Boolean(process.env?.NODE_TEST_CONTEXT))
     );
+    if (opts.syncHostClient === true || (persist && opts.syncHostClient !== false && opts.fromHostSync !== true)) {
+      try {
+        syncHostClientLanguageFromPlugin(nextLang, { isResetAuto, isSyncSandbox });
+      } catch { }
+    }
     const panelElNow = el('panel');
     const tokensElNow = el('panel-tokens');
     const mainPanelVisible = Boolean(panelElNow && !panelElNow.hidden);
@@ -46564,7 +46796,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       try { composerDraftsCtrl?.setLang?.(nextLang); } catch { }
       try { mediaLightboxCtrl?.setConfig({ lang: nextLang }); } catch { }
       try { codeBlockCollapseCtrl?.setLang?.(nextLang); } catch { }
-      try { cmdPaletteNavUiCtrl?.refreshLang?.(); } catch { }
+      try { cmdPaletteNavUiCtrl?.setLang?.(nextLang); } catch { }
       try { rightPaneNativePopoverBridgeCtrl?.setLang?.(nextLang); } catch { }
       try { projectMemoryCtrl?.setLang?.(nextLang); } catch { }
       try { reqSortDropdownCtrl?.setLang?.(nextLang); } catch { }
@@ -46735,7 +46967,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     try { composerDraftsCtrl?.setLang?.(currentPanelLanguage); } catch { }
     try { mediaLightboxCtrl?.setConfig({ lang: currentPanelLanguage }); } catch { }
     try { codeBlockCollapseCtrl?.setLang?.(currentPanelLanguage); } catch { }
-    try { cmdPaletteNavUiCtrl?.refreshLang?.(); } catch { }
+    try { cmdPaletteNavUiCtrl?.setLang?.(currentPanelLanguage, { force: true }); } catch { }
     try { if (typeof renderAllStarBadgeViews === 'function') renderAllStarBadgeViews(); } catch { }
     try { if (typeof renderAllQuickPortalViews === 'function') renderAllQuickPortalViews(); } catch { }
   }
@@ -54924,7 +55156,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         document,
         'acv-quick-issue-pr-portal-doc-style',
         QUICK_PORTAL_MOD.buildQuickPortalCss(),
-        /$^/,
+        /(?:\.acv-qp-(?:group|pill|issue|pr|icon|compact|topbar)|\.ag-cp-community-strip|#dock-aux-context-bar)/,
         'quickPortal'
       );
       quickPortalDocumentStyleInjected = true;
@@ -89271,14 +89503,25 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       activeDisposers.add(() => window?.removeEventListener?.('beforeunload', onSessionStatusPageUnloadFlush));
     }
     try { ensureSidebarCustomNavEntriesMounted(); } catch { }
+    try { subscribeHostNativeI18nChanges(); } catch { }
     const coldStartSidebarHealTimers = [];
     for (const delayMs of [120, 400, 1000, 2400, 5000]) {
       const tid = setTimeout(() => {
         if (state.disposed || state.pluginSuspended) return;
         try { ensureSidebarCustomNavEntriesMounted(); } catch { }
+        try { subscribeHostNativeI18nChanges(); } catch { }
       }, delayMs);
       coldStartSidebarHealTimers.push(tid);
     }
+    activeDisposers.add(() => {
+      if (typeof hostNativeI18nUnsub === 'function') {
+        try { hostNativeI18nUnsub(); } catch { }
+        hostNativeI18nUnsub = null;
+      }
+      subscribedHostNativeI18nCtrl = null;
+      cachedHostNativeI18nCtrl = null;
+      cachedHostNativeI18nRoot = null;
+    });
     activeDisposers.add(() => {
       while (coldStartSidebarHealTimers.length) {
         const tid = coldStartSidebarHealTimers.pop();
@@ -89303,16 +89546,27 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     if (typeof MutationObserver === 'function' && document?.documentElement) {
       try {
         const docRootEl = document.documentElement;
+        const initAttrLang = String(
+          (typeof docRootEl.getAttribute === 'function' ? docRootEl.getAttribute('lang') : '') || docRootEl.lang || ''
+        ).trim();
+        if (initAttrLang && !lastObservedHostRawLang) lastObservedHostRawLang = initAttrLang;
         const hostLangObserver = new MutationObserver(() => {
-          if (state.disposed || hasExplicitPanelLanguage || resolveExplicitPanelLanguagePref()) return;
+          if (state.disposed) return;
           const rawAttrLang = String(
             (typeof docRootEl.getAttribute === 'function' ? docRootEl.getAttribute('lang') : '') || docRootEl.lang || ''
           ).trim();
+          const hasNativeStore = Boolean(subscribedHostNativeI18nCtrl || findHostNativeI18nController());
+          if (hasNativeStore && rawAttrLang) {
+            handleObservedHostLanguageChange(rawAttrLang, { fromNativeHostI18n: true });
+            return;
+          }
+          if (hasExplicitPanelLanguage || resolveExplicitPanelLanguagePref()) return;
           const nextHostLang = normalizePanelLanguageExact(rawAttrLang)
             || resolveHostClientLanguageSignal()
             || (rawAttrLang ? 'en' : null);
           if (nextHostLang && nextHostLang !== currentPanelLanguage) {
-            void applyPanelLanguage(nextHostLang, { persist: false, syncLocal: false });
+            if (rawAttrLang) lastObservedHostRawLang = rawAttrLang;
+            void applyPanelLanguage(nextHostLang, { persist: false, syncLocal: false, syncHostClient: false, fromHostSync: true });
           }
         });
         hostLangObserver.observe(docRootEl, { attributes: true, attributeFilter: ['lang'] });
@@ -90727,6 +90981,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             if (navCrossSessionScrollTimer) { clearTimeout(navCrossSessionScrollTimer); navCrossSessionScrollTimer = null; }
             if (navFlashEl) {
               try {
+                navFlashEl.classList?.remove?.('ag-nav-target-lock-flash');
                 navFlashEl.style.removeProperty('outline');
                 navFlashEl.style.removeProperty('outline-offset');
                 navFlashEl.style.removeProperty('border-radius');
@@ -91081,28 +91336,63 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             return known || null;
           };
 
+          const NAV_TARGET_LOCK_STYLE_ID = 'ag-nav-target-lock-style';
+          const ensureNavTargetLockStyle = () => {
+            if (typeof document === 'undefined' || !document.head || typeof document.getElementById !== 'function') return;
+            if (document.getElementById(NAV_TARGET_LOCK_STYLE_ID)) return;
+            const style = document.createElement('style');
+            style.id = NAV_TARGET_LOCK_STYLE_ID;
+            style.textContent = [
+              '@keyframes agNavTargetLockFade {',
+              '  0% { outline-color: transparent; box-shadow: 0 0 0 0 transparent; }',
+              '  16% { outline-color: color-mix(in srgb, var(--ag-nav-lock-accent) 78%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ag-nav-lock-accent) 16%, transparent); }',
+              '  48% { outline-color: color-mix(in srgb, var(--ag-nav-lock-accent) 68%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ag-nav-lock-accent) 10%, transparent); }',
+              '  100% { outline-color: transparent; box-shadow: 0 0 0 0 transparent; }',
+              '}',
+              '.ag-nav-target-lock-flash {',
+              '  --ag-nav-lock-accent: var(--ag-host-accent, var(--ag-host-focus-border, var(--primary, #3b82f6)));',
+              '  outline: 1.5px solid transparent;',
+              '  outline-offset: 4px;',
+              '  border-radius: 12px;',
+              '  animation: agNavTargetLockFade 1550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;',
+              '}',
+              ':root[data-founder-gold-theme="true"] .ag-nav-target-lock-flash,',
+              'body[data-founder-gold-theme="true"] .ag-nav-target-lock-flash {',
+              '  --ag-nav-lock-accent: var(--ag-host-accent, var(--ag-founder-gold-accent, #f5c451));',
+              '}',
+              '@media (prefers-reduced-motion: reduce) {',
+              '  .ag-nav-target-lock-flash { animation: none; outline-color: color-mix(in srgb, var(--ag-nav-lock-accent) 68%, transparent); transition: outline-color 240ms ease; }',
+              '}',
+              ':root[data-ag-lite-mode="true"] .ag-nav-target-lock-flash,',
+              'body[data-ag-lite-mode="true"] .ag-nav-target-lock-flash {',
+              '  animation: none;',
+              '  outline-color: color-mix(in srgb, var(--ag-nav-lock-accent) 70%, transparent);',
+              '  box-shadow: none;',
+              '  transition: outline-color 220ms ease;',
+              '}'
+            ].join('\n');
+            document.head.appendChild(style);
+          };
+
           const flashNavTargetEl = (el) => {
             if (!el) return;
             try {
+              ensureNavTargetLockStyle();
               if (navFlashTimer) { clearTimeout(navFlashTimer); navFlashTimer = null; }
               if (navFlashEl && navFlashEl !== el) {
-                navFlashEl.style.removeProperty('outline');
-                navFlashEl.style.removeProperty('outline-offset');
-                navFlashEl.style.removeProperty('border-radius');
+                navFlashEl.classList?.remove?.('ag-nav-target-lock-flash');
               }
               navFlashEl = el;
-              el.style.outline = '2px solid rgba(79, 140, 255, 0.72)';
-              el.style.outlineOffset = '4px';
-              el.style.borderRadius = '12px';
+              el.classList?.remove?.('ag-nav-target-lock-flash');
+              void el.offsetWidth;
+              el.classList?.add?.('ag-nav-target-lock-flash');
               navFlashTimer = setTimeout(() => {
                 navFlashTimer = null;
                 try {
-                  el.style.removeProperty('outline');
-                  el.style.removeProperty('outline-offset');
-                  el.style.removeProperty('border-radius');
+                  el.classList?.remove?.('ag-nav-target-lock-flash');
                 } catch { }
                 if (navFlashEl === el) navFlashEl = null;
-              }, 1150);
+              }, 1600);
             } catch { }
           };
 
@@ -91563,6 +91853,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           }
           if (typeof cmdPaletteNavUiCtrl?.mount === 'function') cmdPaletteNavUiCtrl.mount();
           else if (typeof cmdPaletteNavUiCtrl?.start === 'function') cmdPaletteNavUiCtrl.start();
+          try { cmdPaletteNavUiCtrl?.setLang?.(currentPanelLanguage, { force: true }); } catch { }
         }
       } catch {
         try { disposeRsiNavSuiteResources?.(); } catch { }

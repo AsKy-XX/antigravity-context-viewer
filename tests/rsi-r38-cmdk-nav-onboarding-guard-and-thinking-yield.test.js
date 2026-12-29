@@ -716,8 +716,8 @@ test('R38-4: data-ag-thinking-active="true" 毛玻璃降级契约、零 backdrop
     css,
     /html\[data-ag-thinking-active="true"\]\s+#ag-cmdk-nav-root\s+\.ag-nav-capsule,\s*\nhtml\[data-ag-thinking-active="true"\]\s+#ag-cmdk-nav-root\s+\.ag-star-guide-popover,\s*\nhtml\[data-ag-thinking-active="true"\]\s+#ag-cmdk-nav-root\s+\.ag-nav-toast,\s*\nhtml\[data-ag-thinking-active="true"\]\s+#ag-cmdk-nav-root\s+\.ag-cp-drawer,\s*\nhtml\[data-ag-thinking-active="true"\]\s+#ag-cmdk-nav-root\s+\.ag-cp-panel\s*\{[\s\S]*?backdrop-filter:\s*none !important;[\s\S]*?-webkit-backdrop-filter:\s*none !important;[\s\S]*?background:\s*var\(--ag-cp-thinking-bg/
   );
-  assert.match(css, /--ag-cp-thinking-bg:\s*rgba\(24,\s*26,\s*31,\s*0\.96\)/);
-  assert.match(css, /--ag-cp-thinking-bg:\s*rgba\(248,\s*250,\s*252,\s*0\.97\)/);
+  assert.match(css, /--ag-cp-thinking-bg:\s*var\(--ag-panel-popover-bg,\s*var\(--ag-host-surface,\s*#1e1e20\)\)/);
+  assert.match(css, /--ag-cp-thinking-bg:\s*var\(--ag-panel-popover-bg,\s*var\(--ag-host-surface,\s*#f8f9fa\)\)/);
 
   const browserExe = findBrowserExecutable();
   if (!browserExe) {
