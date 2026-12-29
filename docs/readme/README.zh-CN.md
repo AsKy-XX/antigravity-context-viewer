@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.26 (2026-12-30)</b> · 提问导航新增纯图标胶囊样式与毛玻璃、底色深浅滑块并优化 1 度浅默认底色；无工作区纯对话会话补齐顶栏概览开关与右侧精简概览面板兜底；主进程加载器自动优先读取更新版 live-runtime 消除锁盘版本漂移 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.27 (2026-12-30)</b> · Smooth 风格 13 分类短页设置与极简更新卡、全站布尔开关对齐客户端强调色; 修复 Antigravity 2.43.1 概览面板与顶栏开关缺失并新增右上角插件更新小提醒; 20px 极简媒体展开图标、弹窗弱边框深阴影与 226px 收窄快捷切号弹窗 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
