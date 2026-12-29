@@ -1067,6 +1067,17 @@ const {
         justify-content: center;
         line-height: 1;
       }
+      .ctx-ext-detect-sync-status {
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: var(--ag-host-fg-secondary, var(--ag-ns-muted, inherit));
+      }
+      .ctx-ext-detect-sync-status.is-synced {
+        color: var(--ag-host-accent-text, var(--ag-ns-accent, inherit));
+      }
+      .ctx-ext-detect-sync-status[hidden] {
+        display: none !important;
+      }
       .ctx-ext-detect-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1539,6 +1550,7 @@ const {
     let subagentSlotsExpanded = false;
     let detectState = { providerKey: null, loading: false, query: '', entries: null, error: '' };
     let detectReqSeq = 0;
+    let detectRunSeq = 0;
     let detectTimeoutId = null;
     let editEpoch = 0;
     let removedRecords = [];
@@ -1632,7 +1644,8 @@ const {
     }
 
     function invalidatePendingDetect() {
-      detectReqSeq += 1;
+      detectRunSeq += 1;
+      detectReqSeq = detectRunSeq;
       clearDetectTimeout();
     }
 
@@ -2985,6 +2998,62 @@ const {
         const detectBtn = doc.createElement('button');
         detectBtn.type = 'button';
         detectBtn.className = 'ctx-ext-btn';
+        const isLivePanelAttached = () => {
+          if (disposed) return false;
+          const liveContainer = typeof getContainer === 'function' ? getContainer() : container;
+          if (!liveContainer) return false;
+          if (panel.parentNode !== providerHost) return false;
+          if (panel.isConnected === false || providerHost.isConnected === false) return false;
+          if (typeof liveContainer.contains === 'function') {
+            return liveContainer.contains(providerHost);
+          }
+          return providerHost.parentNode === liveContainer;
+        };
+
+        const applyDetectedMetadataToExistingModel = (existing, detected) => {
+          if (!existing || typeof existing !== 'object' || !detected || typeof detected !== 'object') return false;
+          let changed = false;
+          const nextContext = sanitizeExtPositiveInt(detected.context, 1024, MAX_EXT_TOKENS);
+          if (nextContext !== undefined && existing.context !== nextContext) {
+            existing.context = nextContext;
+            changed = true;
+          }
+          const nextOutput = sanitizeExtPositiveInt(detected.output, 256, MAX_EXT_TOKENS);
+          if (nextOutput !== undefined && existing.output !== nextOutput) {
+            existing.output = nextOutput;
+            changed = true;
+          }
+          if (typeof detected.vision === 'boolean' && Boolean(existing.vision) !== detected.vision) {
+            existing.vision = detected.vision;
+            changed = true;
+          }
+          const hasExistingLevels = Array.isArray(existing.levels) && existing.levels.length > 0;
+          const detectedLevels = Array.isArray(detected.levels)
+            ? ALL_EFFORT_KEYS.filter((k) => detected.levels.includes(k))
+            : [];
+          if (!hasExistingLevels && detectedLevels.length > 1) {
+            const existingEffort = typeof existing.effort === 'string' ? existing.effort.trim().toLowerCase() : '';
+            const canGroupWithThinking = !(existing.thinking === false && existingEffort && existingEffort !== 'none');
+            if (canGroupWithThinking) {
+              if (existingEffort && ALL_EFFORT_KEYS.includes(existingEffort)) {
+                existing.levels = detectedLevels.includes(existingEffort)
+                  ? detectedLevels.slice()
+                  : ALL_EFFORT_KEYS.filter((k) => detectedLevels.includes(k) || k === existingEffort);
+              } else {
+                existing.levels = detectedLevels.slice();
+                const fallbackEffort = typeof detected.effort === 'string' && detectedLevels.includes(detected.effort)
+                  ? detected.effort
+                  : (detectedLevels.includes('high') ? 'high' : detectedLevels[0]);
+                if (!existingEffort && fallbackEffort) {
+                  existing.effort = fallbackEffort;
+                }
+              }
+              changed = true;
+            }
+          }
+          return changed;
+        };
+
         const syncDetectBtnState = (isDetecting) => {
           detectBtn.disabled = false;
           detectBtn.setAttribute('data-action', isDetecting ? 'cancel-detect' : 'detect-models');
@@ -3001,21 +3070,26 @@ const {
             cancelDetectSearchRaf();
             resetDetectFilterMemo();
             detectState = { providerKey: null, loading: false, query: '', entries: null, error: '' };
-            if (!patchDetectBoxInPlace()) renderActiveProviderPanelInPlace();
-            inPlacePatchCount += 1;
-            lastRenderSignature = computeRenderSignature();
+            if (!patchDetectBoxInPlace()) {
+              render({ force: true });
+            } else {
+              inPlacePatchCount += 1;
+              lastRenderSignature = computeRenderSignature();
+            }
             return;
           }
           if (typeof callApi !== 'function') return;
           cancelDetectSearchRaf();
           resetDetectFilterMemo();
-          const reqSeq = ++detectReqSeq;
+          const runSeq = ++detectRunSeq;
+          detectReqSeq = runSeq;
           const targetProviderKey = cur._key;
           clearDetectTimeout();
           detectState = { providerKey: targetProviderKey, loading: true, query: '', entries: null, error: '' };
           syncDetectBtnState(true);
           const prevDetectBox = panel.querySelector?.('.ctx-ext-detect-box');
           if (prevDetectBox) prevDetectBox.remove();
+          lastRenderSignature = computeRenderSignature();
           let timedOut = false;
           try {
             const effectiveAllowLan = cur.allowLanHttp === true;
@@ -3052,16 +3126,17 @@ const {
               }, detectTimeoutMs);
             });
             const res = await Promise.race([detectPromise, timeoutPromise]);
-            if (disposed || reqSeq !== detectReqSeq) return;
+            if (disposed || runSeq !== detectRunSeq) return;
             clearDetectTimeout();
             if (!res?.ok) throw new Error(res?.error || trExt('extModels.err.detectFailed', null, 'Detection failed'));
             const detectedEntries = prepareDetectEntriesSearchIndex(Array.isArray(res.entries) ? res.entries : [], detectFilterMemo);
             resetDetectFilterMemo();
             detectState = { providerKey: targetProviderKey, loading: false, query: '', entries: detectedEntries, error: '' };
           } catch (err) {
-            if (disposed || reqSeq !== detectReqSeq) return;
+            if (disposed || runSeq !== detectRunSeq) return;
             if (timedOut) {
-              detectReqSeq += 1;
+              detectRunSeq += 1;
+              detectReqSeq = detectRunSeq;
             }
             clearDetectTimeout();
             resetDetectFilterMemo();
@@ -3074,8 +3149,11 @@ const {
             };
           }
           if (!disposed && activeProviderKey === targetProviderKey) {
-            if (!patchDetectBoxInPlace()) renderActiveProviderPanelInPlace();
-            lastRenderSignature = computeRenderSignature();
+            if (!patchDetectBoxInPlace()) {
+              render({ force: true });
+            } else {
+              lastRenderSignature = computeRenderSignature();
+            }
           }
         });
         toolbar.appendChild(detectBtn);
@@ -3683,6 +3761,45 @@ const {
             const getFilteredEntries = () => filterDetectEntries(detectState.entries, detectState.query, detectFilterMemo);
             const detectItemPool = new Map();
             let lastDetectVisibleSig = '';
+            const findExistingModelByDetectedId = (detectedId) => {
+              const target = String(detectedId || '').trim();
+              if (!target) return null;
+              return (cur.models || []).find((m) => m && (
+                String(m.id || '').trim() === target
+                || (m.upstreamId && String(m.upstreamId).trim() === target)
+              )) || null;
+            };
+            const countMatchedExistingModels = () => {
+              let matched = 0;
+              for (const item of detectState.entries) {
+                if (item?.model?.id && findExistingModelByDetectedId(item.model.id)) {
+                  matched += 1;
+                }
+              }
+              return matched;
+            };
+            const syncMetaBtn = doc.createElement('button');
+            syncMetaBtn.type = 'button';
+            syncMetaBtn.className = 'ctx-ext-btn ctx-ext-detect-btn';
+            syncMetaBtn.setAttribute('data-action', 'sync-existing-metadata');
+            syncMetaBtn.textContent = trExt('extModels.detect.syncExisting', null, 'Sync Existing Metadata');
+            const syncStatusEl = doc.createElement('div');
+            syncStatusEl.className = 'ctx-ext-detect-sync-status';
+            syncStatusEl.setAttribute('data-detect-sync-status', 'true');
+            syncStatusEl.setAttribute('role', 'status');
+            syncStatusEl.setAttribute('aria-live', 'polite');
+            syncStatusEl.hidden = true;
+            const refreshSyncMetaBtnAttachment = () => {
+              const matchedCnt = countMatchedExistingModels();
+              if (matchedCnt > 0) {
+                if (syncMetaBtn.parentNode !== dTop) dTop.appendChild(syncMetaBtn);
+              } else {
+                if (syncMetaBtn.parentNode === dTop) syncMetaBtn.remove();
+                syncStatusEl.hidden = true;
+                syncStatusEl.textContent = '';
+                syncStatusEl.classList.remove('is-synced');
+              }
+            };
 
             const getOrCreateDetectItem = (mData) => {
               let cached = detectItemPool.get(mData.id);
@@ -3693,11 +3810,14 @@ const {
               cb.type = 'checkbox';
               cb.addEventListener('change', () => {
                 if (cb.checked) {
-                  if (!cur.models.some((m) => m.id === mData.id)) {
+                  if (!findExistingModelByDetectedId(mData.id)) {
                     cur.models.push({ ...mData, enabled: true });
                   }
                 } else {
-                  const idx = cur.models.findIndex((m) => m.id === mData.id);
+                  const idx = cur.models.findIndex((m) => m && (
+                    String(m.id || '').trim() === String(mData.id || '').trim()
+                    || (m.upstreamId && String(m.upstreamId).trim() === String(mData.id || '').trim())
+                  ));
                   if (idx >= 0) {
                     const rm = cur.models[idx];
                     if (rm.slot != null) removedRecords.push({ provider: cur.id, id: rm.id, slot: rm.slot });
@@ -3707,6 +3827,7 @@ const {
                     cur.models.splice(idx, 1);
                   }
                 }
+                refreshSyncMetaBtnAttachment();
                 syncProviderCountInPlace(container, cur);
                 renderModelsListInPlace();
                 if (subCfg.mode === 'custom') renderSubagentBodyInPlace();
@@ -3728,7 +3849,12 @@ const {
 
             const renderDetectGrid = () => {
               detectFilterMemo.gridRenderCount += 1;
-              const selectedIds = new Set((cur.models || []).map((m) => m?.id));
+              const selectedIds = new Set();
+              for (const m of (cur.models || [])) {
+                if (!m) continue;
+                if (m.id) selectedIds.add(String(m.id).trim());
+                if (m.upstreamId) selectedIds.add(String(m.upstreamId).trim());
+              }
               const slice = getFilteredEntries().slice(0, 60);
               const visibleSig = slice.map((item) => item.model.id).join('\u0001');
               if (visibleSig === lastDetectVisibleSig && dGrid.children.length === slice.length) {
@@ -3789,13 +3915,12 @@ const {
             selAllBtn.textContent = trExt('extModels.detect.selectAll', null, 'Select All');
             selAllBtn.addEventListener('click', () => {
               cancelDetectSearchRaf();
-              const existingIds = new Set((cur.models || []).map((m) => m?.id));
               for (const item of getFilteredEntries()) {
-                if (!existingIds.has(item.model.id)) {
-                  existingIds.add(item.model.id);
+                if (item?.model?.id && !findExistingModelByDetectedId(item.model.id)) {
                   cur.models.push({ ...item.model, enabled: true });
                 }
               }
+              refreshSyncMetaBtnAttachment();
               syncProviderCountInPlace(container, cur);
               renderDetectGrid();
               renderModelsListInPlace();
@@ -3814,12 +3939,49 @@ const {
               cancelDetectSearchRaf();
               resetDetectFilterMemo();
               detectState = { providerKey: null, loading: false, query: '', entries: null, error: '' };
-              if (!patchDetectBoxInPlace()) renderActiveProviderPanelInPlace();
-              inPlacePatchCount += 1;
-              lastRenderSignature = computeRenderSignature();
+              if (!patchDetectBoxInPlace()) {
+                render({ force: true });
+              } else {
+                inPlacePatchCount += 1;
+                lastRenderSignature = computeRenderSignature();
+              }
             });
             dTop.appendChild(doneBtn);
+
+            syncMetaBtn.addEventListener('click', () => {
+              let updatedCount = 0;
+              for (const item of detectState.entries) {
+                const dModel = item?.model;
+                if (!dModel?.id) continue;
+                const existing = findExistingModelByDetectedId(dModel.id);
+                if (!existing) continue;
+                if (applyDetectedMetadataToExistingModel(existing, dModel)) {
+                  updatedCount += 1;
+                }
+              }
+              syncStatusEl.hidden = false;
+              if (updatedCount > 0) {
+                syncStatusEl.classList.add('is-synced');
+                syncStatusEl.textContent = trExt(
+                  'extModels.detect.syncedCount',
+                  { count: updatedCount },
+                  'Synced context, output, and capability metadata for {count} existing model(s)'
+                );
+                renderModelsListInPlace();
+                inPlacePatchCount += 1;
+                markDirtyInPlace();
+              } else {
+                syncStatusEl.classList.remove('is-synced');
+                syncStatusEl.textContent = trExt(
+                  'extModels.detect.alreadyUpToDate',
+                  null,
+                  'Existing models are already up to date'
+                );
+              }
+            });
+            refreshSyncMetaBtnAttachment();
             dBox.appendChild(dTop);
+            dBox.appendChild(syncStatusEl);
 
             renderDetectGrid();
             dBox.appendChild(dGrid);
@@ -3828,7 +3990,7 @@ const {
         };
 
         patchDetectBoxInPlace = () => {
-          if (disposed || panel.parentNode !== providerHost || activeProviderKey !== cur._key) return false;
+          if (!isLivePanelAttached() || activeProviderKey !== cur._key) return false;
           const snap = captureFocusSnapshot(container);
           syncDetectBtnState(Boolean(detectState.loading && detectState.providerKey === cur._key));
           const oldBox = panel.querySelector?.('.ctx-ext-detect-box');
@@ -4174,6 +4336,7 @@ const {
         isDirty,
         editEpoch,
         detectReqSeq,
+        detectRunSeq,
         detectLoading: Boolean(detectState.loading),
         providerCount: workingProviders.length,
         renderCount,
