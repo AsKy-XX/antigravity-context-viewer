@@ -1,20 +1,20 @@
-# v1.2.28
+# v1.2.29
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.28_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.28_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.28_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.28.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.29_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.29_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.29_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.29.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **左下角快捷切号等宽一体化向上展开 & 右侧浮动圆角概览卡片**. 将左下角快捷切号弹窗与当前账号底栏 0px 无缝融合为统一表面与连续 1px 外框的一体化向上展开卡片, 实时跟随侧栏拖拽拉宽至 `240px`/`300px+` 等宽适配并移除底部冗余紫色高光圈; 将右侧精简概览面板重塑为距右边 `10px`、`12px` 圆角、高度随内容收口的浮动卡片, 修复未按下原生概览按钮时误挂重复开关的问题, 并优化底栏排布使 `刚刚更新` 与 `✦ 创世铭牌` 单行完整展示不截断.
-- **书签抽屉原生暗色重构、设置页实时导航胶囊预览与技能管理弹窗修复**. 重设计消息书签面板配色以贴合深邃宿主暗色表面, 升级强调色 `☆ 添加书签` 与无边框幽灵清空/移除按钮及圆角书签卡片行; 在 Context Viewer 设置页调整提问导航模糊度、深浅与样式时在视口右侧实时展示展开态导航胶囊作为参考; 修复设置页内点击 `技能与插件管理 -> 打开管理面板` 无响应的问题, 改为在活跃 `[data-base-ui-portal]` 内顶层挂载并隔离 `Esc` 关闭事件.
-- **设置页左侧导航激活态严格隔离**. 采样并锁存宿主官方导航非激活灰阶色值, 仅对之前处于激活态的官方条目做精准失活, 彻底消除点击 `Context Viewer` 等插件设置入口时导致全部官方导航项意外变亮泛白的问题, 继续优化.
+- **上下文 100% 未归因根治与切换首帧防闪屏**. 修复无外层 step 编号的 `gen_metadata` 数据库记录被丢弃以及尾部轻量行覆盖前序多分类分组的问题, 扩展尾部扫描与富分组结转回填并随 `turnState` 直出 `contextFromDb`, 同步在精简右侧栏补齐会话级富上下文缓存、`compositionFromSteps` 兜底与 `breakdownPending` 加载守护, 消除切换会话瞬间闪现假 100% 未归因.
+- **左侧栏同级技能与插件常驻页及双通道 IPC 2.5s 故障切换**. 在左侧主导航新增与上下文汇总、社区讨论同级的 `技能与插件` 独立入口与 32 语种本地化, 适配 `<126px` 窄图标轨并与设置页 `打开管理面板` 无缝联动, 提供缓存瞬开与宿主主题对齐的暗/浅色全页管理视图; 同步修正 `native-sidecar` 与 `electron-ipc` 双通道优先级并加入 2.5 秒超时自动故障切换与超时重试按钮, 避免加载卡死.
+- **精简概览底栏金色 GitHub 编号单行排版与 7D 重置文案防裁切**. 将精简概览底栏已领创世铭牌精简为金色 GitHub 图标加 `NO.{num}` 并在悬停提示保留完整铭牌信息, 去除刷新按钮前多余圆点并锁定单行 `nowrap` 排布避免陈旧状态折行错位, 同时补足 7D 重置倒计时行高与底边距消除底部裁切, 继续优化.
 
 ### 致谢
 
@@ -22,27 +22,39 @@
 
 </details>
 
-<details id="v1228-en">
+<details id="v1229-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.28_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.28_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.28_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.28.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.29_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.29_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.29_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.29.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Seamless Equal-Width Docked Account Switcher & Floating Rounded Overview Card**. Merged the bottom-left quick account switcher seamlessly upward onto the current account bar with a `0px` joint, unified surface, continuous `1px` perimeter border, live width tracking across `240px` to `300px+` sidebars, and no bottom purple ring; redesigned the compact right-hand Overview pane into an inset `10px` floating `12px`-rounded card hugging its content height, prevented duplicate toggles when the native Overview button is unpressed, and kept `Just updated` plus the founder badge untruncated in the footer.
-- **Native-Palette Bookmark Drawer, Live Settings Nav Preview & Skills Manager Modal Fix**. Redesigned the Message Bookmarks drawer with a deep host-aligned surface, accent-tinted add action, borderless ghost clear/remove controls, and rounded card rows; kept the expanded Question Navigation capsule visible live in the right margin while tuning blur, tone, and style in Settings; and fixed the Skills & Plugins Manager modal failing to open from Settings by hoisting action scope and mounting above Settings inside `[data-base-ui-portal]` with isolated `Esc` handling.
-- **Strict Settings Sidebar Active-Highlight Isolation**. Sampled and preserved native inactive muted colors while deactivating only the previously active official tab, preventing official Settings sidebar items from accidentally brightening when selecting `Context Viewer` or other plugin tabs, with continued optimizations.
+- **Root Fix for 100% Unattributed Context & First-Frame Switch Guard**. Retained stepless `gen_metadata` context breakdown rows via inner step hints, carried forward rich multi-category groups past lightweight tail rows with deep fallback lookup, attached fast `contextFromDb` directly on `turnState`, and added per-session rich DB caching, `compositionFromSteps` fallback, and `breakdownPending` protection in the compact right pane so switching sessions never flashes a fake 100% Unattributed bar.
+- **Left-Sidebar Peer Skills & Plugins Full Page & 2.5s Dual-Mode IPC Failover**. Added a left-sidebar peer `Skills & Plugins` entry alongside Context Insights and Community Lounge across all 32 locales with `<126px` narrow icon-rail support, mutual exclusion, instant cached re-open, host-theme dark/light surfaces, and seamless jump from Settings; fixed `native-sidecar` vs `electron-ipc` transport priority with 2.5s failover and actionable timeout retry to eliminate stuck loading states.
+- **Single-Row Golden GitHub Serial Footer & Unclipped 7D Reset Line**. Condensed the claimed compact footer founder pill to the golden GitHub Octocat icon plus `NO.{num}` while preserving the full nameplate in tooltip and `aria-label`, removed the stray middot before the refresh button with strict single-row `nowrap` alignment under stale quota timestamps, and increased 7D reset countdown line-height and spacing to prevent bottom glyph clipping, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.29 - 2026-12-30
+
+### 简体中文
+- 上下文 100% 未归因根治与切换首帧防闪屏. 保留无外层 step 的 `gen_metadata` 分段行并结转尾部轻量行前序富分组, 随 `turnState` 直出 `contextFromDb` 并配合精简右栏会话级缓存与 `breakdownPending` 护栏彻底消除切会话瞬闪假 100% 未归因.
+- 左侧栏同级技能与插件常驻页及双通道 IPC 2.5s 故障切换. 新增 32 语种左栏同级 `技能与插件` 全页视图、`<126px` 窄图标轨适配、设置页无缝跳转与暗/浅宿主主题重设计, 同步修复 `native-sidecar` 与 `electron-ipc` 双通道优先级及 2.5 秒超时切回与重试引导.
+- 精简概览底栏金色 GitHub 编号单行排版与 7D 重置文案防裁切. 将底栏创世铭牌精简为金色 GitHub 图标加 `NO.{num}` 并在悬停保留完整信息, 去除刷新按钮前圆点与陈旧状态双行折行并消除 7D 重置倒计时底部裁切, 继续优化.
+
+### English
+- Root fix for 100% unattributed context and first-frame switch guard. Retained stepless `gen_metadata` rows, carried rich groups past lightweight tail rows, attached `contextFromDb` to `turnState`, and guarded first-frame switching with per-session caching and `breakdownPending`.
+- Left-sidebar peer Skills & Plugins full page and 2.5s dual-mode IPC failover. Added a 32-locale sidebar peer Skills & Plugins full page with `<126px` narrow rail, Settings jump, and host-aligned dark/light styling alongside 2.5s `native-sidecar`/`electron-ipc` failover and timeout retry.
+- Single-row golden GitHub serial footer and unclipped 7D reset line. Condensed the compact founder badge to golden GitHub icon plus `NO.{num}` with full tooltip, removed the middot before refresh for strict single-row stale-footer alignment, and fixed bottom clipping on the 7D reset line, with continued optimizations.
 
 ## v1.2.28 - 2026-12-30
 
