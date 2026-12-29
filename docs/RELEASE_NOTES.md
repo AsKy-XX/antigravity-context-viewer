@@ -1,52 +1,70 @@
-# v1.2.24
+# v1.2.25
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.24_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.24_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.24_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.24.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.25_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.25_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.25_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.25.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **原生插件模式宿主模型选单发现与 Redux 自愈 (`#161`)**. 在纯插件与实时注入模式下自动从 React Fiber 发现宿主 ConnectRPC 客户端, 并在缺失已启用外部模型时带冷却保护触发 `GetUserStatus` 刷新与 `userStatus/setUserStatus` 回写, 解决外部模型已导入却不显示在模型选择器中的问题.
-- **多插件共存场景 Language Server 实时目录巡检与劫持自愈 (`#161`)**. 启用外部模型时按 12s 节流执行本地内存级 `GetUserStatus({})` 核验, 当共存插件覆写 `SetCloudCodeURL` 或冲刷模型缓存导致外部模型消失时立即重绑并刷新模型目录, 无需额外手动开启上下文覆写区的自动重连开关.
-- **Sidecar `/api/custom-models` 补齐 `ensureBound` 与外部模型防失绑默认护航 (`#161`)**. 补齐 Sidecar 面板路由的 `ensureBound: true` 启动与强制目录刷新逻辑, 并在启用外部模型时自动启用反代防失绑保护.
-- **本插件宿主反代探活与第三方 `--cloud_code_endpoint` 识别区分 (`#161`)**. 新增 `/__acv_cloudcode_proxy_ping` 探活路由与 `X-ACV-CloudCode-Proxy: 1` 标识头, 仅对本插件宿主固定反代执行礼让, 避免第三方包装器注入 `--cloud_code_endpoint` 时误让出已启用的自定义模型代理, 继续优化.
+- **精简右侧栏底栏单行 `22px` 重构与纯图标快捷 Issue / PR 入口**. 将精简底栏与快捷反馈入口重构为单行 `22px` 对齐结构并提供纯图标按钮, 修复冷启动延迟样式表拆分门控导致的底栏错位与按钮样式丢失.
+- **悬浮提问导航胶囊 32 语种实时同步、宿主配色对齐与平滑锁定框**. 悬浮提问导航胶囊全面接入 32 语种即时切换与宿主客户端表面配色引擎, 跳转定位时呈现跟随客户端强调色的平滑淡入淡出锁定框.
+- **插件 32 语种与 Antigravity 原生 `I18nProvider` 双向免重启语言同步**. 统一插件 32 语种滚动滚轮与宿主原生界面语言状态及运行时 DOM 翻译覆盖层, 切换语言即时双向联动且无需重启客户端.
+- **用量报告工坊单文件 HTML GitHub Pages 托管、新对话预填加固与 Sheet A 勋章精修 (`PR #652`)**. 导出脱敏单文件交互式 HTML 至隔离暂存区并附带 SHA-256 校验与 `Ctrl+V` 持久化粘贴引导横幅（全量 32 语种）, 强化新对话输入框延迟重挂载预填稳定性, 并升级 Sheet A 20 枚 RGBA WebP 荣誉勋章.
+- **思考链路容器免折叠与免快捷操作条排除 (`PR #654`, 关闭 `#653`)**. 在长代码块折叠与代码块快捷操作条中精准识别并排除 Thinking / Thought 思考容器, 保护流式与历史思考内容原样完整展示而不误伤正文代码块, 继续优化.
 
 ### 致谢
 
-- 感谢社区用户 [@2746785916-max](https://github.com/2746785916-max) (`#161`) 持续反馈多插件共存与原生插件模式下的外部模型选择器复现线索.
+- 感谢社区贡献者 [@Leon40818](https://github.com/Leon40818) 提交 `PR #652`（用量报告单文件 HTML 托管、新对话预填加固与勋章精修）及 `PR #654`（修复 `#653` 思考容器误折叠问题）.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1224-en">
+<details id="v1225-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.24_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.24_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.24_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.24.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.25_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.25_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.25_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.25.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Native Plugin Host Model Picker Discovery & Redux Self-Heal (`#161`)**. Discovers the host ConnectRPC client directly from React Fiber context providers in pure Native Plugin and live modes, retrying `GetUserStatus` with `forceRefresh` fallback and dispatching `userStatus/setUserStatus` under cooldown-guarded self-heal so imported custom models appear reliably in the model selector.
-- **Coexisting-Plugin Live LS Catalog Verification & Hijack Recovery (`#161`)**. Performs throttled 12s in-memory `GetUserStatus({})` catalog checks whenever custom models are enabled, automatically rebinding `SetCloudCodeURL` and refreshing the catalog if a coexisting plugin overwrites Language Server state, even without manually toggling Context Override Auto-Rebind.
-- **Sidecar `/api/custom-models` `ensureBound` Support & Custom-Model Auto-Rebind Protection (`#161`)**. Added `ensureBound: true` proxy startup and forced catalog refresh handling to the Sidecar panel route and enabled proxy auto-rebind protection by default whenever custom models are active.
-- **ACV Host Proxy Ping Probe vs Third-Party `--cloud_code_endpoint` Detection (`#161`)**. Added the `/__acv_cloudcode_proxy_ping` route with `X-ACV-CloudCode-Proxy: 1` so Sidecar only yields to our own host fixed proxy and never yields enabled custom models to third-party `--cloud_code_endpoint` wrappers, with continued optimizations.
+- **Compact Right-Pane Single-Row `22px` Footer & Crisp Icon-Only Quick Issue / PR Buttons**. Redesigned the compact right-pane footer into a single-row `22px` layout with crisp icon-only Quick Issue and PR action triggers, fixing cold-start lazy stylesheet split gating that previously left footer button styles unstyled.
+- **Floating Question Navigation Capsule 32-Language Live Sync, Host Surface Theme Alignment & Fade Lock Frame**. Wired the Floating Question Navigation Capsule to live 32-language switching and host client surface theme tokens, and upgraded jump-target highlighting to a smooth fade-in/fade-out frame synced with the client accent color.
+- **Bidirectional Zero-Restart Host & Plugin Language Sync**. Unified the plugin's 32-language wheel with Antigravity's native `I18nProvider` UI language state and runtime DOM translation overlay so switching languages propagates in both directions immediately without restarting the client.
+- **Usage Report Studio Single-File HTML GitHub Pages Staging, Hardened New-Chat Prefill & Sheet A Crest Art (`PR #652`)**. Stages privacy-sanitized single-file interactive HTML bundles with SHA-256 verification and a persistent 32-language `Ctrl+V` handoff banner, hardens new-chat composer prefill against delayed React remounts, and refines all 20 Sheet A RGBA WebP achievement crests.
+- **Thinking / Thought-Chain Container Exclusion from Code Collapse & Quick-Action Bars (`PR #654`, closes `#653`)**. Accurately excludes thinking and thought-chain containers from long code-block collapsing and quick-action bar injection while keeping official assistant code blocks working normally, with continued optimizations.
 
 ### Credits
 
-- Thanks to community reporter [@2746785916-max](https://github.com/2746785916-max) (`#161`) for detailed follow-up diagnostics on Native Plugin and coexisting-plugin custom model visibility.
+- Thanks to community contributor [@Leon40818](https://github.com/Leon40818) for `PR #652` (Usage Report single-file HTML GitHub Pages staging, hardened composer prefill, and Sheet A crests) and `PR #654` (fixing `#653` thinking-container code collapse exclusion).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.25 - 2026-12-29
+
+### 简体中文
+- 精简右侧栏底栏单行 `22px` 重构与纯图标快捷 Issue / PR 入口. 重构精简底栏与快捷反馈图标按钮布局并修复冷启动样式拆分门控漏加载问题.
+- 悬浮提问导航胶囊 32 语种实时同步、宿主主题对齐与平滑强调色锁定框. 接入 32 语种即时切换与宿主表面配色引擎, 跳转目标高亮改为强调色平滑淡入淡出锁定框.
+- 插件与宿主客户端双向免重启语言同步. 打通 32 语种滚轮与 Antigravity 原生 `I18nProvider` 客户端界面语言及运行时 DOM 汉化层实时联动.
+- 用量报告工坊单文件 HTML GitHub Pages 托管、新对话预填加固与 Sheet A 勋章精修 (`PR #652`, 感谢 `@Leon40818`). 新增单文件交互 HTML 隔离暂存、32 语种持久化 `Ctrl+V` 托管引导横幅与 20 枚 RGBA WebP 勋章精修, 并强化暂存上限与隐私底线校验.
+- 思考链路容器免折叠与免快捷操作条排除 (`PR #654`, 关闭 `#653`, 感谢 `@Leon40818`). 将 Thinking / Thought 思考容器排除出长代码块折叠与快捷操作条作用域并补齐增量自愈回收, 继续优化.
+
+### English
+- Compact right-pane single-row `22px` footer redesign and crisp icon-only Quick Issue / PR buttons. Rebuilt the compact footer layout with icon-only action buttons and fixed cold-start lazy stylesheet split gating.
+- Floating Question Navigation Capsule 32-language live sync, host surface theme alignment, and client-accent smooth fade lock frame. Connected the navigation capsule to live 32-language switching, host surface theme tokens, and smooth accent fade-in/fade-out target locks.
+- Bidirectional zero-restart host/plugin language sync. Unified the plugin 32-language wheel with Antigravity's native `I18nProvider` language state and runtime DOM translation overlay.
+- Usage Report Studio single-file HTML GitHub Pages staging, hardened new-chat prefill, and Sheet A crest refinement (`PR #652`, thanks `@Leon40818`). Added sanitized single-file HTML staging, 32-language persistent `Ctrl+V` handoff banner, 20 refined RGBA WebP crests, staging cap, and backend privacy floor enforcement.
+- Thinking / thought-chain container exclusion from code collapse and quick-action bars (`PR #654`, closes `#653`, thanks `@Leon40818`). Excluded thinking containers from code-block collapsing and quick-action bars with incremental self-heal detachment, with continued optimizations.
 
 ## v1.2.24 - 2026-12-29
 
