@@ -44,9 +44,9 @@ All screenshots are 1:1 live captures from the desktop client using fictional ac
 
 ### Compact Mode — Everyday Minimal View
 
-Prefer a quiet chat window without the 12-card studio? Compact Mode keeps only the live topbar telemetry capsule (`1.1 MB`, 5H/7D rings, context %, streaming `tok/s`), dual-row composer status bar, floating context orb, and navigation capsule.
+Prefer a quiet chat window without the 12-card studio? Compact Mode embeds the live **Context** breakdown, auto-compact threshold, and **5H/7D Quota** directly inside the native right-side Overview panel, paired with the dual-row composer status bar and floating navigation capsule.
 
-<p align="center"><a href="docs/assets/feature-compact-en.webp"><img src="docs/assets/feature-compact-en.webp" width="960" alt="Real Antigravity desktop capture in Compact Mode showing live telemetry capsule, dual-row composer status bar, and floating navigation capsule" /></a></p>
+<p align="center"><a href="docs/assets/feature-compact-en.webp"><img src="docs/assets/feature-compact-en.webp" width="960" alt="Real Antigravity desktop capture in Compact Mode showing the embedded right-side Overview Context and Quota panel, dual-row composer status bar, and floating navigation capsule" /></a></p>
 
 ### 01　Trace a request to its source
 
