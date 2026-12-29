@@ -8162,6 +8162,57 @@
     return { source: 'none', result: null };
   }
 
+  const RSI_IPC_METHOD_BY_ROUTE = Object.freeze({
+    '/session-batch-action': 'sessionBatchAction',
+    '/session-storage-stats': 'getSessionStorageStats',
+    '/session-storage-preview-impact': 'previewStorageCleanupImpact',
+    '/session-storage-reclaim': 'reclaimSessionStorage',
+    '/ledger-details-page': 'queryLedgerDetailsPage',
+    '/ledger-claim-single-account': 'claimSingleAccountHistory',
+    '/session-search-query': 'querySessionSearch',
+    '/session-tags-action': 'sessionTagsAction',
+    '/session-bookmarks-action': 'sessionBookmarksAction',
+    '/skills-manager-action': 'skillsManagerAction',
+    '/sidebar-decorations-action': 'sidebarDecorationsAction',
+    '/request-annotations': 'requestAnnotations',
+    '/code-snippet-open-editor': 'openCodeSnippetInEditor'
+  });
+
+  async function invokePluginBackendRoute(route, body = {}) {
+    try {
+      const ipcMethod = Object.hasOwn(RSI_IPC_METHOD_BY_ROUTE, route) ? RSI_IPC_METHOD_BY_ROUTE[route] : '';
+      const apiObj = typeof window !== 'undefined' ? window.contextMeterAPI : null;
+      const ipcFn = (ipcMethod && typeof apiObj?.[ipcMethod] === 'function')
+        ? () => apiObj[ipcMethod](body || {})
+        : null;
+      const res = await callBackendWithPriority({
+        ipcCall: ipcFn,
+        liveRoute: route,
+        liveBody: body || {}
+      });
+      return res?.result || { ok: false, error: 'backend_unavailable' };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'invoke_failed' };
+    }
+  }
+
+  function openSkillsManagerModal(extraOpts = {}) {
+    try {
+      globalThis.AGSkillsManagerUI?.open?.({
+        t: typeof t === 'function' ? t : undefined,
+        invokeAction: (body) => invokePluginBackendRoute('/skills-manager-action', body),
+        onMutated: () => {
+          try {
+            if (state.route && typeof runSessionRefreshFeedback === 'function') {
+              void runSessionRefreshFeedback();
+            }
+          } catch { }
+        },
+        ...(extraOpts && typeof extraOpts === 'object' ? extraOpts : {})
+      });
+    } catch { }
+  }
+
   function getEffectiveDpr() {
     try {
       const dpr = typeof window !== 'undefined' ? Number(window.devicePixelRatio) : 1;
@@ -90926,54 +90977,6 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       });
     }
 
-    const RSI_IPC_METHOD_BY_ROUTE = Object.freeze({
-      '/session-batch-action': 'sessionBatchAction',
-      '/session-storage-stats': 'getSessionStorageStats',
-      '/session-storage-preview-impact': 'previewStorageCleanupImpact',
-      '/session-storage-reclaim': 'reclaimSessionStorage',
-      '/ledger-details-page': 'queryLedgerDetailsPage',
-      '/ledger-claim-single-account': 'claimSingleAccountHistory',
-      '/session-search-query': 'querySessionSearch',
-      '/session-tags-action': 'sessionTagsAction',
-      '/session-bookmarks-action': 'sessionBookmarksAction',
-      '/skills-manager-action': 'skillsManagerAction',
-      '/sidebar-decorations-action': 'sidebarDecorationsAction',
-      '/request-annotations': 'requestAnnotations',
-      '/code-snippet-open-editor': 'openCodeSnippetInEditor'
-    });
-    const invokePluginBackendRoute = async (route, body = {}) => {
-      try {
-        const ipcMethod = RSI_IPC_METHOD_BY_ROUTE[route] || '';
-        const apiObj = typeof window !== 'undefined' ? window.contextMeterAPI : null;
-        const ipcFn = (ipcMethod && typeof apiObj?.[ipcMethod] === 'function')
-          ? () => apiObj[ipcMethod](body || {})
-          : null;
-        const res = await callBackendWithPriority({
-          ipcCall: ipcFn,
-          liveRoute: route,
-          liveBody: body || {}
-        });
-        return res?.result || { ok: false, error: 'backend_unavailable' };
-      } catch (err) {
-        return { ok: false, error: err?.message || 'invoke_failed' };
-      }
-    };
-    const openSkillsManagerModal = (extraOpts = {}) => {
-      try {
-        globalThis.AGSkillsManagerUI?.open?.({
-          t: typeof t === 'function' ? t : undefined,
-          invokeAction: (body) => invokePluginBackendRoute('/skills-manager-action', body),
-          onMutated: () => {
-            try {
-              if (state.route && typeof runSessionRefreshFeedback === 'function') {
-                void runSessionRefreshFeedback();
-              }
-            } catch { }
-          },
-          ...(extraOpts && typeof extraOpts === 'object' ? extraOpts : {})
-        });
-      } catch { }
-    };
     pluginToggleGate.register('skills-manager-ui', {
       order: 39.95,
       dispose: () => {

@@ -13693,6 +13693,153 @@ svg[hidden] {
     }
   }
 
+  function findContextSettingsOverlayHost(container) {
+    if (!container) return null;
+    var cur = container;
+    var guard = 0;
+    while (cur && guard < 24) {
+      if (cur.id === 'ag-cm-host-settings-page') return cur;
+      if (typeof cur.matches === 'function' && cur.matches('.settings-modal-container, [role="dialog"][aria-modal="true"]')) {
+        return cur;
+      }
+      var rootNode = typeof cur.getRootNode === 'function' ? cur.getRootNode() : null;
+      if (cur.parentElement) {
+        cur = cur.parentElement;
+      } else if (cur.parentNode && cur.parentNode !== rootNode) {
+        cur = cur.parentNode;
+      } else if (rootNode && rootNode.host) {
+        cur = rootNode.host;
+      } else {
+        break;
+      }
+      guard += 1;
+    }
+    return null;
+  }
+
+  function isContextSettingsOverlayVisible(docRef, container, overlayHost) {
+    if (!container || !overlayHost) return false;
+    if (container.isConnected === false || overlayHost.isConnected === false) return false;
+    var cur = container;
+    var guard = 0;
+    while (cur && guard < 28) {
+      if (cur.isConnected === false) return false;
+      if (cur.hidden === true || cur.inert === true) return false;
+      if (typeof cur.getAttribute === 'function') {
+        if (cur.getAttribute('hidden') !== null) return false;
+        if (cur.getAttribute('aria-hidden') === 'true') return false;
+      }
+      if (cur.style && (cur.style.display === 'none' || cur.style.visibility === 'hidden')) return false;
+      var rootNode = typeof cur.getRootNode === 'function' ? cur.getRootNode() : null;
+      if (cur.parentElement) {
+        cur = cur.parentElement;
+      } else if (cur.parentNode && cur.parentNode !== rootNode && cur.parentNode !== docRef) {
+        cur = cur.parentNode;
+      } else if (rootNode && rootNode.host) {
+        cur = rootNode.host;
+      } else {
+        break;
+      }
+      if (cur === docRef || cur === docRef?.documentElement || cur === docRef?.body) break;
+      guard += 1;
+    }
+    return true;
+  }
+
+  function syncQuestionNavSettingsPreviewState(docRef, rootNode, opts) {
+    var container = rootNode ? byId(rootNode, 'ag-ns-root') : null;
+    var targetDoc = docRef || container?.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    var htmlEl = targetDoc && targetDoc.documentElement ? targetDoc.documentElement : null;
+    if (!htmlEl || typeof htmlEl.setAttribute !== 'function') return false;
+    var overlayHost = findContextSettingsOverlayHost(container);
+    if (!overlayHost) {
+      if (container && container._agNsPreviewWasActive === true) {
+        container._agNsPreviewWasActive = false;
+        if (htmlEl.getAttribute('data-ag-nav-settings-preview') === 'true') {
+          htmlEl.removeAttribute('data-ag-nav-settings-preview');
+        }
+        var winGone = targetDoc.defaultView || (typeof window !== 'undefined' ? window : null);
+        if (winGone && typeof winGone.dispatchEvent === 'function') {
+          try {
+            var GoneEvt = typeof winGone.CustomEvent === 'function' ? winGone.CustomEvent : (typeof CustomEvent === 'function' ? CustomEvent : null);
+            winGone.dispatchEvent(GoneEvt
+              ? new GoneEvt('ag:nav-capsule-settings-preview', { detail: { active: false } })
+              : { type: 'ag:nav-capsule-settings-preview', detail: { active: false } });
+          } catch { }
+        }
+      }
+      return false;
+    }
+    var visibleNow = isContextSettingsOverlayVisible(targetDoc, container, overlayHost);
+    var prevAttr = htmlEl.getAttribute('data-ag-nav-settings-preview') === 'true';
+    var forceDispatch = Boolean(opts && opts.forceDispatch);
+    if (visibleNow) {
+      if (!prevAttr) htmlEl.setAttribute('data-ag-nav-settings-preview', 'true');
+      if (container) container._agNsPreviewWasActive = true;
+    } else {
+      if (prevAttr) htmlEl.removeAttribute('data-ag-nav-settings-preview');
+      if (container) container._agNsPreviewWasActive = false;
+    }
+    if (visibleNow !== prevAttr || forceDispatch) {
+      var winObj = targetDoc.defaultView || (typeof window !== 'undefined' ? window : null);
+      if (winObj && typeof winObj.dispatchEvent === 'function') {
+        try {
+          var PreviewEvt = typeof winObj.CustomEvent === 'function' ? winObj.CustomEvent : (typeof CustomEvent === 'function' ? CustomEvent : null);
+          winObj.dispatchEvent(PreviewEvt
+            ? new PreviewEvt('ag:nav-capsule-settings-preview', { detail: { active: visibleNow } })
+            : { type: 'ag:nav-capsule-settings-preview', detail: { active: visibleNow } });
+        } catch { }
+      }
+    }
+    return visibleNow;
+  }
+
+  function ensureQuestionNavSettingsPreviewObserver(rootNode, container) {
+    if (!container) return;
+    var targetDoc = container.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    var overlayHost = findContextSettingsOverlayHost(container);
+    if (!targetDoc || !overlayHost || overlayHost.isConnected === false) return;
+    if (container._agNsPreviewObserver && container._agNsPreviewObservedHost === overlayHost) return;
+    if (container._agNsPreviewObserver) {
+      try { container._agNsPreviewObserver.disconnect(); } catch { }
+      container._agNsPreviewObserver = null;
+      container._agNsPreviewObservedHost = null;
+    }
+    var winObj = targetDoc.defaultView || (typeof window !== 'undefined' ? window : null);
+    var MutationObs = (winObj && winObj.MutationObserver) || (typeof MutationObserver === 'function' ? MutationObserver : null);
+    if (!MutationObs) return;
+    var obs = new MutationObs(function () {
+      var active = syncQuestionNavSettingsPreviewState(targetDoc, rootNode);
+      if (!active && overlayHost.isConnected === false) {
+        try { obs.disconnect(); } catch { }
+        if (container._agNsPreviewObserver === obs) {
+          container._agNsPreviewObserver = null;
+          container._agNsPreviewObservedHost = null;
+        }
+      }
+    });
+    try {
+      obs.observe(overlayHost, { attributes: true, attributeFilter: ['hidden', 'inert', 'style', 'aria-hidden'] });
+      if (overlayHost.parentElement) {
+        obs.observe(overlayHost.parentElement, { childList: true });
+      }
+      var topAncestor = overlayHost;
+      var guard = 0;
+      while (topAncestor.parentElement && topAncestor.parentElement !== targetDoc.body && guard < 20) {
+        topAncestor = topAncestor.parentElement;
+        guard += 1;
+      }
+      if (topAncestor && topAncestor !== overlayHost) {
+        obs.observe(topAncestor, { attributes: true, attributeFilter: ['hidden', 'inert', 'style', 'aria-hidden'] });
+      }
+      if (targetDoc.body && topAncestor !== targetDoc.body) {
+        obs.observe(targetDoc.body, { childList: true });
+      }
+      container._agNsPreviewObserver = obs;
+      container._agNsPreviewObservedHost = overlayHost;
+    } catch { }
+  }
+
   function initContextSettingsUI(root, callbacks) {
     var container = byId(root, 'ag-ns-root');
     if (!container || container.dataset?.agNsBound === '1') {
@@ -13700,6 +13847,8 @@ svg[hidden] {
     }
     if (container.dataset) container.dataset.agNsBound = '1';
     bindContainerImeFocusTracking(root, container);
+    ensureQuestionNavSettingsPreviewObserver(root, container);
+    syncQuestionNavSettingsPreviewState(container.ownerDocument, root);
 
     var cbs = callbacks || {};
 
@@ -13945,6 +14094,8 @@ svg[hidden] {
     var navigateFlatTab = function (tabId) {
       if (!tabId) return;
       pendingSettingsFocus.delete(container);
+      ensureQuestionNavSettingsPreviewObserver(root, container);
+      syncQuestionNavSettingsPreviewState(container.ownerDocument, root);
       if (typeof cbs.onNavigateCategory === 'function') {
         cbs.onNavigateCategory(tabId);
       } else {
@@ -14409,6 +14560,8 @@ svg[hidden] {
           var mySwSeq = applyNsSwitchOptimistic(sw, key, nextVal, 1200);
           if (key === 'questionNavCapsuleEnabled') {
             var qnWin = container.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+            ensureQuestionNavSettingsPreviewObserver(root, container);
+            syncQuestionNavSettingsPreviewState(container.ownerDocument, root, { forceDispatch: true });
             try {
               var qnStore = (qnWin && qnWin.localStorage) || (typeof localStorage !== 'undefined' ? localStorage : null);
               if (qnStore && typeof qnStore.setItem === 'function') {
@@ -14822,16 +14975,37 @@ svg[hidden] {
 
       container._agNsHandleQuestionNavStyleSelect = function (val, btn) {
         var normStyle = normQnStyle(val);
+        ensureQuestionNavSettingsPreviewObserver(root, container);
+        syncQuestionNavSettingsPreviewState(container.ownerDocument, root, { forceDispatch: true });
         applyQuestionNavAppearanceDom({ style: normStyle });
         dispatchAppearancePreview({ style: normStyle });
         flushQuestionNavAppearancePersist({ style: normStyle }, { sourceEl: btn, skipOnChange: true });
       };
+
+      var qnPreviewControlIds = [
+        'ag-ns-sw-questionNavCapsuleEnabled',
+        'ag-ns-seg-questionNavCapsuleStyle',
+        'ag-ns-range-questionNavCapsuleBlur',
+        'ag-ns-range-questionNavCapsuleTone'
+      ];
+      for (var qpi = 0; qpi < qnPreviewControlIds.length; qpi += 1) {
+        var qnCtrlEl = byId(root, qnPreviewControlIds[qpi]);
+        if (qnCtrlEl && !qnCtrlEl._agQnPreviewBound) {
+          qnCtrlEl._agQnPreviewBound = true;
+          qnCtrlEl.addEventListener('pointerdown', function () {
+            ensureQuestionNavSettingsPreviewObserver(root, container);
+            syncQuestionNavSettingsPreviewState(container.ownerDocument, root, { forceDispatch: true });
+          });
+        }
+      }
 
       var blurRangeInp = byId(root, 'ag-ns-range-questionNavCapsuleBlur');
       if (blurRangeInp && !blurRangeInp._agQnBound) {
         blurRangeInp._agQnBound = true;
         var handleBlurEvent = function (evType) {
           if (blurRangeInp.disabled) return;
+          ensureQuestionNavSettingsPreviewObserver(root, container);
+          syncQuestionNavSettingsPreviewState(container.ownerDocument, root, { forceDispatch: true });
           var nextBlur = normQnBlur(blurRangeInp.value);
           applyQuestionNavAppearanceDom({ blur: nextBlur });
           dispatchAppearancePreview({ blur: nextBlur });
@@ -14855,6 +15029,8 @@ svg[hidden] {
         toneRangeInp._agQnBound = true;
         var handleToneEvent = function (evType) {
           if (toneRangeInp.disabled) return;
+          ensureQuestionNavSettingsPreviewObserver(root, container);
+          syncQuestionNavSettingsPreviewState(container.ownerDocument, root, { forceDispatch: true });
           var nextTone = normQnTone(toneRangeInp.value);
           applyQuestionNavAppearanceDom({ tone: nextTone });
           dispatchAppearancePreview({ tone: nextTone });
@@ -15707,6 +15883,8 @@ svg[hidden] {
     var container = byId(root, 'ag-ns-root');
     if (!container || !data) return;
     bindContainerImeFocusTracking(root, container);
+    ensureQuestionNavSettingsPreviewObserver(root, container);
+    syncQuestionNavSettingsPreviewState(container.ownerDocument, root);
     var hadPendingLinkedFocus = Boolean(container._agNsPendingLinkedFocus || data.linkedSettingKey || data.focusSettingKey);
     var nsScrollGuard = hadPendingLinkedFocus ? null : captureSettingsScrollGuard(root, container);
     var nsFocusGuard = hadPendingLinkedFocus ? null : captureSettingsInputFocusGuard(root, container);
@@ -24641,6 +24819,8 @@ svg[hidden] {
     container.setAttribute('data-ag-ns-view', 'flat');
     container.setAttribute('data-ag-ns-active-subpage', nextFlatTab);
     container.setAttribute('data-ag-ns-flat-active', nextFlatTab);
+    ensureQuestionNavSettingsPreviewObserver(root, container);
+    syncQuestionNavSettingsPreviewState(container.ownerDocument, root);
     if (slideDir) container.setAttribute('data-slide-dir', slideDir);
     if (pendingSettingsFocus.get(container)?.tab !== nextFlatTab) pendingSettingsFocus.delete(container);
 

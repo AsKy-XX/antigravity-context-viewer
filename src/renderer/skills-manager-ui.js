@@ -228,7 +228,8 @@
 #${MODAL_ID} {
   position: fixed;
   inset: 0;
-  z-index: 2147483050;
+  z-index: 2147483646;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,12 +251,18 @@
   max-height: min(84vh, 760px);
   display: flex;
   flex-direction: column;
+  pointer-events: auto;
   border-radius: 14px;
-  background: var(--ag-panel-popover-bg, var(--ag-panel-surface, var(--ag-host-bg)));
+  background: color-mix(in srgb, var(--ag-host-bg, #18181a) 72%, var(--ag-panel-popover-bg, #28282c) 28%);
   color: var(--ag-panel-popover-fg, var(--ag-host-fg));
-  border: 1px solid var(--ag-host-border);
+  border: 1px solid color-mix(in srgb, var(--ag-host-border, rgba(255, 255, 255, 0.1)) 76%, transparent);
   box-shadow: 0 32px 84px rgba(0, 0, 0, 0.62), 0 10px 28px rgba(0, 0, 0, 0.36);
   overflow: hidden;
+}
+#${MODAL_ID}[data-theme="light"] .ag-sm-dialog {
+  background: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 20%, var(--ag-panel-popover-bg, #ffffff) 80%);
+  border-color: color-mix(in srgb, var(--ag-host-border, rgba(15, 23, 42, 0.1)) 82%, transparent);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18), 0 8px 24px rgba(15, 23, 42, 0.1);
 }
 #${MODAL_ID} .ag-sm-header {
   display: flex;
@@ -1210,12 +1217,27 @@
       ensureStyleEl();
       previousFocusEl = doc.activeElement || null;
 
+      const activePortal = typeof doc.querySelector === 'function'
+        ? (doc.querySelector('[data-base-ui-portal] .settings-modal-container')?.closest?.('[data-base-ui-portal]')
+          || doc.querySelector('.settings-modal-backdrop')?.closest?.('[data-base-ui-portal]')
+          || doc.querySelector(`[role="dialog"][aria-modal="true"]:not(#${MODAL_ID})`)?.closest?.('[data-base-ui-portal]')
+          || null)
+        : null;
+      const targetParent = activePortal || doc.body;
+
       if (!overlayEl || overlayEl.isConnected === false) {
         const stale = typeof doc.getElementById === 'function' ? doc.getElementById(MODAL_ID) : null;
         if (stale && typeof stale.remove === 'function') stale.remove();
         overlayEl = buildModalElement();
-        doc.body.appendChild(overlayEl);
       }
+      if (overlayEl.parentElement !== targetParent) {
+        targetParent.appendChild(overlayEl);
+      }
+      try {
+        overlayEl.inert = false;
+        overlayEl.removeAttribute?.('inert');
+        overlayEl.removeAttribute?.('aria-hidden');
+      } catch { }
       overlayEl.hidden = false;
       state.open = true;
       state.sortMenuOpen = false;
@@ -1227,6 +1249,7 @@
         if (ev.key === 'Escape') {
           ev.preventDefault?.();
           ev.stopPropagation?.();
+          ev.stopImmediatePropagation?.();
           if (state.sortMenuOpen) {
             state.sortMenuOpen = false;
             renderStatsAndToolbar();
