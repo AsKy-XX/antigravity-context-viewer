@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.25 (2026-12-29)</b> · 重构精简右侧栏单行 22px 底栏与纯图标快捷 Issue/PR 按钮; 悬浮提问导航胶囊接入 32 语种、宿主配色与强调色平滑锁定框; 打通插件 32 语种与宿主原生界面双向免重启同步; 用量报告工坊支持单文件 HTML GitHub Pages 托管与 32 语种粘贴引导 (#652); 排除思考链路容器误折叠并补齐增量回收 (#654/#653) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.26 (2026-12-30)</b> · 提问导航新增纯图标胶囊样式与毛玻璃、底色深浅滑块并优化 1 度浅默认底色；无工作区纯对话会话补齐顶栏概览开关与右侧精简概览面板兜底；主进程加载器自动优先读取更新版 live-runtime 消除锁盘版本漂移 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
