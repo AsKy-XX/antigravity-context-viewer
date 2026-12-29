@@ -716,13 +716,21 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     );
 
     const modePaths = modeBtn.querySelectorAll('path');
+    const fbRects = fbToggleBtn.querySelectorAll('rect');
     const fbPaths = fbToggleBtn.querySelectorAll('path');
+    assert.equal(fbRects.length, 1);
+    assert.equal(fbRects[0].getAttribute('x'), '2.5');
+    assert.equal(fbRects[0].getAttribute('y'), '2');
+    assert.equal(fbRects[0].getAttribute('width'), '11');
+    assert.equal(fbRects[0].getAttribute('height'), '12');
+    assert.equal(fbRects[0].getAttribute('rx'), '2.2');
     assert.equal(fbPaths.length, 1);
-    assert.equal(fbPaths[0].getAttribute('d'), 'M10.2 2.85V13.15');
+    assert.equal(fbPaths[0].getAttribute('d'), 'M5.25 5.5H10.75M5.25 8H10.75M5.25 10.5H8.5');
+    assert.equal(fbPaths[0].getAttribute('stroke-linecap'), 'round');
     assert.notEqual(
       fbPaths.length,
       modePaths.length,
-      '兜底概览按钮图标必须区别于模式切换 3 线图标'
+      '兜底概览按钮图标必须区别于模式切换双路径图标'
     );
 
     fbToggleBtn.dispatchEvent('pointerenter');
@@ -741,6 +749,16 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     assert.equal(
       fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent,
       '概览'
+    );
+    assert.equal(fbShell.querySelector('[data-testid="ag-compact-fallback-overview-close"]'), null);
+    assert.equal(fbShell.querySelector('[data-testid="ag-fb-ov-row-files"]')?.textContent, '文件');
+    assert.equal(
+      fbShell.querySelector('[data-testid="ag-fb-ov-row-browser"]')?.textContent,
+      '浏览器'
+    );
+    assert.equal(
+      fbShell.querySelector('[data-testid="ag-fb-ov-row-plugins"]')?.textContent,
+      '插件'
     );
 
     const target = compactMod.findOverviewMountTarget(doc);
@@ -765,11 +783,14 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
       fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent,
       'Overview'
     );
+    assert.equal(fbShell.querySelector('[data-testid="ag-fb-ov-row-files"]')?.textContent, 'Files');
     assert.equal(
-      fbShell
-        .querySelector('[data-testid="ag-compact-fallback-overview-close"]')
-        ?.getAttribute('aria-label'),
-      'Close'
+      fbShell.querySelector('[data-testid="ag-fb-ov-row-browser"]')?.textContent,
+      'Browser'
+    );
+    assert.equal(
+      fbShell.querySelector('[data-testid="ag-fb-ov-row-plugins"]')?.textContent,
+      'Plugins'
     );
 
     ovCtrl.sync({ displayMode: 'compact', lang: 'zh-TW', theme: 'dark' });
@@ -777,6 +798,15 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     assert.equal(
       fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent,
       '概覽'
+    );
+    assert.equal(fbShell.querySelector('[data-testid="ag-fb-ov-row-files"]')?.textContent, '檔案');
+    assert.equal(
+      fbShell.querySelector('[data-testid="ag-fb-ov-row-browser"]')?.textContent,
+      '瀏覽器'
+    );
+    assert.equal(
+      fbShell.querySelector('[data-testid="ag-fb-ov-row-plugins"]')?.textContent,
+      '外掛'
     );
 
     fbToggleBtn.click();
@@ -803,11 +833,11 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     assert.ok(reopenedShell.contains(doc.getElementById(compactMod.COMPACT_ROOT_ID)));
     assert.equal(callbackCalls[callbackCalls.length - 1], true);
 
-    const closeBtn = reopenedShell.querySelector(
-      '[data-testid="ag-compact-fallback-overview-close"]'
+    assert.equal(
+      reopenedShell.querySelector('[data-testid="ag-compact-fallback-overview-close"]'),
+      null
     );
-    assert.ok(closeBtn);
-    closeBtn.click();
+    fbToggleBtn.click();
     assert.equal(storageMap.get(compactMod.FALLBACK_OVERVIEW_OPEN_STORAGE_KEY), 'false');
     assert.equal(fbToggleBtn.getAttribute('data-open'), 'false');
     assert.equal(fbToggleBtn.getAttribute('aria-pressed'), 'false');

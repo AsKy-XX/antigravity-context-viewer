@@ -662,27 +662,27 @@ test(
     })()`);
 
     const card = report.floatingCardSnap;
-    assert.equal(card.fbShellRect.width, 310, 'Floating card must stay 310px wide');
+    assert.equal(card.fbShellRect.width, 310, 'Inset overview pane must stay 310px wide');
     assert.ok(
-      Math.abs(card.rightInset - 10) <= 1,
-      `Floating card must be inset 10px from right edge, got ${card.rightInset}`
+      Math.abs(card.rightInset - 8) <= 1,
+      `Inset overview pane must be inset 8px from right edge, got ${card.rightInset}`
     );
     assert.ok(
-      card.fbShellRect.top >= 50,
-      `Floating card must sit 8px below 44px header, got top=${card.fbShellRect.top}`
+      card.fbShellRect.top >= 46 && card.fbShellRect.top <= 52,
+      `Inset overview pane must sit 4px below 44px header, got top=${card.fbShellRect.top}`
     );
-    assert.equal(card.borderRadius, '12px', 'Floating overview card must have 12px border radius');
+    assert.equal(card.borderRadius, '12px', 'Inset overview pane must have 12px border radius');
     assert.equal(card.borderTopWidth, '1px');
     assert.equal(card.borderRightWidth, '1px');
     assert.equal(card.borderBottomWidth, '1px');
     assert.equal(card.borderLeftWidth, '1px');
     assert.ok(
-      card.fbShellRect.bottom < card.viewportHeight - 40,
-      `Floating overview card must hug content height (bottom=${card.fbShellRect.bottom}, vh=${card.viewportHeight}), NOT stretch to bottom: 0`
+      Math.abs(card.viewportHeight - card.fbShellRect.bottom - 8) <= 1,
+      `Inset overview pane must span full height with 8px bottom inset (bottom=${card.fbShellRect.bottom}, vh=${card.viewportHeight})`
     );
     assert.ok(
-      (card.boxShadow.match(/rgba?\(/g) || []).length >= 2,
-      `Floating overview card must have multi-layer floating shadow, got ${card.boxShadow}`
+      card.boxShadow.includes('rgba('),
+      `Inset overview pane must retain subtle shadow, got ${card.boxShadow}`
     );
 
     assert.equal(card.statusText, '刚刚更新');
