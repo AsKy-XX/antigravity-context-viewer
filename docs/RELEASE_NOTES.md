@@ -1,20 +1,20 @@
-# v1.2.27
+# v1.2.28
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.27_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.27_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.27_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.27.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.28_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.28_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.28_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.28.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **Smooth 风格 13 分类短页设置、极简关于更新卡与全页面布尔开关强调色对齐**. 将设置页重构为 Smooth 风格左侧 13 分类短页导航并完整保留全部原有开关、跨分类搜索与深链跳转, 将关于与更新卡精简为默认折叠运行通道详情的轻量卡片, 同时将设置页、账号与额度页、浮窗与 Sidecar 面板全部布尔开关统一对齐 Antigravity 客户端自定义强调色.
-- **修复 Antigravity 2.43.1 概览面板与顶栏开关缺失, 新增右上角专属插件更新小提醒**. 适配 Antigravity 2.43.1 `group/sidebar-wrapper` 容器拓扑并识别折叠态 `0px` 宿主概览容器, 恢复右侧精简概览面板与顶栏开关挂载, 并在右上角顶栏新增带双环徽标的 Context Viewer 专属插件更新提醒胶囊, 与客户端本体更新明确区分且支持按版本忽略.
-- **图片与视频 `20px` 极简原生展开图标、弹窗弱边框深阴影及左下角快捷切号弹窗原生收窄**. 将聊天媒体链接旁的展开控件收轻为 `20px` 无边框极简幽灵图标, 统一淡化存储清理中心、技能管理、会话导出与报告工坊弹窗外框并强化柔和悬浮阴影, 同步弱化左下角快捷切号弹窗与触发卡边框、对齐客户端表面色与强调色, 并将弹窗宽度紧凑锁定至 `226px` 以内不越出 `240px` 左侧栏边界, 继续优化.
+- **左下角快捷切号等宽一体化向上展开 & 右侧浮动圆角概览卡片**. 将左下角快捷切号弹窗与当前账号底栏 0px 无缝融合为统一表面与连续 1px 外框的一体化向上展开卡片, 实时跟随侧栏拖拽拉宽至 `240px`/`300px+` 等宽适配并移除底部冗余紫色高光圈; 将右侧精简概览面板重塑为距右边 `10px`、`12px` 圆角、高度随内容收口的浮动卡片, 修复未按下原生概览按钮时误挂重复开关的问题, 并优化底栏排布使 `刚刚更新` 与 `✦ 创世铭牌` 单行完整展示不截断.
+- **书签抽屉原生暗色重构、设置页实时导航胶囊预览与技能管理弹窗修复**. 重设计消息书签面板配色以贴合深邃宿主暗色表面, 升级强调色 `☆ 添加书签` 与无边框幽灵清空/移除按钮及圆角书签卡片行; 在 Context Viewer 设置页调整提问导航模糊度、深浅与样式时在视口右侧实时展示展开态导航胶囊作为参考; 修复设置页内点击 `技能与插件管理 -> 打开管理面板` 无响应的问题, 改为在活跃 `[data-base-ui-portal]` 内顶层挂载并隔离 `Esc` 关闭事件.
+- **设置页左侧导航激活态严格隔离**. 采样并锁存宿主官方导航非激活灰阶色值, 仅对之前处于激活态的官方条目做精准失活, 彻底消除点击 `Context Viewer` 等插件设置入口时导致全部官方导航项意外变亮泛白的问题, 继续优化.
 
 ### 致谢
 
@@ -22,27 +22,39 @@
 
 </details>
 
-<details id="v1227-en">
+<details id="v1228-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.27_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.27_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.27_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.27.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.28_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.28_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.28_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.28.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Smooth 13-Category Settings Rail, Slim Update Card & Host-Accent Switch Alignment**. Refactored Settings into a 13-category Smooth left-rail layout with every existing toggle, cross-category search, and deep-link preserved, slimmed the About & Updates card with collapsible technical details, and aligned all boolean toggle switches across Settings, Accounts & Quota, popovers, and Sidecar to the host client's custom accent color.
-- **Antigravity 2.43.1 Overview Panel & Topbar Toggle Fix plus Top-Right ACV Update Pill**. Adapted toolbar discovery to Antigravity 2.43.1 `group/sidebar-wrapper` layouts and collapsed `0px` overview hosts to restore the right-hand compact overview pane and toggle, and added a compact top-right Context Viewer plugin update reminder pill with a distinct dual-ring emblem and per-version dismiss.
-- **Minimal `20px` Native Media Triggers, Soft-Shadow Modals & Clamped `226px` Sidebar Account Popover**. Slimmed inline image/video expanders into borderless `20px` ghost icons, softened outer borders with layered floating elevation shadows across Storage Cleanup Center, Skills Manager, Session Export, and Usage Report Studio, and softened the bottom-left account switcher borders/surface tone while clamping popover width to `226px` strictly inside the `240px` left sidebar, with continued optimizations.
+- **Seamless Equal-Width Docked Account Switcher & Floating Rounded Overview Card**. Merged the bottom-left quick account switcher seamlessly upward onto the current account bar with a `0px` joint, unified surface, continuous `1px` perimeter border, live width tracking across `240px` to `300px+` sidebars, and no bottom purple ring; redesigned the compact right-hand Overview pane into an inset `10px` floating `12px`-rounded card hugging its content height, prevented duplicate toggles when the native Overview button is unpressed, and kept `Just updated` plus the founder badge untruncated in the footer.
+- **Native-Palette Bookmark Drawer, Live Settings Nav Preview & Skills Manager Modal Fix**. Redesigned the Message Bookmarks drawer with a deep host-aligned surface, accent-tinted add action, borderless ghost clear/remove controls, and rounded card rows; kept the expanded Question Navigation capsule visible live in the right margin while tuning blur, tone, and style in Settings; and fixed the Skills & Plugins Manager modal failing to open from Settings by hoisting action scope and mounting above Settings inside `[data-base-ui-portal]` with isolated `Esc` handling.
+- **Strict Settings Sidebar Active-Highlight Isolation**. Sampled and preserved native inactive muted colors while deactivating only the previously active official tab, preventing official Settings sidebar items from accidentally brightening when selecting `Context Viewer` or other plugin tabs, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.28 - 2026-12-30
+
+### 简体中文
+- 左下角快捷切号等宽一体化向上展开 & 右侧浮动圆角概览卡片. 快捷切号面板与底部账号卡 0px 无缝融合并实时跟随 `240px`/`300px+` 侧栏宽度等宽展开, 同步将精简概览面板升级为距右边 `10px`、内容自适应高度的 `12px` 圆角浮动卡片, 修复未按下原生概览按钮时的重复开关并确保底栏 `刚刚更新` 与 `✦ 创世铭牌` 零截断.
+- 书签抽屉原生暗色重构、设置页实时导航胶囊预览与技能管理弹窗修复. 重设计消息书签抽屉深色表面与圆角行卡片并收轻清空/移除幽灵按钮, 在设置页调节提问导航参数时于右侧实时显示展开态胶囊参考, 并通过 `[data-base-ui-portal]` 顶层挂载与作用域提升修复技能与插件管理弹窗打不开的问题.
+- 设置页左侧导航激活态严格隔离. 点击插件设置入口时仅精准取消原激活官方项高亮, 保持所有未选中官方导航项原生暗灰配色零泛白, 继续优化.
+
+### English
+- Equal-width docked account switcher and floating rounded Overview card. Seamlessly docked the upward quick account switcher at `0px` onto the account bar with live `240px`/`300px+` sidebar width tracking, converted the compact Overview pane into a `10px`-inset `12px`-rounded content-hugging floating card, fixed duplicate unpressed native toggles, and eliminated footer founder badge truncation.
+- Native-palette Bookmark drawer, live Settings nav capsule preview, and Skills Manager modal fix. Redesigned Message Bookmarks with a deep native surface, accent add button, ghost clear/remove buttons, and rounded rows; surfaced a live expanded Question Navigation capsule in the right margin during Settings tuning; and fixed Skills & Plugins Manager opening via `[data-base-ui-portal]` stacking and Esc isolation.
+- Settings sidebar active-highlight isolation. Preserved sampled inactive muted colors across official Settings sidebar tabs when clicking plugin tabs so zero official items brighten unexpectedly, with continued optimizations.
 
 ## v1.2.27 - 2026-12-30
 
