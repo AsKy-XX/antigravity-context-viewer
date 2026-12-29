@@ -184,8 +184,12 @@ class CdpClient {
   }
 
   close() {
-    try { this.socket?.end?.(); } catch {}
-    try { this.socket?.destroy?.(); } catch {}
+    try {
+      this.socket?.end?.();
+    } catch {}
+    try {
+      this.socket?.destroy?.();
+    } catch {}
   }
 }
 
@@ -193,7 +197,10 @@ function buildI18nBundleScript() {
   const i18nSrc = readRepoFile('src/renderer/i18n.js');
   const localesDir = path.join(ROOT, 'src', 'renderer', 'locales');
   const bundles = {};
-  for (const lf of fs.readdirSync(localesDir).filter((f) => f.endsWith('.json')).sort()) {
+  for (const lf of fs
+    .readdirSync(localesDir)
+    .filter((f) => f.endsWith('.json'))
+    .sort()) {
     bundles[lf.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(localesDir, lf), 'utf8'));
   }
   const slotToken = ['/', '* @INSERT_PANEL_LOCALES *', '/ {}'].join('');
@@ -260,7 +267,10 @@ async function withChromiumPage(t, routes, fn, opts = {}) {
         if (err) reject(err);
         else resolve(val);
       };
-      const timer = setTimeout(() => done(new Error(`DevTools timeout: ${buf.slice(-300)}`)), 20000);
+      const timer = setTimeout(
+        () => done(new Error(`DevTools timeout: ${buf.slice(-300)}`)),
+        20000
+      );
       timer.unref?.();
       const dtpPath = path.join(profileDir, 'DevToolsActivePort');
       const tryReadDtp = () => {
@@ -335,24 +345,44 @@ async function withChromiumPage(t, routes, fn, opts = {}) {
         new Promise((r) => setTimeout(r, 600))
       ]);
     } catch {}
-    try { cdp?.close?.(); } catch {}
-    try { proc?.kill?.(); } catch {}
+    try {
+      cdp?.close?.();
+    } catch {}
+    try {
+      proc?.kill?.();
+    } catch {}
     await new Promise((r) => server.close(r));
-    try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch {}
+    try {
+      fs.rmSync(profileDir, { recursive: true, force: true });
+    } catch {}
   }
 }
 
 function createDomEnv(options = {}) {
   const storageMap = new Map();
   const localStorage = {
-    getItem(k) { return storageMap.has(String(k)) ? storageMap.get(String(k)) : null; },
-    setItem(k, v) { storageMap.set(String(k), String(v)); },
-    removeItem(k) { storageMap.delete(String(k)); }
+    getItem(k) {
+      return storageMap.has(String(k)) ? storageMap.get(String(k)) : null;
+    },
+    setItem(k, v) {
+      storageMap.set(String(k), String(v));
+    },
+    removeItem(k) {
+      storageMap.delete(String(k));
+    }
   };
 
   class ClassList {
-    constructor(el) { this.el = el; }
-    _set() { return new Set(String(this.el.className || '').split(/\s+/).filter(Boolean)); }
+    constructor(el) {
+      this.el = el;
+    }
+    _set() {
+      return new Set(
+        String(this.el.className || '')
+          .split(/\s+/)
+          .filter(Boolean)
+      );
+    }
     add(...tokens) {
       const s = this._set();
       for (const tok of tokens) if (tok) s.add(tok);
@@ -366,18 +396,31 @@ function createDomEnv(options = {}) {
     toggle(tok, force) {
       const s = this._set();
       const want = force !== undefined ? Boolean(force) : !s.has(tok);
-      if (want) s.add(tok); else s.delete(tok);
+      if (want) s.add(tok);
+      else s.delete(tok);
       this.el.className = Array.from(s).join(' ');
       return want;
     }
-    contains(tok) { return this._set().has(tok); }
+    contains(tok) {
+      return this._set().has(tok);
+    }
   }
 
   class StyleBag {
-    constructor() { this._props = new Map(); }
-    setProperty(k, v) { this._props.set(String(k), String(v)); this[k] = String(v); }
-    getPropertyValue(k) { return this._props.get(String(k)) || ''; }
-    removeProperty(k) { this._props.delete(String(k)); delete this[k]; }
+    constructor() {
+      this._props = new Map();
+    }
+    setProperty(k, v) {
+      this._props.set(String(k), String(v));
+      this[k] = String(v);
+    }
+    getPropertyValue(k) {
+      return this._props.get(String(k)) || '';
+    }
+    removeProperty(k) {
+      this._props.delete(String(k));
+      delete this[k];
+    }
   }
 
   class El {
@@ -404,19 +447,30 @@ function createDomEnv(options = {}) {
       this._offsetWidth = 0;
       this._offsetHeight = 0;
     }
-    get offsetWidth() { return this._offsetWidth || this._rect.width || 0; }
-    set offsetWidth(v) { this._offsetWidth = Number(v) || 0; }
-    get offsetHeight() { return this._offsetHeight || this._rect.height || 0; }
-    set offsetHeight(v) { this._offsetHeight = Number(v) || 0; }
+    get offsetWidth() {
+      return this._offsetWidth || this._rect.width || 0;
+    }
+    set offsetWidth(v) {
+      this._offsetWidth = Number(v) || 0;
+    }
+    get offsetHeight() {
+      return this._offsetHeight || this._rect.height || 0;
+    }
+    set offsetHeight(v) {
+      this._offsetHeight = Number(v) || 0;
+    }
     get isConnected() {
       let cur = this;
       while (cur) {
-        if (cur === this.ownerDocument?.body || cur === this.ownerDocument?.documentElement) return true;
+        if (cur === this.ownerDocument?.body || cur === this.ownerDocument?.documentElement)
+          return true;
         cur = cur.parentElement || cur.parentNode;
       }
       return false;
     }
-    get innerHTML() { return this._innerHTML; }
+    get innerHTML() {
+      return this._innerHTML;
+    }
     set innerHTML(v) {
       this._innerHTML = String(v || '');
       this.textContent = this._innerHTML.replace(/<[^>]+>/g, '');
@@ -428,8 +482,12 @@ function createDomEnv(options = {}) {
       if (key === 'id') this.id = val;
       if (key === 'class') this.className = val;
     }
-    getAttribute(k) { return this.attributes.has(String(k)) ? this.attributes.get(String(k)) : null; }
-    removeAttribute(k) { this.attributes.delete(String(k)); }
+    getAttribute(k) {
+      return this.attributes.has(String(k)) ? this.attributes.get(String(k)) : null;
+    }
+    removeAttribute(k) {
+      this.attributes.delete(String(k));
+    }
     appendChild(ch) {
       if (!ch) return ch;
       ch.remove?.();
@@ -447,7 +505,9 @@ function createDomEnv(options = {}) {
       }
       return ch;
     }
-    remove() { if (this.parentElement) this.parentElement.removeChild(this); }
+    remove() {
+      if (this.parentElement) this.parentElement.removeChild(this);
+    }
     contains(target) {
       let cur = target;
       while (cur) {
@@ -460,12 +520,20 @@ function createDomEnv(options = {}) {
       if (!this.listeners.has(type)) this.listeners.set(type, new Set());
       this.listeners.get(type).add(fn);
     }
-    removeEventListener(type, fn) { this.listeners.get(type)?.delete(fn); }
+    removeEventListener(type, fn) {
+      this.listeners.get(type)?.delete(fn);
+    }
     dispatchEvent(ev) {
       const e = ev || { type: '' };
       if (!e.target) e.target = this;
-      if (!e.preventDefault) e.preventDefault = () => { e.defaultPrevented = true; };
-      if (!e.stopPropagation) e.stopPropagation = () => { e.stopped = true; };
+      if (!e.preventDefault)
+        e.preventDefault = () => {
+          e.defaultPrevented = true;
+        };
+      if (!e.stopPropagation)
+        e.stopPropagation = () => {
+          e.stopped = true;
+        };
       let cur = this;
       while (cur && !e.stopped) {
         const set = cur.listeners?.get?.(e.type);
@@ -476,24 +544,36 @@ function createDomEnv(options = {}) {
       }
       return !e.defaultPrevented;
     }
-    click() { this.dispatchEvent({ type: 'click', target: this }); }
-    getBoundingClientRect() { return this._rect; }
+    click() {
+      this.dispatchEvent({ type: 'click', target: this });
+    }
+    getBoundingClientRect() {
+      return this._rect;
+    }
     matches(sel) {
-      return String(sel || '').split(',').map((s) => s.trim()).some((part) => {
-        if (!part) return false;
-        const tokens = part.match(/(?:#[A-Za-z0-9_-]+|\.[A-Za-z0-9_-]+|\[[^\]]+\]|^[A-Za-z0-9_-]+)/g);
-        if (!tokens || tokens.length === 0) return false;
-        return tokens.every((tok) => {
-          if (tok.startsWith('#')) return this.id === tok.slice(1);
-          if (tok.startsWith('.')) return String(this.className || '').split(/\s+/).includes(tok.slice(1));
-          const attrM = tok.match(/^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/);
-          if (attrM) {
-            const val = this.getAttribute(attrM[1]);
-            return attrM[2] !== undefined ? val === attrM[2] : val !== null;
-          }
-          return this.tagName === tok.toUpperCase();
+      return String(sel || '')
+        .split(',')
+        .map((s) => s.trim())
+        .some((part) => {
+          if (!part) return false;
+          const tokens = part.match(
+            /(?:#[A-Za-z0-9_-]+|\.[A-Za-z0-9_-]+|\[[^\]]+\]|^[A-Za-z0-9_-]+)/g
+          );
+          if (!tokens || tokens.length === 0) return false;
+          return tokens.every((tok) => {
+            if (tok.startsWith('#')) return this.id === tok.slice(1);
+            if (tok.startsWith('.'))
+              return String(this.className || '')
+                .split(/\s+/)
+                .includes(tok.slice(1));
+            const attrM = tok.match(/^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/);
+            if (attrM) {
+              const val = this.getAttribute(attrM[1]);
+              return attrM[2] !== undefined ? val === attrM[2] : val !== null;
+            }
+            return this.tagName === tok.toUpperCase();
+          });
         });
-      });
     }
     closest(sel) {
       let cur = this;
@@ -514,7 +594,9 @@ function createDomEnv(options = {}) {
       walk(this);
       return out;
     }
-    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    querySelector(sel) {
+      return this.querySelectorAll(sel)[0] || null;
+    }
   }
 
   const winListeners = new Map();
@@ -524,15 +606,21 @@ function createDomEnv(options = {}) {
     body: null,
     documentElement: null,
     listeners: new Map(),
-    createElement(tag) { return new El(tag, doc); },
+    createElement(tag) {
+      return new El(tag, doc);
+    },
     addEventListener(type, fn) {
       if (!this.listeners.has(type)) this.listeners.set(type, new Set());
       this.listeners.get(type).add(fn);
     },
-    removeEventListener(type, fn) { this.listeners.get(type)?.delete(fn); },
+    removeEventListener(type, fn) {
+      this.listeners.get(type)?.delete(fn);
+    },
     dispatchEvent(ev) {
       const set = this.listeners.get(ev.type);
-      if (set) { for (const fn of Array.from(set)) fn(ev); }
+      if (set) {
+        for (const fn of Array.from(set)) fn(ev);
+      }
     },
     getElementById(id) {
       const walk = (n) => {
@@ -546,8 +634,12 @@ function createDomEnv(options = {}) {
       };
       return walk(this.documentElement);
     },
-    querySelectorAll(sel) { return this.documentElement.querySelectorAll(sel); },
-    querySelector(sel) { return this.documentElement.querySelector(sel); }
+    querySelectorAll(sel) {
+      return this.documentElement.querySelectorAll(sel);
+    },
+    querySelector(sel) {
+      return this.documentElement.querySelector(sel);
+    }
   };
   doc.documentElement = new El('html', doc);
   doc.head = new El('head', doc);
@@ -569,17 +661,28 @@ function createDomEnv(options = {}) {
     localStorage,
     CustomEvent: MockCustomEvent,
     location: { pathname: '/c/sess-w86', hash: '' },
-    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto' }),
+    getComputedStyle: () => ({
+      display: 'block',
+      visibility: 'visible',
+      opacity: '1',
+      pointerEvents: 'auto'
+    }),
     addEventListener(type, fn) {
       if (!winListeners.has(type)) winListeners.set(type, new Set());
       winListeners.get(type).add(fn);
     },
-    removeEventListener(type, fn) { winListeners.get(type)?.delete(fn); },
+    removeEventListener(type, fn) {
+      winListeners.get(type)?.delete(fn);
+    },
     dispatchEvent(ev) {
       const set = winListeners.get(ev.type);
-      if (set) { for (const fn of Array.from(set)) fn(ev); }
+      if (set) {
+        for (const fn of Array.from(set)) fn(ev);
+      }
     },
-    listenerCount(type) { return winListeners.get(type)?.size || 0; }
+    listenerCount(type) {
+      return winListeners.get(type)?.size || 0;
+    }
   };
   doc.defaultView = win;
 
@@ -755,9 +858,11 @@ test('W86-2: Controller appearance API, CSS var math, live event bridge, setting
   assert.equal(cap.style.getPropertyValue('--ag-nav-glass-alpha'), '80%');
   assert.equal(savedPatches.length, 0);
 
-  env.win.dispatchEvent(new env.win.CustomEvent(cmdkMod.NAV_CAPSULE_APPEARANCE_EVENT, {
-    detail: { style: 'full', blur: 0, tone: 20, source: 'context-settings' }
-  }));
+  env.win.dispatchEvent(
+    new env.win.CustomEvent(cmdkMod.NAV_CAPSULE_APPEARANCE_EVENT, {
+      detail: { style: 'full', blur: 0, tone: 20, source: 'context-settings' }
+    })
+  );
   assert.deepEqual(ctrl.getNavCapsuleAppearance(), { style: 'full', blur: 0, tone: 20 });
   assert.equal(cap.getAttribute('data-ag-nav-style'), 'full');
   assert.equal(cap.getAttribute('data-ag-nav-glass'), 'off');
@@ -767,7 +872,10 @@ test('W86-2: Controller appearance API, CSS var math, live event bridge, setting
   assert.equal(cap.style.getPropertyValue('--ag-nav-tone-mix-pct'), '20%');
   assert.equal(savedPatches.length, 0);
 
-  const setRes = ctrl.setNavCapsuleAppearance({ style: 'icon', blur: 24, tone: -12 }, { source: 'api-test' });
+  const setRes = ctrl.setNavCapsuleAppearance(
+    { style: 'icon', blur: 24, tone: -12 },
+    { source: 'api-test' }
+  );
   assert.equal(setRes.ok, true);
   assert.equal(setRes.changed, true);
   assert.equal(env.localStorage.getItem(cmdkMod.NAV_CAPSULE_STYLE_STORAGE_KEY), 'icon');
@@ -783,7 +891,11 @@ test('W86-2: Controller appearance API, CSS var math, live event bridge, setting
   assert.equal(env.win.listenerCount(cmdkMod.NAV_CAPSULE_APPEARANCE_EVENT), 0);
 
   env.win.__AGContextMeterSettings = {
-    uiPreferences: { questionNavCapsuleStyle: 'icon', questionNavCapsuleBlur: 6, questionNavCapsuleTone: 9 }
+    uiPreferences: {
+      questionNavCapsuleStyle: 'icon',
+      questionNavCapsuleBlur: 6,
+      questionNavCapsuleTone: 9
+    }
   };
   const ctrlBoot = cmdkMod.createCommandPaletteAndNavController({
     document: env.doc,
@@ -832,7 +944,11 @@ test('W86-3: Narrow gutter keeps icon-only capsule expanded down to 52px gutter 
   msg._rect = { left: 140, top: 120, right: 868, bottom: 200, width: 728, height: 80 };
   const veryTightGeo = ctrl.syncNavCapsuleGeometry();
   assert.equal(veryTightGeo.freeGutterPx, 32);
-  assert.equal(veryTightGeo.collapsed, true, 'Icon capsule must collapse when gutter drops below 44px floor');
+  assert.equal(
+    veryTightGeo.collapsed,
+    true,
+    'Icon capsule must collapse when gutter drops below 44px floor'
+  );
 
   ctrl.dispose();
 });
@@ -852,8 +968,16 @@ test('W86-4: Settings UI sub-rows, visibility gating, 0ms live preview, debounce
   assert.ok(styleEntry && styleEntry.targetId === 'ag-ns-row-question-nav-capsule-style');
   assert.ok(blurEntry && blurEntry.targetId === 'ag-ns-row-question-nav-capsule-blur');
   assert.ok(toneEntry && toneEntry.targetId === 'ag-ns-row-question-nav-capsule-tone');
-  assert.ok(styleEntry.keywords.includes('纯图标') && styleEntry.keywords.includes('去文字') && styleEntry.keywords.includes('icon only'));
-  assert.ok(blurEntry.keywords.includes('毛玻璃') && blurEntry.keywords.includes('frosted glass') && blurEntry.keywords.includes('blur'));
+  assert.ok(
+    styleEntry.keywords.includes('纯图标') &&
+      styleEntry.keywords.includes('去文字') &&
+      styleEntry.keywords.includes('icon only')
+  );
+  assert.ok(
+    blurEntry.keywords.includes('毛玻璃') &&
+      blurEntry.keywords.includes('frosted glass') &&
+      blurEntry.keywords.includes('blur')
+  );
   assert.ok(toneEntry.keywords.includes('深浅'));
 
   const rootWrap = env.doc.createElement('div');
@@ -922,24 +1046,35 @@ test('W86-4: Settings UI sub-rows, visibility gating, 0ms live preview, debounce
   env.doc.body.appendChild(rootWrap);
 
   const liveEvents = [];
-  env.win.addEventListener('ag:question-nav-capsule-appearance', (ev) => liveEvents.push(ev.detail));
+  env.win.addEventListener('ag:question-nav-capsule-appearance', (ev) =>
+    liveEvents.push(ev.detail)
+  );
 
   const actionCalls = [];
   const saveCalls = [];
-  const zhT = (k) => ({
-    'settings.questionNavCapsule.blur.off': '关闭',
-    'settings.questionNavCapsule.tone.default': '默认'
-  }[k] || k);
+  const zhT = (k) =>
+    ({
+      'settings.questionNavCapsule.blur.off': '关闭',
+      'settings.questionNavCapsule.tone.default': '默认'
+    })[k] || k;
 
   settingsApi.initContextSettingsUI(rootWrap, {
     t: zhT,
     onAction: (name, payload) => actionCalls.push({ name, payload }),
-    saveSettings: async (payload) => { saveCalls.push(payload); return { ok: true }; }
+    saveSettings: async (payload) => {
+      saveCalls.push(payload);
+      return { ok: true };
+    }
   });
 
   settingsApi.renderContextSettingsUI(rootWrap, {
     t: zhT,
-    settings: { questionNavCapsuleEnabled: true, questionNavCapsuleStyle: 'full', questionNavCapsuleBlur: 10, questionNavCapsuleTone: 0 },
+    settings: {
+      questionNavCapsuleEnabled: true,
+      questionNavCapsuleStyle: 'full',
+      questionNavCapsuleBlur: 10,
+      questionNavCapsuleTone: 0
+    },
     status: {}
   });
   assert.equal(styleRow.hidden, false);
@@ -991,9 +1126,21 @@ test('W86-4: Settings UI sub-rows, visibility gating, 0ms live preview, debounce
   assert.equal(saveCalls.at(-1).questionNavCapsuleTone, 0);
 
   swEl.click();
-  assert.equal(styleRow.hidden, true, 'Disabling question nav capsule must immediately hide style sub-row');
-  assert.equal(blurRow.hidden, true, 'Disabling question nav capsule must immediately hide blur sub-row');
-  assert.equal(toneRow.hidden, true, 'Disabling question nav capsule must immediately hide tone sub-row');
+  assert.equal(
+    styleRow.hidden,
+    true,
+    'Disabling question nav capsule must immediately hide style sub-row'
+  );
+  assert.equal(
+    blurRow.hidden,
+    true,
+    'Disabling question nav capsule must immediately hide blur sub-row'
+  );
+  assert.equal(
+    toneRow.hidden,
+    true,
+    'Disabling question nav capsule must immediately hide tone sub-row'
+  );
 
   swEl.click();
   assert.equal(styleRow.hidden, false);
@@ -1011,7 +1158,11 @@ test('W86-4: Settings UI sub-rows, visibility gating, 0ms live preview, debounce
 
   settingsApi.renderContextSettingsUI(rootWrap, {
     t: zhT,
-    settings: { desktopUiTogglesAvailable: true, questionNavCapsuleAvailable: false, questionNavCapsuleEnabled: true },
+    settings: {
+      desktopUiTogglesAvailable: true,
+      questionNavCapsuleAvailable: false,
+      questionNavCapsuleEnabled: true
+    },
     status: {}
   });
   assert.equal(styleRow.hidden, true);
@@ -1038,7 +1189,10 @@ test('W86-5: 32-language i18n coverage, zero ordinary JS comments, and CSS token
   }
 
   const localesDir = path.join(ROOT, 'src', 'renderer', 'locales');
-  const localeFiles = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json')).sort();
+  const localeFiles = fs
+    .readdirSync(localesDir)
+    .filter((f) => f.endsWith('.json'))
+    .sort();
   assert.equal(localeFiles.length, 29);
 
   const nonLatinChecks = {
@@ -1078,14 +1232,28 @@ test('W86-5: 32-language i18n coverage, zero ordinary JS comments, and CSS token
   ]) {
     const code = readRepoFile(rel);
     assert.deepEqual(scanFn(code), [], `Unexpected ordinary JS comment in ${rel}`);
-    assert.equal(/\bObject\.prototype\.hasOwnProperty\.call\b/.test(code), false, `Legacy hasOwnProperty in ${rel}`);
+    assert.equal(
+      /\bObject\.prototype\.hasOwnProperty\.call\b/.test(code),
+      false,
+      `Legacy hasOwnProperty in ${rel}`
+    );
   }
 
   const css = cmdkMod.buildCommandPaletteAndNavCss();
-  assert.ok(css.includes('--ag-nav-base-surface: color-mix(in srgb, var(--ag-host-bg, var(--ag-host-surface, #161618)) 94%, #ffffff 6%)'));
-  assert.ok(css.includes('--ag-nav-base-surface: color-mix(in srgb, var(--ag-host-bg, var(--ag-host-surface, #f7f8fa)) 95%, #000000 5%)'));
+  assert.ok(
+    css.includes(
+      '--ag-nav-base-surface: color-mix(in srgb, var(--ag-host-bg, var(--ag-host-surface, #161618)) 94%, #ffffff 6%)'
+    )
+  );
+  assert.ok(
+    css.includes(
+      '--ag-nav-base-surface: color-mix(in srgb, var(--ag-host-bg, var(--ag-host-surface, #f7f8fa)) 95%, #000000 5%)'
+    )
+  );
   assert.ok(css.includes('backdrop-filter: blur(var(--ag-nav-blur-px, 10px)) saturate(1.1)'));
-  assert.ok(css.includes('#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"]:not(.is-collapsed)'));
+  assert.ok(
+    css.includes('#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"]:not(.is-collapsed)')
+  );
   assert.equal(css.includes('0 10px 28px rgba(0, 0, 0, 0.32)'), false);
 });
 
@@ -1161,9 +1329,18 @@ test(
 
     const routes = {
       '/': { contentType: 'text/html; charset=utf-8', body: html },
-      '/i18n.js': { contentType: 'application/javascript; charset=utf-8', body: buildI18nBundleScript() },
-      '/command-palette-and-nav.js': { contentType: 'application/javascript; charset=utf-8', body: readRepoFile('src/renderer/command-palette-and-nav.js') },
-      '/context-settings-ui.js': { contentType: 'application/javascript; charset=utf-8', body: readRepoFile('src/renderer/context-settings-ui.js') }
+      '/i18n.js': {
+        contentType: 'application/javascript; charset=utf-8',
+        body: buildI18nBundleScript()
+      },
+      '/command-palette-and-nav.js': {
+        contentType: 'application/javascript; charset=utf-8',
+        body: readRepoFile('src/renderer/command-palette-and-nav.js')
+      },
+      '/context-settings-ui.js': {
+        contentType: 'application/javascript; charset=utf-8',
+        body: readRepoFile('src/renderer/context-settings-ui.js')
+      }
     };
 
     await withChromiumPage(t, routes, async (cdp) => {
@@ -1311,17 +1488,29 @@ test(
 
       assert.equal(snap.blurOff.glassAttr, 'off');
       assert.equal(snap.blurOff.backdrop, 'none');
-      assert.ok(snap.blurOff.rgba[3] >= 242, `Blur=0 alpha must be ~97% (~247), got ${snap.blurOff.rgba[3]}`);
+      assert.ok(
+        snap.blurOff.rgba[3] >= 242,
+        `Blur=0 alpha must be ~97% (~247), got ${snap.blurOff.rgba[3]}`
+      );
 
       assert.equal(snap.blurMax.glassAttr, 'on');
       assert.match(snap.blurMax.backdrop, /blur\(24px\)/);
-      assert.ok(snap.blurMax.rgba[3] < snap.defaultDark.rgba[3], 'Higher blur must increase translucency');
+      assert.ok(
+        snap.blurMax.rgba[3] < snap.defaultDark.rgba[3],
+        'Higher blur must increase translucency'
+      );
 
       assert.equal(snap.liteBackdrop, 'none', 'Lite mode must disable backdrop-filter');
 
       assert.equal(snap.iconSnap.styleAttr, 'icon');
-      assert.ok(snap.iconSnap.width <= 40 && snap.iconSnap.width >= 32, `Icon pill width should be ~36px, got ${snap.iconSnap.width}`);
-      assert.ok(snap.defaultDark.width >= 80, `Full capsule width should be >=80px, got ${snap.defaultDark.width}`);
+      assert.ok(
+        snap.iconSnap.width <= 40 && snap.iconSnap.width >= 32,
+        `Icon pill width should be ~36px, got ${snap.iconSnap.width}`
+      );
+      assert.ok(
+        snap.defaultDark.width >= 80,
+        `Full capsule width should be >=80px, got ${snap.defaultDark.width}`
+      );
       assert.equal(snap.iconSnap.borderRadius, '999px');
       assert.equal(snap.iconSnap.prevBtnW, 26);
       assert.equal(snap.iconSnap.prevBtnH, 26);
@@ -1331,7 +1520,11 @@ test(
       assert.equal(snap.iconSnap.hideDisplay, 'none');
       assert.equal(snap.iconSnap.controlsW, 26);
       assert.equal(snap.collapsedIconW, 16, 'Collapsed icon capsule must dock to 16px edge handle');
-      assert.equal(snap.collapsedIconH, 40, 'Collapsed icon capsule must dock to 40px edge handle height');
+      assert.equal(
+        snap.collapsedIconH,
+        40,
+        'Collapsed icon capsule must dock to 40px edge handle height'
+      );
 
       assert.ok(
         snap.lightDefaultRgba[0] >= 225 && snap.lightDefaultRgba[0] <= 242,

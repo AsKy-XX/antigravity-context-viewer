@@ -22,25 +22,55 @@ function createMockDom(opts = {}) {
   const storageMap = new Map();
 
   const mockLocalStorage = {
-    getItem(k) { return storageMap.has(String(k)) ? storageMap.get(String(k)) : null; },
-    setItem(k, v) { storageMap.set(String(k), String(v)); },
-    removeItem(k) { storageMap.delete(String(k)); },
-    clear() { storageMap.clear(); }
+    getItem(k) {
+      return storageMap.has(String(k)) ? storageMap.get(String(k)) : null;
+    },
+    setItem(k, v) {
+      storageMap.set(String(k), String(v));
+    },
+    removeItem(k) {
+      storageMap.delete(String(k));
+    },
+    clear() {
+      storageMap.clear();
+    }
   };
 
   class MockClassList {
-    constructor(el) { this._el = el; this._set = new Set(); }
-    add(...cls) { cls.forEach((c) => { if (c) this._set.add(c); }); this._sync(); }
-    remove(...cls) { cls.forEach((c) => this._set.delete(c)); this._sync(); }
+    constructor(el) {
+      this._el = el;
+      this._set = new Set();
+    }
+    add(...cls) {
+      cls.forEach((c) => {
+        if (c) this._set.add(c);
+      });
+      this._sync();
+    }
+    remove(...cls) {
+      cls.forEach((c) => this._set.delete(c));
+      this._sync();
+    }
     toggle(c, force) {
       const on = force !== undefined ? Boolean(force) : !this._set.has(c);
-      if (on) this._set.add(c); else this._set.delete(c);
+      if (on) this._set.add(c);
+      else this._set.delete(c);
       this._sync();
       return on;
     }
-    contains(c) { return this._set.has(c); }
-    _sync() { this._el._className = Array.from(this._set).join(' '); }
-    _fromStr(s) { this._set = new Set(String(s || '').split(/\s+/).filter(Boolean)); }
+    contains(c) {
+      return this._set.has(c);
+    }
+    _sync() {
+      this._el._className = Array.from(this._set).join(' ');
+    }
+    _fromStr(s) {
+      this._set = new Set(
+        String(s || '')
+          .split(/\s+/)
+          .filter(Boolean)
+      );
+    }
   }
 
   class MockElement {
@@ -52,8 +82,12 @@ function createMockDom(opts = {}) {
       this.children = [];
       this.attributes = new Map();
       this.style = {
-        setProperty(k, v) { this[String(k)] = String(v); },
-        getPropertyValue(k) { return this[String(k)] || ''; }
+        setProperty(k, v) {
+          this[String(k)] = String(v);
+        },
+        getPropertyValue(k) {
+          return this[String(k)] || '';
+        }
       };
       this.hidden = false;
       this.disabled = false;
@@ -65,27 +99,48 @@ function createMockDom(opts = {}) {
       this._listeners = new Map();
       this._rect = { left: 960, top: 10, right: 1000, bottom: 44, width: 40, height: 34 };
     }
-    get id() { return this.attributes.get('id') || ''; }
-    set id(v) { this.attributes.set('id', String(v || '')); }
-    get className() { return this._className; }
-    set className(v) { this._className = String(v || ''); this.classList._fromStr(v); }
+    get id() {
+      return this.attributes.get('id') || '';
+    }
+    set id(v) {
+      this.attributes.set('id', String(v || ''));
+    }
+    get className() {
+      return this._className;
+    }
+    set className(v) {
+      this._className = String(v || '');
+      this.classList._fromStr(v);
+    }
     get isConnected() {
       let cur = this;
       while (cur) {
-        if (cur === this.ownerDocument.body || cur === this.ownerDocument.head || cur === this.ownerDocument.documentElement) {
+        if (
+          cur === this.ownerDocument.body ||
+          cur === this.ownerDocument.head ||
+          cur === this.ownerDocument.documentElement
+        ) {
           return true;
         }
         cur = cur.parentElement;
       }
       return false;
     }
-    get childElementCount() { return this.children.length; }
-    get firstChild() { return this.children[0] || null; }
-    get lastElementChild() { return this.children.length ? this.children[this.children.length - 1] : null; }
+    get childElementCount() {
+      return this.children.length;
+    }
+    get firstChild() {
+      return this.children[0] || null;
+    }
+    get lastElementChild() {
+      return this.children.length ? this.children[this.children.length - 1] : null;
+    }
     get nextSibling() {
       if (!this.parentElement) return null;
       const idx = this.parentElement.children.indexOf(this);
-      return idx >= 0 && idx + 1 < this.parentElement.children.length ? this.parentElement.children[idx + 1] : null;
+      return idx >= 0 && idx + 1 < this.parentElement.children.length
+        ? this.parentElement.children[idx + 1]
+        : null;
     }
     get textContent() {
       if (!this.children.length) return this._textContent;
@@ -102,7 +157,7 @@ function createMockDom(opts = {}) {
     getClientRects() {
       if (this.hidden) return [];
       const r = this.getBoundingClientRect();
-      return (r.width > 0 || r.height > 0) ? [r] : [];
+      return r.width > 0 || r.height > 0 ? [r] : [];
     }
     setAttribute(k, v) {
       const key = String(k);
@@ -111,8 +166,12 @@ function createMockDom(opts = {}) {
       if (key === 'class') this.className = val;
       if (key === 'hidden') this.hidden = true;
     }
-    getAttribute(k) { return this.attributes.has(String(k)) ? this.attributes.get(String(k)) : null; }
-    hasAttribute(k) { return this.attributes.has(String(k)); }
+    getAttribute(k) {
+      return this.attributes.has(String(k)) ? this.attributes.get(String(k)) : null;
+    }
+    hasAttribute(k) {
+      return this.attributes.has(String(k));
+    }
     removeAttribute(k) {
       const key = String(k);
       this.attributes.delete(key);
@@ -175,9 +234,12 @@ function createMockDom(opts = {}) {
       }
       return false;
     }
-    focus() { this.ownerDocument.activeElement = this; }
+    focus() {
+      this.ownerDocument.activeElement = this;
+    }
     blur() {
-      if (this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body;
+      if (this.ownerDocument.activeElement === this)
+        this.ownerDocument.activeElement = this.ownerDocument.body;
     }
     _matchesSingle(sel) {
       const s = String(sel || '').trim();
@@ -210,7 +272,9 @@ function createMockDom(opts = {}) {
       return true;
     }
     matches(sel) {
-      return String(sel || '').split(',').some((part) => this._matchesSingle(part));
+      return String(sel || '')
+        .split(',')
+        .some((part) => this._matchesSingle(part));
     }
     closest(sel) {
       let cur = this;
@@ -223,7 +287,7 @@ function createMockDom(opts = {}) {
     querySelectorAll(sel) {
       const out = [];
       const walk = (n) => {
-        for (const ch of (n.children || [])) {
+        for (const ch of n.children || []) {
           if (ch instanceof MockElement) {
             if (ch.matches(sel)) out.push(ch);
             walk(ch);
@@ -233,7 +297,9 @@ function createMockDom(opts = {}) {
       walk(this);
       return out;
     }
-    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    querySelector(sel) {
+      return this.querySelectorAll(sel)[0] || null;
+    }
     addEventListener(type, fn) {
       if (!this._listeners.has(type)) this._listeners.set(type, new Set());
       this._listeners.get(type).add(fn);
@@ -243,9 +309,27 @@ function createMockDom(opts = {}) {
     }
     dispatchEvent(typeOrEv, extra = {}) {
       let stopped = false;
-      const ev = typeof typeOrEv === 'string'
-        ? { type: typeOrEv, bubbles: true, target: this, preventDefault() {}, stopPropagation() { stopped = true; }, ...extra }
-        : { bubbles: true, target: this, preventDefault() {}, stopPropagation() { stopped = true; }, ...typeOrEv };
+      const ev =
+        typeof typeOrEv === 'string'
+          ? {
+              type: typeOrEv,
+              bubbles: true,
+              target: this,
+              preventDefault() {},
+              stopPropagation() {
+                stopped = true;
+              },
+              ...extra
+            }
+          : {
+              bubbles: true,
+              target: this,
+              preventDefault() {},
+              stopPropagation() {
+                stopped = true;
+              },
+              ...typeOrEv
+            };
       const capDoc = (docListeners.get(ev.type) || []).filter((r) => r.capture);
       for (const rec of capDoc) rec.fn(ev);
       let cur = this;
@@ -263,7 +347,9 @@ function createMockDom(opts = {}) {
       }
       return ev;
     }
-    click() { return this.dispatchEvent('click'); }
+    click() {
+      return this.dispatchEvent('click');
+    }
   }
 
   class MockMutationObserver {
@@ -304,7 +390,8 @@ function createMockDom(opts = {}) {
       if (idx >= 0) list.splice(idx, 1);
     },
     dispatchEvent(rawEv) {
-      const ev = typeof rawEv === 'string' ? { type: rawEv, target: win } : { target: win, ...rawEv };
+      const ev =
+        typeof rawEv === 'string' ? { type: rawEv, target: win } : { target: win, ...rawEv };
       for (const rec of (winListeners.get(ev.type) || []).slice()) rec.fn(ev);
       return true;
     },
@@ -324,19 +411,34 @@ function createMockDom(opts = {}) {
     documentElement: null,
     head: null,
     body: null,
-    createElement(tag) { return new MockElement(tag, doc); },
-    createElementNS(_ns, tag) { return new MockElement(tag, doc); },
-    createTextNode(txt) { return { nodeType: 3, nodeValue: String(txt ?? ''), textContent: String(txt ?? '') }; },
+    createElement(tag) {
+      return new MockElement(tag, doc);
+    },
+    createElementNS(_ns, tag) {
+      return new MockElement(tag, doc);
+    },
+    createTextNode(txt) {
+      return { nodeType: 3, nodeValue: String(txt ?? ''), textContent: String(txt ?? '') };
+    },
     createDocumentFragment() {
       return {
         _isFrag: true,
         children: [],
-        appendChild(c) { this.children.push(c); return c; }
+        appendChild(c) {
+          this.children.push(c);
+          return c;
+        }
       };
     },
-    getElementById(id) { return doc.body.querySelector(`#${id}`) || doc.head.querySelector(`#${id}`) || null; },
-    querySelector(sel) { return doc.body.querySelector(sel); },
-    querySelectorAll(sel) { return doc.body.querySelectorAll(sel); },
+    getElementById(id) {
+      return doc.body.querySelector(`#${id}`) || doc.head.querySelector(`#${id}`) || null;
+    },
+    querySelector(sel) {
+      return doc.body.querySelector(sel);
+    },
+    querySelectorAll(sel) {
+      return doc.body.querySelectorAll(sel);
+    },
     addEventListener(type, fn, o) {
       if (!docListeners.has(type)) docListeners.set(type, []);
       docListeners.get(type).push({ fn, capture: normalizeCapture(o) });
@@ -349,7 +451,8 @@ function createMockDom(opts = {}) {
       if (idx >= 0) list.splice(idx, 1);
     },
     dispatchEvent(rawEv) {
-      const ev = typeof rawEv === 'string' ? { type: rawEv, target: doc } : { target: doc, ...rawEv };
+      const ev =
+        typeof rawEv === 'string' ? { type: rawEv, target: doc } : { target: doc, ...rawEv };
       for (const rec of (docListeners.get(ev.type) || []).slice()) rec.fn(ev);
       return true;
     },
@@ -392,7 +495,14 @@ function buildCompactModels(sessionId = 'sess-w86-playground') {
       usedTokens: 48000,
       maxTokens: 256000,
       groups: [
-        { label: 'Chat Messages', tokens: 32000, children: [{ label: 'USER_INPUT', tokens: 12000 }, { label: 'ASSISTANT', tokens: 20000 }] },
+        {
+          label: 'Chat Messages',
+          tokens: 32000,
+          children: [
+            { label: 'USER_INPUT', tokens: 12000 },
+            { label: 'ASSISTANT', tokens: 20000 }
+          ]
+        },
         { label: 'System Prompt', tokens: 16000, children: [] }
       ]
     }
@@ -426,22 +536,26 @@ function makeTempDir(prefix) {
 function writeBundleDir(dir, versionLabel, extra = {}) {
   fs.mkdirSync(dir, { recursive: true });
   if (extra.manifest !== null) {
-    const manifestObj = extra.manifest !== undefined
-      ? extra.manifest
-      : { meterVersion: versionLabel, updatedAt: new Date().toISOString() };
-    const manifestText = typeof manifestObj === 'string' ? manifestObj : JSON.stringify(manifestObj);
+    const manifestObj =
+      extra.manifest !== undefined
+        ? extra.manifest
+        : { meterVersion: versionLabel, updatedAt: new Date().toISOString() };
+    const manifestText =
+      typeof manifestObj === 'string' ? manifestObj : JSON.stringify(manifestObj);
     fs.writeFileSync(path.join(dir, '.runtime-manifest.json'), manifestText, 'utf8');
   }
   if (extra.coreCode !== null) {
-    const code = extra.coreCode !== undefined
-      ? extra.coreCode
-      : `window.__TEST_CORE_VER__ = ${JSON.stringify(versionLabel)};\n`;
+    const code =
+      extra.coreCode !== undefined
+        ? extra.coreCode
+        : `window.__TEST_CORE_VER__ = ${JSON.stringify(versionLabel)};\n`;
     fs.writeFileSync(path.join(dir, 'meter-core.js'), code, 'utf8');
   }
   if (extra.rendererCode !== null) {
-    const code = extra.rendererCode !== undefined
-      ? extra.rendererCode
-      : `window.__TEST_RENDERER_VER__ = ${JSON.stringify(versionLabel)};\n`;
+    const code =
+      extra.rendererCode !== undefined
+        ? extra.rendererCode
+        : `window.__TEST_RENDERER_VER__ = ${JSON.stringify(versionLabel)};\n`;
     fs.writeFileSync(path.join(dir, 'meter-renderer.js'), code, 'utf8');
   }
   if (extra.packedLocale) {
@@ -482,13 +596,25 @@ test('W86-A1: isConversationSurfaceActiveForFallbackOverview 精准区分会话�
   assert.equal(compactMod.isConversationSurfaceActiveForFallbackOverview(doc), true);
   settingsSidebar.remove();
 
-  for (const pageId of ['ag-context-insights-page', 'ag-profile-home-page', 'ag-community-lounge-page']) {
+  for (const pageId of [
+    'ag-context-insights-page',
+    'ag-profile-home-page',
+    'ag-community-lounge-page'
+  ]) {
     const pageEl = doc.createElement('div');
     pageEl.id = pageId;
     doc.body.appendChild(pageEl);
-    assert.equal(compactMod.isConversationSurfaceActiveForFallbackOverview(doc), false, `${pageId} 可见时必须抑制兜底概览`);
+    assert.equal(
+      compactMod.isConversationSurfaceActiveForFallbackOverview(doc),
+      false,
+      `${pageId} 可见时必须抑制兜底概览`
+    );
     pageEl.hidden = true;
-    assert.equal(compactMod.isConversationSurfaceActiveForFallbackOverview(doc), true, `${pageId} 隐藏后应恢复会话态识别`);
+    assert.equal(
+      compactMod.isConversationSurfaceActiveForFallbackOverview(doc),
+      true,
+      `${pageId} 隐藏后应恢复会话态识别`
+    );
     pageEl.remove();
   }
 
@@ -533,7 +659,9 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     const ovCtrl = compactMod.createOverviewModeToggleController({
       document: doc,
       window: win,
-      onFallbackOverviewToggle: (open) => { callbackCalls.push(open); }
+      onFallbackOverviewToggle: (open) => {
+        callbackCalls.push(open);
+      }
     });
     const paneCtrl = compactMod.createCompactRightPaneController({
       document: doc,
@@ -544,10 +672,23 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     const fullRes = ovCtrl.sync({ displayMode: 'full', lang: 'zh-CN', theme: 'dark', force: true });
     assert.equal(fullRes.mounted, true);
     assert.equal(fullRes.fallback, true);
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID), null, '完整模式不得挂载兜底概览按钮');
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null, '完整模式不得挂载兜底概览外壳');
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID),
+      null,
+      '完整模式不得挂载兜底概览按钮'
+    );
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID),
+      null,
+      '完整模式不得挂载兜底概览外壳'
+    );
 
-    const cmpRes = ovCtrl.sync({ displayMode: 'compact', lang: 'zh-CN', theme: 'dark', force: true });
+    const cmpRes = ovCtrl.sync({
+      displayMode: 'compact',
+      lang: 'zh-CN',
+      theme: 'dark',
+      force: true
+    });
     assert.equal(cmpRes.mounted, true);
     assert.equal(cmpRes.fallback, true);
     assert.equal(cmpRes.fallbackOverviewMounted, true);
@@ -568,13 +709,21 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     assert.equal(fbToggleBtn.getAttribute('aria-pressed'), 'true');
     assert.equal(fbToggleBtn.getAttribute('aria-label'), '显示/隐藏概览面板');
 
-    assert.equal(compactMod.findOverviewToggleButton(doc), null, 'findOverviewToggleButton 必须忽略兜底概览按钮');
+    assert.equal(
+      compactMod.findOverviewToggleButton(doc),
+      null,
+      'findOverviewToggleButton 必须忽略兜底概览按钮'
+    );
 
     const modePaths = modeBtn.querySelectorAll('path');
     const fbPaths = fbToggleBtn.querySelectorAll('path');
     assert.equal(fbPaths.length, 1);
     assert.equal(fbPaths[0].getAttribute('d'), 'M10.2 2.85V13.15');
-    assert.notEqual(fbPaths.length, modePaths.length, '兜底概览按钮图标必须区别于模式切换 3 线图标');
+    assert.notEqual(
+      fbPaths.length,
+      modePaths.length,
+      '兜底概览按钮图标必须区别于模式切换 3 线图标'
+    );
 
     fbToggleBtn.dispatchEvent('pointerenter');
     const tip = doc.getElementById('ag-overview-mode-toggle-tooltip');
@@ -589,7 +738,10 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     assert.equal(fbShell.getAttribute('data-ag-cs-overview-shell'), '1');
     assert.equal(fbShell.getAttribute('data-theme'), 'dark');
     assert.equal(fbShell.style.getPropertyValue('--ag-fb-ov-top'), '52px');
-    assert.equal(fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent, '概览');
+    assert.equal(
+      fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent,
+      '概览'
+    );
 
     const target = compactMod.findOverviewMountTarget(doc);
     assert.ok(target && target.overviewPanel === fbShell && target.isFallbackShell === true);
@@ -609,12 +761,23 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     ovCtrl.sync({ displayMode: 'compact', lang: 'en', theme: 'light' });
     assert.equal(fbToggleBtn.getAttribute('aria-label'), 'Show/Hide Overview Panel');
     assert.equal(fbShell.getAttribute('data-theme'), 'light');
-    assert.equal(fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent, 'Overview');
-    assert.equal(fbShell.querySelector('[data-testid="ag-compact-fallback-overview-close"]')?.getAttribute('aria-label'), 'Close');
+    assert.equal(
+      fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent,
+      'Overview'
+    );
+    assert.equal(
+      fbShell
+        .querySelector('[data-testid="ag-compact-fallback-overview-close"]')
+        ?.getAttribute('aria-label'),
+      'Close'
+    );
 
     ovCtrl.sync({ displayMode: 'compact', lang: 'zh-TW', theme: 'dark' });
     assert.equal(fbToggleBtn.getAttribute('aria-label'), '顯示/隱藏概覽面板');
-    assert.equal(fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent, '概覽');
+    assert.equal(
+      fbShell.querySelector('[data-testid="ag-compact-fallback-overview-title"]')?.textContent,
+      '概覽'
+    );
 
     fbToggleBtn.click();
     assert.equal(storageMap.get(compactMod.FALLBACK_OVERVIEW_OPEN_STORAGE_KEY), 'false');
@@ -622,7 +785,11 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     assert.equal(fbToggleBtn.getAttribute('aria-pressed'), 'false');
     assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null);
     assert.equal(paneCtrl.getState().mounted, false);
-    assert.equal(paneCtrl.getListenerStats().timerCount, 0, '手动关闭兜底概览后不得启动多余重挂轮询定时器');
+    assert.equal(
+      paneCtrl.getListenerStats().timerCount,
+      0,
+      '手动关闭兜底概览后不得启动多余重挂轮询定时器'
+    );
     assert.equal(callbackCalls[callbackCalls.length - 1], false);
     assert.equal(toggleEvents[toggleEvents.length - 1], false);
 
@@ -636,7 +803,9 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     assert.ok(reopenedShell.contains(doc.getElementById(compactMod.COMPACT_ROOT_ID)));
     assert.equal(callbackCalls[callbackCalls.length - 1], true);
 
-    const closeBtn = reopenedShell.querySelector('[data-testid="ag-compact-fallback-overview-close"]');
+    const closeBtn = reopenedShell.querySelector(
+      '[data-testid="ag-compact-fallback-overview-close"]'
+    );
     assert.ok(closeBtn);
     closeBtn.click();
     assert.equal(storageMap.get(compactMod.FALLBACK_OVERVIEW_OPEN_STORAGE_KEY), 'false');
@@ -689,8 +858,16 @@ test('W86-A3: 原生概览面板/按钮出现、切回完整模式或进入设�
     settingsSidebar.setAttribute('data-testid', 'settings-sidebar');
     doc.body.appendChild(settingsSidebar);
     ovCtrl.sync({ displayMode: 'compact', lang: 'zh-CN', theme: 'dark' });
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID), null, '进入设置页必须立即卸载兜底按钮');
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null, '进入设置页必须立即卸载兜底外壳');
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID),
+      null,
+      '进入设置页必须立即卸载兜底按钮'
+    );
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID),
+      null,
+      '进入设置页必须立即卸载兜底外壳'
+    );
 
     settingsSidebar.remove();
     ovCtrl.sync({ displayMode: 'compact', lang: 'zh-CN', theme: 'dark' });
@@ -707,10 +884,18 @@ test('W86-A3: 原生概览面板/按钮出现、切回完整模式或进入设�
     const targetAfterNative = compactMod.findOverviewMountTarget(doc);
     assert.equal(targetAfterNative.overviewPanel, nativeOverview);
     assert.equal(targetAfterNative.isFallbackShell, undefined);
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null, '原生 overview-panel 出现时 findOverviewMountTarget 必须立即清理兜底外壳');
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID),
+      null,
+      '原生 overview-panel 出现时 findOverviewMountTarget 必须立即清理兜底外壳'
+    );
 
     ovCtrl.sync({ displayMode: 'compact', lang: 'zh-CN', theme: 'dark' });
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID), null, '原生 overview-panel 存在时必须让位移除兜底按钮');
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID),
+      null,
+      '原生 overview-panel 存在时必须让位移除兜底按钮'
+    );
     assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null);
 
     paneCtrl.render(ctxModel, qModel, { force: true });
@@ -728,9 +913,16 @@ test('W86-A3: 原生概览面板/按钮出现、切回完整模式或进入设�
 
     const migrated = ovCtrl.sync({ displayMode: 'compact', lang: 'zh-CN', theme: 'dark' });
     assert.equal(migrated.fallback, false);
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID), null, '原生 toggle-overview-panel 出现后必须瞬时让位');
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID),
+      null,
+      '原生 toggle-overview-panel 出现后必须瞬时让位'
+    );
     assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null);
-    assert.equal(doc.getElementById(compactMod.OVERVIEW_MODE_TOGGLE_ID).nextSibling, nativeToggleBtn);
+    assert.equal(
+      doc.getElementById(compactMod.OVERVIEW_MODE_TOGGLE_ID).nextSibling,
+      nativeToggleBtn
+    );
 
     nativeToggleBtn.remove();
     ovCtrl.sync({ displayMode: 'compact', lang: 'zh-CN', theme: 'dark' });
@@ -738,8 +930,16 @@ test('W86-A3: 原生概览面板/按钮出现、切回完整模式或进入设�
     assert.ok(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID));
 
     ovCtrl.sync({ displayMode: 'full', lang: 'zh-CN', theme: 'dark' });
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID), null, '切回 full 模式必须立即卸载兜底按钮');
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null, '切回 full 模式必须立即卸载兜底外壳');
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID),
+      null,
+      '切回 full 模式必须立即卸载兜底按钮'
+    );
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID),
+      null,
+      '切回 full 模式必须立即卸载兜底外壳'
+    );
 
     ovCtrl.dispose();
     paneCtrl.dispose();
@@ -752,7 +952,10 @@ test('W86-A4: 兜底概览外壳与按钮样式严格通过主题引擎令牌审
   const report = auditUiThemeTokens({ rootDir: ROOT_DIR, checkDocs: true });
   assert.equal(report.ok, true, `UI 主题令牌审计失败: ${JSON.stringify(report.violations)}`);
 
-  const compactSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'renderer', 'compact-right-pane.js'), 'utf8');
+  const compactSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'src', 'renderer', 'compact-right-pane.js'),
+    'utf8'
+  );
   const fbStart = compactSrc.indexOf('const FALLBACK_OVERVIEW_CSS =');
   assert.ok(fbStart > 0);
   const fbSlice = compactSrc.slice(fbStart, compactSrc.indexOf('`;', fbStart) + 2);
@@ -936,7 +1139,11 @@ test('W86-B3: 非 app.asar 的普通 Node 单测绝不误读宿主 %LOCALAPPDATA
 
   const repoLibDir = path.join(ROOT_DIR, 'lib');
   const defaultResolved = meterMain.resolveEffectiveMeterBundleDir();
-  assert.equal(path.resolve(defaultResolved), path.resolve(repoLibDir), 'Node 仓库单测默认绝不得读取 stateDir/live-runtime');
+  assert.equal(
+    path.resolve(defaultResolved),
+    path.resolve(repoLibDir),
+    'Node 仓库单测默认绝不得读取 stateDir/live-runtime'
+  );
 
   const nonAsarLocal = path.join(root, 'dev-repo', 'lib');
   writeBundleDir(nonAsarLocal, '1.2.20');
@@ -1011,7 +1218,11 @@ test('W86-A5: 持久化关闭初始态、--ag-fb-ov-top 边界夹紧、opt-out �
       enableFallbackOverviewShell: false
     });
     optOutCtrl.sync({ displayMode: 'compact', lang: 'zh-CN', theme: 'dark', force: true });
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID), null, 'enableFallbackOverviewShell=false 时不得挂载兜底开关');
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID),
+      null,
+      'enableFallbackOverviewShell=false 时不得挂载兜底开关'
+    );
     assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null);
     optOutCtrl.dispose();
 
@@ -1019,14 +1230,23 @@ test('W86-A5: 持久化关闭初始态、--ag-fb-ov-top 边界夹紧、opt-out �
     const paneCtrl = compactMod.createCompactRightPaneController({ document: doc, window: win });
     const { ctxModel, qModel } = buildCompactModels('sess-init-closed');
 
-    const initRes = ovCtrl.sync({ displayMode: 'compact', lang: 'zh-CN', theme: 'dark', force: true });
+    const initRes = ovCtrl.sync({
+      displayMode: 'compact',
+      lang: 'zh-CN',
+      theme: 'dark',
+      force: true
+    });
     assert.equal(initRes.fallbackOverviewMounted, true);
     assert.equal(initRes.fallbackOverviewOpen, false);
     const fbBtn = doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID);
     assert.ok(fbBtn);
     assert.equal(fbBtn.getAttribute('data-open'), 'false');
     assert.equal(fbBtn.getAttribute('aria-pressed'), 'false');
-    assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null, '初始持久化为 false 时不得自动弹出兜底外壳');
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID),
+      null,
+      '初始持久化为 false 时不得自动弹出兜底外壳'
+    );
 
     const rMiss = paneCtrl.render(ctxModel, qModel, { force: true });
     assert.equal(rMiss.mounted, false);
@@ -1034,12 +1254,24 @@ test('W86-A5: 持久化关闭初始态、--ag-fb-ov-top 边界夹紧、opt-out �
     fbBtn.click();
     const shellAfterOpen = doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID);
     assert.ok(shellAfterOpen && shellAfterOpen.isConnected);
-    assert.equal(shellAfterOpen.style.getPropertyValue('--ag-fb-ov-top'), '84px', '顶部偏移上限必须夹紧为 84px');
-    assert.equal(paneCtrl.getState().mounted, true, '点击兜底按钮打开外壳后，此前未挂载的精简右栏必须即时唤醒并挂载');
+    assert.equal(
+      shellAfterOpen.style.getPropertyValue('--ag-fb-ov-top'),
+      '84px',
+      '顶部偏移上限必须夹紧为 84px'
+    );
+    assert.equal(
+      paneCtrl.getState().mounted,
+      true,
+      '点击兜底按钮打开外壳后，此前未挂载的精简右栏必须即时唤醒并挂载'
+    );
 
     header._rect = { left: 0, top: 0, right: 1280, bottom: 16, width: 1280, height: 16 };
     compactMod.syncFallbackOverviewShell(doc, { open: true, lang: 'zh-CN', theme: 'dark' });
-    assert.equal(shellAfterOpen.style.getPropertyValue('--ag-fb-ov-top'), '36px', '顶部偏移下限必须夹紧为 36px');
+    assert.equal(
+      shellAfterOpen.style.getPropertyValue('--ag-fb-ov-top'),
+      '36px',
+      '顶部偏移下限必须夹紧为 36px'
+    );
 
     ovCtrl.dispose();
     paneCtrl.dispose();
