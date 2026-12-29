@@ -1,56 +1,66 @@
-# v1.2.23
+# v1.2.24
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.23_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.23_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.23_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.23.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.24_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.24_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.24_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.24.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **本地技能与插件管理器与冷库收纳 (`#643`)**. 新增可视化本地技能与插件管理面板, 支持扫描、筛选、排序本地 Skills 与 Plugins 并一键停用至冷库或恢复启用, 降低常驻上下文开销并全量接入 32 语种与宿主主题令牌.
-- **T3 Code `antigravity-acp` 会话自动发现与只读解析 (`#649`)**. 自动识别 T3 Code 的 `antigravity-acp` 数据目录并采用只读无写锁的 SQLite `immutable` 解析通道, 将会话统计、搜索索引与导出能力无缝纳入本地监控与存储中心.
-- **Language Server 看门狗定时巡检豁免与独立开关・一键静音 (`#650`)**. 修复定时与后台巡检会话在 `PLANNER_RESPONSE(DONE)` 后附带 `SYSTEM_MESSAGE(DONE)` 或 `GENERIC(DONE)` 时反复误报 `fleet_sessions_stalled` 的问题, 并在设置页新增「语言服务卡死检测告警」独立开关及告警横幅「不再提示」快捷静音按钮.
-- **OpenAI Responses 协议工具 `strict: false` 兼容修复 (`#651`)**. 为自定义模型 `responses` 协议构造 function tool 时显式传入 `strict: false`, 修复 `read_file` 等带可选参数的工具被上游强制填满二进制参数并陷入报错循环的问题, 不影响 `chat` 与 `claude` 协议.
-- **右侧精简面板局部滚动隔离修复主窗口上移 (`#648`)**. 将右侧精简面板与轮次定位改为局部滚动容器受控滚动并自动复位 `overflow: hidden` 宿主工作区偏移, 消除打开右侧精简面板后主窗口整体上移导致顶栏与侧栏顶部被裁切的问题.
-- **本地项目内记忆作用域与开关灰显修复 (`#642`)**. 修复本地 CDP 桥接错误标记远端状态及增量扫描缓存丢失 `memoryScope` 导致本地项目中记忆开关与「管理记忆」持续灰显提示 `no-project` 的问题, 继续优化.
+- **原生插件模式宿主模型选单发现与 Redux 自愈 (`#161`)**. 在纯插件与实时注入模式下自动从 React Fiber 发现宿主 ConnectRPC 客户端, 并在缺失已启用外部模型时带冷却保护触发 `GetUserStatus` 刷新与 `userStatus/setUserStatus` 回写, 解决外部模型已导入却不显示在模型选择器中的问题.
+- **多插件共存场景 Language Server 实时目录巡检与劫持自愈 (`#161`)**. 启用外部模型时按 12s 节流执行本地内存级 `GetUserStatus({})` 核验, 当共存插件覆写 `SetCloudCodeURL` 或冲刷模型缓存导致外部模型消失时立即重绑并刷新模型目录, 无需额外手动开启上下文覆写区的自动重连开关.
+- **Sidecar `/api/custom-models` 补齐 `ensureBound` 与外部模型防失绑默认护航 (`#161`)**. 补齐 Sidecar 面板路由的 `ensureBound: true` 启动与强制目录刷新逻辑, 并在启用外部模型时自动启用反代防失绑保护.
+- **本插件宿主反代探活与第三方 `--cloud_code_endpoint` 识别区分 (`#161`)**. 新增 `/__acv_cloudcode_proxy_ping` 探活路由与 `X-ACV-CloudCode-Proxy: 1` 标识头, 仅对本插件宿主固定反代执行礼让, 避免第三方包装器注入 `--cloud_code_endpoint` 时误让出已启用的自定义模型代理, 继续优化.
 
 ### 致谢
 
-- 感谢社区用户 [@awasllll0317](https://github.com/awasllll0317) (`#642`)、[@w819334680](https://github.com/w819334680) (`#643`)、[@single-jie](https://github.com/single-jie) (`#648`)、[@fantasticzd](https://github.com/fantasticzd) (`#649`)、[@lingweiliang2510579032](https://github.com/lingweiliang2510579032) (`#650`) 与 [@juanmao1z](https://github.com/juanmao1z) (`#651`) 提供详实的复现线索与改进建议.
+- 感谢社区用户 [@2746785916-max](https://github.com/2746785916-max) (`#161`) 持续反馈多插件共存与原生插件模式下的外部模型选择器复现线索.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1223-en">
+<details id="v1224-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.23_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.23_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.23_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.23.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.24_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.24_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.24_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.24.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Local Skills & Plugins Manager with Cold Vault (`#643`)**. Added a local Skills and Plugins manager with filtering, sorting, and reversible cold-vault archiving to trim persistent context overhead, wired across all 32 languages and host theme tokens.
-- **T3 Code `antigravity-acp` Auto-Discovery & Immutable SQLite Reads (`#649`)**. Automatically discovers T3 Code `antigravity-acp` session directories and reads SQLite stores in immutable read-only mode for unified storage analytics, search indexing, and export.
-- **LS Watchdog Scheduled-Session Exemption & Independent Toggle / Mute (`#650`)**. Exempted scheduled and background patrol sessions whose tail ends in `PLANNER_RESPONSE(DONE)` followed by `SYSTEM_MESSAGE(DONE)` or `GENERIC(DONE)` from false `fleet_sessions_stalled` alerts, and added an independent Language Server Stall Watchdog setting plus a one-click Mute button on the alert banner.
-- **OpenAI Responses API Tool Schema `strict: false` Fix (`#651`)**. Explicitly passes `strict: false` on function tools for the OpenAI `responses` protocol so tools with optional parameters such as `read_file` are no longer forced to populate invalid binary fields, leaving `chat` and `claude` protocols unchanged.
-- **Compact Right-Pane Local Scroll Isolation Fixing Workbench Upward Shift (`#648`)**. Scoped compact right-pane scrolling to its local pane container and reset unintended `overflow: hidden` workbench scroll shifts, preventing the top bar and sidebar header from clipping upward.
-- **Local Project Memory Scope & Disabled-Toggle Fix (`#642`)**. Fixed local CDP bridge remote-flag misclassification and incremental collector cache loss of `memoryScope` that kept Project Memory toggles and Manage Memory disabled with `no-project` in local workspaces, with continued optimizations.
+- **Native Plugin Host Model Picker Discovery & Redux Self-Heal (`#161`)**. Discovers the host ConnectRPC client directly from React Fiber context providers in pure Native Plugin and live modes, retrying `GetUserStatus` with `forceRefresh` fallback and dispatching `userStatus/setUserStatus` under cooldown-guarded self-heal so imported custom models appear reliably in the model selector.
+- **Coexisting-Plugin Live LS Catalog Verification & Hijack Recovery (`#161`)**. Performs throttled 12s in-memory `GetUserStatus({})` catalog checks whenever custom models are enabled, automatically rebinding `SetCloudCodeURL` and refreshing the catalog if a coexisting plugin overwrites Language Server state, even without manually toggling Context Override Auto-Rebind.
+- **Sidecar `/api/custom-models` `ensureBound` Support & Custom-Model Auto-Rebind Protection (`#161`)**. Added `ensureBound: true` proxy startup and forced catalog refresh handling to the Sidecar panel route and enabled proxy auto-rebind protection by default whenever custom models are active.
+- **ACV Host Proxy Ping Probe vs Third-Party `--cloud_code_endpoint` Detection (`#161`)**. Added the `/__acv_cloudcode_proxy_ping` route with `X-ACV-CloudCode-Proxy: 1` so Sidecar only yields to our own host fixed proxy and never yields enabled custom models to third-party `--cloud_code_endpoint` wrappers, with continued optimizations.
 
 ### Credits
 
-- Thanks to community reporters [@awasllll0317](https://github.com/awasllll0317) (`#642`), [@w819334680](https://github.com/w819334680) (`#643`), [@single-jie](https://github.com/single-jie) (`#648`), [@fantasticzd](https://github.com/fantasticzd) (`#649`), [@lingweiliang2510579032](https://github.com/lingweiliang2510579032) (`#650`), and [@juanmao1z](https://github.com/juanmao1z) (`#651`) for detailed diagnostics and feedback.
+- Thanks to community reporter [@2746785916-max](https://github.com/2746785916-max) (`#161`) for detailed follow-up diagnostics on Native Plugin and coexisting-plugin custom model visibility.
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.24 - 2026-12-29
+
+### 简体中文
+- 原生插件模式宿主模型选单发现与 Redux 自愈 (`#161`, 感谢 `@2746785916-max`). 在纯插件与实时注入模式下从 React Fiber 发现宿主 ConnectRPC 客户端, 并在外部模型缺失时带冷却保护刷新 `GetUserStatus` 并同步写回 Redux 模型列表.
+- 多插件共存场景 Language Server 实时目录巡检与劫持自愈 (`#161`). 启用外部模型时按 12s 节流核验本地内存级 `GetUserStatus({})` 目录, 检测到共存插件冲刷外部模型时立即重绑并刷新目录, 不依赖额外手动开启自动重连开关.
+- Sidecar `/api/custom-models` 补齐 `ensureBound` 与外部模型防失绑默认护航 (`#161`). 补齐 Sidecar 路由 `ensureBound: true` 启动与强制目录刷新逻辑, 并在启用外部模型时默认启用反代防失绑保护.
+- 本插件宿主反代探活与第三方 `--cloud_code_endpoint` 识别区分 (`#161`). 新增 `/__acv_cloudcode_proxy_ping` 与 `X-ACV-CloudCode-Proxy: 1` 探活头, 仅对本插件宿主固定反代礼让, 避免第三方包装器导致已启用自定义模型代理失效, 继续优化.
+
+### English
+- Native plugin host model picker discovery and Redux self-heal (`#161`, thanks `@2746785916-max`). Discovers the host ConnectRPC client via React Fiber in pure Native Plugin mode and runs cooldown-guarded `GetUserStatus` refresh and Redux sync when custom models are missing.
+- Coexisting-plugin live LS catalog verification and hijack recovery (`#161`). Runs throttled 12s in-memory `GetUserStatus({})` checks when custom models are enabled, automatically rebinding and refreshing the catalog if another plugin wipes custom models from Language Server cache.
+- Sidecar `/api/custom-models` `ensureBound` support and custom-model auto-rebind protection (`#161`). Added `ensureBound: true` proxy startup and forced catalog refresh to the Sidecar panel API and enabled auto-rebind protection by default when custom models are active.
+- ACV host proxy ping probe vs third-party `--cloud_code_endpoint` detection (`#161`). Added `/__acv_cloudcode_proxy_ping` (`X-ACV-CloudCode-Proxy: 1`) so Sidecar yields only to ACV's own host fixed proxy rather than third-party wrappers, with continued optimizations.
 
 ## v1.2.23 - 2026-12-29
 
