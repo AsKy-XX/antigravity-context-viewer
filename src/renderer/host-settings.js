@@ -815,11 +815,12 @@ function createHostSettingsController(deps = {}) {
         transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
       .ag-ac-autoswitch-toggle:checked {
-        background: var(--ag-ns-switch-on, var(--ag-host-accent, var(--primary, #3274f6)));
-        box-shadow: none;
+        background: var(--ag-host-accent, var(--ag-ns-switch-on, var(--primary, #3274f6)));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ag-host-accent-border, var(--ag-host-accent, var(--primary, #3274f6))) 40%, transparent);
       }
       .ag-ac-autoswitch-toggle:checked::after {
         transform: translate3d(16px, 0, 0);
+        background: var(--ag-host-accent-knob, var(--ag-ns-switch-knob, #ffffff));
       }
       :host([data-ag-lite-mode="true"]) .ag-ac-refresh-progress-btn.is-running svg,
       :host([data-ag-lite-mode="true"]) .ag-ac-refresh-progress-btn.is-spinning svg,
@@ -3942,7 +3943,14 @@ function createHostSettingsController(deps = {}) {
         const tRect = target.getBoundingClientRect();
         if (pRect && tRect && pRect.height > 0) {
           const tabs = root.querySelector?.('#ag-ns-flat-tabs');
-          const offsetBias = Math.max(32, (tabs?.offsetHeight || 0) + 32);
+          const tabsRect = tabs && typeof tabs.getBoundingClientRect === 'function' ? tabs.getBoundingClientRect() : null;
+          const isVerticalRail = Boolean(
+            tabs && (
+              tabs.getAttribute?.('data-ag-ns-smooth-vertical') === 'true'
+              || tabs.getAttribute?.('aria-orientation') === 'vertical'
+            ) && tabsRect && tabsRect.height > 120
+          );
+          const offsetBias = isVerticalRail ? 32 : Math.max(32, (tabs?.offsetHeight || 0) + 32);
           const nextTop = Math.max(0, Math.round((host.scrollTop || 0) + (tRect.top - pRect.top) - offsetBias));
           host.scrollTop = nextTop;
           if (pageName === 'settings') savedPageScrollTop = nextTop;
@@ -4016,6 +4024,10 @@ function createHostSettingsController(deps = {}) {
     const header = findElInPage('ag-ns-header-hub');
     if (!header || header.hidden) return 0;
     const flatTabs = findElInPage('ag-ns-flat-tabs');
+    if (flatTabs && flatTabs.getAttribute?.('data-ag-ns-smooth-vertical') === 'true') {
+      const frCheck = typeof flatTabs.getBoundingClientRect === 'function' ? flatTabs.getBoundingClientRect() : null;
+      if (frCheck && frCheck.height > 120) return 0;
+    }
     let naturalTabsTop = 0;
     try {
       const sr = typeof scroller.getBoundingClientRect === 'function' ? scroller.getBoundingClientRect() : null;
@@ -6404,6 +6416,10 @@ function createHostSettingsController(deps = {}) {
     setText('ag-hs-val-backend', `${backendVer}${pidLabel ? ` · ${pidLabel}` : ''}`);
     setText('ag-hs-val-bridge', `${sourceLabel}${snap.backendMismatch ? ` · ${t('hostSettings.versionMismatchShort')}` : ''}`);
     setText('ag-hs-val-target', targetVer);
+    const techDetailsEl = findElInPage('ag-ns-update-tech-details');
+    if (techDetailsEl && snap.backendMismatch) {
+      techDetailsEl.open = true;
+    }
 
     const stagePill = findElInPage('ag-hs-update-stage-pill');
     const stageKeyMap = {

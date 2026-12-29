@@ -1238,8 +1238,8 @@ test('2. 真实 Chromium 验收：精简/完整双模式悬浮卡可见 + 悬停
     const settingsRowInfo = await cdp.evaluate(`(async () => {
       const pg = document.getElementById('ag-cm-host-settings-page');
       const sr = pg.shadowRoot;
-      const sidebarTab = sr.getElementById('ag-ns-flat-tab-sidebar') || sr.querySelector('[data-ag-ns-flat-trigger="sidebar"]');
-      if (sidebarTab) sidebarTab.click();
+      const topbarTab = sr.getElementById('ag-ns-flat-tab-topbar') || sr.querySelector('[data-ag-ns-flat-trigger="topbar"]');
+      if (topbarTab) topbarTab.click();
       await new Promise(r => setTimeout(r, 180));
       const row = sr.getElementById('ag-ns-row-hover-cards');
       const bottomSec = sr.getElementById('ag-ns-sec-bottombar');

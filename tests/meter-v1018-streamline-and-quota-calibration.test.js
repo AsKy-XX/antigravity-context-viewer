@@ -476,10 +476,11 @@ test('断言 4 (真 Chromium): Settings 含账单的 4 个插件导航、唯一�
 
       const host = document.getElementById('ag-cm-host-settings-page');
       const tabs = settingsSr.getElementById('ag-ns-flat-tabs');
+      const rail = settingsSr.querySelector('.ag-ns-smooth-rail') || tabs;
       const safeTop = host.getBoundingClientRect().top;
       host.scrollTop = host.scrollHeight;
       await new Promise(r => requestAnimationFrame(r));
-      const stickyTop = tabs.getBoundingClientRect().top - safeTop;
+      const stickyTop = rail.getBoundingClientRect().top - safeTop;
       const activeTab = () => settingsSr.querySelector('[data-ag-ns-flat-trigger][aria-selected="true"]');
       const step = key => activeTab().dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }));
       step('ArrowRight');
@@ -551,16 +552,16 @@ test('断言 4 (真 Chromium): Settings 含账单的 4 个插件导航、唯一�
       'ag-cm-host-settings-usage-billing-nav'
     ], '宿主左侧栏应包含设置、账号、模型和用量账单四个一级入口');
     assert.ok(report.stickyTop >= 12 && report.stickyTop <= 20, '长页滚动后分类栏应停靠在安全区');
-    assert.equal(report.keyboardTab, 'sidebar');
+    assert.equal(report.keyboardTab, 'topbar');
     assert.equal(report.movedFocus, true);
-    assert.equal(report.rtlTab, 'visual');
+    assert.equal(report.rtlTab, 'sidebar');
     assert.equal(report.focusStops, 1);
     assert.equal(report.opaque, 'rgb(24, 24, 24)');
     assert.equal(report.lightSurface, 'rgb(255, 255, 255)');
     assert.deepEqual(report.poolTitles, ['Gemini 5H', 'Claude / GPT 5H', 'Gemini 7D', 'Claude / GPT 7D']);
     assert.equal(report.noPoolClipping, true);
     assert.equal(report.roundAvatar, true);
-    assert.equal(report.flatTabCount, 5);
+    assert.equal(report.flatTabCount, 13);
     assert.equal(report.hubHidden, true);
     assert.equal(report.settingsCheck.pageOverflowY, 'auto');
     assert.equal(report.settingsCheck.innerOverflowY, 'visible');

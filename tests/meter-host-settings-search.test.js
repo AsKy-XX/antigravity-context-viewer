@@ -641,7 +641,7 @@ test('冷启动未访问插件页即可原生搜索：标题/路径、键盘选�
   const navState1 = ctrl.getSettingsNavigationStateForTest();
   assert.equal(navState1.activeCustomPage, 'settings');
   assert.equal(navState1.view, 'flat');
-  assert.equal(navState1.subpage, 'panel');
+  assert.equal(navState1.subpage, 'topbar');
   assert.equal(env.searchInput.value, '', '命中后应清空搜索框');
   assert.equal(sideEffects.length, 0, '搜索回车只导航，绝不触发任何业务副作用');
 
@@ -668,7 +668,7 @@ test('冷启动未访问插件页即可原生搜索：标题/路径、键盘选�
   await new Promise((r) => setTimeout(r, 10));
   env.searchInput.dispatchEvent({ type: 'keydown', key: 'Enter', bubbles: true });
   await new Promise((r) => setTimeout(r, 15));
-  assert.ok(['about', 'updates'].includes(ctrl.getSettingsNavigationStateForTest().subpage));
+  assert.ok(['sync', 'about', 'updates'].includes(ctrl.getSettingsNavigationStateForTest().subpage));
   assert.equal(sideEffects.length, 0, '命中清理缓存只导航，绝不触发清理动作');
 
   env.simulateHostSearch('账单地区');
@@ -766,18 +766,18 @@ test('语言切换结果刷新不重复、严禁收录敏感信息、子页切�
 
   env.simulateHostSearch('');
   await new Promise((r) => setTimeout(r, 40));
-  ctrl.activateHostPage({ page: 'settings', subpage: 'panel' });
+  ctrl.activateHostPage({ page: 'settings', subpage: 'topbar' });
   const pgRoot = ctrl.getPageRoot();
   assert.equal(pgRoot.getElementById('ag-ns-hub').hidden, true);
-  assert.equal(pgRoot.getElementById('ag-ns-sec-topbar').hidden, false, '面板与顶栏标签下应直接展开顶栏配置组');
+  assert.equal(pgRoot.getElementById('ag-ns-sec-topbar').hidden, false, '顶栏与底栏标签下应直接展开顶栏配置组');
   assert.equal(pgRoot.getElementById('ag-ns-sec-proxy').hidden, true, '其他扁平标签组应隐藏');
 
-  pgRoot.getElementById('ag-ns-flat-tab-kernel').click();
-  assert.equal(pgRoot.getElementById('ag-ns-sec-proxy').hidden, false, '切换到压缩与内核标签后应直接展示内核代理组');
-  assert.equal(pgRoot.getElementById('ag-ns-sec-topbar').hidden, true, '原面板与顶栏组应隐藏');
+  pgRoot.getElementById('ag-ns-flat-tab-network').click();
+  assert.equal(pgRoot.getElementById('ag-ns-sec-proxy').hidden, false, '切换到网络与恢复标签后应直接展示内核代理组');
+  assert.equal(pgRoot.getElementById('ag-ns-sec-topbar').hidden, true, '原顶栏与底栏组应隐藏');
 
-  pgRoot.getElementById('ag-ns-flat-tab-panel').click();
-  assert.equal(pgRoot.getElementById('ag-ns-sec-topbar').hidden, false, '切回面板与顶栏标签应立即恢复展示');
+  pgRoot.getElementById('ag-ns-flat-tab-topbar').click();
+  assert.equal(pgRoot.getElementById('ag-ns-sec-topbar').hidden, false, '切回顶栏与底栏标签应立即恢复展示');
 });
 
 test('独立覆盖检查：从实际渲染 DOM 与展开折叠区独立清点功能，与搜索索引逐项比对达到 N/N', async () => {
@@ -963,7 +963,7 @@ test('9. 订阅费用统一至个人用量主页：移除设置页旧费用卡�
   ctrlOff.navigateToSearchEntryForTest(offTier.id);
   const navState = ctrlOff.getSettingsNavigationStateForTest();
   assert.equal(navState.activeCustomPage, 'settings');
-  assert.ok(['sidebar', 'session'].includes(navState.subpage));
+  assert.ok(['panel', 'sidebar', 'session'].includes(navState.subpage));
   assert.equal(fxOff.some((e) => e.type === 'settingChange'), false, '关闭个人主页时严禁静默修改 profileHomeEnabled 开关');
   assert.equal(fxOff.some((e) => e.type === 'openProfileBilling'), false, '关闭个人主页时不得打开个人主页');
   assert.equal(fxOff.some((e) => e.type === 'nativeAction' && e.act === 'showToast'), true, '应给出开启个人主页的明确提示');

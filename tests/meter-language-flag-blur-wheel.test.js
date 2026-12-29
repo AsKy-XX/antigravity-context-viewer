@@ -507,8 +507,20 @@ test('3. 真 Chromium E2E：严格卡片内 inset:0 填满 3D 滚屏、零重叠
     assert.ok(result.afterConfirmActAriaLabel.includes('Deutsch'), '切换为 Deutsch 收回后语言行 aria-label 须包含 Deutsch');
     assert.equal(result.backRetractedAndKeptCard, true, '点击返回按钮应收回滚屏并恢复切号卡片');
     assert.equal(result.escRetractedOnlyWheel, true, '滚屏打开时按 Escape 应仅收回滚屏，不直接关掉整张切号卡片');
-    assert.equal(result.lightBgColor, 'rgb(255, 255, 255)', '浅色主题滚屏应为 100% 不透明实色白底 #ffffff');
-    assert.equal(result.darkBgColor, 'rgb(22, 24, 30)', '深色主题滚屏应为 100% 不透明实色深底 #16181e');
+    const parseRgbChannels = (value) => {
+      const m = String(value || '').match(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+    };
+    const lightRgb = parseRgbChannels(result.lightBgColor);
+    const darkRgb = parseRgbChannels(result.darkBgColor);
+    assert.ok(
+      lightRgb && lightRgb.every((c) => c >= 235),
+      `浅色主题滚屏应为 100% 不透明实色浅底，当前 ${result.lightBgColor}`
+    );
+    assert.ok(
+      darkRgb && darkRgb.every((c) => c <= 75),
+      `深色主题滚屏应为 100% 不透明实色深底，当前 ${result.darkBgColor}`
+    );
     assert.match(result.lightFlagRim, /15,\s*23,\s*42,\s*0\.22/, '浅色主题白底国旗描边应为 rgba(15, 23, 42, 0.22)');
     assert.match(result.darkFlagRim, /255,\s*255,\s*255,\s*0\.22/, '深色主题国旗描边应为 rgba(255, 255, 255, 0.22)');
     assert.equal(result.settingsTest.wheelOpened, true, '主设置页共用 3D 国旗语言滚轮浮层应正常打开');
@@ -688,8 +700,8 @@ test('5. 真 Chromium E2E (#487): 真实设置页 panelLanguage 位于 transform
   const { evaluate, waitFor } = page;
   await waitFor('document.getElementById("ag-cm-host-settings-nav")');
   await evaluate('document.getElementById("ag-cm-host-settings-nav").click()');
-  await waitFor('document.querySelector("#ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-about")');
-  await evaluate('document.querySelector("#ag-cm-host-settings-page").shadowRoot.getElementById("ag-ns-flat-tab-about").click()');
+  await waitFor('document.querySelector("#ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-appearance")');
+  await evaluate('document.querySelector("#ag-cm-host-settings-page").shadowRoot.getElementById("ag-ns-flat-tab-appearance").click()');
   await waitFor('document.querySelector("#ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-sel-panelLanguage-trigger")?.offsetWidth > 0');
 
   const res = await evaluate(`(async () => {

@@ -2275,9 +2275,9 @@ test('built renderer: pending, missing and rejected draft preferences cannot sta
   const { evaluate, click, waitFor } = page;
   await waitFor('document.getElementById("ag-cm-host-settings-nav")');
   await evaluate('document.getElementById("ag-cm-host-settings-nav").click()');
-  await waitFor('document.getElementById("ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-sidebar")');
+  await waitFor('document.getElementById("ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-chat")');
   await evaluate('window.ns=document.getElementById("ag-cm-host-settings-page").shadowRoot;'
-    + 'window.sw=ns.getElementById("ag-ns-sw-composerDraftPersistenceEnabled");ns.getElementById("ag-ns-flat-tab-sidebar").click()');
+    + 'window.sw=ns.getElementById("ag-ns-sw-composerDraftPersistenceEnabled");ns.getElementById("ag-ns-flat-tab-chat").click()');
   await waitFor('sw.offsetWidth');
   assert.equal(await evaluate('sw.getAttribute("aria-checked")'), 'false');
   await evaluate('writeExample("before consent")');
@@ -2628,9 +2628,9 @@ test('built settings show draft migration progress, completion, cancellation, an
   const { evaluate, click, waitFor } = page;
   await waitFor('document.getElementById("ag-cm-host-settings-nav")');
   await evaluate('document.getElementById("ag-cm-host-settings-nav").click()');
-  await waitFor('document.getElementById("ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-sidebar")');
+  await waitFor('document.getElementById("ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-chat")');
   await evaluate(`window.ns=document.getElementById('ag-cm-host-settings-page').shadowRoot;
-    ns.getElementById('ag-ns-flat-tab-sidebar').click();
+    ns.getElementById('ag-ns-flat-tab-chat').click();
     window.moveBtn=ns.getElementById('ag-ns-btn-move-composer-drafts');
     window.note=ns.getElementById('ag-ns-draft-folder-status');
     window.clearBtn=ns.getElementById('ag-ns-btn-clear-composer-drafts');
@@ -2885,9 +2885,9 @@ test('built draft policy validates custom limits and requires explicit attachmen
   await evaluate('demoFile.value=""');
   assert.equal(await evaluate('ops.includes("attach")'), false);
   await evaluate('document.getElementById("ag-cm-host-settings-nav").click()');
-  await waitFor('document.getElementById("ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-sidebar")');
+  await waitFor('document.getElementById("ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-chat")');
   await evaluate(`window.ns=document.getElementById("ag-cm-host-settings-page").shadowRoot;
-    ns.getElementById("ag-ns-flat-tab-sidebar").click();
+    ns.getElementById("ag-ns-flat-tab-chat").click();
     window.pref=s=>ns.getElementById("ag-ns-draft-"+s);
     window.optionsBox=pref("options");
     window.commitPolicy=pref("save");

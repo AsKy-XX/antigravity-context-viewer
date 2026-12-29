@@ -2830,9 +2830,9 @@ test('built sidebar rescue requires confirmation and supports Escape, cancellati
   const { evaluate, click, waitFor, key } = page;
   await waitFor('document.getElementById("ag-cm-host-settings-nav")');
   await evaluate('document.getElementById("ag-cm-host-settings-nav").click()');
-  await waitFor('document.getElementById("ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-sidebar")');
+  await waitFor('document.getElementById("ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-network")');
   await evaluate(`window.ns=document.getElementById('ag-cm-host-settings-page').shadowRoot;
-    ns.getElementById('ag-ns-flat-tab-sidebar').click();
+    ns.getElementById('ag-ns-flat-tab-network').click();
     window.rescue=ns.getElementById('ag-ns-btn-panel-rescue');
     window.modal=ns.getElementById('ag-ns-panel-rescue-dialog');
     window.abortReset=ns.getElementById('ag-ns-panel-rescue-cancel');

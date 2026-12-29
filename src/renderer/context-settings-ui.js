@@ -3857,6 +3857,8 @@ const {
   let _cachedNativeSettingsBaseCss = '';
 
   function buildNativeSettingsPageCss(options) {
+    let cssResult = '';
+    // @ag-ide-exclude-start:desktop-native-settings-css
     const opts = options && typeof options === 'object' ? options : null;
     const scope = opts && typeof opts.scope === 'string' ? opts.scope : 'full';
     const includeUiFeedback = opts && opts.includeUiFeedback === false ? false : true;
@@ -3918,9 +3920,9 @@ b, strong { font-weight: 450; }
   --ag-ns-bg-input: var(--ag-panel-card, var(--ag-host-card, rgba(255, 255, 255, 0.04)));
   --ag-ns-switch-off: rgba(255, 255, 255, 0.16);
   --ag-ns-switch-off-border: rgba(255, 255, 255, 0.14);
-  --ag-ns-switch-on: var(--ag-host-accent, #2f6feb);
-  --ag-ns-switch-on-border: rgba(96, 165, 250, 0.34);
-  --ag-ns-switch-knob: #FFFFFF;
+  --ag-ns-switch-on: var(--ag-host-accent, var(--primary, #3274f6));
+  --ag-ns-switch-on-border: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-ns-switch-on)) 40%, transparent);
+  --ag-ns-switch-knob: var(--ag-host-accent-knob, #ffffff);
   --ag-ns-border-card: var(--ag-host-border, #262626);
   --ag-ns-border-divider: var(--ag-host-border, rgba(255, 255, 255, 0.08));
   --ag-ns-border-control: var(--ag-host-border, rgba(255, 255, 255, 0.14));
@@ -3993,9 +3995,9 @@ b, strong { font-weight: 450; }
   --ag-ns-bg-input: var(--ag-panel-card, var(--ag-host-card, #FFFFFF));
   --ag-ns-switch-off: rgba(15, 23, 42, 0.16);
   --ag-ns-switch-off-border: rgba(15, 23, 42, 0.14);
-  --ag-ns-switch-on: var(--ag-host-accent, #1d4ed8);
-  --ag-ns-switch-on-border: rgba(29, 78, 216, 0.28);
-  --ag-ns-switch-knob: #FFFFFF;
+  --ag-ns-switch-on: var(--ag-host-accent, var(--primary, #3274f6));
+  --ag-ns-switch-on-border: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-ns-switch-on)) 40%, transparent);
+  --ag-ns-switch-knob: var(--ag-host-accent-knob, #ffffff);
   --ag-ns-border-card: var(--ag-host-border, #E5E5E8);
   --ag-ns-border-divider: var(--ag-host-border, #ECECF0);
   --ag-ns-border-control: var(--ag-host-border, #D4D4DA);
@@ -4172,9 +4174,9 @@ b, strong { font-weight: 450; }
 .ag-ns-page {
   position: relative;
   width: 100%;
-  max-width: 820px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 28px 40px 48px 24px;
+  padding: 24px 36px 48px 24px;
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
@@ -4521,18 +4523,18 @@ svg[hidden] {
 }
 [dir="rtl"] #ag-ns-btn-open-composer-glow-tuning::after { transform: rotate(45deg); }
 @container preferences (max-width: 520px) {
-  .ag-ns-flat-tabs {
+  .ag-ns-flat-tabs:not([data-ag-ns-smooth-vertical="true"]) {
     padding: 3px;
     gap: 1px;
   }
-  .ag-ns-flat-tab {
+  .ag-ns-flat-tabs:not([data-ag-ns-smooth-vertical="true"]) .ag-ns-flat-tab {
     min-height: 30px;
     padding: 5px 6px;
     font-size: 11.5px;
   }
 }
 @container preferences (max-width: 320px) {
-  .ag-ns-flat-tabs {
+  .ag-ns-flat-tabs:not([data-ag-ns-smooth-vertical="true"]) {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
     border-radius: 20px;
   }
@@ -4620,6 +4622,352 @@ svg[hidden] {
 
 .ag-ns-flat-tabs > .ag-seg-hover-pill {
   border-radius: 999px;
+}
+
+.ag-ns-smooth-shell {
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.ag-ns-smooth-rail {
+  position: sticky;
+  top: 14px;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  align-self: start;
+}
+
+.ag-ns-smooth-rail .ag-ns-header {
+  margin: 0;
+  padding: 2px 4px 2px;
+  gap: 2px;
+}
+
+.ag-ns-smooth-rail .ag-ns-title {
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.ag-ns-smooth-rail .ag-ns-subtitle {
+  display: none;
+}
+
+.ag-ns-smooth-rail .ag-ns-view-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0;
+}
+
+.ag-ns-smooth-rail .ag-ns-filter-search-wrap {
+  flex: 0 0 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.ag-ns-smooth-rail .ag-ns-filter-input {
+  height: 32px;
+  border-radius: 9px;
+}
+
+.ag-ns-smooth-rail .ag-ns-density-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  border-radius: 9px;
+}
+
+.ag-ns-smooth-rail .ag-ns-density-btn {
+  border-radius: 7px;
+  min-height: 26px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+.ag-ns-smooth-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ag-ns-smooth-main-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding-inline-end: 42px;
+  min-height: 26px;
+}
+
+.ag-ns-smooth-main-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ag-ns-text-primary);
+}
+
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"]::before,
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] > .ag-ns-glass-pill,
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] > .ag-glisse-thumb,
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] > .ag-glisse-lens {
+  display: none !important;
+}
+
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] > .ag-seg-hover-pill {
+  border-radius: 9px;
+}
+
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] .ag-ns-flat-tab {
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  gap: 9px;
+  font-size: 12.5px;
+  font-weight: 400;
+  justify-content: flex-start;
+  text-align: start;
+  color: var(--ag-ns-text-secondary);
+  background: transparent;
+  box-shadow: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] .ag-ns-flat-tab:hover {
+  color: var(--ag-ns-text-primary);
+  background: var(--ag-ns-surface-subtle);
+}
+
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] .ag-ns-flat-tab.is-active,
+.ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] .ag-ns-flat-tab[aria-selected="true"] {
+  background: color-mix(in srgb, var(--ag-ns-accent) 13%, var(--ag-ns-surface-subtle));
+  border: 1px solid color-mix(in srgb, var(--ag-ns-accent-border, var(--ag-ns-accent)) 52%, transparent);
+  color: var(--ag-ns-text-primary);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.ag-ns-flat-tab-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  display: inline-block;
+  color: var(--ag-ns-text-muted);
+  transition: color 140ms ease;
+}
+
+.ag-ns-flat-tab.is-active .ag-ns-flat-tab-icon,
+.ag-ns-flat-tab[aria-selected="true"] .ag-ns-flat-tab-icon {
+  color: var(--ag-ns-accent-text, var(--ag-ns-accent));
+}
+
+.ag-ns-flat-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-ns-smooth-update-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.ag-ns-smooth-update-lead {
+  min-width: 0;
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ag-ns-smooth-update-title-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ag-ns-smooth-update-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.ag-ns-smooth-update-sub .ag-ns-row-desc {
+  margin-top: 0;
+}
+
+.ag-ns-smooth-update-detail {
+  font-size: 12px;
+  color: var(--ag-ns-text-muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ag-ns-smooth-update-detail:empty {
+  display: none;
+}
+
+.ag-ns-smooth-update-actions {
+  flex: 0 0 auto;
+}
+
+.ag-ns-smooth-tech-details {
+  width: 100%;
+  margin-top: 2px;
+  border-top: 1px solid var(--ag-ns-border-divider);
+  padding-top: 8px;
+}
+
+.ag-ns-smooth-tech-summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ag-ns-text-muted);
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  transition: color 130ms ease, background-color 130ms ease;
+}
+
+.ag-ns-smooth-tech-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ag-ns-smooth-tech-summary:hover {
+  color: var(--ag-ns-text-primary);
+  background: var(--ag-ns-bg-btn-hover);
+}
+
+.ag-ns-smooth-tech-summary:focus-visible {
+  outline: 2px solid var(--ag-ns-accent-border, var(--ag-ns-accent));
+  outline-offset: 2px;
+}
+
+.ag-ns-smooth-tech-details[open] > .ag-ns-smooth-tech-summary .ag-ns-chevron {
+  transform: rotate(180deg);
+}
+
+.ag-ns-smooth-tech-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@container preferences (max-width: 670px) and (min-width: 601px) {
+  .ag-ns-smooth-shell {
+    grid-template-columns: 194px minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+@container preferences (max-width: 600px) {
+  .ag-ns-smooth-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ag-ns-smooth-rail {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    padding: 8px 0 6px;
+    background: var(--ag-hs-surface, var(--ag-ns-bg-content));
+    border-bottom: 1px solid var(--ag-ns-border-divider);
+  }
+
+  .ag-ns-smooth-rail .ag-ns-view-toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .ag-ns-smooth-rail .ag-ns-filter-search-wrap {
+    flex: 1 1 160px;
+    width: auto;
+  }
+
+  .ag-ns-smooth-rail .ag-ns-density-seg {
+    display: inline-flex;
+    width: auto;
+    border-radius: 999px;
+  }
+
+  .ag-ns-smooth-rail .ag-ns-density-btn {
+    border-radius: 999px;
+    padding: 0 10px;
+  }
+
+  .ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 4px;
+    padding-bottom: 5px;
+    margin-inline-end: 0;
+  }
+
+  .ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"]::-webkit-scrollbar {
+    height: 4px !important;
+  }
+
+  .ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] .ag-ns-flat-tab {
+    width: auto;
+    flex: 0 0 auto;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .ag-ns-smooth-main-head {
+    padding-inline-end: 0;
+  }
 }
 
 .ag-ns-group {
@@ -5225,14 +5573,14 @@ svg[hidden] {
 
 .ag-ns-switch.is-on,
 .ag-ns-switch[aria-checked="true"] {
-  background: var(--ag-ns-switch-on, #2f6feb);
+  background: var(--ag-ns-switch-on, var(--ag-host-accent, var(--primary, #3274f6)));
   box-shadow: inset 0 0 0 1px var(--ag-ns-switch-on-border, transparent);
 }
 
 .ag-ns-switch.is-on::after,
 .ag-ns-switch[aria-checked="true"]::after {
   transform: translate3d(18px, 0, 0);
-  background: #ffffff;
+  background: var(--ag-ns-switch-knob, var(--ag-host-accent-knob, #ffffff));
 }
 
 .ag-ns-switch:active:not(:disabled):not([aria-disabled="true"])::after {
@@ -6120,13 +6468,14 @@ svg[hidden] {
   overflow: visible;
 }
 #ag-ac-root {
-  --ag-ns-accent: #2f6feb;
-  --ag-ns-accent-fg: #ffffff;
-  --ag-ns-accent-border: #3b82f6;
-  --ag-ns-accent-text: #93c5fd;
-  --ag-ns-accent-soft: #93c5fd;
-  --ag-ns-switch-on: #2f6feb;
-  --ag-ns-switch-on-border: rgba(96, 165, 250, 0.34);
+  --ag-ns-accent: var(--ag-host-accent, var(--primary, #3274f6));
+  --ag-ns-accent-fg: var(--ag-host-accent-fg, #ffffff);
+  --ag-ns-accent-border: var(--ag-host-accent-border, var(--ag-ns-accent));
+  --ag-ns-accent-text: var(--ag-host-accent-text, var(--ag-ns-accent));
+  --ag-ns-accent-soft: var(--ag-host-accent-text, var(--ag-ns-accent));
+  --ag-ns-switch-on: var(--ag-host-accent, var(--primary, #3274f6));
+  --ag-ns-switch-knob: var(--ag-host-accent-knob, #ffffff);
+  --ag-ns-switch-on-border: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-ns-switch-on)) 40%, transparent);
   --ag-ac-pro-bg: linear-gradient(135deg, #2563eb 0%, #4f46e5 48%, #7c3aed 100%);
   --ag-ac-pro-fg: #ffffff;
   --ag-ac-pro-bd: rgba(196, 181, 253, 0.32);
@@ -6137,13 +6486,14 @@ svg[hidden] {
 :host([data-panel-tone="light"]) #ag-ac-root,
 :host(:not([data-panel-tone="dark"])) #ag-ac-root[data-theme="light"]:not([data-panel-tone="dark"]),
 #ag-ac-root[data-panel-tone="light"] {
-  --ag-ns-accent: #1d4ed8;
-  --ag-ns-accent-fg: #ffffff;
-  --ag-ns-accent-border: #2563eb;
-  --ag-ns-accent-text: #1e40af;
-  --ag-ns-accent-soft: #1e40af;
-  --ag-ns-switch-on: #1d4ed8;
-  --ag-ns-switch-on-border: rgba(29, 78, 216, 0.26);
+  --ag-ns-accent: var(--ag-host-accent, var(--primary, #3274f6));
+  --ag-ns-accent-fg: var(--ag-host-accent-fg, #ffffff);
+  --ag-ns-accent-border: var(--ag-host-accent-border, var(--ag-ns-accent));
+  --ag-ns-accent-text: var(--ag-host-accent-text, var(--ag-ns-accent));
+  --ag-ns-accent-soft: var(--ag-host-accent-text, var(--ag-ns-accent));
+  --ag-ns-switch-on: var(--ag-host-accent, var(--primary, #3274f6));
+  --ag-ns-switch-knob: var(--ag-host-accent-knob, #ffffff);
+  --ag-ns-switch-on-border: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-ns-switch-on)) 40%, transparent);
   --ag-ac-pro-bg: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 48%, #ddd6fe 100%);
   --ag-ac-pro-fg: #141418;
   --ag-ac-pro-bd: rgba(79, 70, 229, 0.34);
@@ -7309,17 +7659,26 @@ svg[hidden] {
   background: rgba(16, 185, 129, 0.1);
   border-color: rgba(5, 150, 105, 0.26);
 }
-:host([data-ag-lite-mode="true"]) .ag-ns-flat-tabs,
+:host([data-ag-lite-mode="true"]) .ag-ns-flat-tabs:not([data-ag-ns-smooth-vertical="true"]),
 :host([data-ag-lite-mode="true"]) .ag-ns-seg,
-:host-context(html[data-ag-lite-mode="true"]) .ag-ns-flat-tabs,
+:host-context(html[data-ag-lite-mode="true"]) .ag-ns-flat-tabs:not([data-ag-ns-smooth-vertical="true"]),
 :host-context(html[data-ag-lite-mode="true"]) .ag-ns-seg,
-#ag-ns-root[data-ag-lite-mode="true"] .ag-ns-flat-tabs,
+#ag-ns-root[data-ag-lite-mode="true"] .ag-ns-flat-tabs:not([data-ag-ns-smooth-vertical="true"]),
 #ag-ns-root[data-ag-lite-mode="true"] .ag-ns-seg {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background-color: var(--ag-ns-bg-seg-track, #1f2024) !important;
   background-image: none !important;
   border: 1px solid var(--ag-ns-border-control, rgba(255, 255, 255, 0.12));
+  box-shadow: none !important;
+}
+:host([data-ag-lite-mode="true"]) .ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"],
+:host-context(html[data-ag-lite-mode="true"]) .ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"],
+#ag-ns-root[data-ag-lite-mode="true"] .ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: transparent !important;
+  border: none !important;
   box-shadow: none !important;
 }
 :host([data-ag-lite-mode="true"]) .ag-ns-glass-pill,
@@ -8133,7 +8492,7 @@ svg[hidden] {
     if (baseOnly) return _cachedNativeSettingsBaseCss;
     const isFullOrSettings = scope === 'full' || scope === 'settings';
     const isAccounts = scope === 'accounts';
-    let cssResult = opts && opts.skipBase ? '' : _cachedNativeSettingsBaseCss;
+    cssResult = opts && opts.skipBase ? '' : _cachedNativeSettingsBaseCss;
     if (includeUiFeedback && typeof AG_UI_FEEDBACK_CSS === 'string') {
       cssResult += '\n' + AG_UI_FEEDBACK_CSS;
     }
@@ -8146,6 +8505,7 @@ svg[hidden] {
     if ((isFullOrSettings || isAccounts) && typeof globalThis !== 'undefined' && typeof globalThis.AGPlanPageRedesign?.buildMetallicTierBadgeCss === 'function') {
       cssResult += '\n' + globalThis.AGPlanPageRedesign.buildMetallicTierBadgeCss({ scope: '', lightScope: ':host([data-theme="light"]), :host([data-panel-tone="light"])' });
     }
+    // @ag-ide-exclude-end:desktop-native-settings-css
     // @ag-ide-exclude-start:config-backup-sync
     if (isFullOrSettings) {
       var cbsCss = resolveConfigBackupSyncHelper()?.buildConfigBackupSyncCss?.() || '';
@@ -8164,6 +8524,8 @@ svg[hidden] {
     var cfgSyncCardHtml = '';
     var skillsMgrRowHtml = '';
     var nsSocialResetHtml = '';
+    var dynamicBgHtml = '';
+    var quickPortalHtml = '';
     // @ag-ide-exclude-start:config-backup-sync
     cfgSyncCardHtml = resolveConfigBackupSyncHelper()?.buildConfigBackupSyncCardHtml?.() || '';
     // @ag-ide-exclude-end:config-backup-sync
@@ -8175,37 +8537,55 @@ svg[hidden] {
       nsSocialResetHtml = buildSocialMediaResetPanelHtml('ns');
     }
     // @ag-ide-exclude-end:gemini-reset-announcement
+    dynamicBgHtml = (resolveDynamicBgHelper()?.buildDynamicBgSettingsHtml?.() || '').replace('data-ag-ns-flat-tab="visual"', 'data-ag-ns-flat-tab="ambient"');
+    quickPortalHtml = resolveQuickPortalHelper()?.buildQuickPortalSettingsBarHtml?.() || '';
+    var quickPortalGroupHtml = quickPortalHtml
+      ? ('\n  <div id="ag-ns-sec-community-portal" class="ag-ns-group" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="about" hidden>' + quickPortalHtml + '\n  </div>')
+      : '';
     return `
 <section id="ag-ns-root" class="ag-ns-page" aria-label="Context Viewer 设置" data-i18n-aria="ns.settings.aria" data-ag-ns-view="flat" data-ag-ns-flat-active="panel" data-ag-ns-density="all">
-  <header id="ag-ns-header-hub" class="ag-ns-header">
-    <div class="ag-ns-title-wrap">
-      <h1 id="ag-ns-title" class="ag-ns-title">Context Viewer</h1>
-      <p id="ag-ns-subtitle" class="ag-ns-subtitle" data-i18n="hostSettings.subtitle">按功能分类浏览插件设置，或通过左侧搜索框直达任意开关与参数</p>
-    </div>` + (resolveQuickPortalHelper()?.buildQuickPortalSettingsBarHtml?.() || '') + `
-  </header>
+  <div class="ag-ns-smooth-shell">
+  <aside class="ag-ns-smooth-rail">
+    <header id="ag-ns-header-hub" class="ag-ns-header">
+      <div class="ag-ns-title-wrap">
+        <h1 id="ag-ns-title" class="ag-ns-title">Context Viewer</h1>
+        <p id="ag-ns-subtitle" class="ag-ns-subtitle" data-i18n="hostSettings.subtitle">按功能分类浏览插件设置，或通过左侧搜索框直达任意开关与参数</p>
+      </div>
+    </header>
 
-  <div class="ag-ns-flat-tabs-sticky">
-  <nav id="ag-ns-flat-tabs" class="ag-ns-flat-tabs" role="tablist" aria-label="Context Viewer 设置分类" data-i18n-aria="ns.flatTabs.aria">
-    <span class="ag-ns-glass-pill ag-glisse-thumb" aria-hidden="true"><span class="ag-ns-glass-pill-sheen"></span></span>
-    <button type="button" id="ag-ns-flat-tab-panel" class="ag-ns-flat-tab is-active" role="tab" aria-selected="true" data-ag-ns-flat-trigger="panel" data-i18n="ns.flatTab.panel">面板与顶栏</button>
-    <button type="button" id="ag-ns-flat-tab-sidebar" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="sidebar" data-i18n="ns.flatTab.sidebar">侧栏与对话</button>
-    <button type="button" id="ag-ns-flat-tab-visual" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="visual" data-i18n="ns.flatTab.visual">视觉与预测</button>
-    <button type="button" id="ag-ns-flat-tab-kernel" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="kernel" data-i18n="ns.flatTab.kernel">压缩与内核</button>
-    <button type="button" id="ag-ns-flat-tab-about" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="about" data-i18n="ns.flatTab.about">语言与关于</button>
-    <span class="ag-glisse-lens" aria-hidden="true"><span class="ag-glisse-rim"></span></span>
-  </nav>
-  <div id="ag-ns-view-toolbar" class="ag-ns-view-toolbar">
-    <div class="ag-ns-filter-search-wrap">
-      <svg class="ag-ns-filter-search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg>
-      <input type="search" id="ag-ns-filter-search" class="ag-ns-filter-input" data-i18n-placeholder="ns.viewFilter.searchPlaceholder" data-i18n-aria="ns.viewFilter.searchPlaceholder" placeholder="筛选设置项…" autocomplete="off" spellcheck="false" />
-      <button type="button" id="ag-ns-filter-clear" class="ag-ns-filter-clear" data-i18n-aria="ns.viewFilter.clearSearch" aria-label="清空筛选词" hidden>×</button>
+    <div id="ag-ns-view-toolbar" class="ag-ns-view-toolbar">
+      <div class="ag-ns-filter-search-wrap">
+        <svg class="ag-ns-filter-search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg>
+        <input type="search" id="ag-ns-filter-search" class="ag-ns-filter-input" data-i18n-placeholder="ns.viewFilter.searchPlaceholder" data-i18n-aria="ns.viewFilter.searchPlaceholder" placeholder="查找设置…" autocomplete="off" spellcheck="false" />
+        <button type="button" id="ag-ns-filter-clear" class="ag-ns-filter-clear" data-i18n-aria="ns.viewFilter.clearSearch" aria-label="清空筛选词" hidden>×</button>
+      </div>
+      <div id="ag-ns-density-toggle" class="ag-ns-density-seg" role="radiogroup" data-ag-ns-density-toggle="true" aria-label="设置视图筛选" data-i18n-aria="ns.viewFilter.aria">
+        <button type="button" id="ag-ns-density-essential" class="ag-ns-density-btn" role="radio" aria-checked="false" data-ag-ns-density-btn="essential" data-i18n="ns.viewFilter.essential">常用</button>
+        <button type="button" id="ag-ns-density-all" class="ag-ns-density-btn is-active" role="radio" aria-checked="true" data-ag-ns-density-btn="all" data-i18n="ns.viewFilter.all">全部</button>
+      </div>
     </div>
-    <div id="ag-ns-density-toggle" class="ag-ns-density-seg" role="radiogroup" data-ag-ns-density-toggle="true" aria-label="设置视图筛选" data-i18n-aria="ns.viewFilter.aria">
-      <button type="button" id="ag-ns-density-essential" class="ag-ns-density-btn" role="radio" aria-checked="false" data-ag-ns-density-btn="essential" data-i18n="ns.viewFilter.essential">常用</button>
-      <button type="button" id="ag-ns-density-all" class="ag-ns-density-btn is-active" role="radio" aria-checked="true" data-ag-ns-density-btn="all" data-i18n="ns.viewFilter.all">全部</button>
+
+    <nav id="ag-ns-flat-tabs" class="ag-ns-flat-tabs" role="tablist" aria-orientation="vertical" data-ag-ns-smooth-vertical="true" data-native-scrollbar="true" aria-label="Context Viewer 设置分类" data-i18n-aria="ns.flatTabs.aria">
+      <button type="button" id="ag-ns-flat-tab-panel" class="ag-ns-flat-tab is-active" role="tab" aria-selected="true" data-ag-ns-flat-trigger="panel"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.panel">面板与布局</span></button>
+      <button type="button" id="ag-ns-flat-tab-topbar" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="topbar"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="8.5" x2="21" y2="8.5"/><line x1="3" y1="15.5" x2="21" y2="15.5"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.topbar">顶栏与底栏</span></button>
+      <button type="button" id="ag-ns-flat-tab-sidebar" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="sidebar"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.sidebar">侧栏增强</span></button>
+      <button type="button" id="ag-ns-flat-tab-chat" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="chat"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.8 8.2 8.9 8.9 0 0 1-4-.9L3 20.5l1.4-4.7A8.5 8.5 0 0 1 3 11.5C3 6.8 7 3.3 12 3.3c5.1 0 9 3.4 9 8.2Z"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.chat">对话与媒体</span></button>
+      <button type="button" id="ag-ns-flat-tab-quota" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="quota"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/><path d="M21 3v5h-5"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.quota">额度与刷新</span></button>
+      <button type="button" id="ag-ns-flat-tab-visual" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="visual"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.visual">输入与预测</span></button>
+      <button type="button" id="ag-ns-flat-tab-ambient" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="ambient"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.ambient">动态光学</span></button>
+      <button type="button" id="ag-ns-flat-tab-views" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="views"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.views">视图与装饰</span></button>
+      <button type="button" id="ag-ns-flat-tab-kernel" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="kernel"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.kernel">压缩与规则</span></button>
+      <button type="button" id="ag-ns-flat-tab-network" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="network"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.network">网络与恢复</span></button>
+      <button type="button" id="ag-ns-flat-tab-appearance" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="appearance"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2.5-1 2.5-2.3 0-.8-.3-1.4-.3-2 0-.9.7-1.7 1.7-1.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.appearance">外观与语言</span></button>
+      <button type="button" id="ag-ns-flat-tab-sync" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="sync"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H7a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.2 9a3.8 3.8 0 0 1-.7 10Z"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.sync">备份与诊断</span></button>
+      <button type="button" id="ag-ns-flat-tab-about" class="ag-ns-flat-tab" role="tab" aria-selected="false" data-ag-ns-flat-trigger="about"><svg class="ag-ns-flat-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span class="ag-ns-flat-tab-label" data-i18n="ns.flatTab.about">关于与更新</span></button>
+    </nav>
+  </aside>
+
+  <div class="ag-ns-smooth-main">
+    <div id="ag-ns-smooth-active-header" class="ag-ns-smooth-main-head">
+      <h2 id="ag-ns-smooth-active-title" class="ag-ns-smooth-main-title" data-i18n="ns.flatTab.panel">面板与布局</h2>
     </div>
-  </div>
-  </div>
 
   <div id="ag-ns-subpage-bar" class="ag-ns-subpage-bar" hidden>
     <div class="ag-ns-subpage-nav">
@@ -8220,16 +8600,16 @@ svg[hidden] {
 
   <div id="ag-ns-hub" class="ag-ns-hub" hidden>
     <div id="ag-ns-hub-list" class="ag-ns-hub-list" role="list">
-      <button type="button" id="ag-ns-cat-appearance" class="ag-ns-hub-item" data-ag-ns-cat="about" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.about">语言与关于</span></button>
-      <button type="button" id="ag-ns-cat-topbar" class="ag-ns-hub-item" data-ag-ns-cat="panel" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.panel">面板与顶栏</span></button>
-      <button type="button" id="ag-ns-cat-session" class="ag-ns-hub-item" data-ag-ns-cat="sidebar" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.sidebar">侧栏与对话</span></button>
-      <button type="button" id="ag-ns-cat-bottombar" class="ag-ns-hub-item" data-ag-ns-cat="sidebar" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.sidebar">侧栏与对话</span></button>
-      <button type="button" id="ag-ns-cat-accounts" class="ag-ns-hub-item" data-ag-ns-cat="sidebar" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.cat.accounts.title">账号与额度</span></button>
-      <button type="button" id="ag-ns-cat-compaction" class="ag-ns-hub-item" data-ag-ns-cat="kernel" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.kernel">压缩与内核</span></button>
+      <button type="button" id="ag-ns-cat-appearance" class="ag-ns-hub-item" data-ag-ns-cat="appearance" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.appearance">外观与语言</span></button>
+      <button type="button" id="ag-ns-cat-topbar" class="ag-ns-hub-item" data-ag-ns-cat="topbar" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.topbar">顶栏与底栏</span></button>
+      <button type="button" id="ag-ns-cat-session" class="ag-ns-hub-item" data-ag-ns-cat="chat" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.chat">对话与媒体</span></button>
+      <button type="button" id="ag-ns-cat-bottombar" class="ag-ns-hub-item" data-ag-ns-cat="topbar" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.topbar">顶栏与底栏</span></button>
+      <button type="button" id="ag-ns-cat-accounts" class="ag-ns-hub-item" data-ag-ns-cat="quota" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.quota">额度与刷新</span></button>
+      <button type="button" id="ag-ns-cat-compaction" class="ag-ns-hub-item" data-ag-ns-cat="kernel" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.kernel">压缩与规则</span></button>
       <button type="button" id="ag-ns-cat-models" class="ag-ns-hub-item" data-ag-ns-cat="models" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="modelsPage.navLabel">模型提供方</span></button>
       <button type="button" id="ag-ns-cat-glow" class="ag-ns-hub-item" data-ag-ns-cat="visual" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.cat.glow.title">输入框流光</span></button>
-      <button type="button" id="ag-ns-cat-network" class="ag-ns-hub-item" data-ag-ns-cat="kernel" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.cat.network.title">网络与代理</span></button>
-      <button type="button" id="ag-ns-cat-updates" class="ag-ns-hub-item" data-ag-ns-cat="about" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.cat.updates.title">更新与诊断</span></button>
+      <button type="button" id="ag-ns-cat-network" class="ag-ns-hub-item" data-ag-ns-cat="network" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.network">网络与恢复</span></button>
+      <button type="button" id="ag-ns-cat-updates" class="ag-ns-hub-item" data-ag-ns-cat="about" role="listitem"><span class="ag-ns-hub-item-title" data-i18n="ns.flatTab.about">关于与更新</span></button>
     </div>
   </div>
 
@@ -8253,7 +8633,7 @@ svg[hidden] {
     </div>
   </div>
 
-  <div id="ag-ns-sec-appearance" class="ag-ns-group" data-section-id="ui-slim-prefs-card" data-ag-ns-subpage="appearance" data-ag-ns-flat-tab="about" hidden>
+  <div id="ag-ns-sec-appearance" class="ag-ns-group" data-section-id="ui-slim-prefs-card" data-ag-ns-subpage="appearance" data-ag-ns-flat-tab="appearance" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.appearance">外观与主题</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-lite-performance-mode" class="ag-ns-row is-switch-row ag-ns-lite-mode-row" data-switch-row="litePerformanceMode">
@@ -8402,9 +8782,9 @@ svg[hidden] {
       </div>
     </div>` + decorateInitialStarBadgeHtml(resolveStarBadgeHelper()?.buildStarBadgeSettingsCardHtml?.() || '', 'card') + `
   </div>
-` + (resolveTypingPredictionFxHelper()?.buildTypingPredictionSettingsHtml?.() || '') + (resolveDynamicBgHelper()?.buildDynamicBgSettingsHtml?.() || '') + `
+` + (resolveTypingPredictionFxHelper()?.buildTypingPredictionSettingsHtml?.() || '') + dynamicBgHtml + `
 
-  <div id="ag-ns-sec-topbar" class="ag-ns-group" data-group-area="topbar" data-ag-ns-subpage="topbar" data-ag-ns-flat-tab="panel">
+  <div id="ag-ns-sec-topbar" class="ag-ns-group" data-group-area="topbar" data-ag-ns-subpage="topbar" data-ag-ns-flat-tab="topbar" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.topbar">顶栏</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-topbar-usage-style" class="ag-ns-row">
@@ -8556,94 +8936,10 @@ svg[hidden] {
           </div>
         </div>
       </div>
-
-      <div id="ag-ns-row-sidebar-recent-enabled" class="ag-ns-row is-switch-row" data-switch-row="sidebarRecentEnabled">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-sidebarRecentEnabled" class="ag-ns-row-title">侧栏显示「最近会话」分区</div>
-          <div id="ag-ns-desc-sidebarRecentEnabled" class="ag-ns-row-desc">在已置顶上方展示固定数量滑窗，自动淘汰较早会话且不触碰系统置顶</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-sidebarRecentEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarRecentEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-sidebarRecentEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="sidebarRecentEnabled" aria-labelledby="ag-ns-title-sidebarRecentEnabled" aria-describedby="ag-ns-desc-sidebarRecentEnabled"></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-sidebar-archive-box-enabled" class="ag-ns-row is-switch-row" data-switch-row="sidebarArchiveBoxEnabled">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-sidebarArchiveBoxEnabled" class="ag-ns-row-title">侧栏底部显示「归档箱」快捷入口</div>
-          <div id="ag-ns-desc-sidebarArchiveBoxEnabled" class="ag-ns-row-desc">在左侧栏底部账号栏上方展示归档箱按钮，点击一键切换原生「仅限已归档」视图，再次点击返回活跃会话</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-sidebarArchiveBoxEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarArchiveBoxEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-sidebarArchiveBoxEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="sidebarArchiveBoxEnabled" aria-labelledby="ag-ns-title-sidebarArchiveBoxEnabled" aria-describedby="ag-ns-desc-sidebarArchiveBoxEnabled"></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-sidebar-recent-limit" class="ag-ns-row">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-sidebarRecentLimit" class="ag-ns-row-title">最近会话最多显示数量</div>
-          <div id="ag-ns-desc-sidebarRecentLimit" class="ag-ns-row-desc">超出该数量的较早会话自动滑出窗口，默认 5 条（范围 1 至 30 条）</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-px-control">
-            <div class="ag-ns-px-stepper" role="group" aria-labelledby="ag-ns-title-sidebarRecentLimit">
-              <button type="button" id="ag-ns-btn-sidebar-recent-dec" class="ag-ns-px-step-btn" aria-label="-">−</button>
-              <input type="number" id="ag-ns-input-sidebarRecentLimit" class="ag-ns-px-input" min="1" max="30" step="1" value="5" aria-labelledby="ag-ns-title-sidebarRecentLimit" />
-              <span id="ag-ns-unit-sidebarRecentLimit" class="ag-ns-px-unit">条</span>
-              <button type="button" id="ag-ns-btn-sidebar-recent-inc" class="ag-ns-px-step-btn" aria-label="+">+</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-sidebar-recent-sort-by" class="ag-ns-row">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-sidebarRecentSortBy" class="ag-ns-row-title">最近会话排序口径</div>
-          <div id="ag-ns-desc-sidebarRecentSortBy" class="ag-ns-row-desc">按最近发送（仅发新消息上浮，切换不跳）、最近更新、最新创建或状态优先级排序</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-sidebarRecentSortBy" aria-describedby="ag-ns-desc-sidebarRecentSortBy" data-ag-ns-seg="sidebarRecentSortBy">
-            <button type="button" id="ag-ns-btn-recent-sort-last-user-prompt" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="last_user_prompt" data-value="last_user_prompt">最近发送</button>
-            <button type="button" id="ag-ns-btn-recent-sort-last-active" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="last_active" data-value="last_active">最近更新</button>
-            <button type="button" id="ag-ns-btn-recent-sort-created-at" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="created_at" data-value="created_at">最新创建</button>
-            <button type="button" id="ag-ns-btn-recent-sort-status-priority" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="status_priority" data-value="status_priority">状态优先</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-sidebar-recent-scope" class="ag-ns-row">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-sidebarRecentScope" class="ag-ns-row-title">最近会话覆盖范围</div>
-          <div id="ag-ns-desc-sidebarRecentScope" class="ag-ns-row-desc">跨全部项目聚合，或仅展示当前工作区项目</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-sidebarRecentScope" aria-describedby="ag-ns-desc-sidebarRecentScope" data-ag-ns-seg="sidebarRecentScope">
-            <button type="button" id="ag-ns-btn-recent-scope-all" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="all" data-value="all">全部项目</button>
-            <button type="button" id="ag-ns-btn-recent-scope-current" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="current_project" data-value="current_project">仅当前项目</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-sidebar-recent-sync-filter-limit" class="ag-ns-row is-switch-row" data-switch-row="sidebarRecentSyncFilterLimit">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-sidebarRecentSyncFilterLimit" class="ag-ns-row-title">状态筛选同步截断前 N 条</div>
-          <div id="ag-ns-desc-sidebarRecentSyncFilterLimit" class="ag-ns-row-desc">激活顶部状态筛选条时自动启用「最近 N 条」截断，默认关闭</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-sidebarRecentSyncFilterLimit" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarRecentSyncFilterLimit" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-sidebarRecentSyncFilterLimit" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="sidebarRecentSyncFilterLimit" aria-labelledby="ag-ns-title-sidebarRecentSyncFilterLimit" aria-describedby="ag-ns-desc-sidebarRecentSyncFilterLimit"></button>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 
-  <div id="ag-ns-sec-visual-overlays" class="ag-ns-group" data-group-area="session" data-ag-ns-subpage="session" data-ag-ns-flat-tab="visual" hidden>
+  <div id="ag-ns-sec-visual-overlays" class="ag-ns-group" data-group-area="session" data-ag-ns-subpage="session" data-ag-ns-flat-tab="views" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.visualOverlays">视图与状态装饰</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-session-four-views-enabled" class="ag-ns-row is-switch-row" data-switch-row="sessionFourViewsEnabled">
@@ -8766,145 +9062,9 @@ svg[hidden] {
     </div>
   </div>
 
-  <div id="ag-ns-sec-session" class="ag-ns-group" data-group-area="session" data-ag-ns-subpage="session" data-ag-ns-flat-tab="sidebar" hidden>
-    <h2 class="ag-ns-group-title" data-i18n="ns.flatTab.sidebar">侧栏与对话</h2>
+  <div id="ag-ns-sec-question-nav" class="ag-ns-group" data-group-area="session" data-ag-ns-subpage="session" data-ag-ns-flat-tab="views" hidden>
+    <h2 class="ag-ns-group-title" data-i18n="ns.group.questionNav">提问导航悬浮条</h2>
     <div class="ag-ns-card">
-      <div id="ag-ns-row-profile-home-enabled" class="ag-ns-row is-switch-row" data-switch-row="profileHomeEnabled">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-profileHomeEnabled" class="ag-ns-row-title">个人 Token 用量主页</div>
-          <div id="ag-ns-desc-profileHomeEnabled" class="ag-ns-row-desc">在主内容区提供独立个人用量主页与左起热力图，关闭后隐藏全部入口并移除页面</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-profileHomeEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="profileHomeEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-profileHomeEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="profileHomeEnabled" aria-labelledby="ag-ns-title-profileHomeEnabled" aria-describedby="ag-ns-desc-profileHomeEnabled"></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-file-link-context-menu-enabled" class="ag-ns-row is-switch-row" data-switch-row="fileLinkContextMenuEnabled">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-fileLinkContextMenuEnabled" class="ag-ns-row-title">对话文件链接右键定位</div>
-          <div id="ag-ns-desc-fileLinkContextMenuEnabled" class="ag-ns-row-desc">右键点击对话中的本地文件链接时提供安全打开、选择打开方式、文件夹定位与复制路径</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-fileLinkContextMenuEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="fileLinkContextMenuEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-fileLinkContextMenuEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="fileLinkContextMenuEnabled" aria-labelledby="ag-ns-title-fileLinkContextMenuEnabled" aria-describedby="ag-ns-desc-fileLinkContextMenuEnabled"></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-ws-tree-ctx-menu" class="ag-ns-row is-switch-row" data-switch-row="workspaceFileTreeContextMenuEnabled">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-workspaceFileTreeContextMenuEnabled" class="ag-ns-row-title"></div>
-          <div id="ag-ns-desc-workspaceFileTreeContextMenuEnabled" class="ag-ns-row-desc"></div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-workspaceFileTreeContextMenuEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="workspaceFileTreeContextMenuEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-workspaceFileTreeContextMenuEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="workspaceFileTreeContextMenuEnabled" aria-labelledby="ag-ns-title-workspaceFileTreeContextMenuEnabled" aria-describedby="ag-ns-desc-workspaceFileTreeContextMenuEnabled"></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-aux-file-tabs" class="ag-ns-row is-switch-row" data-switch-row="auxFileTabsEnabled">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-auxFileTabsEnabled" class="ag-ns-row-title"></div>
-          <div id="ag-ns-desc-auxFileTabsEnabled" class="ag-ns-row-desc"></div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-auxFileTabsEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="auxFileTabsEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-auxFileTabsEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="auxFileTabsEnabled" aria-labelledby="ag-ns-title-auxFileTabsEnabled" aria-describedby="ag-ns-desc-auxFileTabsEnabled"></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-ws-tree-single-click-tab" class="ag-ns-row is-switch-row" data-switch-row="workspaceFileTreeSingleClickNewTab">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-workspaceFileTreeSingleClickNewTab" class="ag-ns-row-title"></div>
-          <div id="ag-ns-desc-workspaceFileTreeSingleClickNewTab" class="ag-ns-row-desc"></div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-workspaceFileTreeSingleClickNewTab" class="ag-ns-switch-state" data-ag-ns-sw-status="workspaceFileTreeSingleClickNewTab" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-workspaceFileTreeSingleClickNewTab" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="workspaceFileTreeSingleClickNewTab" aria-labelledby="ag-ns-title-workspaceFileTreeSingleClickNewTab" aria-describedby="ag-ns-desc-workspaceFileTreeSingleClickNewTab"></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-local-html-guard-enabled" class="ag-ns-row is-switch-row" data-switch-row="localHtmlGuardEnabled">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-localHtmlGuardEnabled" class="ag-ns-row-title">大体积本地 HTML 防卡死保护</div>
-          <div id="ag-ns-desc-localHtmlGuardEnabled" class="ag-ns-row-desc">点击超大或压缩单行本地 HTML 文件时拦截内置源码预览，提示一键在外部浏览器打开</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-localHtmlGuardEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="localHtmlGuardEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-localHtmlGuardEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="localHtmlGuardEnabled" aria-labelledby="ag-ns-title-localHtmlGuardEnabled" aria-describedby="ag-ns-desc-localHtmlGuardEnabled"></button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-panel-rescue" class="ag-ns-row">
-        <div class="ag-ns-row-text">
-          <div class="ag-ns-row-title" id="ag-ns-panel-rescue-title">侧栏救援</div>
-          <div class="ag-ns-row-desc" id="ag-ns-panel-rescue-desc"></div>
-          <div class="ag-ns-row-desc" id="ag-ns-panel-rescue-status" role="status" aria-live="polite" hidden></div>
-        </div>
-        <div class="ag-ns-control">
-          <button type="button" id="ag-ns-btn-panel-rescue" class="ag-ns-btn" aria-haspopup="dialog" aria-controls="ag-ns-panel-rescue-dialog">清除侧栏状态</button>
-        </div>
-      </div>
-      <div id="ag-ns-row-panel-rescue-position" class="ag-ns-row">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-panelRescueButtonPosition" class="ag-ns-row-title"></div>
-          <div id="ag-ns-desc-panelRescueButtonPosition" class="ag-ns-row-desc"></div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-panelRescueButtonPosition" aria-describedby="ag-ns-desc-panelRescueButtonPosition" data-ag-ns-seg="panelRescueButtonPosition">
-            <button type="button" id="ag-ns-btn-rescue-pos-off" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="off" data-value="off"></button>
-            <button type="button" id="ag-ns-btn-rescue-pos-sidebar-nav" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="sidebar-nav" data-value="sidebar-nav"></button>
-            <button type="button" id="ag-ns-btn-rescue-pos-sidebar-bar" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="sidebar-panel-bar" data-value="sidebar-panel-bar"></button>
-          </div>
-        </div>
-      </div>
-      <dialog id="ag-ns-panel-rescue-dialog" class="ag-ac-modal-card" aria-labelledby="ag-ns-panel-rescue-question" aria-describedby="ag-ns-panel-rescue-risk">
-        <h3 class="ag-ac-modal-title" id="ag-ns-panel-rescue-question"></h3>
-        <p class="ag-ac-modal-body" id="ag-ns-panel-rescue-risk"></p>
-        <div class="ag-ac-modal-actions">
-          <button type="button" id="ag-ns-panel-rescue-cancel" class="ag-ns-btn" autofocus>取消</button>
-          <button type="button" id="ag-ns-panel-rescue-apply" class="ag-ns-btn is-danger">确认清除</button>
-        </div>
-      </dialog>
-
-      <div id="ag-ns-row-inline-media" class="ag-ns-row">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-inlineMediaMode" class="ag-ns-row-title" data-i18n="media.title">对话内直接渲染本地图片链接</div>
-          <div id="ag-ns-desc-inlineMediaMode" class="ag-ns-row-desc" data-i18n="media.desc">折叠时只显示数量。展开后读取可见的本机图片，每张最多 20 MiB。</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-inlineMediaMode" aria-describedby="ag-ns-desc-inlineMediaMode" data-ag-ns-seg="inlineMediaMode">
-            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="expanded" data-value="expanded" data-i18n="media.expanded">展开</button>
-            <button type="button" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="collapsed" data-value="collapsed" data-i18n="media.collapsed">折叠</button>
-            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="off" data-value="off" data-i18n="media.off">关闭</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-file-lightbox-enabled" class="ag-ns-row is-switch-row" data-switch-row="fileLightboxEnabled">
-        <div class="ag-ns-row-text">
-          <div id="ag-ns-title-fileLightboxEnabled" class="ag-ns-row-title" data-i18n="media.lightbox.title">启用图片与视频灯箱预览</div>
-          <div id="ag-ns-desc-fileLightboxEnabled" class="ag-ns-row-desc" data-i18n="media.lightbox.desc">点击媒体链接、聊天附件或双击文件树图片视频时使用增强灯箱查看；关闭后完全放行宿主原生预览，独立于上方内联渲染设置。</div>
-        </div>
-        <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-fileLightboxEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="fileLightboxEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-fileLightboxEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="fileLightboxEnabled" aria-labelledby="ag-ns-title-fileLightboxEnabled" aria-describedby="ag-ns-desc-fileLightboxEnabled"></button>
-          </div>
-        </div>
-      </div>
       <div id="ag-ns-row-question-nav-capsule-enabled" class="ag-ns-row is-switch-row" data-switch-row="questionNavCapsuleEnabled">
         <div class="ag-ns-row-text">
           <div id="ag-ns-title-questionNavCapsuleEnabled" class="ag-ns-row-title" data-i18n="settings.questionNavCapsule.title">显示提问导航悬浮条</div>
@@ -8949,58 +9109,92 @@ svg[hidden] {
           <span id="ag-ns-val-questionNavCapsuleTone" class="ag-cg-val" data-i18n="settings.questionNavCapsule.tone.default">默认</span>
         </div>
       </div>
-      <div id="ag-ns-row-code-collapse-enabled" class="ag-ns-row is-switch-row" data-switch-row="codeCollapseEnabled">
+    </div>
+  </div>
+
+  <div id="ag-ns-sec-sidebar" class="ag-ns-group" data-group-area="session" data-ag-ns-subpage="session" data-ag-ns-flat-tab="sidebar" hidden>
+    <h2 class="ag-ns-group-title" data-i18n="ns.flatTab.sidebar">侧栏增强</h2>
+    <div class="ag-ns-card">
+      <div id="ag-ns-row-sidebar-recent-enabled" class="ag-ns-row is-switch-row" data-switch-row="sidebarRecentEnabled">
         <div class="ag-ns-row-text">
-          <div id="ag-ns-title-codeCollapseEnabled" class="ag-ns-row-title" data-i18n="settings.codeCollapse.title">长代码块自动折叠</div>
-          <div id="ag-ns-desc-codeCollapseEnabled" class="ag-ns-row-desc" data-i18n="settings.codeCollapse.desc">聊天中超过设定行数的代码块自动折叠预览，底部提供展开与复制按钮，关闭后立即恢复原样</div>
+          <div id="ag-ns-title-sidebarRecentEnabled" class="ag-ns-row-title">侧栏显示「最近会话」分区</div>
+          <div id="ag-ns-desc-sidebarRecentEnabled" class="ag-ns-row-desc">在已置顶上方展示固定数量滑窗，自动淘汰较早会话且不触碰系统置顶</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-codeCollapseEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="codeCollapseEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-codeCollapseEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="codeCollapseEnabled" aria-labelledby="ag-ns-title-codeCollapseEnabled" aria-describedby="ag-ns-desc-codeCollapseEnabled"></button>
+            <span id="ag-ns-status-sidebarRecentEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarRecentEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-sidebarRecentEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="sidebarRecentEnabled" aria-labelledby="ag-ns-title-sidebarRecentEnabled" aria-describedby="ag-ns-desc-sidebarRecentEnabled"></button>
           </div>
         </div>
       </div>
 
-      <div id="ag-ns-row-code-collapse-threshold" class="ag-ns-row">
+      <div id="ag-ns-row-sidebar-recent-limit" class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div id="ag-ns-title-codeCollapseThreshold" class="ag-ns-row-title" data-i18n="settings.codeCollapse.thresholdTitle">代码块自动折叠行数</div>
-          <div id="ag-ns-desc-codeCollapseThreshold" class="ag-ns-row-desc" data-i18n="settings.codeCollapse.thresholdDesc">超过此行数时自动折叠代码块，默认 12 行（范围 3 至 200 行）</div>
+          <div id="ag-ns-title-sidebarRecentLimit" class="ag-ns-row-title">最近会话最多显示数量</div>
+          <div id="ag-ns-desc-sidebarRecentLimit" class="ag-ns-row-desc">超出该数量的较早会话自动滑出窗口，默认 5 条（范围 1 至 30 条）</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-px-control">
-            <div class="ag-ns-px-stepper" role="group" aria-labelledby="ag-ns-title-codeCollapseThreshold">
-              <button type="button" id="ag-ns-btn-code-collapse-dec" class="ag-ns-px-step-btn" aria-label="-">−</button>
-              <input type="number" id="ag-ns-input-codeCollapseThreshold" class="ag-ns-px-input" min="3" max="200" step="1" value="12" aria-labelledby="ag-ns-title-codeCollapseThreshold" />
-              <span class="ag-ns-px-unit" data-i18n="settings.codeCollapse.thresholdUnit">行</span>
-              <button type="button" id="ag-ns-btn-code-collapse-inc" class="ag-ns-px-step-btn" aria-label="+">+</button>
+            <div class="ag-ns-px-stepper" role="group" aria-labelledby="ag-ns-title-sidebarRecentLimit">
+              <button type="button" id="ag-ns-btn-sidebar-recent-dec" class="ag-ns-px-step-btn" aria-label="-">−</button>
+              <input type="number" id="ag-ns-input-sidebarRecentLimit" class="ag-ns-px-input" min="1" max="30" step="1" value="5" aria-labelledby="ag-ns-title-sidebarRecentLimit" />
+              <span id="ag-ns-unit-sidebarRecentLimit" class="ag-ns-px-unit">条</span>
+              <button type="button" id="ag-ns-btn-sidebar-recent-inc" class="ag-ns-px-step-btn" aria-label="+">+</button>
             </div>
           </div>
         </div>
       </div>
 
-      <div id="ag-ns-row-code-block-quick-actions-enabled" class="ag-ns-row is-switch-row" data-switch-row="codeBlockQuickActionsEnabled">
+      <div id="ag-ns-row-sidebar-recent-sort-by" class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div id="ag-ns-title-codeBlockQuickActionsEnabled" class="ag-ns-row-title" data-i18n="settings.codeBlockActions.title">代码块快捷操作按钮</div>
-          <div id="ag-ns-desc-codeBlockQuickActionsEnabled" class="ag-ns-row-desc" data-i18n="settings.codeBlockActions.desc">在聊天代码块头部集成另存为与用默认编辑器打开图标，关闭后立即隐藏</div>
+          <div id="ag-ns-title-sidebarRecentSortBy" class="ag-ns-row-title">最近会话排序口径</div>
+          <div id="ag-ns-desc-sidebarRecentSortBy" class="ag-ns-row-desc">按最近发送（仅发新消息上浮，切换不跳）、最近更新、最新创建或状态优先级排序</div>
         </div>
         <div class="ag-ns-control">
-          <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-codeBlockQuickActionsEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="codeBlockQuickActionsEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-codeBlockQuickActionsEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="codeBlockQuickActionsEnabled" aria-labelledby="ag-ns-title-codeBlockQuickActionsEnabled" aria-describedby="ag-ns-desc-codeBlockQuickActionsEnabled"></button>
+          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-sidebarRecentSortBy" aria-describedby="ag-ns-desc-sidebarRecentSortBy" data-ag-ns-seg="sidebarRecentSortBy">
+            <button type="button" id="ag-ns-btn-recent-sort-last-user-prompt" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="last_user_prompt" data-value="last_user_prompt">最近发送</button>
+            <button type="button" id="ag-ns-btn-recent-sort-last-active" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="last_active" data-value="last_active">最近更新</button>
+            <button type="button" id="ag-ns-btn-recent-sort-created-at" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="created_at" data-value="created_at">最新创建</button>
+            <button type="button" id="ag-ns-btn-recent-sort-status-priority" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="status_priority" data-value="status_priority">状态优先</button>
           </div>
         </div>
       </div>
 
-      <div id="ag-ns-row-turn-branch-enabled" class="ag-ns-row is-switch-row" data-switch-row="turnBranchEnabled">
+      <div id="ag-ns-row-sidebar-recent-scope" class="ag-ns-row">
         <div class="ag-ns-row-text">
-          <div id="ag-ns-title-turnBranchEnabled" class="ag-ns-row-title">每轮消息分支到新聊天</div>
-          <div id="ag-ns-desc-turnBranchEnabled" class="ag-ns-row-desc">在每轮消息工具栏注入分支菜单按钮，可将对话从指定轮次分支到新聊天，默认关闭</div>
+          <div id="ag-ns-title-sidebarRecentScope" class="ag-ns-row-title">最近会话覆盖范围</div>
+          <div id="ag-ns-desc-sidebarRecentScope" class="ag-ns-row-desc">跨全部项目聚合，或仅展示当前工作区项目</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-sidebarRecentScope" aria-describedby="ag-ns-desc-sidebarRecentScope" data-ag-ns-seg="sidebarRecentScope">
+            <button type="button" id="ag-ns-btn-recent-scope-all" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="all" data-value="all">全部项目</button>
+            <button type="button" id="ag-ns-btn-recent-scope-current" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="current_project" data-value="current_project">仅当前项目</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-sidebar-recent-sync-filter-limit" class="ag-ns-row is-switch-row" data-switch-row="sidebarRecentSyncFilterLimit">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-sidebarRecentSyncFilterLimit" class="ag-ns-row-title">状态筛选同步截断前 N 条</div>
+          <div id="ag-ns-desc-sidebarRecentSyncFilterLimit" class="ag-ns-row-desc">激活顶部状态筛选条时自动启用「最近 N 条」截断，默认关闭</div>
         </div>
         <div class="ag-ns-control">
           <div class="ag-ns-switch-wrap">
-            <span id="ag-ns-status-turnBranchEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="turnBranchEnabled" aria-live="polite" hidden></span>
-            <button type="button" id="ag-ns-sw-turnBranchEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="turnBranchEnabled" aria-labelledby="ag-ns-title-turnBranchEnabled" aria-describedby="ag-ns-desc-turnBranchEnabled"></button>
+            <span id="ag-ns-status-sidebarRecentSyncFilterLimit" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarRecentSyncFilterLimit" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-sidebarRecentSyncFilterLimit" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="sidebarRecentSyncFilterLimit" aria-labelledby="ag-ns-title-sidebarRecentSyncFilterLimit" aria-describedby="ag-ns-desc-sidebarRecentSyncFilterLimit"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-sidebar-archive-box-enabled" class="ag-ns-row is-switch-row" data-switch-row="sidebarArchiveBoxEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-sidebarArchiveBoxEnabled" class="ag-ns-row-title">侧栏底部显示「归档箱」快捷入口</div>
+          <div id="ag-ns-desc-sidebarArchiveBoxEnabled" class="ag-ns-row-desc">在左侧栏底部账号栏上方展示归档箱按钮，点击一键切换原生「仅限已归档」视图，再次点击返回活跃会话</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-sidebarArchiveBoxEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarArchiveBoxEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-sidebarArchiveBoxEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="sidebarArchiveBoxEnabled" aria-labelledby="ag-ns-title-sidebarArchiveBoxEnabled" aria-describedby="ag-ns-desc-sidebarArchiveBoxEnabled"></button>
           </div>
         </div>
       </div>
@@ -9088,6 +9282,159 @@ svg[hidden] {
       </div>
       <div popover="auto" class="ag-ns-help-box" id="ag-ns-sidebar-ctx-info"></div>
 
+      <div id="ag-ns-row-ws-tree-ctx-menu" class="ag-ns-row is-switch-row" data-switch-row="workspaceFileTreeContextMenuEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-workspaceFileTreeContextMenuEnabled" class="ag-ns-row-title"></div>
+          <div id="ag-ns-desc-workspaceFileTreeContextMenuEnabled" class="ag-ns-row-desc"></div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-workspaceFileTreeContextMenuEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="workspaceFileTreeContextMenuEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-workspaceFileTreeContextMenuEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="workspaceFileTreeContextMenuEnabled" aria-labelledby="ag-ns-title-workspaceFileTreeContextMenuEnabled" aria-describedby="ag-ns-desc-workspaceFileTreeContextMenuEnabled"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-aux-file-tabs" class="ag-ns-row is-switch-row" data-switch-row="auxFileTabsEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-auxFileTabsEnabled" class="ag-ns-row-title"></div>
+          <div id="ag-ns-desc-auxFileTabsEnabled" class="ag-ns-row-desc"></div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-auxFileTabsEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="auxFileTabsEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-auxFileTabsEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="auxFileTabsEnabled" aria-labelledby="ag-ns-title-auxFileTabsEnabled" aria-describedby="ag-ns-desc-auxFileTabsEnabled"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-ws-tree-single-click-tab" class="ag-ns-row is-switch-row" data-switch-row="workspaceFileTreeSingleClickNewTab">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-workspaceFileTreeSingleClickNewTab" class="ag-ns-row-title"></div>
+          <div id="ag-ns-desc-workspaceFileTreeSingleClickNewTab" class="ag-ns-row-desc"></div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-workspaceFileTreeSingleClickNewTab" class="ag-ns-switch-state" data-ag-ns-sw-status="workspaceFileTreeSingleClickNewTab" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-workspaceFileTreeSingleClickNewTab" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="workspaceFileTreeSingleClickNewTab" aria-labelledby="ag-ns-title-workspaceFileTreeSingleClickNewTab" aria-describedby="ag-ns-desc-workspaceFileTreeSingleClickNewTab"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-local-html-guard-enabled" class="ag-ns-row is-switch-row" data-switch-row="localHtmlGuardEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-localHtmlGuardEnabled" class="ag-ns-row-title">大体积本地 HTML 防卡死保护</div>
+          <div id="ag-ns-desc-localHtmlGuardEnabled" class="ag-ns-row-desc">点击超大或压缩单行本地 HTML 文件时拦截内置源码预览，提示一键在外部浏览器打开</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-localHtmlGuardEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="localHtmlGuardEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-localHtmlGuardEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="localHtmlGuardEnabled" aria-labelledby="ag-ns-title-localHtmlGuardEnabled" aria-describedby="ag-ns-desc-localHtmlGuardEnabled"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ag-ns-sec-session" class="ag-ns-group" data-group-area="session" data-ag-ns-subpage="session" data-ag-ns-flat-tab="chat" hidden>
+    <h2 class="ag-ns-group-title" data-i18n="ns.flatTab.chat">对话与媒体</h2>
+    <div class="ag-ns-card">
+      <div id="ag-ns-row-inline-media" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-inlineMediaMode" class="ag-ns-row-title" data-i18n="media.title">对话内直接渲染本地图片链接</div>
+          <div id="ag-ns-desc-inlineMediaMode" class="ag-ns-row-desc" data-i18n="media.desc">折叠时只显示数量。展开后读取可见的本机图片，每张最多 20 MiB。</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-inlineMediaMode" aria-describedby="ag-ns-desc-inlineMediaMode" data-ag-ns-seg="inlineMediaMode">
+            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="expanded" data-value="expanded" data-i18n="media.expanded">展开</button>
+            <button type="button" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="collapsed" data-value="collapsed" data-i18n="media.collapsed">折叠</button>
+            <button type="button" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="off" data-value="off" data-i18n="media.off">关闭</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-file-lightbox-enabled" class="ag-ns-row is-switch-row" data-switch-row="fileLightboxEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-fileLightboxEnabled" class="ag-ns-row-title" data-i18n="media.lightbox.title">启用图片与视频灯箱预览</div>
+          <div id="ag-ns-desc-fileLightboxEnabled" class="ag-ns-row-desc" data-i18n="media.lightbox.desc">点击媒体链接、聊天附件或双击文件树图片视频时使用增强灯箱查看；关闭后完全放行宿主原生预览，独立于上方内联渲染设置。</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-fileLightboxEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="fileLightboxEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-fileLightboxEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="fileLightboxEnabled" aria-labelledby="ag-ns-title-fileLightboxEnabled" aria-describedby="ag-ns-desc-fileLightboxEnabled"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-file-link-context-menu-enabled" class="ag-ns-row is-switch-row" data-switch-row="fileLinkContextMenuEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-fileLinkContextMenuEnabled" class="ag-ns-row-title">对话文件链接右键定位</div>
+          <div id="ag-ns-desc-fileLinkContextMenuEnabled" class="ag-ns-row-desc">右键点击对话中的本地文件链接时提供安全打开、选择打开方式、文件夹定位与复制路径</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-fileLinkContextMenuEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="fileLinkContextMenuEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-fileLinkContextMenuEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="fileLinkContextMenuEnabled" aria-labelledby="ag-ns-title-fileLinkContextMenuEnabled" aria-describedby="ag-ns-desc-fileLinkContextMenuEnabled"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-code-collapse-enabled" class="ag-ns-row is-switch-row" data-switch-row="codeCollapseEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-codeCollapseEnabled" class="ag-ns-row-title" data-i18n="settings.codeCollapse.title">长代码块自动折叠</div>
+          <div id="ag-ns-desc-codeCollapseEnabled" class="ag-ns-row-desc" data-i18n="settings.codeCollapse.desc">聊天中超过设定行数的代码块自动折叠预览，底部提供展开与复制按钮，关闭后立即恢复原样</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-codeCollapseEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="codeCollapseEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-codeCollapseEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="codeCollapseEnabled" aria-labelledby="ag-ns-title-codeCollapseEnabled" aria-describedby="ag-ns-desc-codeCollapseEnabled"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-code-collapse-threshold" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-codeCollapseThreshold" class="ag-ns-row-title" data-i18n="settings.codeCollapse.thresholdTitle">代码块自动折叠行数</div>
+          <div id="ag-ns-desc-codeCollapseThreshold" class="ag-ns-row-desc" data-i18n="settings.codeCollapse.thresholdDesc">超过此行数时自动折叠代码块，默认 12 行（范围 3 至 200 行）</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-px-control">
+            <div class="ag-ns-px-stepper" role="group" aria-labelledby="ag-ns-title-codeCollapseThreshold">
+              <button type="button" id="ag-ns-btn-code-collapse-dec" class="ag-ns-px-step-btn" aria-label="-">−</button>
+              <input type="number" id="ag-ns-input-codeCollapseThreshold" class="ag-ns-px-input" min="3" max="200" step="1" value="12" aria-labelledby="ag-ns-title-codeCollapseThreshold" />
+              <span class="ag-ns-px-unit" data-i18n="settings.codeCollapse.thresholdUnit">行</span>
+              <button type="button" id="ag-ns-btn-code-collapse-inc" class="ag-ns-px-step-btn" aria-label="+">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-code-block-quick-actions-enabled" class="ag-ns-row is-switch-row" data-switch-row="codeBlockQuickActionsEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-codeBlockQuickActionsEnabled" class="ag-ns-row-title" data-i18n="settings.codeBlockActions.title">代码块快捷操作按钮</div>
+          <div id="ag-ns-desc-codeBlockQuickActionsEnabled" class="ag-ns-row-desc" data-i18n="settings.codeBlockActions.desc">在聊天代码块头部集成另存为与用默认编辑器打开图标，关闭后立即隐藏</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-codeBlockQuickActionsEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="codeBlockQuickActionsEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-codeBlockQuickActionsEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="codeBlockQuickActionsEnabled" aria-labelledby="ag-ns-title-codeBlockQuickActionsEnabled" aria-describedby="ag-ns-desc-codeBlockQuickActionsEnabled"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-turn-branch-enabled" class="ag-ns-row is-switch-row" data-switch-row="turnBranchEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-turnBranchEnabled" class="ag-ns-row-title">每轮消息分支到新聊天</div>
+          <div id="ag-ns-desc-turnBranchEnabled" class="ag-ns-row-desc">在每轮消息工具栏注入分支菜单按钮，可将对话从指定轮次分支到新聊天，默认关闭</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-turnBranchEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="turnBranchEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-turnBranchEnabled" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="turnBranchEnabled" aria-labelledby="ag-ns-title-turnBranchEnabled" aria-describedby="ag-ns-desc-turnBranchEnabled"></button>
+          </div>
+        </div>
+      </div>
+
       <div id="ag-ns-row-export-session" class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div id="ag-ns-title-exportSession" class="ag-ns-row-title">导出当前会话</div>
@@ -9129,9 +9476,58 @@ svg[hidden] {
     </div>
   </div>
 
+  <div id="ag-ns-sec-panel-rescue" class="ag-ns-group" data-group-area="session" data-ag-ns-subpage="session" data-ag-ns-flat-tab="network" hidden>
+    <h2 class="ag-ns-group-title" data-i18n="ns.group.panelRescue">侧栏救援与恢复</h2>
+    <div class="ag-ns-card">
+      <div id="ag-ns-row-panel-rescue" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div class="ag-ns-row-title" id="ag-ns-panel-rescue-title">侧栏救援</div>
+          <div class="ag-ns-row-desc" id="ag-ns-panel-rescue-desc"></div>
+          <div class="ag-ns-row-desc" id="ag-ns-panel-rescue-status" role="status" aria-live="polite" hidden></div>
+        </div>
+        <div class="ag-ns-control">
+          <button type="button" id="ag-ns-btn-panel-rescue" class="ag-ns-btn" aria-haspopup="dialog" aria-controls="ag-ns-panel-rescue-dialog">清除侧栏状态</button>
+        </div>
+      </div>
+      <div id="ag-ns-row-panel-rescue-position" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-panelRescueButtonPosition" class="ag-ns-row-title"></div>
+          <div id="ag-ns-desc-panelRescueButtonPosition" class="ag-ns-row-desc"></div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-panelRescueButtonPosition" aria-describedby="ag-ns-desc-panelRescueButtonPosition" data-ag-ns-seg="panelRescueButtonPosition">
+            <button type="button" id="ag-ns-btn-rescue-pos-off" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="off" data-value="off"></button>
+            <button type="button" id="ag-ns-btn-rescue-pos-sidebar-nav" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="sidebar-nav" data-value="sidebar-nav"></button>
+            <button type="button" id="ag-ns-btn-rescue-pos-sidebar-bar" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="sidebar-panel-bar" data-value="sidebar-panel-bar"></button>
+          </div>
+        </div>
+      </div>
+      <dialog id="ag-ns-panel-rescue-dialog" class="ag-ac-modal-card" aria-labelledby="ag-ns-panel-rescue-question" aria-describedby="ag-ns-panel-rescue-risk">
+        <h3 class="ag-ac-modal-title" id="ag-ns-panel-rescue-question"></h3>
+        <p class="ag-ac-modal-body" id="ag-ns-panel-rescue-risk"></p>
+        <div class="ag-ac-modal-actions">
+          <button type="button" id="ag-ns-panel-rescue-cancel" class="ag-ns-btn" autofocus>取消</button>
+          <button type="button" id="ag-ns-panel-rescue-apply" class="ag-ns-btn is-danger">确认清除</button>
+        </div>
+      </dialog>
+    </div>
+  </div>
+
   <div id="ag-ns-sec-panel-mode" class="ag-ns-group" data-group-area="session" data-ag-ns-subpage="session" data-ag-ns-flat-tab="panel">
     <h2 class="ag-ns-group-title" data-i18n="ns.group.panelMode">面板模式与停靠</h2>
     <div class="ag-ns-card">
+      <div id="ag-ns-row-profile-home-enabled" class="ag-ns-row is-switch-row" data-switch-row="profileHomeEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-profileHomeEnabled" class="ag-ns-row-title">个人 Token 用量主页</div>
+          <div id="ag-ns-desc-profileHomeEnabled" class="ag-ns-row-desc">在主内容区提供独立个人用量主页与左起热力图，关闭后隐藏全部入口并移除页面</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-profileHomeEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="profileHomeEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-profileHomeEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="profileHomeEnabled" aria-labelledby="ag-ns-title-profileHomeEnabled" aria-describedby="ag-ns-desc-profileHomeEnabled"></button>
+          </div>
+        </div>
+      </div>
       <div id="ag-ns-row-display-mode" class="ag-ns-row">
         <div class="ag-ns-row-text">
           <div id="ag-ns-title-displayMode" class="ag-ns-row-title">面板显示模式</div>
@@ -9298,7 +9694,7 @@ svg[hidden] {
     </div>
   </div>
 
-  <div id="ag-ns-sec-bottombar" class="ag-ns-group" data-group-area="bottombar" data-ag-ns-subpage="bottombar" data-ag-ns-flat-tab="sidebar" hidden>
+  <div id="ag-ns-sec-bottombar" class="ag-ns-group" data-group-area="bottombar" data-ag-ns-subpage="bottombar" data-ag-ns-flat-tab="topbar" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.bottombar">底栏</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-show-composer-bar" class="ag-ns-row is-switch-row" data-switch-row="showComposerBar">
@@ -9356,7 +9752,7 @@ svg[hidden] {
     </div>
   </div>
 
-  <div id="ag-ns-sec-floating" class="ag-ns-group" data-group-area="floating" data-ag-ns-subpage="topbar" data-ag-ns-flat-tab="visual" hidden>
+  <div id="ag-ns-sec-floating" class="ag-ns-group" data-group-area="floating" data-ag-ns-subpage="topbar" data-ag-ns-flat-tab="views" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.floating">悬浮圆环</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-radial-orb" class="ag-ns-row is-switch-row" data-switch-row="radialOrb">
@@ -9374,7 +9770,7 @@ svg[hidden] {
     </div>
   </div>
 
-  <div id="ag-ns-sec-interaction" class="ag-ns-group" data-section-id="ctx-prefs-group-display" data-group-area="stats" data-ag-ns-subpage="bottombar" data-ag-ns-flat-tab="sidebar" hidden>
+  <div id="ag-ns-sec-interaction" class="ag-ns-group" data-section-id="ctx-prefs-group-display" data-group-area="stats" data-ag-ns-subpage="bottombar" data-ag-ns-flat-tab="chat" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.stats">统计显示</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-show-turn-footer" class="ag-ns-row is-switch-row" data-switch-row="showTurnFooter">
@@ -9504,7 +9900,7 @@ svg[hidden] {
     </div>
   </div>
 
-  <div id="ag-ns-sec-quota-prefs" class="ag-ns-group" data-group-area="accounts" data-ag-ns-subpage="accounts" data-ag-ns-flat-tab="sidebar" hidden>
+  <div id="ag-ns-sec-quota-prefs" class="ag-ns-group" data-group-area="accounts" data-ag-ns-subpage="accounts" data-ag-ns-flat-tab="quota" hidden>
     <h2 class="ag-ns-group-title" data-i18n="accountsPage.navLabel">账号与额度</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-auto-quota-refresh" class="ag-ns-row is-switch-row" data-switch-row="autoQuotaRefreshEnabled">
@@ -9654,7 +10050,7 @@ svg[hidden] {
     </div>
   </div>
 
-  <div id="ag-ns-sec-i18n" class="ag-ns-group" data-section-id="client-brand-lang-card" data-ag-ns-subpage="appearance" data-ag-ns-flat-tab="about" hidden>
+  <div id="ag-ns-sec-i18n" class="ag-ns-group" data-section-id="client-brand-lang-card" data-ag-ns-subpage="appearance" data-ag-ns-flat-tab="appearance" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.i18n">客户端界面语言与品牌</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-client-lang" class="ag-ns-deprecated-row ag-ns-row-stack" hidden data-ag-deprecated-host-i18n="true">
@@ -9980,7 +10376,7 @@ svg[hidden] {
     </div>
   </div>
 
-  <div id="ag-ns-sec-proxy" class="ag-ns-group" data-section-id="proxy-notun-drawer" data-ag-ns-subpage="network" data-ag-ns-flat-tab="kernel" hidden>
+  <div id="ag-ns-sec-proxy" class="ag-ns-group" data-section-id="proxy-notun-drawer" data-ag-ns-subpage="network" data-ag-ns-flat-tab="network" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.proxy">免 TUN 代理与网络</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-proxy-enabled" class="ag-ns-row is-switch-row" data-switch-row="proxyEnabled">
@@ -10039,62 +10435,58 @@ svg[hidden] {
   </div>
 
   <div id="ag-ns-sec-update" class="ag-ns-group" data-section-id="settings-about-update-card" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="about" hidden>
-    <h2 class="ag-ns-group-title" data-i18n="ns.group.update">版本更新与宿主路径</h2>
+    <h2 class="ag-ns-group-title" data-i18n="ns.flatTab.about">关于与更新</h2>
     <div class="ag-ns-card">
-      <div id="ag-ns-row-version-update" class="ag-ns-row ag-ns-row-stack">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-          <div class="ag-ns-row-text">
-            <div id="ag-hs-sec-version" class="ag-ns-row-title" data-i18n="hostSettings.sec.version">插件版本与运行状态</div>
-            <div id="ag-ns-update-meta" class="ag-ns-row-desc">Stable · --</div>
-          </div>
-          <span id="ag-hs-update-stage-pill" class="ag-ns-pill" data-stage="idle">未检查</span>
-        </div>
-        <div class="ag-ns-grid-2">
-          <div class="ag-ns-kv">
-            <span id="ag-hs-lbl-frontend" class="ag-ns-k" data-i18n="hostSettings.lbl.frontend">前端界面版本</span>
-            <span id="ag-hs-val-frontend" class="ag-ns-v">--</span>
-          </div>
-          <div class="ag-ns-kv">
-            <span id="ag-hs-lbl-backend" class="ag-ns-k" data-i18n="hostSettings.lbl.backend">后台采集版本</span>
-            <span id="ag-hs-val-backend" class="ag-ns-v">--</span>
-          </div>
-          <div class="ag-ns-kv">
-            <span id="ag-hs-lbl-bridge" class="ag-ns-k" data-i18n="hostSettings.lbl.bridge">通信通道</span>
-            <span id="ag-hs-val-bridge" class="ag-ns-v">--</span>
-          </div>
-          <div class="ag-ns-kv">
-            <span id="ag-hs-lbl-target" class="ag-ns-k" data-i18n="hostSettings.lbl.target">目标版本</span>
-            <span id="ag-hs-val-target" class="ag-ns-v">--</span>
-          </div>
-        </div>
-        <div id="ag-hs-update-detail" class="ag-ns-note-box"></div>
-        <div class="ag-ns-control">
-          <button type="button" id="ag-hs-btn-check-update" class="ag-ns-btn ag-ns-refresh-btn" data-ag-ns-action="checkUpdate"><svg class="ag-ns-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 0 1-9.38 3.9M2.5 8a5.5 5.5 0 0 1 9.38-3.9"/><path d="M12.2 1.9v2.5h-2.5M3.8 14.1v-2.5h2.5"/></svg><span id="ag-hs-btn-check-update-label" data-i18n="hostSettings.btn.check">检查更新</span></button>
-          <button type="button" id="ag-hs-btn-apply-update" class="ag-ns-btn is-primary" hidden data-ag-ns-action="applyUpdate" data-i18n="update.applyNow">立即下载更新</button>
-          <button type="button" id="ag-hs-btn-restart-host" class="ag-ns-btn is-primary" hidden data-ag-ns-action="restartHost" data-i18n="update.restartBtn">重启客户端生效</button>
-          <button type="button" id="ag-hs-btn-verify-runtime" class="ag-ns-btn" data-ag-ns-action="verifyRuntime" data-i18n="hostSettings.btn.verify">校验运行态</button>
-          <button type="button" id="ag-hs-btn-release-page" class="ag-ns-btn" data-ag-ns-action="openReleasePage" data-i18n="update.viewRelease">查看更新日志</button>
-        </div>
-      </div>
-
-      <div id="ag-ns-row-update-proxy" class="ag-ns-row ag-ns-row-stack">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-          <div class="ag-ns-row-text">
-            <div id="ag-ns-title-updateProxyMode" class="ag-ns-row-title" data-i18n="ns.updateProxy.title">更新代理网络</div>
-            <div id="ag-ns-desc-updateProxyMode" class="ag-ns-row-desc" data-i18n="ns.updateProxy.desc">控制插件内检查更新与下载资产包时的联网方式，默认自动复用系统或插件代理</div>
-          </div>
-          <div class="ag-ns-control">
-            <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-updateProxyMode" aria-describedby="ag-ns-desc-updateProxyMode" data-ag-ns-seg="updateProxyMode">
-              <button type="button" id="ag-ns-btn-update-proxy-auto" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="auto" data-update-proxy-mode="auto" data-i18n="ns.updateProxy.modeAuto">自动（系统 / 插件代理）</button>
-              <button type="button" id="ag-ns-btn-update-proxy-custom" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="custom" data-update-proxy-mode="custom" data-i18n="ns.updateProxy.modeCustom">自定义代理</button>
-              <button type="button" id="ag-ns-btn-update-proxy-direct" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="direct" data-update-proxy-mode="direct" data-i18n="ns.updateProxy.modeDirect">仅直连</button>
+      <div id="ag-ns-row-version-update" class="ag-ns-row ag-ns-row-stack ag-ns-smooth-update-row">
+        <div class="ag-ns-smooth-update-head">
+          <div class="ag-ns-smooth-update-lead">
+            <div class="ag-ns-smooth-update-title-line">
+              <div id="ag-hs-sec-version" class="ag-ns-row-title" data-i18n="hostSettings.sec.version">插件版本与运行状态</div>
+              <span id="ag-hs-update-stage-pill" class="ag-ns-pill" data-stage="idle">未检查</span>
+            </div>
+            <div class="ag-ns-smooth-update-sub">
+              <div id="ag-ns-update-meta" class="ag-ns-row-desc">Stable · --</div>
+              <div id="ag-hs-update-detail" class="ag-ns-smooth-update-detail"></div>
             </div>
           </div>
+          <div class="ag-ns-control ag-ns-smooth-update-actions">
+            <button type="button" id="ag-hs-btn-check-update" class="ag-ns-btn ag-ns-refresh-btn" data-ag-ns-action="checkUpdate"><svg class="ag-ns-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 0 1-9.38 3.9M2.5 8a5.5 5.5 0 0 1 9.38-3.9"/><path d="M12.2 1.9v2.5h-2.5M3.8 14.1v-2.5h2.5"/></svg><span id="ag-hs-btn-check-update-label" data-i18n="hostSettings.btn.check">重新检查</span></button>
+            <button type="button" id="ag-hs-btn-apply-update" class="ag-ns-btn is-primary" hidden data-ag-ns-action="applyUpdate" data-i18n="update.applyNow">立即下载更新</button>
+            <button type="button" id="ag-hs-btn-restart-host" class="ag-ns-btn is-primary" hidden data-ag-ns-action="restartHost" data-i18n="update.restartBtn">重启客户端生效</button>
+          </div>
         </div>
-        <div id="ag-ns-update-proxy-custom-wrap" class="ag-ns-control" style="width:100%" hidden>
-          <input type="text" id="ag-ns-input-updateProxyUrl" class="ag-ns-input ag-ns-input-wide" data-ag-ns-input="updateProxyUrl" placeholder="http://127.0.0.1:7890 / socks5://127.0.0.1:1080" data-i18n-aria="ns.updateProxy.urlLabel" aria-label="自定义代理地址" autocomplete="off" spellcheck="false" />
-        </div>
-        <div id="ag-ns-update-proxy-feedback" class="ag-ns-note-box" role="status" aria-live="polite" hidden></div>
+        <details id="ag-ns-update-tech-details" class="ag-ns-smooth-tech-details">
+          <summary class="ag-ns-smooth-tech-summary">
+            <span data-i18n="ns.update.techDetails">运行通道与发行说明</span>
+            <svg class="ag-ns-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </summary>
+          <div class="ag-ns-smooth-tech-body">
+            <div class="ag-ns-grid-2">
+              <div class="ag-ns-kv">
+                <span id="ag-hs-lbl-frontend" class="ag-ns-k" data-i18n="hostSettings.lbl.frontend">前端界面版本</span>
+                <span id="ag-hs-val-frontend" class="ag-ns-v">--</span>
+              </div>
+              <div class="ag-ns-kv">
+                <span id="ag-hs-lbl-backend" class="ag-ns-k" data-i18n="hostSettings.lbl.backend">后台采集版本</span>
+                <span id="ag-hs-val-backend" class="ag-ns-v">--</span>
+              </div>
+              <div class="ag-ns-kv">
+                <span id="ag-hs-lbl-bridge" class="ag-ns-k" data-i18n="hostSettings.lbl.bridge">通信通道</span>
+                <span id="ag-hs-val-bridge" class="ag-ns-v">--</span>
+              </div>
+              <div class="ag-ns-kv">
+                <span id="ag-hs-lbl-target" class="ag-ns-k" data-i18n="hostSettings.lbl.target">目标版本</span>
+                <span id="ag-hs-val-target" class="ag-ns-v">--</span>
+              </div>
+            </div>
+            <div class="ag-ns-control">
+              <button type="button" id="ag-hs-btn-verify-runtime" class="ag-ns-btn" data-ag-ns-action="verifyRuntime" data-i18n="hostSettings.btn.verify">校验运行态</button>
+              <button type="button" id="ag-hs-btn-release-page" class="ag-ns-btn" data-ag-ns-action="openReleasePage" data-i18n="update.viewRelease">查看更新日志</button>
+            </div>
+          </div>
+        </details>
       </div>
 
       <div id="ag-ns-row-auto-check-update" class="ag-ns-row is-switch-row" data-switch-row="autoCheckUpdate">
@@ -10123,10 +10515,30 @@ svg[hidden] {
         </div>
       </div>
 
-    </div>
-  </div>
+      <div id="ag-ns-row-update-proxy" class="ag-ns-row ag-ns-row-stack">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div class="ag-ns-row-text">
+            <div id="ag-ns-title-updateProxyMode" class="ag-ns-row-title" data-i18n="ns.updateProxy.title">更新代理网络</div>
+            <div id="ag-ns-desc-updateProxyMode" class="ag-ns-row-desc" data-i18n="ns.updateProxy.desc">控制插件内检查更新与下载资产包时的联网方式，默认自动复用系统或插件代理</div>
+          </div>
+          <div class="ag-ns-control">
+            <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-updateProxyMode" aria-describedby="ag-ns-desc-updateProxyMode" data-ag-ns-seg="updateProxyMode">
+              <button type="button" id="ag-ns-btn-update-proxy-auto" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="auto" data-update-proxy-mode="auto" data-i18n="ns.updateProxy.modeAuto">自动（系统 / 插件代理）</button>
+              <button type="button" id="ag-ns-btn-update-proxy-custom" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="custom" data-update-proxy-mode="custom" data-i18n="ns.updateProxy.modeCustom">自定义代理</button>
+              <button type="button" id="ag-ns-btn-update-proxy-direct" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="direct" data-update-proxy-mode="direct" data-i18n="ns.updateProxy.modeDirect">仅直连</button>
+            </div>
+          </div>
+        </div>
+        <div id="ag-ns-update-proxy-custom-wrap" class="ag-ns-control" style="width:100%" hidden>
+          <input type="text" id="ag-ns-input-updateProxyUrl" class="ag-ns-input ag-ns-input-wide" data-ag-ns-input="updateProxyUrl" placeholder="http://127.0.0.1:7890 / socks5://127.0.0.1:1080" data-i18n-aria="ns.updateProxy.urlLabel" aria-label="自定义代理地址" autocomplete="off" spellcheck="false" />
+        </div>
+        <div id="ag-ns-update-proxy-feedback" class="ag-ns-note-box" role="status" aria-live="polite" hidden></div>
+      </div>
 
-  <div id="ag-ns-sec-host-guard" class="ag-ns-group" data-section-id="settings-host-guard-card" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="kernel" hidden>
+    </div>
+  </div>` + quickPortalGroupHtml + `
+
+  <div id="ag-ns-sec-host-guard" class="ag-ns-group" data-section-id="settings-host-guard-card" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="network" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.hostGuard.title">宿主更新后自动恢复</h2>
     <div class="ag-ns-card">
       <div class="ag-ns-row ag-ns-row-stack" id="ag-ns-row-install-path">
@@ -10179,7 +10591,7 @@ svg[hidden] {
 
   ` + cfgSyncCardHtml + `
 
-  <div id="ag-ns-sec-data" class="ag-ns-group" data-section-id="settings-diag-card" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="about" hidden>
+  <div id="ag-ns-sec-data" class="ag-ns-group" data-section-id="settings-diag-card" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="sync" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.data">本地数据与诊断</h2>
     <div class="ag-ns-card">
       <div id="ag-ns-row-diagnostics" class="ag-ns-row ag-ns-row-stack">
@@ -10211,6 +10623,8 @@ svg[hidden] {
   <div id="ag-ns-filter-empty" class="ag-ns-filter-empty" role="status" aria-live="polite" data-i18n="ns.viewFilter.noMatches" hidden>未找到匹配的设置项</div>
   <div id="ag-ns-expand-all-bar" class="ag-ns-expand-all-bar" hidden>
     <button type="button" id="ag-ns-btn-show-all-settings" class="ag-ns-btn ag-ns-expand-all-btn" data-ag-ns-action="showAllSettings">展开全部高级设置</button>
+  </div>
+  </div>
   </div>
 
   <div id="ag-ns-direct-query-confirm" class="ag-ac-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ag-ns-dq-confirm-title" hidden>
@@ -13558,27 +13972,30 @@ svg[hidden] {
         });
       };
       mediaLink.addEventListener('click', function () {
-        jumpToSetting('sidebar', mediaRow, 'button[aria-checked="true"]');
+        jumpToSetting('chat', mediaRow, 'button[aria-checked="true"]');
       });
       visualLink.addEventListener('click', function () {
         jumpToSetting('kernel', byId(root, 'ag-ns-row-visual-explain'), '#ag-ns-sw-visualExplainEnabled');
       });
     }
 
+    var isSmoothVerticalTabs = Boolean(flatTabsNav && flatTabsNav.getAttribute('data-ag-ns-smooth-vertical') === 'true');
     if (flatTabsNav) {
-      bindLiquidGlassPillTabs(flatTabsNav, {
-        itemSelector: '.ag-ns-flat-tab',
-        pillClass: 'ag-ns-glass-pill',
-        readyTrackClass: 'has-glass-pill',
-        containClicks: true,
-        ghostGuard: true,
-        onSelect: function (btn) {
-          var tabId = btn && btn.getAttribute ? btn.getAttribute('data-ag-ns-flat-trigger') : '';
-          if (!tabId) return;
-          try { btn.focus({ preventScroll: true }); } catch (e) { }
-          navigateFlatTab(tabId);
-        }
-      });
+      if (!isSmoothVerticalTabs) {
+        bindLiquidGlassPillTabs(flatTabsNav, {
+          itemSelector: '.ag-ns-flat-tab',
+          pillClass: 'ag-ns-glass-pill',
+          readyTrackClass: 'has-glass-pill',
+          containClicks: true,
+          ghostGuard: true,
+          onSelect: function (btn) {
+            var tabId = btn && btn.getAttribute ? btn.getAttribute('data-ag-ns-flat-trigger') : '';
+            if (!tabId) return;
+            try { btn.focus({ preventScroll: true }); } catch (e) { }
+            navigateFlatTab(tabId);
+          }
+        });
+      }
       var attachFlatHover = resolveSettingsMagneticGlider();
       if (attachFlatHover) {
         try { attachFlatHover(flatTabsNav, '.ag-ns-flat-tab', { activePill: false }); } catch (e) { }
@@ -13590,10 +14007,12 @@ svg[hidden] {
       (function (btn) {
         btn.addEventListener('keydown', function (event) {
           var key = event.key;
-          if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+          if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return;
           var tabs = Array.from(flatTabBtns);
           var rtl = container.getAttribute('dir') === 'rtl';
-          var step = (key === 'ArrowRight') !== rtl ? 1 : -1;
+          var step = key === 'ArrowDown'
+            ? 1
+            : (key === 'ArrowUp' ? -1 : ((key === 'ArrowRight') !== rtl ? 1 : -1));
           var next = key === 'Home' ? 0 : key === 'End' ? tabs.length - 1 : (tabs.indexOf(btn) + step + tabs.length) % tabs.length;
           event.preventDefault();
           event.stopPropagation();
@@ -13601,7 +14020,7 @@ svg[hidden] {
           tabs[next].focus({ preventScroll: true });
         });
         btn.addEventListener('click', function (event) {
-          if (event && event.isTrusted && event.detail > 0) return;
+          if (!isSmoothVerticalTabs && event && event.isTrusted && event.detail > 0) return;
           navigateFlatTab(btn.getAttribute('data-ag-ns-flat-trigger'));
         });
       })(flatTabBtns[fi]);
@@ -15305,7 +15724,7 @@ svg[hidden] {
     };
 
     var flatTabsNavRender = byId(root, 'ag-ns-flat-tabs');
-    if (flatTabsNavRender) {
+    if (flatTabsNavRender && flatTabsNavRender.getAttribute('data-ag-ns-smooth-vertical') !== 'true') {
       var flatCtrl = bindLiquidGlassPillTabs(flatTabsNavRender, {
         itemSelector: '.ag-ns-flat-tab',
         pillClass: 'ag-ns-glass-pill',
@@ -15313,6 +15732,7 @@ svg[hidden] {
       });
       if (flatCtrl && typeof flatCtrl.sync === 'function') flatCtrl.sync({ animate: true });
     }
+    syncSmoothActiveHeader(root);
 
     var isGroupHidden = function (el) {
       if (!el) return true;
@@ -22967,6 +23387,7 @@ svg[hidden] {
   }
 
   function buildComposerGlowPageHtml() {
+    // @ag-ide-exclude-start:desktop-composer-glow-subpage
     return `
 <section id="ag-cg-root" class="ag-ns-page" aria-labelledby="ag-cg-title">
   <header class="ag-ns-header">
@@ -23231,9 +23652,12 @@ svg[hidden] {
 
   <div id="ag-cg-toast" class="ag-ns-toast" role="status" aria-live="polite" hidden></div>
 </section>`;
+    // @ag-ide-exclude-end:desktop-composer-glow-subpage
+    return '';
   }
 
   function initComposerGlowPage(root, handlers) {
+    // @ag-ide-exclude-start:desktop-composer-glow-subpage
     if (!root) return;
     var container = byId(root, 'ag-cg-root') || root;
     if (container.__agCgInitialized) return;
@@ -23570,9 +23994,11 @@ svg[hidden] {
       });
     }
     syncSettingsRangeSliders(root);
+    // @ag-ide-exclude-end:desktop-composer-glow-subpage
   }
 
   function renderComposerGlowPage(root, data) {
+    // @ag-ide-exclude-start:desktop-composer-glow-subpage
     if (!root) return;
     var container = byId(root, 'ag-cg-root') || root;
     bindContainerImeFocusTracking(root, container);
@@ -23849,6 +24275,7 @@ svg[hidden] {
     syncSettingVersionBadges(root, { data: data });
     restoreSettingsInputFocusGuard(cgFocusGuard);
     restoreSettingsScrollGuard(cgScrollGuard);
+    // @ag-ide-exclude-end:desktop-composer-glow-subpage
   }
 
   var SETTINGS_SUBPAGES = Object.freeze([
@@ -23932,47 +24359,104 @@ svg[hidden] {
     return null;
   }
 
-  var FLAT_TAB_IDS = Object.freeze(['panel', 'sidebar', 'visual', 'kernel', 'about']);
+  var FLAT_TAB_IDS = Object.freeze([
+    'panel',
+    'topbar',
+    'sidebar',
+    'chat',
+    'quota',
+    'visual',
+    'ambient',
+    'views',
+    'kernel',
+    'network',
+    'appearance',
+    'sync',
+    'about'
+  ]);
   var LEGACY_SUBPAGE_TO_FLAT_TAB = Object.freeze({
     panel: 'panel',
-    topbar: 'panel',
+    topbar: 'topbar',
+    bottombar: 'topbar',
     sidebar: 'sidebar',
-    session: 'sidebar',
-    bottombar: 'sidebar',
-    accounts: 'sidebar',
+    session: 'chat',
+    chat: 'chat',
+    accounts: 'quota',
+    quota: 'quota',
     visual: 'visual',
     glow: 'visual',
     'composer-glow': 'visual',
+    ambient: 'ambient',
+    views: 'views',
     kernel: 'kernel',
     compaction: 'kernel',
-    network: 'kernel',
-    about: 'about',
-    appearance: 'about',
-    updates: 'about'
+    network: 'network',
+    appearance: 'appearance',
+    sync: 'sync',
+    updates: 'about',
+    about: 'about'
   });
+
+  function normalizeDynamicGroupFlatTab(groupEl) {
+    if (!groupEl || !groupEl.getAttribute) return '';
+    if (groupEl.id === 'ag-ns-sec-dynamic-bg' && groupEl.getAttribute('data-ag-ns-flat-tab') === 'visual') {
+      groupEl.setAttribute?.('data-ag-ns-flat-tab', 'ambient');
+    }
+    return groupEl.getAttribute('data-ag-ns-flat-tab') || '';
+  }
+
+  function syncSmoothActiveHeader(root) {
+    var container = byId(root, 'ag-ns-root');
+    var titleEl = byId(root, 'ag-ns-smooth-active-title');
+    if (!container || !titleEl) return;
+    var isFiltering = container.getAttribute('data-ag-ns-filtering') === 'true';
+    if (isFiltering) {
+      titleEl.setAttribute('data-i18n', 'ns.viewFilter.searchResults');
+      titleEl.textContent = nsT('ns.viewFilter.searchResults', null, 'Search Results');
+      return;
+    }
+    var activeTab = container.getAttribute('data-ag-ns-flat-active') || 'panel';
+    var key = 'ns.flatTab.' + activeTab;
+    titleEl.setAttribute('data-i18n', key);
+    var activeBtn = byId(root, 'ag-ns-flat-tab-' + activeTab)
+      || (container.querySelector ? container.querySelector('[data-ag-ns-flat-trigger="' + activeTab + '"]') : null);
+    var labelEl = activeBtn && activeBtn.querySelector ? activeBtn.querySelector('.ag-ns-flat-tab-label') : activeBtn;
+    var fallbackText = labelEl && labelEl.textContent ? String(labelEl.textContent).trim() : activeTab;
+    var translated = nsT(key, null, fallbackText);
+    titleEl.textContent = (translated && translated !== key) ? translated : fallbackText;
+  }
 
   function resolveFlatTabForSettings(root, rawSubpage, targetId) {
     if (targetId && root) {
       var targetEl = byId(root, targetId);
       var groupEl = targetEl && targetEl.closest ? targetEl.closest('[data-ag-ns-flat-tab]') : null;
-      var groupTab = groupEl && groupEl.getAttribute ? groupEl.getAttribute('data-ag-ns-flat-tab') : null;
+      var groupTab = normalizeDynamicGroupFlatTab(groupEl);
       if (groupTab && FLAT_TAB_IDS.indexOf(groupTab) !== -1) return groupTab;
     }
     var key = String(rawSubpage || '').trim().toLowerCase();
-    if (LEGACY_SUBPAGE_TO_FLAT_TAB[key]) return LEGACY_SUBPAGE_TO_FLAT_TAB[key];
+    if (Object.hasOwn(LEGACY_SUBPAGE_TO_FLAT_TAB, key)) return LEGACY_SUBPAGE_TO_FLAT_TAB[key];
     return 'panel';
   }
 
   var ESSENTIAL_SETTING_ROW_IDS = Object.freeze([
     'ag-ns-row-display-mode',
-    'ag-ns-row-topbar-usage-style',
     'ag-ns-row-panel-dock-mode',
     'ag-ns-row-profile-home-enabled',
+    'ag-ns-row-topbar-usage-style',
+    'ag-ns-row-show-composer-bar',
+    'ag-ns-row-sidebar-recent-enabled',
+    'ag-ns-row-sidebar-archive-box-enabled',
+    'ag-ns-row-inline-media',
+    'ag-ns-row-file-lightbox-enabled',
+    'ag-ns-row-code-collapse-enabled',
+    'ag-ns-row-show-turn-footer',
     'ag-ns-row-auto-quota-refresh',
     'ag-ns-row-shortcuts',
-    'ag-ns-row-show-composer-bar',
     'ag-ns-row-composer-glow-inline',
+    'ag-tfx-row-enabled',
+    'ag-dbg-row-enabled',
     'ag-ns-row-session-four-views-enabled',
+    'ag-ns-row-question-nav-capsule-enabled',
     'ag-ns-row-radial-orb',
     'ag-ns-row-rehydrate',
     'ag-ns-row-auto-compact',
@@ -23981,7 +24465,10 @@ svg[hidden] {
     'ag-ns-row-lite-performance-mode',
     'ag-ns-row-theme-mode',
     'ag-ns-row-panel-lang',
-    'ag-ns-row-version-update'
+    'ag-ns-row-diagnostics',
+    'ag-ns-row-clear-cache',
+    'ag-ns-row-version-update',
+    'ag-ns-row-auto-check-update'
   ]);
   var ESSENTIAL_SETTING_ROW_ID_SET = new Set(ESSENTIAL_SETTING_ROW_IDS);
 
@@ -24041,7 +24528,8 @@ svg[hidden] {
 
     for (var gi = 0; gi < groups.length; gi++) {
       var group = groups[gi];
-      var gFlat = group.getAttribute('data-ag-ns-flat-tab') || LEGACY_SUBPAGE_TO_FLAT_TAB[group.getAttribute('data-ag-ns-subpage') || ''] || 'panel';
+      var subpageKey = group.getAttribute('data-ag-ns-subpage') || '';
+      var gFlat = normalizeDynamicGroupFlatTab(group) || (Object.hasOwn(LEGACY_SUBPAGE_TO_FLAT_TAB, subpageKey) ? LEGACY_SUBPAGE_TO_FLAT_TAB[subpageKey] : 'panel');
       var isInActiveTab = gFlat === activeTab;
       var rows = collectDirectSettingRowsInGroup(group);
 
@@ -24126,6 +24614,7 @@ svg[hidden] {
         'Show all advanced settings (' + effectiveHidden + ' hidden)'
       );
     }
+    syncSmoothActiveHeader(root);
     return { density: density, searchQuery: query, hiddenCount: effectiveHidden, totalHiddenCount: totalHiddenCount, matchedCount: matchedCount };
   }
 
@@ -24175,7 +24664,8 @@ svg[hidden] {
     var groups = container.querySelectorAll ? container.querySelectorAll('[data-ag-ns-flat-tab], [data-ag-ns-subpage]') : [];
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i];
-      var gFlat = g.getAttribute('data-ag-ns-flat-tab') || LEGACY_SUBPAGE_TO_FLAT_TAB[g.getAttribute('data-ag-ns-subpage') || ''] || 'panel';
+      var gSubKey = g.getAttribute('data-ag-ns-subpage') || '';
+      var gFlat = normalizeDynamicGroupFlatTab(g) || (Object.hasOwn(LEGACY_SUBPAGE_TO_FLAT_TAB, gSubKey) ? LEGACY_SUBPAGE_TO_FLAT_TAB[gSubKey] : 'panel');
       var shouldHide = (gFlat !== nextFlatTab);
       if (g.hidden !== shouldHide) g.hidden = shouldHide;
       if (!shouldHide && slideDir) {
@@ -24186,7 +24676,7 @@ svg[hidden] {
     }
 
     var flatTabsEl = byId(root, 'ag-ns-flat-tabs');
-    if (flatTabsEl) {
+    if (flatTabsEl && flatTabsEl.getAttribute('data-ag-ns-smooth-vertical') !== 'true') {
       var flatPillCtrl = bindLiquidGlassPillTabs(flatTabsEl, {
         itemSelector: '.ag-ns-flat-tab',
         pillClass: 'ag-ns-glass-pill',

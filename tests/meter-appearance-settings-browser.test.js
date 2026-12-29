@@ -337,6 +337,8 @@ test('真 Chromium Shadow DOM E2E：外观与语言光束面板、色板改名�
     await clickCenter(cdp, `${srExpr}.getElementById('ag-tfx-toggle-advanced')`);
     assert.equal(await cdp.evaluate(`getComputedStyle(${srExpr}.getElementById('ag-tfx-advanced-body')).display`), 'none');
 
+    await clickCenter(cdp, `${srExpr}.getElementById('ag-ns-flat-tab-ambient')`);
+    await waitFor(cdp, `!${srExpr}.getElementById('ag-ns-sec-dynamic-bg').hidden`);
     assert.equal(await cdp.evaluate(`${srExpr}.getElementById('ag-dbg-sw-dynamicBgColorLogo').disabled`), false);
     assert.equal(await cdp.evaluate(`${srExpr}.getElementById('ag-dbg-scope-full').disabled`), true);
     await clickCenter(cdp, `${srExpr}.getElementById('ag-dbg-sw-dynamicBgEnabled')`);
@@ -377,12 +379,17 @@ test('真 Chromium Shadow DOM E2E：外观与语言光束面板、色板改名�
     await clickCenter(cdp, `${srExpr}.getElementById('ag-ns-flat-tab-visual')`);
     await waitFor(cdp, `!${srExpr}.getElementById('ag-ns-sec-typing-fx').hidden`);
 
-    const restored = await cdp.evaluate(`(() => ({
+    const restoredVisual = await cdp.evaluate(`(() => ({
       tfx: window.__AGContextMeter.typingPredictionFx.getConfig(),
       dbg: window.__AGContextMeter.dynamicBg.getConfig(),
-      palActive: ${srExpr}.getElementById('ag-tfx-pal-deepseek').classList.contains('is-active'),
-      dbgSwOn: ${srExpr}.getElementById('ag-dbg-sw-dynamicBgEnabled').getAttribute('aria-checked')
+      palActive: ${srExpr}.getElementById('ag-tfx-pal-deepseek').classList.contains('is-active')
     }))()`);
+    await clickCenter(cdp, `${srExpr}.getElementById('ag-ns-flat-tab-ambient')`);
+    await waitFor(cdp, `!${srExpr}.getElementById('ag-ns-sec-dynamic-bg').hidden`);
+    const restored = {
+      ...restoredVisual,
+      dbgSwOn: await cdp.evaluate(`${srExpr}.getElementById('ag-dbg-sw-dynamicBgEnabled').getAttribute('aria-checked')`)
+    };
     assert.equal(restored.tfx.palette, 'deepseek', '刷新页面后色板配置必须保持落盘生效');
     assert.equal(restored.palActive, true);
     assert.equal(restored.dbg.dynamicBgEnabled, true, '刷新页面后动态光学背景总开关必须保持开启');

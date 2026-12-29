@@ -10,11 +10,11 @@
   --sc-fg: #ECEEF2;
   --sc-fg-sub: #C8CDD6;
   --sc-muted: #8B92A0;
-  --sc-accent: #338CED;
-  --sc-accent-hover: #4899F0;
-  --sc-accent-soft: rgba(51, 140, 237, 0.14);
-  --sc-accent-border: rgba(51, 140, 237, 0.42);
-  --sc-accent-fg: #FFFFFF;
+  --sc-accent: var(--ag-host-accent, #338CED);
+  --sc-accent-hover: var(--ag-host-accent-hover, #4899F0);
+  --sc-accent-soft: color-mix(in srgb, var(--sc-accent) 14%, transparent);
+  --sc-accent-border: color-mix(in srgb, var(--ag-host-accent-border, var(--sc-accent)) 42%, transparent);
+  --sc-accent-fg: var(--ag-host-accent-fg, #FFFFFF);
   --sc-ok: #10B981;
   --sc-ok-soft: rgba(16, 185, 129, 0.13);
   --sc-ok-border: rgba(16, 185, 129, 0.36);
@@ -47,11 +47,11 @@
     --sc-fg: #141821;
     --sc-fg-sub: #333C4D;
     --sc-muted: #636F83;
-    --sc-accent: #2563EB;
-    --sc-accent-hover: #1D4ED8;
-    --sc-accent-soft: rgba(37, 99, 235, 0.10);
-    --sc-accent-border: rgba(37, 99, 235, 0.34);
-    --sc-accent-fg: #FFFFFF;
+    --sc-accent: var(--ag-host-accent, #2563EB);
+    --sc-accent-hover: var(--ag-host-accent-hover, #1D4ED8);
+    --sc-accent-soft: color-mix(in srgb, var(--sc-accent) 10%, transparent);
+    --sc-accent-border: color-mix(in srgb, var(--ag-host-accent-border, var(--sc-accent)) 34%, transparent);
+    --sc-accent-fg: var(--ag-host-accent-fg, #FFFFFF);
     --sc-ok: #059669;
     --sc-ok-soft: rgba(5, 150, 105, 0.10);
     --sc-ok-border: rgba(5, 150, 105, 0.32);
@@ -86,11 +86,11 @@ body.vscode-light {
   --sc-fg: #141821;
   --sc-fg-sub: #333C4D;
   --sc-muted: #636F83;
-  --sc-accent: #2563EB;
-  --sc-accent-hover: #1D4ED8;
-  --sc-accent-soft: rgba(37, 99, 235, 0.10);
-  --sc-accent-border: rgba(37, 99, 235, 0.34);
-  --sc-accent-fg: #FFFFFF;
+  --sc-accent: var(--ag-host-accent, #2563EB);
+  --sc-accent-hover: var(--ag-host-accent-hover, #1D4ED8);
+  --sc-accent-soft: color-mix(in srgb, var(--sc-accent) 10%, transparent);
+  --sc-accent-border: color-mix(in srgb, var(--ag-host-accent-border, var(--sc-accent)) 34%, transparent);
+  --sc-accent-fg: var(--ag-host-accent-fg, #FFFFFF);
   --sc-ok: #059669;
   --sc-ok-soft: rgba(5, 150, 105, 0.10);
   --sc-ok-border: rgba(5, 150, 105, 0.32);
@@ -1167,12 +1167,13 @@ input.cv-toggle-switch::after {
 }
 
 input.cv-toggle-switch:checked {
-  background: var(--sc-accent);
-  border-color: var(--sc-accent);
+  background: var(--ag-host-accent, var(--sc-accent));
+  border-color: var(--ag-host-accent-border, var(--sc-accent));
 }
 
 input.cv-toggle-switch:checked::after {
   transform: translateX(16px);
+  background: var(--ag-host-accent-knob, #FFFFFF);
 }
 
 input.cv-toggle-switch:disabled {

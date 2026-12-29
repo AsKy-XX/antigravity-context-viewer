@@ -828,6 +828,7 @@ test('W46-03: snapshot cache prunes immediately to <=12 on lite mode and view-sw
     SNAPSHOT_STATE_KEYS: ['count', 'latest'],
     VIEW_SWITCH_PROTECT_WINDOW_MS: 120,
     VIEW_SWITCH_DEFER_DELAY_MS: 32,
+    VIEW_SWITCH_SLICE_BUDGET_MS: 6,
     litePerformanceMode: false,
     sessionSnapshotCache: new Map(),
     bgPaneSyncInFlight: new Set(),
@@ -1154,7 +1155,7 @@ test('W46-04: headless Chromium CDP E2E verifies default 0-canvas, lite mode GPU
     const normalBackdropBeforeLite = {
       orbBackdrop: getComputedStyle(document.getElementById('test-blur-orb')).backdropFilter,
       panelBackdrop: getComputedStyle(document.getElementById('test-blur-panel')).backdropFilter,
-      tabsBackdrop: getComputedStyle(sr.getElementById('ag-ns-flat-tabs')).backdropFilter
+      tabsBackdrop: getComputedStyle(sr.querySelector('.ag-ns-seg') || sr.getElementById('ag-ns-flat-tabs')).backdropFilter
     };
 
     dbgCtrl.setConfig({ dynamicBgEnabled: true, dynamicBgScope: 'canvas' });
@@ -1205,7 +1206,7 @@ test('W46-04: headless Chromium CDP E2E verifies default 0-canvas, lite mode GPU
 
     const orbCs = getComputedStyle(document.getElementById('test-blur-orb'));
     const panelCs = getComputedStyle(document.getElementById('test-blur-panel'));
-    const tabsCs = getComputedStyle(sr.getElementById('ag-ns-flat-tabs'));
+    const tabsCs = getComputedStyle(sr.querySelector('.ag-ns-seg') || sr.getElementById('ag-ns-flat-tabs'));
     const chevronSvg = bar?.querySelector('.ag-cc-chevron-svg');
     const chevronCs = chevronSvg ? getComputedStyle(chevronSvg) : null;
     const copyCs = copyBtn ? getComputedStyle(copyBtn) : null;

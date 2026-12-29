@@ -437,10 +437,10 @@ test('built renderer: the sidebar preset drives real galleries and open actions 
   const { evaluate, waitFor, click, key } = page;
   await waitFor('document.getElementById("ag-cm-host-settings-nav") && gallery()');
   await evaluate('document.getElementById("ag-cm-host-settings-nav").click()');
-  await waitFor('document.querySelector("#ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-sidebar")');
+  await waitFor('document.querySelector("#ag-cm-host-settings-page")?.shadowRoot?.getElementById("ag-ns-flat-tab-chat")');
   await evaluate('window.settingsRoot=document.querySelector("#ag-cm-host-settings-page").shadowRoot;'
     + 'window.choice=mode=>settingsRoot.querySelector("[data-ag-ns-seg=inlineMediaMode] [data-val="+mode+"]");'
-    + 'settingsRoot.getElementById("ag-ns-flat-tab-sidebar").click()');
+    + 'settingsRoot.getElementById("ag-ns-flat-tab-chat").click()');
   await waitFor('choice("off")?.offsetWidth');
   await evaluate('window.originalSave=contextMeterAPI.saveSettings; window.saveFailed=null;'
     + 'contextMeterAPI.saveSettings=()=>new Promise(resolve=>window.saveFailed=()=>resolve({ok:false}))');

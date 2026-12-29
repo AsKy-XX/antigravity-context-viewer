@@ -9661,7 +9661,11 @@
     }
 
     .ctx-toggle-input:checked+.ctx-toggle-track {
-      background: var(--ag-host-accent, var(--primary, #7c5cff));
+      background: var(--ag-host-accent, var(--primary, #3274f6));
+    }
+
+    .ctx-toggle-input:checked+.ctx-toggle-track .ctx-toggle-knob {
+      background: var(--ag-host-accent-knob, #ffffff);
     }
 
     .ctx-toggle-input:focus-visible+.ctx-toggle-track {
@@ -9743,13 +9747,13 @@
     }
 
     :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check):checked, button.ag-action-switch[aria-checked="true"]) {
-      background: var(--ag-host-accent, var(--primary, #7c5cff));
+      background: var(--ag-host-accent, var(--primary, #3274f6));
       box-shadow: none;
     }
 
     :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check):checked, button.ag-action-switch[aria-checked="true"])::after {
       transform: translate3d(15px, 0, 0);
-      background: #ffffff;
+      background: var(--ag-host-accent-knob, #ffffff);
     }
 
     :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check), button.ag-action-switch):focus-visible {
@@ -11368,7 +11372,7 @@
 
     .quota-switch-lbl input[type="checkbox"]:checked,
     .auto-switch-cand-chip input[type="checkbox"]:checked {
-      background: var(--ag-host-accent, var(--primary, #7c5cff));
+      background: var(--ag-host-accent, var(--primary, #3274f6));
       background-image: none !important;
       box-shadow: none;
     }
@@ -11376,6 +11380,7 @@
     .quota-switch-lbl input[type="checkbox"]:checked::after,
     .auto-switch-cand-chip input[type="checkbox"]:checked::after {
       transform: translate3d(15px, 0, 0);
+      background: var(--ag-host-accent-knob, #ffffff);
     }
 
     :host([data-theme="light"]) .quota-switch-lbl input[type="checkbox"],
@@ -11390,7 +11395,7 @@
     :host([data-panel-tone="light"]) .quota-switch-lbl input[type="checkbox"]:checked,
     :host([data-theme="light"]) .auto-switch-cand-chip input[type="checkbox"]:checked,
     :host([data-panel-tone="light"]) .auto-switch-cand-chip input[type="checkbox"]:checked {
-      background: var(--ag-host-accent, var(--primary, #7c5cff));
+      background: var(--ag-host-accent, var(--primary, #3274f6));
       box-shadow: none;
     }
 
@@ -18115,12 +18120,12 @@
 .ctx-toggle-input:checked+.ctx-toggle-track,
 :host([data-theme="light"]) .ctx-toggle-input:checked+.ctx-toggle-track,
 :host([data-panel-tone="light"]) .ctx-toggle-input:checked+.ctx-toggle-track {
-  background: var(--ag-host-accent, var(--primary, #7c5cff));
+  background: var(--ag-host-accent, var(--primary, #3274f6));
   box-shadow: none;
 }
 .ctx-toggle-input:checked+.ctx-toggle-track .ctx-toggle-knob {
   transform: translate3d(18px, 0, 0);
-  background: #ffffff;
+  background: var(--ag-host-accent-knob, #ffffff);
 }
 .ctx-toggle:active .ctx-toggle-input:not(:disabled)+.ctx-toggle-track .ctx-toggle-knob {
   width: 21px;
@@ -18164,8 +18169,8 @@
 :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check):checked, button.ag-action-switch[aria-checked="true"]),
 :host([data-theme="light"]) :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check):checked, button.ag-action-switch[aria-checked="true"]),
 :host([data-panel-tone="light"]) :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check):checked, button.ag-action-switch[aria-checked="true"]) {
-  background: var(--ag-host-accent, var(--primary, #7c5cff));
-  background-color: var(--ag-host-accent, var(--primary, #7c5cff));
+  background: var(--ag-host-accent, var(--primary, #3274f6));
+  background-color: var(--ag-host-accent, var(--primary, #3274f6));
   background-image: none;
   border-color: transparent;
   box-shadow: none;
@@ -18174,7 +18179,20 @@
 :host([data-theme="light"]) :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check):checked, button.ag-action-switch[aria-checked="true"])::after,
 :host([data-panel-tone="light"]) :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check):checked, button.ag-action-switch[aria-checked="true"])::after {
   transform: translate3d(15px, 0, 0);
-  background: #ffffff;
+  background: var(--ag-host-accent-knob, #ffffff);
+}
+.toggle-switch.is-on,
+.toggle-switch[aria-checked="true"],
+.ctx-switch.is-on,
+.ctx-switch[aria-checked="true"] {
+  background: var(--ag-host-accent, var(--primary, #3274f6));
+  border-color: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-host-accent, var(--primary, #3274f6))) 40%, transparent);
+}
+.toggle-switch.is-on::after,
+.toggle-switch[aria-checked="true"]::after,
+.ctx-switch.is-on::after,
+.ctx-switch[aria-checked="true"]::after {
+  background: var(--ag-host-accent-knob, #ffffff);
 }
 :is(input[type="checkbox"]:not(.ctx-toggle-input, .ctx-speed-rank-check), button.ag-action-switch):active:not(:disabled):not([aria-disabled="true"])::after {
   inline-size: 17.5px;

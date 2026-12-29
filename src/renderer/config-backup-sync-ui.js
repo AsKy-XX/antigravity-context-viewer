@@ -691,7 +691,7 @@
 }
 
 .ag-cbs-check-row input[type="checkbox"]:hover:not(:disabled) {
-  border-color: var(--ag-cbs-sky-border);
+  border-color: var(--ag-host-accent-border, var(--ag-cbs-sky-border));
 }
 
 .ag-cbs-check-row input[type="checkbox"]:active:not(:disabled) {
@@ -713,7 +713,7 @@
 }
 
 .ag-cbs-check-row input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--ag-cbs-sky);
+  outline: 2px solid var(--ag-host-accent-border, var(--ag-host-accent, var(--ag-cbs-sky)));
   outline-offset: 2px;
 }
 
@@ -1307,7 +1307,7 @@
     const tx = (k, p) => escapeHtml(tr(tFn, k, p));
 
     return `
-  <div id="ag-ns-sec-config-sync" class="ag-ns-group" data-section-id="settings-config-sync-card" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="about" hidden>
+  <div id="ag-ns-sec-config-sync" class="ag-ns-group" data-section-id="settings-config-sync-card" data-ag-ns-subpage="updates" data-ag-ns-flat-tab="sync" hidden>
     <h2 class="ag-ns-group-title" data-i18n="cfgSync.secTitle">${tx('cfgSync.secTitle')}</h2>
     <div class="ag-ns-card ag-cbs-card">
       <div id="ag-cbs-block-backup" class="ag-cbs-block">

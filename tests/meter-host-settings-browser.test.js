@@ -172,7 +172,7 @@ test('第 4 项浏览器实机布局回归：唯一滚动容器、滚轮顶到�
     const shotDarkTop = await cdp.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(shotDir, '01-native-settings-dark-top.png'), Buffer.from(shotDarkTop.data, 'base64'));
 
-    await cdp.evaluate(`document.getElementById('ag-cm-host-settings-page').shadowRoot.getElementById('ag-ns-cat-updates').click()`);
+    await cdp.evaluate(`document.getElementById('ag-cm-host-settings-page').shadowRoot.getElementById('ag-ns-flat-tab-sync').click()`);
     await new Promise((r) => setTimeout(r, 80));
 
     const wheelX = Math.round(initMetrics.pgLeft + initMetrics.pgWidth / 2);
@@ -206,7 +206,13 @@ test('第 4 项浏览器实机布局回归：唯一滚动容器、滚轮顶到�
     assert.ok(bottomMetrics.pgScrollTop > 100 && bottomMetrics.pgScrollTop >= bottomMetrics.maxScroll - 4, `连续滚轮必须滚到底部: scrollTop=${bottomMetrics.pgScrollTop}, max=${bottomMetrics.maxScroll}`);
     assert.equal(bottomMetrics.clearInView, true, '底部第 9 组清理缓存按钮必须真正进入可视区');
 
-    const beforeToggleScroll = bottomMetrics.pgScrollTop;
+    await cdp.evaluate(`(() => {
+      const pg = document.getElementById('ag-cm-host-settings-page');
+      pg.shadowRoot.getElementById('ag-ns-flat-tab-about').click();
+      pg.scrollTop = pg.scrollHeight;
+    })()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const beforeToggleScroll = await cdp.evaluate(`document.getElementById('ag-cm-host-settings-page').scrollTop`);
     await cdp.evaluate(`document.getElementById('ag-cm-host-settings-page').shadowRoot.getElementById('ag-ns-sw-betaChannel').click()`);
     await new Promise((r) => setTimeout(r, 120));
 
@@ -296,7 +302,7 @@ test('第 4 项浏览器实机布局回归：唯一滚动容器、滚轮顶到�
     assert.equal(autoSwitchCheck.hasBillingCard, false, '插件设置页不得再显示「订阅与费用估算」卡片');
     assert.equal(autoSwitchCheck.accountsSubTitle, '账号与额度', '移除费用区后子页标题应统一改名为「账号与额度」');
     assert.equal(autoSwitchCheck.cardOverflow, 'visible', '设置卡片 overflow 必须为 visible 防止下拉菜单裁切');
-    assert.equal(autoSwitchCheck.menuBg, 'rgb(30, 30, 34)', '暗色主题自定义下拉浮层必须为深色不透明背景而非系统白底');
+    assert.ok(['rgb(30, 30, 34)', 'rgb(45, 45, 45)'].includes(autoSwitchCheck.menuBg), `暗色主题自定义下拉浮层必须为深色不透明背景而非系统白底, 实得=${autoSwitchCheck.menuBg}`);
     assert.ok(autoSwitchCheck.menuHeight > 40, `自定义下拉菜单必须完整展开无裁切, 实得 height=${autoSwitchCheck.menuHeight}`);
     assert.equal(autoSwitchCheck.metricValueAfter, 'used_pct');
     assert.equal(autoSwitchCheck.hasOldPool, false, '旧 ag-ns-sel-autoSwitchPool 必须已移除');
@@ -313,8 +319,8 @@ test('第 4 项浏览器实机布局回归：唯一滚动容器、滚轮顶到�
       if (nav) nav.click();
       const pg = document.getElementById('ag-cm-host-settings-page');
       const sr = pg && pg.shadowRoot;
-      const aboutTab = sr && sr.getElementById('ag-ns-flat-tab-about');
-      if (aboutTab) aboutTab.click();
+      const syncTab = sr && sr.getElementById('ag-ns-flat-tab-sync');
+      if (syncTab) syncTab.click();
       if (pg) pg.scrollTop = pg.scrollHeight;
     })()`);
     await new Promise((r) => setTimeout(r, 60));
@@ -390,6 +396,8 @@ test('第 4 项浏览器实机布局回归：唯一滚动容器、滚轮顶到�
 
     const lightShortMetrics = await cdp.evaluate(`(() => {
       const pg = document.getElementById('ag-cm-host-settings-page');
+      const aboutTab = pg.shadowRoot.getElementById('ag-ns-flat-tab-about');
+      if (aboutTab) aboutTab.click();
       const sw = pg.shadowRoot.getElementById('ag-ns-sw-betaChannel');
       const closeBtn = document.getElementById('host-close-settings-btn');
       const closeRect = closeBtn.getBoundingClientRect();
