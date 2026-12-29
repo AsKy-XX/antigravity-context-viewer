@@ -6,6 +6,7 @@
   const CONFIRM_HOST_ID = 'ag-usage-report-public-confirm-host';
   const EXPORT_DOCK_ID = 'ag-usage-report-export-dock';
   const FLOATING_TOAST_ID = 'ag-usage-report-toast';
+  const HANDOFF_BANNER_ID = 'ag-usage-report-handoff-banner';
   const CUSTOM_PALETTE_STORAGE_KEY = 'ag_usage_report_custom_palette_v1';
   const NEW_CHAT_LABEL_RE = /^(?:new conversation|new chat|\u65b0\u5efa\u4f1a\u8bdd|\u65b0\u5c0d\u8a71)$/i;
 
@@ -61,17 +62,17 @@
       ghDeployBtn: '交给 AI 托管到 GitHub Pages (@{login})',
       ghLoginNeeded: '检测到 gh CLI 未登录，请先授权 GitHub CLI。',
       ghLoginBtn: '登录 GitHub CLI',
-      ghMissingHint: '未检测到 gh CLI，推荐先导出单文件 HTML 手动托管。',
-      copyPromptBtn: '复制一键建站指令',
+      ghMissingHint: '未检测到 gh CLI，可先复制 HTML 托管指令或直接导出单文件 HTML 手动托管。',
+      copyPromptBtn: '复制 HTML 托管指令',
       loadingPreview: '正在生成使用报告预览…',
       retryBtn: '重试',
       previewIframeTitle: 'Antigravity 使用报告实时预览',
       confirmTitle: '公开发布前隐私确认',
-      confirmIntro: '公开托管将默认收紧隐私基线（不影响当前本地预览）。任何取消勾选的项目都会对外公开展示：',
+      confirmIntro: '点击确认后，将按下方公开隐私基线导出本报告的单文件交互式 HTML，并由 AI 原样部署到 GitHub Pages 返回最终公开网址（不影响当前本地预览）。任何取消勾选的项目都会对外公开展示：',
       confirmExposedWarn: '本次将公开包含：{items}',
       confirmAllSafe: '已启用最高公开安全基线（隐藏邮箱、项目名、费用、标题与精确时间）。',
       confirmCancelBtn: '取消',
-      confirmProceedBtn: '确认并填入 AI 对话框',
+      confirmProceedBtn: '导出 HTML 并填入 AI 对话框',
       toastCopiedPng: '已将 2× 高清报告图片复制到剪贴板',
       toastCopiedSummaryCard: '已复制 4:5 高清摘要卡到剪贴板（完整长卷请点「下载 PNG」）',
       toastClipboardFallback: '剪贴板不可用，请改点「下载 PNG」',
@@ -80,9 +81,9 @@
       toastExportLocked: '目标文件正被其他程序占用，请关闭后重试或另存为新文件名',
       toastPrintOpened: '已打开系统打印预览窗口',
       toastRenderBusy: '已有导出任务正在进行，请稍候再试',
-      toastPromptPrefilled: '已预填到空白新对话并聚焦（不会自动发送），请检查后手动发送',
-      toastDraftPreserved: '检测到当前输入框有未发送草稿，已保留草稿并将托管指令复制到剪贴板',
-      toastPromptCopied: '已将安全托管指令复制到剪贴板，请新建空白对话后粘贴',
+      toastPromptPrefilled: '已导出报告单文件 HTML 并预填至空白新对话（不会自动发送），请核对后手动发送以获取公开网址',
+      toastDraftPreserved: '已导出报告单文件 HTML；检测到当前输入框有未发送草稿，已保留草稿并将托管指令复制到剪贴板，请切至新对话手动粘贴',
+      toastPromptCopied: '已导出报告单文件 HTML 并将托管指令复制到剪贴板，请在新对话输入框中按 Ctrl+V / ⌘+V 手动粘贴发送',
       toastAuthStarted: '已打开 GitHub CLI 浏览器登录，完成后将自动刷新状态',
       exposed_email: '账号邮箱',
       exposed_projectNames: '项目名称',
@@ -141,17 +142,17 @@
       ghDeployBtn: '交給 AI 託管至 GitHub Pages (@{login})',
       ghLoginNeeded: '偵測到 gh CLI 尚未登入，請先授權 GitHub CLI。',
       ghLoginBtn: '登入 GitHub CLI',
-      ghMissingHint: '未偵測到 gh CLI，建議先匯出單檔 HTML 手動託管。',
-      copyPromptBtn: '複製一鍵建站指令',
+      ghMissingHint: '未偵測到 gh CLI，可先複製 HTML 託管指令或匯出單檔 HTML 手動託管。',
+      copyPromptBtn: '複製 HTML 託管指令',
       loadingPreview: '正在產生使用報告預覽…',
       retryBtn: '重試',
       previewIframeTitle: 'Antigravity 使用報告即時預覽',
       confirmTitle: '公開發佈前隱私確認',
-      confirmIntro: '公開託管將預設收緊隱私基線（不影響目前本機預覽）。任何取消勾選的項目都會對外公開顯示：',
+      confirmIntro: '點擊確認後，將依下方公開隱私基線匯出本報告的單檔互動 HTML，並由 AI 原樣部署至 GitHub Pages 回傳最終公開網址（不影響目前本機預覽）。任何取消勾選的項目都會對外公開顯示：',
       confirmExposedWarn: '本次將公開包含：{items}',
       confirmAllSafe: '已啟用最高公開安全基線（隱藏信箱、專案名、費用、標題與精確時間）。',
       confirmCancelBtn: '取消',
-      confirmProceedBtn: '確認並填入 AI 對話框',
+      confirmProceedBtn: '匯出 HTML 並填入 AI 對話框',
       toastCopiedPng: '已將 2× 高畫質報告圖片複製到剪貼簿',
       toastCopiedSummaryCard: '已複製 4:5 高畫質摘要卡到剪貼簿（完整長卷請點「下載 PNG」）',
       toastClipboardFallback: '剪貼簿不可用，請改點「下載 PNG」',
@@ -160,9 +161,9 @@
       toastExportLocked: '目標檔案正被其他程式佔用，請關閉後重試或另存為新檔名',
       toastPrintOpened: '已開啟系統列印預覽視窗',
       toastRenderBusy: '已有匯出任務進行中，請稍候再試',
-      toastPromptPrefilled: '已預填至空白新對話並聚焦（不會自動發送），請確認後手動發送',
-      toastDraftPreserved: '偵測到目前輸入框有未發送草稿，已保留草稿並將託管指令複製到剪貼簿',
-      toastPromptCopied: '已將安全託管指令複製到剪貼簿，請新建空白對話後貼上',
+      toastPromptPrefilled: '已匯出報告單檔 HTML 並預填至空白新對話（不會自動發送），請確認後手動發送以取得公開網址',
+      toastDraftPreserved: '已匯出報告單檔 HTML；偵測到目前輸入框有未發送草稿，已保留草稿並將託管指令複製到剪貼簿，請切至新對話手動貼上',
+      toastPromptCopied: '已匯出報告單檔 HTML 並將託管指令複製到剪貼簿，請在新對話輸入框按 Ctrl+V / ⌘+V 手動貼上發送',
       toastAuthStarted: '已開啟 GitHub CLI 瀏覽器登入，完成後將自動更新狀態',
       exposed_email: '帳號信箱',
       exposed_projectNames: '專案名稱',
@@ -221,17 +222,17 @@
       ghDeployBtn: 'Hand off to AI for GitHub Pages (@{login})',
       ghLoginNeeded: 'gh CLI is installed but not signed in. Authorize GitHub CLI first.',
       ghLoginBtn: 'Sign in to GitHub CLI',
-      ghMissingHint: 'gh CLI was not detected. Export single-file HTML for manual hosting.',
-      copyPromptBtn: 'Copy AI Site Instructions',
+      ghMissingHint: 'gh CLI was not detected. Copy the HTML deploy prompt or export single-file HTML manually.',
+      copyPromptBtn: 'Copy HTML Deploy Prompt',
       loadingPreview: 'Building usage report preview…',
       retryBtn: 'Retry',
       previewIframeTitle: 'Antigravity Usage Report Live Preview',
       confirmTitle: 'Public Privacy Confirmation',
-      confirmIntro: 'Public handoff enforces strict privacy defaults without altering your local preview. Any unchecked item below will be included publicly:',
+      confirmIntro: 'Confirming exports this report as a privacy-sanitized single-file interactive HTML and hands AI the exact deployment prompt to publish it as-is to GitHub Pages and return your live URL (without altering your local preview). Any unchecked item below will be included publicly:',
       confirmExposedWarn: 'Will publicly include: {items}',
       confirmAllSafe: 'Strict public privacy floor active (email, projects, costs, titles & exact timestamps hidden).',
       confirmCancelBtn: 'Cancel',
-      confirmProceedBtn: 'Confirm & Prefill AI Chat',
+      confirmProceedBtn: 'Export HTML & Prefill AI Chat',
       toastCopiedPng: 'Copied 2× HD report image to clipboard',
       toastCopiedSummaryCard: 'Copied 4:5 HD summary card to clipboard (use Download PNG for the full scroll)',
       toastClipboardFallback: 'Clipboard unavailable; please use Download PNG instead',
@@ -240,9 +241,9 @@
       toastExportLocked: 'Target file is open in another app. Close it or choose a different filename.',
       toastPrintOpened: 'Opened system print preview',
       toastRenderBusy: 'Another export is already in progress; please wait',
-      toastPromptPrefilled: 'Prefilled into a blank new chat and focused (never auto-sent). Review and send manually.',
-      toastDraftPreserved: 'Unsent draft detected in composer; preserved your draft and copied the handoff prompt to clipboard',
-      toastPromptCopied: 'Copied sanitized handoff prompt to clipboard; paste it into a new blank chat',
+      toastPromptPrefilled: 'Exported single-file HTML and prefilled into a blank new chat (never auto-sent). Review and send to get your live URL.',
+      toastDraftPreserved: 'Exported single-file HTML. Unsent draft detected in composer; preserved your draft and copied the deploy prompt to clipboard — switch to a blank chat and press Ctrl+V / ⌘+V to paste.',
+      toastPromptCopied: 'Exported single-file HTML and copied the GitHub Pages deploy prompt to clipboard. Click the new chat input and press Ctrl+V / ⌘+V to paste.',
       toastAuthStarted: 'Opened GitHub CLI browser login; status will refresh once completed',
       exposed_email: 'Account email',
       exposed_projectNames: 'Project names',
@@ -301,7 +302,26 @@
       privacyGuardItemNoCode: __AG_TR__('仅聚合统计指标，零源码正文与对话内容', '僅彙整統計指標，零原始碼正文與對話內容', 'Aggregate metrics only; zero source code or chat logs'),
       exportBackgroundBtn: __AG_TR__('后台继续', '背景繼續', 'Run in Background'),
       exportReturnStudioBtn: __AG_TR__('返回工坊', '返回工坊', 'Open Studio'),
-      exportCloseBgTitle: __AG_TR__('关闭工坊（导出任务将在后台继续并在完成后提醒）', '關閉工坊（匯出任務將在背景繼續並在完成後提醒）', 'Hide Studio (export keeps running in background and notifies when done)')
+      exportCloseBgTitle: __AG_TR__('关闭工坊（导出任务将在后台继续并在完成后提醒）', '關閉工坊（匯出任務將在背景繼續並在完成後提醒）', 'Hide Studio (export keeps running in background and notifies when done)'),
+      handoffRegionLabel: __AG_TR__('GitHub Pages 托管引导', 'GitHub Pages 託管引導', 'GitHub Pages Deploy Guide'),
+      handoffTitlePrefilled: __AG_TR__('已导出报告 HTML 并填入新对话（不会自动发送）', '已匯出報告 HTML 並填入新對話（不會自動發送）', 'Exported report HTML & prefilled new chat (never auto-sent)'),
+      handoffBodyPrefilled: __AG_TR__('核对输入框中的部署指令后手动发送，AI 将直接原样部署 index.html 到 GitHub Pages 并返回最终公开访问网址。', '核對輸入框中的部署指令後手動發送，AI 將直接原樣部署 index.html 至 GitHub Pages 並回傳最終公開網址。', 'Review and send the prompt manually — AI will deploy your exported index.html as-is to GitHub Pages and return the live public URL.'),
+      handoffTitleClipboard: __AG_TR__('已导出报告 HTML，请按 {shortcut} 手动粘贴部署指令', '已匯出報告 HTML，請按 {shortcut} 手動貼上部署指令', 'Exported report HTML — press {shortcut} to paste the deploy prompt'),
+      handoffBodyClipboard: __AG_TR__('输入框暂未接受自动填入，GitHub Pages 托管指令已复制到剪贴板。请点击下方新对话输入框并按 {shortcut} 粘贴发送，AI 将原样部署 index.html 并返回公开网址。', '輸入框暫未接受自動填入，GitHub Pages 託管指令已複製到剪貼簿。請點擊下方新對話輸入框並按 {shortcut} 貼上發送，AI 將原樣部署 index.html 並回傳公開網址。', 'Auto-fill did not stick in the new chat input, so the deploy prompt was copied to your clipboard. Click the chat input below and press {shortcut} to paste and send.'),
+      handoffTitleDraft: __AG_TR__('已保留未发送草稿，请切至新对话按 {shortcut} 粘贴', '已保留未發送草稿，請切至新對話按 {shortcut} 貼上', 'Unsent draft preserved — switch to a blank chat and press {shortcut}'),
+      handoffBodyDraft: __AG_TR__('检测到当前输入框有未发送内容，已为您保留原草稿并导出报告 HTML。托管指令已复制到剪贴板，请在空白新对话中按 {shortcut} 粘贴发送。', '偵測到目前輸入框有未發送內容，已為您保留原草稿並匯出報告 HTML。託管指令已複製到剪貼簿，請在空白新對話中按 {shortcut} 貼上發送。', 'Your unsent draft was kept untouched while the sanitized report HTML was exported. The deploy prompt is in your clipboard — open a blank chat and press {shortcut} to paste.'),
+      handoffTitleCopiedOnly: __AG_TR__('已导出报告 HTML 并复制托管指令（请按 {shortcut} 粘贴）', '已匯出報告 HTML 並複製託管指令（請按 {shortcut} 貼上）', 'Exported report HTML & copied deploy prompt (press {shortcut} to paste)'),
+      handoffBodyCopiedOnly: __AG_TR__('已生成脱敏单文件 index.html 并复制 GitHub Pages 托管指令。新建空白对话并按 {shortcut} 粘贴发送，AI 将原样部署并返回公开网址。', '已產生脫敏單檔 index.html 並複製 GitHub Pages 託管指令。新建空白對話並按 {shortcut} 貼上發送，AI 將原樣部署並回傳公開網址。', 'Your sanitized single-file index.html is ready and the deploy prompt is on your clipboard. Paste it into a blank chat with {shortcut} to publish and receive the live URL.'),
+      handoffTitlePasted: __AG_TR__('检测到已粘贴部署指令，核对后即可发送', '偵測到已貼上部署指令，核對後即可發送', 'Deploy prompt pasted — review and send when ready'),
+      handoffRetryPrefillBtn: __AG_TR__('再次尝试填入输入框', '再次嘗試填入輸入框', 'Retry Auto-Fill'),
+      handoffCopyAgainBtn: __AG_TR__('重新复制指令', '重新複製指令', 'Copy Prompt Again'),
+      handoffCopiedFeedback: __AG_TR__('已重新复制', '已重新複製', 'Copied!'),
+      handoffOpenHtmlDirBtn: __AG_TR__('打开已导出 HTML 目录', '開啟已匯出 HTML 資料夾', 'Show Exported HTML'),
+      handoffCloseBtn: __AG_TR__('关闭', '關閉', 'Dismiss'),
+      handoffUrlHint: __AG_TR__('预计公开网址：{url}', '預計公開網址：{url}', 'Target URL: {url}'),
+      handoffRetrySuccess: __AG_TR__('已成功填入新对话输入框（不会自动发送），核对后即可发送。', '已成功填入新對話輸入框（不會自動發送），核對後即可發送。', 'Prefilled into the chat input (never auto-sent). Review and send when ready.'),
+      handoffRetryFailed: __AG_TR__('仍未能自动填入，请直接点击下方聊天输入框并按 {shortcut} 手动粘贴。', '仍未能自動填入，請直接點擊下方聊天輸入框並按 {shortcut} 手動貼上。', 'Still could not auto-fill. Click the chat input below and press {shortcut} to paste manually.'),
+      confirmLockedFloorSummary: __AG_TR__('本机路径、会话标题、项目名称与 API 费用已默认锁定隐藏（不写入公开 HTML）', '本機路徑、工作階段標題、專案名稱與 API 費用已預設鎖定隱藏（不寫入公開 HTML）', 'Local paths, session titles, project names & API costs are always hidden in the public HTML')
     };
   }
 
@@ -1023,36 +1043,55 @@
     return true;
   }
 
+  function isUsableComposerCandidate(el, win) {
+    if (!el || el.isConnected === false || !isVisibleElement(el, win)) return false;
+    if (typeof el.closest === 'function') {
+      if (el.closest('[inert]')) return false;
+      if (el.closest('[data-ag-ws-owned="true"], [role="dialog"], [role="search"], #ag-context-meter')) return false;
+    }
+    const heuristics = globalScope?.__AGComposerDomHeuristics || null;
+    if (heuristics && typeof heuristics.isInlineConversationToolCardInput === 'function') {
+      try {
+        if (heuristics.isInlineConversationToolCardInput(el, {
+          excludeSideQuestionTab: true,
+          extraStopTestIds: ['agent-input-box'],
+          extraStopClasses: ['surface-composer'],
+          requireParentElement: true
+        })) {
+          return false;
+        }
+      } catch { }
+    }
+    return true;
+  }
+
   function findMainComposerEditor(doc, win) {
     if (!doc || typeof doc.querySelectorAll !== 'function') return null;
+    const draftsApi = globalScope?.AGComposerDrafts || null;
+    if (draftsApi && typeof draftsApi.findMainComposerEditor === 'function') {
+      try {
+        const fromDrafts = draftsApi.findMainComposerEditor(doc, { window: win });
+        if (fromDrafts && isUsableComposerCandidate(fromDrafts, win)) {
+          return fromDrafts;
+        }
+      } catch { }
+    }
     const selector = [
       'div[data-lexical-editor="true"][contenteditable="true"]',
       '[data-lexical-editor="true"][contenteditable="true"]',
+      '.surface-composer [role="textbox"][contenteditable="true"]',
+      '[data-testid="agent-input-box"] [role="textbox"][contenteditable="true"]',
       '.surface-composer [contenteditable="true"]',
       '[data-testid="agent-input-box"] [contenteditable="true"]',
       '.surface-composer textarea',
       '[data-testid="agent-input-box"] textarea'
     ].join(', ');
     const nodes = Array.from(doc.querySelectorAll(selector));
-    const heuristics = globalScope?.__AGComposerDomHeuristics || null;
     for (let i = 0; i < nodes.length; i += 1) {
       const el = nodes[i];
-      if (!el || !isVisibleElement(el, win)) continue;
+      if (!el || !isUsableComposerCandidate(el, win)) continue;
       if (typeof el.closest === 'function') {
         if (!el.closest('.surface-composer, [data-testid="agent-input-box"]')) continue;
-        if (el.closest('[data-ag-ws-owned="true"], [role="dialog"], [role="search"], #ag-context-meter')) continue;
-      }
-      if (heuristics && typeof heuristics.isInlineConversationToolCardInput === 'function') {
-        try {
-          if (heuristics.isInlineConversationToolCardInput(el, {
-            excludeSideQuestionTab: true,
-            extraStopTestIds: ['agent-input-box'],
-            extraStopClasses: ['surface-composer'],
-            requireParentElement: true
-          })) {
-            continue;
-          }
-        } catch { }
       }
       return el;
     }
@@ -1062,17 +1101,52 @@
   function findNewConversationButton(doc, win) {
     if (!doc || typeof doc.querySelector !== 'function') return null;
     const byTestId = doc.querySelector('[data-testid="new-conversation-button"]');
-    if (byTestId && isVisibleElement(byTestId, win)) return byTestId;
+    if (byTestId && isVisibleElement(byTestId, win) && !byTestId.closest?.('[inert]')) return byTestId;
     if (typeof doc.querySelectorAll !== 'function') return null;
     const btns = Array.from(doc.querySelectorAll('button, [role="button"]'));
     for (let i = 0; i < btns.length; i += 1) {
       const b = btns[i];
       if (!b || !isVisibleElement(b, win)) continue;
-      if (typeof b.closest === 'function' && b.closest('[data-ag-ws-owned="true"], [role="dialog"]')) continue;
+      if (typeof b.closest === 'function' && b.closest('[inert], [data-ag-ws-owned="true"], [role="dialog"]')) continue;
       const lbl = String(b.getAttribute?.('aria-label') || b.textContent || '').trim();
       if (lbl && NEW_CHAT_LABEL_RE.test(lbl)) return b;
     }
     return null;
+  }
+
+  function getSafeLocationHref(win) {
+    try {
+      return String(win?.location?.href || '');
+    } catch {
+      return '';
+    }
+  }
+
+  function getPasteShortcutLabel(win) {
+    try {
+      const plat = String(win?.navigator?.userAgentData?.platform || win?.navigator?.platform || win?.navigator?.userAgent || '').toLowerCase();
+      if (plat.includes('mac') || plat.includes('darwin')) return '\u2318+V';
+    } catch { }
+    return 'Ctrl+V';
+  }
+
+  function placeComposerCaretAtEnd(editorEl, doc, win) {
+    if (!editorEl) return;
+    try {
+      if (String(editorEl.tagName || '').toUpperCase() === 'TEXTAREA') {
+        const len = String(editorEl.value || '').length;
+        editorEl.setSelectionRange?.(len, len);
+        return;
+      }
+      if (doc && typeof doc.createRange === 'function' && win && typeof win.getSelection === 'function') {
+        const r = doc.createRange();
+        r.selectNodeContents(editorEl);
+        r.collapse(false);
+        const sel = win.getSelection();
+        sel?.removeAllRanges?.();
+        sel?.addRange?.(r);
+      }
+    } catch { }
   }
 
   async function copyTextToClipboardSafe(text, win, doc) {
@@ -1099,25 +1173,211 @@
     return false;
   }
 
+  async function insertPromptIntoComposerEditor(editorEl, prompt, nonceTag, doc, win, verifyWaitMs = 220) {
+    if (!editorEl || !prompt) return { ok: false, channel: 'none' };
+    const text = String(prompt);
+    const probeToken = nonceTag ? String(nonceTag) : text.slice(0, Math.min(24, text.length));
+
+    const hasLanded = () => {
+      if (!editorEl || editorEl.isConnected === false) return false;
+      const cur = readEditorTextSafe(editorEl);
+      if (!cur.trim()) return false;
+      if (probeToken && !cur.includes(probeToken)) return false;
+      return true;
+    };
+
+    const waitUntilLanded = async (maxMs) => {
+      if (hasLanded()) return true;
+      const limit = Date.now() + Math.max(0, Number(maxMs) || 0);
+      while (Date.now() < limit) {
+        await new Promise((r) => setTimeout(r, 25));
+        if (hasLanded()) return true;
+      }
+      return hasLanded();
+    };
+
+    const isTa = String(editorEl.tagName || '').toUpperCase() === 'TEXTAREA';
+    try { editorEl.focus?.({ preventScroll: true }); } catch {
+      try { editorEl.focus?.(); } catch { }
+    }
+    placeComposerCaretAtEnd(editorEl, doc, win);
+
+    if (!isTa) {
+      const draftsApi = globalScope?.AGComposerDrafts || null;
+      if (draftsApi && typeof draftsApi.restoreDraftIntoEditor === 'function' && readEditorTextSafe(editorEl).trim() === '') {
+        try {
+          draftsApi.restoreDraftIntoEditor(editorEl, text, { document: doc, window: win });
+        } catch { }
+        if (await waitUntilLanded(verifyWaitMs)) {
+          return { ok: true, channel: 'composer-drafts-restore' };
+        }
+      }
+    }
+
+    const tp = globalScope?.AGTypingPredictor;
+    if (tp && typeof tp.insertTextAtomically === 'function' && readEditorTextSafe(editorEl).trim() === '') {
+      try {
+        tp.insertTextAtomically(editorEl, text, { document: doc, window: win });
+      } catch { }
+      if (await waitUntilLanded(verifyWaitMs)) {
+        return { ok: true, channel: 'typing-predictor-atomic' };
+      }
+    }
+
+    if (isTa) {
+      let applied = false;
+      if (doc && typeof doc.execCommand === 'function') {
+        try {
+          applied = Boolean(doc.execCommand('insertText', false, text));
+        } catch { applied = false; }
+      }
+      if (!applied || !hasLanded()) {
+        try {
+          const proto = Object.getPrototypeOf(editorEl);
+          const desc = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
+          if (desc && typeof desc.set === 'function') desc.set.call(editorEl, text);
+          else editorEl.value = text;
+        } catch {
+          editorEl.value = text;
+        }
+        try {
+          const InputEv = win?.InputEvent || (typeof InputEvent === 'function' ? InputEvent : null);
+          const Ev = win?.Event || (typeof Event === 'function' ? Event : null);
+          if (InputEv && typeof editorEl.dispatchEvent === 'function') {
+            editorEl.dispatchEvent(new InputEv('input', { bubbles: true, data: text, inputType: 'insertFromPaste' }));
+          } else if (Ev && typeof editorEl.dispatchEvent === 'function') {
+            editorEl.dispatchEvent(new Ev('input', { bubbles: true }));
+          }
+        } catch { }
+      }
+      if (await waitUntilLanded(40)) {
+        return { ok: true, channel: 'textarea' };
+      }
+      return { ok: false, channel: 'textarea-failed' };
+    }
+
+    if (readEditorTextSafe(editorEl).trim() === '') {
+      try {
+        const ClipEv = win?.ClipboardEvent || (typeof ClipboardEvent === 'function' ? ClipboardEvent : null);
+        const DT = win?.DataTransfer || (typeof DataTransfer === 'function' ? DataTransfer : null);
+        if (ClipEv && DT && typeof editorEl.dispatchEvent === 'function') {
+          editorEl.focus?.({ preventScroll: true });
+          placeComposerCaretAtEnd(editorEl, doc, win);
+          const dt = new DT();
+          dt.setData('text/plain', text);
+          const pasteEv = new ClipEv('paste', { bubbles: true, cancelable: true, clipboardData: dt });
+          editorEl.dispatchEvent(pasteEv);
+          if (await waitUntilLanded(verifyWaitMs)) {
+            return { ok: true, channel: 'synthetic-paste' };
+          }
+        }
+      } catch { }
+    }
+
+    if (readEditorTextSafe(editorEl).trim() === '' && doc && typeof doc.execCommand === 'function') {
+      try {
+        editorEl.focus?.({ preventScroll: true });
+        placeComposerCaretAtEnd(editorEl, doc, win);
+        doc.execCommand('insertText', false, text);
+        if (await waitUntilLanded(Math.min(140, verifyWaitMs))) {
+          return { ok: true, channel: 'execCommand-insertText' };
+        }
+      } catch { }
+    }
+
+    if (readEditorTextSafe(editorEl).trim() === '') {
+      try {
+        const InputEv = win?.InputEvent || (typeof InputEvent === 'function' ? InputEvent : null);
+        if (InputEv && typeof editorEl.dispatchEvent === 'function') {
+          editorEl.dispatchEvent(new InputEv('beforeinput', {
+            bubbles: true,
+            cancelable: true,
+            data: text,
+            inputType: 'insertFromPaste'
+          }));
+          if (await waitUntilLanded(Math.min(120, verifyWaitMs))) {
+            return { ok: true, channel: 'beforeinput' };
+          }
+        }
+      } catch { }
+    }
+
+    if (readEditorTextSafe(editorEl).trim() === '') {
+      try {
+        editorEl.textContent = text;
+        const Ev = win?.Event || (typeof Event === 'function' ? Event : null);
+        if (Ev && typeof editorEl.dispatchEvent === 'function') {
+          editorEl.dispatchEvent(new Ev('input', { bubbles: true }));
+        }
+      } catch { }
+      if (await waitUntilLanded(40)) {
+        return { ok: true, channel: 'dom-textContent' };
+      }
+    }
+
+    return { ok: false, channel: 'all-channels-failed' };
+  }
+
   async function prefillPromptIntoBlankChat({
     prompt,
     nonceTag,
     doc,
     win,
-    waitTimeoutMs = 1500
+    waitTimeoutMs = 3500,
+    skipNewChatClick = false
   }) {
     const targetDoc = doc || (typeof document !== 'undefined' ? document : null);
     const targetWin = win || (typeof window !== 'undefined' ? window : globalScope);
-    const newBtn = findNewConversationButton(targetDoc, targetWin);
-    if (newBtn && typeof newBtn.click === 'function') {
-      try { newBtn.click(); } catch { }
+    const effWaitMs = Math.max(50, Number(waitTimeoutMs) || 3500);
+    const verifyWaitMs = effWaitMs <= 250 ? 60 : 220;
+
+    const prevEditor = findMainComposerEditor(targetDoc, targetWin);
+    const prevHref = getSafeLocationHref(targetWin);
+    const prevInConversation = /\/c\/[^/?#]+/i.test(prevHref);
+
+    let clickedNewBtn = false;
+    if (!skipNewChatClick) {
+      const newBtn = findNewConversationButton(targetDoc, targetWin);
+      if (newBtn && typeof newBtn.click === 'function') {
+        try {
+          newBtn.click();
+          clickedNewBtn = true;
+        } catch { }
+      }
     }
 
-    const deadline = Date.now() + Math.max(50, Number(waitTimeoutMs) || 1500);
-    let editorEl = findMainComposerEditor(targetDoc, targetWin);
-    while (!editorEl && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 60));
+    const deadline = Date.now() + effWaitMs;
+    let editorEl = null;
+
+    if (clickedNewBtn && (prevEditor || prevInConversation)) {
+      const baseSettleMs = prevInConversation ? 1200 : 480;
+      const routeSettleMs = Math.min(baseSettleMs, Math.max(80, Math.floor(effWaitMs * 0.4)));
+      const routeSettleDeadline = Math.min(deadline, Date.now() + routeSettleMs);
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 45));
+        const cand = findMainComposerEditor(targetDoc, targetWin);
+        const curHref = getSafeLocationHref(targetWin);
+        const editorSwapped = Boolean(cand && (cand !== prevEditor || prevEditor?.isConnected === false));
+        const routeChanged = Boolean(curHref && prevHref && curHref !== prevHref);
+        if (cand && (editorSwapped || routeChanged)) {
+          await new Promise((r) => setTimeout(r, 60));
+          editorEl = findMainComposerEditor(targetDoc, targetWin) || cand;
+          break;
+        }
+        if (Date.now() >= routeSettleDeadline && cand) {
+          editorEl = cand;
+          break;
+        }
+      }
+      if (!editorEl) {
+        editorEl = findMainComposerEditor(targetDoc, targetWin);
+      }
+    } else {
       editorEl = findMainComposerEditor(targetDoc, targetWin);
+      while (!editorEl && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 45));
+        editorEl = findMainComposerEditor(targetDoc, targetWin);
+      }
     }
 
     if (!editorEl) {
@@ -1131,39 +1391,37 @@
       return { ok: true, mode: 'draft_preserved_clipboard', reason: 'non_empty_draft', copied };
     }
 
-    let insertedOk = false;
-    const tp = globalScope?.AGTypingPredictor;
-    if (tp && typeof tp.insertTextAtomically === 'function') {
-      try {
-        const res = tp.insertTextAtomically(editorEl, prompt, { document: targetDoc, window: targetWin });
-        const dedupLeftEmpty = Boolean(res && res.channel === 'dedup-guarded' && readEditorTextSafe(editorEl).trim() === '');
-        if (!dedupLeftEmpty) {
-          insertedOk = true;
+    let insertRes = await insertPromptIntoComposerEditor(editorEl, prompt, nonceTag, targetDoc, targetWin, verifyWaitMs);
+
+    // Guard against delayed React route remount wiping out an early write on the outgoing editor instance.
+    if (insertRes.ok && effWaitMs >= 500) {
+      await new Promise((r) => setTimeout(r, 220));
+      const liveEd = findMainComposerEditor(targetDoc, targetWin);
+      const curText = readEditorTextSafe(editorEl);
+      const probeToken = nonceTag ? String(nonceTag) : String(prompt || '').slice(0, 24);
+      const prevStillIntact = editorEl.isConnected !== false && curText.trim() !== '' && (!probeToken || curText.includes(probeToken));
+      if (liveEd && (liveEd !== editorEl || !prevStillIntact)) {
+        const liveText = readEditorTextSafe(liveEd);
+        if (liveText.trim() === '') {
+          editorEl = liveEd;
+          insertRes = await insertPromptIntoComposerEditor(editorEl, prompt, nonceTag, targetDoc, targetWin, verifyWaitMs);
+        } else if (probeToken && liveText.includes(probeToken)) {
+          editorEl = liveEd;
+          insertRes = { ok: true, channel: insertRes.channel };
         }
-      } catch { }
-    } else if (String(editorEl.tagName || '').toUpperCase() === 'TEXTAREA') {
-      editorEl.value = prompt;
-      if (typeof editorEl.dispatchEvent === 'function' && typeof targetWin?.Event === 'function') {
-        editorEl.dispatchEvent(new targetWin.Event('input', { bubbles: true }));
       }
-      insertedOk = true;
-    } else {
-      editorEl.textContent = prompt;
-      if (typeof editorEl.dispatchEvent === 'function' && typeof targetWin?.Event === 'function') {
-        editorEl.dispatchEvent(new targetWin.Event('input', { bubbles: true }));
-      }
-      insertedOk = true;
     }
 
-    try { editorEl.focus?.(); } catch { }
-    await new Promise((r) => setTimeout(r, 20));
-    const verifiedText = readEditorTextSafe(editorEl);
-    if (!insertedOk || (nonceTag && !verifiedText.includes(nonceTag)) || !verifiedText.trim()) {
+    try { editorEl.focus?.({ preventScroll: true }); } catch {
+      try { editorEl.focus?.(); } catch { }
+    }
+    const finalText = readEditorTextSafe(editorEl);
+    if (!insertRes.ok || (nonceTag && !finalText.includes(nonceTag)) || !finalText.trim()) {
       const copied = await copyTextToClipboardSafe(prompt, targetWin, targetDoc);
       return { ok: true, mode: 'clipboard_fallback', reason: 'verify_failed', copied };
     }
 
-    return { ok: true, mode: 'prefilled', autoSent: false };
+    return { ok: true, mode: 'prefilled', autoSent: false, channel: insertRes.channel };
   }
 
   function measureHostTitlebarInset(doc, win) {
@@ -1195,7 +1453,7 @@
       for (let i = 0; i < nodes.length; i += 1) {
         const el = nodes[i];
         if (!el || !isVisibleElement(el, win) || typeof el.getBoundingClientRect !== 'function') continue;
-        if (el.closest?.(`#${STUDIO_HOST_ID}, #${CONFIRM_HOST_ID}, #${EXPORT_DOCK_ID}`)) continue;
+        if (el.closest?.(`#${STUDIO_HOST_ID}, #${CONFIRM_HOST_ID}, #${EXPORT_DOCK_ID}, #${HANDOFF_BANNER_ID}`)) continue;
         considerRect(el.getBoundingClientRect(), 14);
       }
       const hiddenLayoutBars = doc.querySelectorAll('[class*="@container/titlebar"], [data-testid="pane-titlebar-toolbar"]');
@@ -1812,6 +2070,101 @@
 #${EXPORT_DOCK_ID}[hidden] {
   display: none;
 }
+#${HANDOFF_BANNER_ID} {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--ag-urs-titlebar-inset, 42px) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 2147483022;
+  width: min(620px, calc(100vw - 28px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--ag-panel-popover-bg);
+  color: var(--ag-host-fg);
+  border: 1px solid var(--ag-host-accent-border, var(--ag-host-control-border, var(--ag-host-border)));
+  border-inline-start: 4px solid var(--ag-host-accent);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: inherit;
+  -webkit-app-region: no-drag;
+}
+#${HANDOFF_BANNER_ID}[data-ag-handoff-tone="warn"] {
+  border-color: var(--ag-viz-status-warn, var(--ag-host-accent));
+  border-inline-start-color: var(--ag-viz-status-warn, var(--ag-host-accent));
+}
+#${HANDOFF_BANNER_ID}[data-ag-handoff-tone="ok"] {
+  border-color: var(--ag-viz-status-ok, var(--ag-host-accent));
+  border-inline-start-color: var(--ag-viz-status-ok, var(--ag-host-accent));
+}
+.ag-urs-handoff-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ag-urs-handoff-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ag-host-fg);
+}
+.ag-urs-handoff-body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+}
+.ag-urs-handoff-meta {
+  font-size: 11.5px;
+  line-height: 1.4;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ag-panel-row-bg);
+  border: 1px solid var(--ag-host-border);
+  color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+  overflow-wrap: anywhere;
+}
+.ag-urs-handoff-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ag-urs-handoff-btn {
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
+  background: var(--ag-panel-row-bg);
+  color: var(--ag-host-fg);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ag-urs-handoff-btn:hover:not(:disabled) {
+  border-color: var(--ag-host-accent);
+}
+.ag-urs-handoff-btn-primary {
+  background: var(--ag-host-accent);
+  color: var(--ag-host-accent-fg, var(--ag-host-fg));
+  border-color: var(--ag-host-accent);
+}
+.ag-urs-handoff-btn:focus-visible {
+  outline: 2px solid var(--ag-host-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #${HANDOFF_BANNER_ID}, #${HANDOFF_BANNER_ID} * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
 .ag-urs-confirm-footer {
   display: flex;
   justify-content: flex-end;
@@ -1858,6 +2211,9 @@
 
     let hostEl = null;
     let exportDockEl = null;
+    let handoffBannerEl = null;
+    let handoffBannerTimer = null;
+    let handoffPasteCleanup = null;
     let isOpen = false;
     let mountedLang = '';
     let lastRenderedQueryKey = '';
@@ -1965,6 +2321,9 @@
       }
       if (confirmHostEl && confirmHostEl.style) {
         try { confirmHostEl.style.setProperty('--ag-urs-titlebar-inset', val); } catch { }
+      }
+      if (handoffBannerEl && handoffBannerEl.style) {
+        try { handoffBannerEl.style.setProperty('--ag-urs-titlebar-inset', val); } catch { }
       }
       return inset;
     };
@@ -2235,6 +2594,246 @@
           pluginGateRegistered = true;
         } catch { }
       }
+    };
+
+    const dismissHandoffBanner = () => {
+      if (handoffBannerTimer) {
+        clearTimeout(handoffBannerTimer);
+        handoffBannerTimer = null;
+      }
+      if (typeof handoffPasteCleanup === 'function') {
+        try { handoffPasteCleanup(); } catch { }
+        handoffPasteCleanup = null;
+      }
+      if (handoffBannerEl) {
+        try {
+          if (typeof handoffBannerEl.hidePopover === 'function') {
+            handoffBannerEl.hidePopover();
+          }
+        } catch { }
+        try { handoffBannerEl.remove?.(); } catch { }
+        handoffBannerEl = null;
+      }
+    };
+
+    const showHandoffGuideBanner = ({
+      mode = 'clipboard_fallback',
+      prompt = '',
+      nonceTag = '',
+      revealToken = '',
+      expectedPagesUrl = ''
+    } = {}) => {
+      if (!doc || !doc.body) return null;
+      dismissHandoffBanner();
+      ensureStudioStyles(doc);
+
+      const extra = getStudioExtraCopy(state.lang);
+      const shortcut = getPasteShortcutLabel(win);
+      const isOkMode = mode === 'prefilled';
+      const tone = isOkMode ? 'ok' : 'warn';
+
+      const banner = markOwned(doc.createElement('div'));
+      banner.id = HANDOFF_BANNER_ID;
+      banner.setAttribute('dir', isRtlLang(state.lang) ? 'rtl' : 'ltr');
+      banner.setAttribute('role', 'region');
+      banner.setAttribute('aria-label', extra.handoffRegionLabel);
+      banner.setAttribute('data-ag-handoff-mode', mode);
+      banner.setAttribute('data-ag-handoff-tone', tone);
+      if (typeof banner.showPopover === 'function') {
+        try { banner.setAttribute('popover', 'manual'); } catch { }
+      }
+      ensureElementInteractive(banner);
+
+      const head = doc.createElement('div');
+      head.className = 'ag-urs-handoff-head';
+      const titleEl = doc.createElement('div');
+      titleEl.className = 'ag-urs-handoff-title';
+      titleEl.setAttribute('role', isOkMode ? 'status' : 'alert');
+      titleEl.setAttribute('aria-live', isOkMode ? 'polite' : 'assertive');
+      const titleTemplate = mode === 'prefilled'
+        ? extra.handoffTitlePrefilled
+        : (mode === 'draft_preserved_clipboard'
+          ? extra.handoffTitleDraft
+          : (mode === 'copied_only' ? extra.handoffTitleCopiedOnly : extra.handoffTitleClipboard));
+      titleEl.textContent = fmtTpl(titleTemplate, { shortcut });
+      head.appendChild(titleEl);
+      banner.appendChild(head);
+
+      const bodyEl = doc.createElement('p');
+      bodyEl.className = 'ag-urs-handoff-body';
+      const bodyTemplate = mode === 'prefilled'
+        ? extra.handoffBodyPrefilled
+        : (mode === 'draft_preserved_clipboard'
+          ? extra.handoffBodyDraft
+          : (mode === 'copied_only' ? extra.handoffBodyCopiedOnly : extra.handoffBodyClipboard));
+      bodyEl.textContent = fmtTpl(bodyTemplate, { shortcut });
+      banner.appendChild(bodyEl);
+
+      if (expectedPagesUrl) {
+        const metaEl = doc.createElement('div');
+        metaEl.className = 'ag-urs-handoff-meta';
+        metaEl.textContent = fmtTpl(extra.handoffUrlHint, { url: expectedPagesUrl });
+        banner.appendChild(metaEl);
+      }
+
+      const actions = doc.createElement('div');
+      actions.className = 'ag-urs-handoff-actions';
+
+      const scheduleAutoDismiss = (delayMs) => {
+        if (handoffBannerTimer) {
+          clearTimeout(handoffBannerTimer);
+          handoffBannerTimer = null;
+        }
+        if (!(delayMs > 0)) return;
+        handoffBannerTimer = setTimeout(() => {
+          handoffBannerTimer = null;
+          try {
+            if (doc.activeElement && banner.contains?.(doc.activeElement)) {
+              scheduleAutoDismiss(4000);
+              return;
+            }
+          } catch { }
+          dismissHandoffBanner();
+        }, delayMs);
+      };
+
+      let retryBtn = null;
+      if (!isOkMode && prompt) {
+        retryBtn = doc.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'ag-urs-handoff-btn ag-urs-handoff-btn-primary';
+        retryBtn.setAttribute('data-ag-urs-handoff-action', 'retry-prefill');
+        retryBtn.textContent = extra.handoffRetryPrefillBtn;
+        retryBtn.addEventListener('click', async () => {
+          retryBtn.disabled = true;
+          try {
+            if (isOpen) {
+              close({ silent: true });
+              if (typeof onBeforeAiHandoff === 'function') {
+                try { onBeforeAiHandoff(); } catch { }
+              }
+            }
+            const retryRes = await prefillPromptIntoBlankChat({
+              prompt,
+              nonceTag,
+              doc,
+              win,
+              waitTimeoutMs: opts.handoffWaitTimeoutMs || 1500,
+              skipNewChatClick: mode === 'clipboard_fallback'
+            });
+            if (retryRes && retryRes.mode === 'prefilled') {
+              banner.setAttribute('data-ag-handoff-mode', 'prefilled');
+              banner.setAttribute('data-ag-handoff-tone', 'ok');
+              titleEl.textContent = extra.handoffTitlePrefilled;
+              bodyEl.textContent = extra.handoffRetrySuccess;
+              retryBtn.hidden = true;
+              scheduleAutoDismiss(12000);
+              return;
+            }
+            bodyEl.textContent = fmtTpl(extra.handoffRetryFailed, { shortcut });
+          } finally {
+            retryBtn.disabled = false;
+          }
+        });
+        actions.appendChild(retryBtn);
+      }
+
+      if (prompt) {
+        const copyAgainBtn = doc.createElement('button');
+        copyAgainBtn.type = 'button';
+        copyAgainBtn.className = 'ag-urs-handoff-btn';
+        copyAgainBtn.setAttribute('data-ag-urs-handoff-action', 'copy-prompt');
+        copyAgainBtn.textContent = extra.handoffCopyAgainBtn;
+        copyAgainBtn.addEventListener('click', async () => {
+          await copyTextToClipboardSafe(prompt, win, doc);
+          copyAgainBtn.textContent = extra.handoffCopiedFeedback;
+          setTimeout(() => {
+            if (copyAgainBtn.isConnected !== false) {
+              copyAgainBtn.textContent = extra.handoffCopyAgainBtn;
+            }
+          }, 2200);
+        });
+        actions.appendChild(copyAgainBtn);
+      }
+
+      if (revealToken) {
+        const openDirBtn = doc.createElement('button');
+        openDirBtn.type = 'button';
+        openDirBtn.className = 'ag-urs-handoff-btn';
+        openDirBtn.setAttribute('data-ag-urs-handoff-action', 'open-html-dir');
+        openDirBtn.textContent = extra.handoffOpenHtmlDirBtn;
+        openDirBtn.addEventListener('click', () => {
+          void transportInvoke('/usage-report-action', {
+            action: 'reveal-export',
+            revealToken
+          }).catch(() => { });
+        });
+        actions.appendChild(openDirBtn);
+      }
+
+      const closeBtn = doc.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'ag-urs-handoff-btn';
+      closeBtn.setAttribute('data-ag-urs-handoff-action', 'close');
+      closeBtn.textContent = extra.handoffCloseBtn;
+      closeBtn.addEventListener('click', () => dismissHandoffBanner());
+      actions.appendChild(closeBtn);
+
+      banner.appendChild(actions);
+      doc.body.appendChild(banner);
+      handoffBannerEl = banner;
+      syncTitlebarInsetVars();
+
+      if (typeof banner.showPopover === 'function') {
+        try { banner.showPopover(); } catch { }
+      }
+
+      if (isOkMode) {
+        scheduleAutoDismiss(16000);
+        if (typeof banner.addEventListener === 'function') {
+          banner.addEventListener('mouseenter', () => {
+            if (handoffBannerTimer) {
+              clearTimeout(handoffBannerTimer);
+              handoffBannerTimer = null;
+            }
+          });
+          banner.addEventListener('mouseleave', () => {
+            if (handoffBannerEl === banner && banner.getAttribute('data-ag-handoff-mode') === 'prefilled') {
+              scheduleAutoDismiss(8000);
+            }
+          });
+        }
+      } else if (typeof doc.addEventListener === 'function') {
+        const onDocPaste = (ev) => {
+          if (handoffBannerEl !== banner) return;
+          try {
+            const target = ev?.target;
+            if (target && typeof target.closest === 'function' && target.closest(`#${HANDOFF_BANNER_ID}`)) return;
+            const pastedText = String(ev?.clipboardData?.getData?.('text/plain') || '');
+            const matchesTag = !nonceTag || pastedText.includes(nonceTag);
+            if (!matchesTag && pastedText.trim()) return;
+            setTimeout(() => {
+              if (handoffBannerEl !== banner) return;
+              const liveEd = findMainComposerEditor(doc, win);
+              const edText = liveEd ? readEditorTextSafe(liveEd) : '';
+              if (matchesTag || (nonceTag && edText.includes(nonceTag))) {
+                banner.setAttribute('data-ag-handoff-mode', 'pasted');
+                banner.setAttribute('data-ag-handoff-tone', 'ok');
+                titleEl.textContent = extra.handoffTitlePasted;
+                bodyEl.textContent = extra.handoffBodyPrefilled;
+                if (retryBtn) retryBtn.hidden = true;
+                scheduleAutoDismiss(4500);
+              }
+            }, 60);
+          } catch { }
+        };
+        doc.addEventListener('paste', onDocPaste, true);
+        handoffPasteCleanup = () => {
+          try { doc.removeEventListener('paste', onDocPaste, true); } catch { }
+        };
+      }
+
+      return banner;
     };
 
     const showFloatingNotice = (msg) => {
@@ -3048,6 +3647,7 @@
       if (!doc || !doc.body || confirmHostEl) return;
       confirmTriggerEl = triggerEl || doc.activeElement;
       const copy = getUsageReportCopy(state.lang);
+      const extra = getStudioExtraCopy(state.lang);
 
       const publicPrivacy = {
         hideLocalPaths: true,
@@ -3085,7 +3685,7 @@
 
       const lockRow = doc.createElement('div');
       lockRow.className = 'ag-urs-lock-badge';
-      lockRow.textContent = copy.pathsLockedBadge;
+      lockRow.textContent = extra.confirmLockedFloorSummary || copy.pathsLockedBadge;
       dlg.appendChild(lockRow);
 
       const warnBox = doc.createElement('div');
@@ -3093,20 +3693,16 @@
       const syncWarn = () => {
         const exposed = [];
         if (!publicPrivacy.hideEmail) exposed.push(copy.exposed_email);
-        if (!publicPrivacy.hideProjectNames) exposed.push(copy.exposed_projectNames);
-        if (!publicPrivacy.hideCosts) exposed.push(copy.exposed_costs);
-        if (!publicPrivacy.hideSessionTitles) exposed.push(copy.exposed_sessionTitles);
         if (!publicPrivacy.hideExactTimestamps) exposed.push(copy.exposed_exactTimestamps);
         warnBox.textContent = exposed.length > 0
           ? fmtTpl(copy.confirmExposedWarn, { items: exposed.join(', ') })
           : copy.confirmAllSafe;
       };
 
+      // Only surface the two toggles that visibly affect the exported public report;
+      // local paths, session titles, project names and API costs stay locked hidden by default.
       const checkDefs = [
         ['hideEmail', copy.hideEmail],
-        ['hideProjectNames', copy.hideProjects],
-        ['hideCosts', copy.hideCosts],
-        ['hideSessionTitles', copy.hideTitles],
         ['hideExactTimestamps', copy.hideTimestamps]
       ];
       for (const [k, labelText] of checkDefs) {
@@ -3169,6 +3765,13 @@
             await copyTextToClipboardSafe(res.handoffPrompt, win, doc);
             closePublicConfirm();
             announceStatus(copy.toastPromptCopied);
+            showHandoffGuideBanner({
+              mode: 'copied_only',
+              prompt: res.handoffPrompt,
+              nonceTag: res.nonceTag || '',
+              revealToken: res.revealToken || '',
+              expectedPagesUrl: res.expectedPagesUrl || ''
+            });
             return;
           }
           closePublicConfirm();
@@ -3181,7 +3784,7 @@
             nonceTag: res.nonceTag || '',
             doc,
             win,
-            waitTimeoutMs: opts.handoffWaitTimeoutMs || 1500
+            waitTimeoutMs: opts.handoffWaitTimeoutMs || 3500
           });
           if (prefillRes.mode === 'prefilled') {
             announceStatus(copy.toastPromptPrefilled);
@@ -3190,6 +3793,13 @@
           } else {
             announceStatus(copy.toastPromptCopied);
           }
+          showHandoffGuideBanner({
+            mode: prefillRes.mode || 'clipboard_fallback',
+            prompt: res.handoffPrompt,
+            nonceTag: res.nonceTag || '',
+            revealToken: res.revealToken || '',
+            expectedPagesUrl: res.expectedPagesUrl || ''
+          });
         } catch (err) {
           warnBox.textContent = err?.message || 'Handoff failed';
           setBusyAction(proceedBtn, false);
@@ -3314,6 +3924,7 @@
           try { exportDockEl.remove?.(); } catch { }
           exportDockEl = null;
         }
+        dismissHandoffBanner();
         for (const entry of Array.from(pendingBlobRevokeTimers)) {
           try { clearTimeout(entry.timer); } catch { }
           try { entry.revoke(); } catch { }

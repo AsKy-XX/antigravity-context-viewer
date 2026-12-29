@@ -9165,7 +9165,8 @@
         'ag-usage-report-studio-host',
         'ag-usage-report-public-confirm-host',
         'ag-usage-report-export-dock',
-        'ag-usage-report-toast'
+        'ag-usage-report-toast',
+        'ag-usage-report-handoff-banner'
       ]);
       const winCtrlSel = '[data-testid="custom-window-controls"], [data-testid="window-controls"], [data-testid="window-controls-reserve"], [data-testid*="window-control"], [class*="window-controls"]';
       const inertifyLevel = (parentEl, depth) => {
@@ -16246,7 +16247,7 @@
     function collectAllSidebarInsightsButtons() {
       const nodes = [];
       const seen = new Set();
-      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, #ag-usage-report-studio-host, #ag-usage-report-public-confirm-host, #ag-usage-report-export-dock, #ag-usage-report-toast';
+      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, #ag-usage-report-studio-host, #ag-usage-report-public-confirm-host, #ag-usage-report-export-dock, #ag-usage-report-toast, #ag-usage-report-handoff-banner';
       const pushUnique = (n) => {
         if (!n || seen.has(n)) return;
         if (n.getAttribute?.('data-ag-si-retired') === '1') return;

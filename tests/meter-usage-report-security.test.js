@@ -1412,15 +1412,17 @@ test('Part 3 Renderer Interaction: 0 auto-send, non-empty draft guard, LIFO Esc 
   assert.equal(ctrl.getState().modalDepth, 2);
 
   const pubHost = mockDoc.getElementById('ag-usage-report-public-confirm-host');
-  for (const k of [
-    'hideEmail',
-    'hideProjectNames',
-    'hideCosts',
-    'hideSessionTitles',
-    'hideExactTimestamps'
-  ]) {
+  for (const k of ['hideEmail', 'hideExactTimestamps']) {
     const cb = pubHost.querySelector(`[data-ag-urs-pub-toggle="${k}"]`);
+    assert.ok(cb, `public confirm checkbox ${k} must exist`);
     assert.equal(cb.checked, true, `public confirm checkbox ${k} must default ON`);
+  }
+  for (const lockedKey of ['hideProjectNames', 'hideCosts', 'hideSessionTitles']) {
+    assert.equal(
+      pubHost.querySelector(`[data-ag-urs-pub-toggle="${lockedKey}"]`),
+      null,
+      `locked privacy baseline ${lockedKey} must not render redundant public toggle`
+    );
   }
 
   mockDoc.dispatchKeydown('Escape');
