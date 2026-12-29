@@ -47,6 +47,7 @@ const DEFAULT_DESKTOP_HOST_CAPABILITIES = {
   cloudCodeContextProxy: true,
   nativeMigration: true,
   pluginState: true,
+  skillsManager: true,
   autoguard: true,
   workStepsTranslate: true,
   starBadge: true,
@@ -150,6 +151,7 @@ const HOST_TRANSPORT_ROUTE_CAPABILITY_MAP = {
   '/host-guard-status': 'hostGuard',
   '/host-guard-action': 'hostGuard',
   '/plugin-state': 'pluginState',
+  '/skills-manager-action': 'skillsManager',
   '/replay-request': 'requestReplay',
   '/replay-abort': 'requestReplay',
   '/session-recovery-action': 'sessionRecovery'
@@ -768,6 +770,15 @@ function getHostTransportRouteOverride() {
   return null;
 }
 
+async function invokeSkillsManagerAction(payload = {}, opts = {}) {
+  const cleanPayload = payload && typeof payload === 'object' ? payload : { action: 'list' };
+  const apiObj = typeof window !== 'undefined' ? window.contextMeterAPI : null;
+  if (apiObj && typeof apiObj.skillsManagerAction === 'function') {
+    return await apiObj.skillsManagerAction(cleanPayload);
+  }
+  return await invokeHostTransport('/skills-manager-action', cleanPayload, opts);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     DEFAULT_DESKTOP_HOST_CAPABILITIES,
@@ -786,6 +797,7 @@ if (typeof module !== 'undefined' && module.exports) {
     getHostTransportSingleFlightStats,
     clearHostTransportInFlight,
     invokeHostTransport,
+    invokeSkillsManagerAction,
     getHostTransportRouteOverride
   };
 }

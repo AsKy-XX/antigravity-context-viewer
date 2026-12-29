@@ -51,6 +51,7 @@
     '#ag-topbar-storage-wrap',
     '#ag-topbar-storage-popover',
     '#ag-storage-cleanup-modal',
+    '#ag-skills-manager-modal',
     '[data-ag-session-storage-badge="true"]',
     '#ag-session-status-pill-host',
     '#ag-status-pill-menu-host',
@@ -696,6 +697,7 @@
       'ag-context-meter-radial-host': true,
       'ag-context-meter-csb-float-host': true,
       'ag-context-meter-modal-host': true,
+      'ag-skills-manager-modal': true,
       'ag-ns-root': true
     };
 

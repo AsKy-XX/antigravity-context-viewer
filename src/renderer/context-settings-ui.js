@@ -8156,10 +8156,14 @@ svg[hidden] {
 
   function buildNativeSettingsPageHtml() {
     var cfgSyncCardHtml = '';
+    var skillsMgrRowHtml = '';
     var nsSocialResetHtml = '';
     // @ag-ide-exclude-start:config-backup-sync
     cfgSyncCardHtml = resolveConfigBackupSyncHelper()?.buildConfigBackupSyncCardHtml?.() || '';
     // @ag-ide-exclude-end:config-backup-sync
+    // @ag-ide-exclude-start:skills-manager
+    skillsMgrRowHtml = '<div id="ag-ns-row-skills-manager" class="ag-ns-row"><div class="ag-ns-row-text"><div id="ag-ns-title-skillsManager" class="ag-ns-row-title" data-i18n="skillsManager.settingsTitle">技能与插件管理</div><div id="ag-ns-desc-skillsManager" class="ag-ns-row-desc" data-i18n="skillsManager.settingsDesc">查看本地技能用途、闲置天数与 Token 占用，临时冷藏未使用技能或停用第三方插件</div></div><div class="ag-ns-control"><button type="button" id="ag-ns-btn-open-skills-manager" class="ag-ns-btn is-primary" data-ag-ns-action="openSkillsManager" data-i18n="skillsManager.settingsBtn">打开管理面板</button></div></div>';
+    // @ag-ide-exclude-end:skills-manager
     // @ag-ide-exclude-start:gemini-reset-announcement
     if (typeof buildSocialMediaResetPanelHtml === 'function') {
       nsSocialResetHtml = buildSocialMediaResetPanelHtml('ns');
@@ -9723,6 +9727,8 @@ svg[hidden] {
   <div id="ag-ns-sec-enhance" class="ag-ns-group" data-section-id="rehydrate-hook-card" data-ag-ns-subpage="compaction" data-ag-ns-flat-tab="kernel" hidden>
     <h2 class="ag-ns-group-title" data-i18n="ns.group.enhance">压缩恢复与回答规则</h2>
     <div class="ag-ns-card">
+      ` + skillsMgrRowHtml + `
+
       <div id="ag-ns-row-rehydrate" class="ag-ns-row ag-ns-row-stack">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div class="ag-ns-row-text">
@@ -23433,6 +23439,8 @@ svg[hidden] {
     'ag-ns-sec-billing': { page: 'profile-billing', subpage: null, targetId: 'direct-tier-trigger', focusField: 'tier' },
     'ag-ns-sec-quota-prefs': { page: 'settings', subpage: 'accounts', targetId: 'ag-ns-sec-quota-prefs' },
     'compaction': { page: 'settings', subpage: 'compaction', targetId: 'ag-ns-sec-enhance' },
+    'skills-manager': { page: 'settings', subpage: 'compaction', targetId: 'ag-ns-row-skills-manager' },
+    'ag-ns-row-skills-manager': { page: 'settings', subpage: 'compaction', targetId: 'ag-ns-row-skills-manager' },
     'rehydrate-hook-card': { page: 'settings', subpage: 'compaction', targetId: 'ag-ns-sec-enhance' },
     'ag-ns-sec-enhance': { page: 'settings', subpage: 'compaction', targetId: 'ag-ns-sec-enhance' },
     'models': { page: 'models', subpage: null, targetId: 'ag-md-root' },
@@ -24983,6 +24991,16 @@ svg[hidden] {
       targetId: 'ag-ns-row-diagnostics',
       keywords: ['diagnostics', 'export', 'copy', '诊断', '导出诊断包', '复制诊断信息', '日志']
     });
+    // @ag-ide-exclude-start:skills-manager
+    add({
+      id: 'compaction.skillsManager',
+      label: tx('skillsManager.settingsTitle', 'Skills & Plugins Manager'),
+      description: tx('skillsManager.settingsDesc', ''),
+      subpage: 'compaction',
+      targetId: 'ag-ns-row-skills-manager',
+      keywords: ['skill', 'skills', 'plugin', 'plugins', 'vault', 'cold vault', 'dormant', 'disable', 'restore', '技能', '插件', '冷藏', '停用', '恢复']
+    });
+    // @ag-ide-exclude-end:skills-manager
     add({
       id: 'updates.clearCache',
       label: tx('ns.clearCache.title', '清理本地统计缓存'),

@@ -2041,6 +2041,14 @@ function renderContextInspectorInto(containerEl, data, opts = {}) {
         fill.style.background = value < 0 ? gold : fixed(g) ? blue : mint;
         node('b','',value == null ? '—' : exact(value),line);
         line.title = g.displayLabel + '  ' + pct(g.tokens,used).toFixed(2) + '%';
+        if (g.key === 'skills' && (typeof st.opts.onOpenSkillsManager === 'function' || (typeof globalThis !== 'undefined' && globalThis.AGSkillsManagerUI))) {
+          const smBtn = button(ledger,'om-ctx-seg-btn',tr('skillsManager.inspectorBtn','Manage Skills'),() => {
+            if (typeof st.opts.onOpenSkillsManager === 'function') st.opts.onOpenSkillsManager();
+            else if (typeof globalThis !== 'undefined') globalThis.AGSkillsManagerUI?.open?.();
+          });
+          smBtn.setAttribute('data-om-skills-manage-btn','true');
+          smBtn.style.margin = '4px 0 6px 24px';
+        }
         candidates.push([g,id,g.displayLabel]);
         if (!open) continue;
         kids.slice(0,st.brChildCap).forEach((kid,i) => {
@@ -2609,6 +2617,12 @@ function renderContextInspectorInto(containerEl, data, opts = {}) {
       node('b','',value,pair);
     }
     button(audit,'om-ctx-seg-btn',copy.openBudget,() => st.opts.onOpenBudget?.());
+    if (typeof st.opts.onOpenSkillsManager === 'function' || (typeof globalThis !== 'undefined' && globalThis.AGSkillsManagerUI)) {
+      button(audit,'om-ctx-seg-btn',tr('skillsManager.inspectorBtn','Manage Skills'),() => {
+        if (typeof st.opts.onOpenSkillsManager === 'function') st.opts.onOpenSkillsManager();
+        else if (typeof globalThis !== 'undefined') globalThis.AGSkillsManagerUI?.open?.();
+      }).setAttribute('data-om-open-skills-manager','true');
+    }
     button(audit,'om-ctx-seg-btn',copy.openSettings,() => st.opts.onOpenSettings?.());
     const row4 = doc.createElement('div');
     row4.className = 'om-ctx-row om-ctx-row-4';

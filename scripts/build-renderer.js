@@ -56,6 +56,7 @@ const IDE_EXCLUDED_RENDERER_MODULES = new Set([
   'session-storage-ui.js',
   'command-palette-and-nav.js',
   'config-backup-sync-ui.js',
+  'skills-manager-ui.js',
   'request-replay-drawer.js',
   'ls-watchdog.js',
   'session-error-recovery.js'
@@ -1001,6 +1002,7 @@ function buildRenderer(options = {}) {
   const sessionStorageUi = readOptionalRendererModule('session-storage-ui.js');
   const commandPaletteAndNav = readOptionalRendererModule('command-palette-and-nav.js');
   const configBackupSyncUi = readOptionalRendererModule('config-backup-sync-ui.js');
+  const skillsManagerUi = readOptionalRendererModule('skills-manager-ui.js');
   const lsWatchdog = readOptionalRendererModule('ls-watchdog.js');
   const sessionErrorRecovery = readOptionalRendererModule('session-error-recovery.js');
   const pluginGate = readOptionalRendererModule('plugin-gate.js');
@@ -1075,7 +1077,7 @@ function buildRenderer(options = {}) {
     .replace('  /* @INSERT_PLAN_PAGE_REDESIGN_MODULE */', () => planPageRedesign)
     .replace('  /* @INSERT_DASHBOARD_GRID_MODULE */', () => dashboardGrid)
     .replace('  /* @INSERT_NEXT_PROMPT_MODULE */', () => nextPrompt)
-    .replace('  /* @INSERT_CONTEXT_SETTINGS_UI_MODULE */', () => [configBackupSyncUi, contextSettingsUi].filter(Boolean).join('\n\n'))
+    .replace('  /* @INSERT_CONTEXT_SETTINGS_UI_MODULE */', () => [configBackupSyncUi, skillsManagerUi, contextSettingsUi].filter(Boolean).join('\n\n'))
     .replace('  /* @INSERT_USAGE_BILLING_MODULE */', () => usageBillingCenter)
     .replace('  /* @INSERT_HOST_SETTINGS_MODULE */', () => hostSettings)
     .replace('  /* @INSERT_COMPOSER_GLOW_MODULE */', () => composerGlow)

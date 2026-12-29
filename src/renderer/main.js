@@ -62283,6 +62283,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           });
         } else if (actionName === 'openCompactionProgress') {
           hostSettingsCtrl?.activateHostPage?.({ page: 'compaction' });
+        } else if (actionName === 'openSkillsManager') {
+          openSkillsManagerModal();
         } else if (actionName === 'compactionRefresh') {
           if (state.route) void runSessionRefreshFeedback();
           hostSettingsCtrl?.renderPage?.();
@@ -71662,6 +71664,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       budget: mergedData.contextBudget,
       onOpenSettings: () => { try { hostSettingsCtrl?.openHostSettingsPage?.({ page: 'settings' }); } catch { } },
       onOpenBudget: () => { try { hostSettingsCtrl?.openHostSettingsPage?.({ page: 'settings', section: 'budget', highlightTarget: true }); } catch { } },
+      onOpenSkillsManager: () => { try { openSkillsManagerModal(); } catch { } },
       onOpenContextDetails: () => { try { openDetailedContextView?.({ trigger: 'session-tab' }); } catch { } },
       onRefresh: () => { try { render(); } catch { } },
       annotationsApi: typeof getSharedRequestAnnotationsApi === 'function' ? getSharedRequestAnnotationsApi() : null,
@@ -89708,6 +89711,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       '/session-search-query': 'querySessionSearch',
       '/session-tags-action': 'sessionTagsAction',
       '/session-bookmarks-action': 'sessionBookmarksAction',
+      '/skills-manager-action': 'skillsManagerAction',
       '/sidebar-decorations-action': 'sidebarDecorationsAction',
       '/request-annotations': 'requestAnnotations',
       '/code-snippet-open-editor': 'openCodeSnippetInEditor'
@@ -89729,6 +89733,29 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         return { ok: false, error: err?.message || 'invoke_failed' };
       }
     };
+    const openSkillsManagerModal = (extraOpts = {}) => {
+      try {
+        globalThis.AGSkillsManagerUI?.open?.({
+          t: typeof t === 'function' ? t : undefined,
+          invokeAction: (body) => invokePluginBackendRoute('/skills-manager-action', body),
+          onMutated: () => {
+            try {
+              if (state.route && typeof runSessionRefreshFeedback === 'function') {
+                void runSessionRefreshFeedback();
+              }
+            } catch { }
+          },
+          ...(extraOpts && typeof extraOpts === 'object' ? extraOpts : {})
+        });
+      } catch { }
+    };
+    pluginToggleGate.register('skills-manager-ui', {
+      order: 39.95,
+      dispose: () => {
+        try { globalThis.AGSkillsManagerUI?.dispose?.(); } catch { }
+      },
+      mount: () => { }
+    });
     let disposeRsiNavSuiteResources = null;
     let unsubSessionLifecycleDelta = null;
     let unsubBatchMutatedQuarantineSync = null;
