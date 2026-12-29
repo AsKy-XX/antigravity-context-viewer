@@ -920,7 +920,8 @@ test('PR2-06: 配色引擎令牌全量接入校验 — 对齐大弹窗表面阶�
   assert.match(css, /--ag-scc-surface:\s*var\(--ag-panel-card,\s*var\(--ag-host-card,/);
   assert.match(css, /--ag-scc-inset:\s*var\(--ag-panel-inset,\s*var\(--ag-host-surface-inset,/);
   assert.match(css, /--ag-scc-border:\s*var\(--ag-host-border,/);
-  assert.match(css, /--ag-scc-control-border:\s*var\(--ag-host-control-border,/);
+  assert.match(css, /--ag-scc-control-border:\s*color-mix\(in srgb,\s*var\(--ag-host-fg,/);
+  assert.match(css, /\.ag-scc-drawer\s*\{[^}]*border:\s*1px solid var\(--ag-scc-frame-border,/);
   assert.match(css, /--ag-scc-accent-fg:\s*var\(--ag-host-accent-fg,/);
   assert.match(css, /--ag-scc-accent-soft-bg:\s*var\(--ag-host-accent-soft-bg,/);
   assert.match(css, /--ag-scc-accent-on-soft:\s*var\(--ag-host-accent-on-soft,/);

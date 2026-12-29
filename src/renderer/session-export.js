@@ -501,8 +501,8 @@
   const MODAL_CSS = `
     :host {
       all: initial;
-      --se-accent: #3274f6;
-      --se-accent-fg: #ffffff;
+      --se-accent: var(--ag-host-accent, #3274f6);
+      --se-accent-fg: var(--ag-host-accent-fg, #ffffff);
       position: fixed;
       inset: 0;
       z-index: 2147483644;
@@ -544,8 +544,8 @@
       background: var(--se-bg);
       color: var(--se-fg);
       color-scheme: dark;
-      border: 1px solid var(--se-control-border);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.56);
+      border: 1px solid var(--se-border);
+      box-shadow: 0 32px 88px rgba(0, 0, 0, 0.68), 0 12px 32px rgba(0, 0, 0, 0.44), 0 0 0 1px rgba(0, 0, 0, 0.28);
       overflow: hidden;
       animation: agSePopIn 160ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
     }
@@ -567,8 +567,8 @@
       background: var(--se-bg);
       color: var(--se-fg);
       color-scheme: light;
-      border: 1px solid var(--se-control-border);
-      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.18);
+      border: 1px solid var(--se-border);
+      box-shadow: 0 28px 72px rgba(15, 23, 42, 0.20), 0 8px 24px rgba(15, 23, 42, 0.10);
     }
     .ag-se-card ::-webkit-scrollbar {
       width: 6px;

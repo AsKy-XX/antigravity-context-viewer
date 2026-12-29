@@ -1486,7 +1486,7 @@
         --ag-st-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.16)));
         --ag-st-fg: var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6));
         --ag-st-muted: var(--ag-panel-popover-fg-muted, var(--ag-host-fg-muted, #a1a1aa));
-        --ag-st-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+        --ag-st-shadow: 0 22px 54px rgba(0, 0, 0, 0.56), 0 8px 20px rgba(0, 0, 0, 0.34);
         --ag-st-accent: var(--ag-host-accent, var(--primary, #3b82f6));
         --ag-st-accent-border: var(--ag-host-accent-border, var(--ag-st-accent));
         --ag-st-cat-transcript: var(--ag-viz-status-info, #3b82f6);
@@ -1506,7 +1506,7 @@
         --ag-st-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.16)));
         --ag-st-fg: var(--ag-panel-popover-fg, var(--ag-host-fg, #18181b));
         --ag-st-muted: var(--ag-panel-popover-fg-muted, var(--ag-host-fg-muted, #64748b));
-        --ag-st-shadow: 0 16px 38px rgba(15, 23, 42, 0.15);
+        --ag-st-shadow: 0 20px 48px rgba(15, 23, 42, 0.18), 0 6px 16px rgba(15, 23, 42, 0.08);
         --ag-st-warn-fg: #b45309;
         --ag-st-warn-bg: color-mix(in srgb, var(--ag-st-warn-fg) 11%, var(--ag-st-bg));
         --ag-st-warn-border: color-mix(in srgb, var(--ag-st-warn-fg) 30%, transparent);
@@ -1817,7 +1817,9 @@
         --ag-scc-inset: var(--ag-panel-inset, var(--ag-host-surface-inset, color-mix(in srgb, var(--ag-scc-bg) 84%, #000000)));
         --ag-scc-elevated: var(--ag-panel-elevated, var(--ag-host-surface-elevated, var(--ag-panel-row-bg, #333945)));
         --ag-scc-border: var(--ag-host-border, rgba(255, 255, 255, 0.11));
-        --ag-scc-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.38)));
+        --ag-scc-control-border: color-mix(in srgb, var(--ag-host-fg, #ffffff) 14%, var(--ag-host-border, transparent));
+        --ag-scc-frame-border: color-mix(in srgb, var(--ag-host-fg, #ffffff) 7%, transparent);
+        --ag-scc-drawer-shadow: 0 32px 88px rgba(0, 0, 0, 0.68), 0 12px 32px rgba(0, 0, 0, 0.44), 0 0 0 1px rgba(0, 0, 0, 0.28);
         --ag-scc-fg: var(--ag-host-fg, #f4f4f6);
         --ag-scc-fg-secondary: var(--ag-host-fg-secondary, #d4d7df);
         --ag-scc-muted: var(--ag-host-fg-muted, #aeb4c0);
@@ -1868,7 +1870,9 @@
         --ag-scc-inset: var(--ag-panel-inset, var(--ag-host-surface-inset, #eef0f4));
         --ag-scc-elevated: var(--ag-panel-elevated, var(--ag-host-surface-elevated, #ffffff));
         --ag-scc-border: var(--ag-host-border, rgba(15, 23, 42, 0.11));
-        --ag-scc-control-border: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.38)));
+        --ag-scc-control-border: color-mix(in srgb, var(--ag-host-fg, #0f172a) 14%, var(--ag-host-border, transparent));
+        --ag-scc-frame-border: color-mix(in srgb, var(--ag-host-fg, #0f172a) 9%, transparent);
+        --ag-scc-drawer-shadow: 0 28px 72px rgba(15, 23, 42, 0.20), 0 8px 24px rgba(15, 23, 42, 0.10);
         --ag-scc-fg: var(--ag-host-fg, #18181b);
         --ag-scc-fg-secondary: var(--ag-host-fg-secondary, #3f3f46);
         --ag-scc-muted: var(--ag-host-fg-muted, #52525b);
@@ -1962,10 +1966,10 @@
         display: flex;
         flex-direction: column;
         border-radius: 16px;
-        border: 1px solid var(--ag-scc-control-border);
+        border: 1px solid var(--ag-scc-frame-border, var(--ag-scc-border));
         background: var(--ag-scc-bg);
         color: var(--ag-scc-fg);
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+        box-shadow: var(--ag-scc-drawer-shadow, 0 32px 88px rgba(0, 0, 0, 0.68), 0 12px 32px rgba(0, 0, 0, 0.44), 0 0 0 1px rgba(0, 0, 0, 0.28));
         overflow: hidden;
         container-type: inline-size;
         container-name: scc-drawer;
@@ -2589,10 +2593,10 @@
         overflow-y: auto;
         padding: 16px 18px;
         border-radius: 14px;
-        border: 1px solid var(--ag-scc-control-border);
+        border: 1px solid var(--ag-scc-frame-border, var(--ag-scc-border));
         background: var(--ag-scc-bg);
         color: var(--ag-scc-fg);
-        box-shadow: 0 20px 52px rgba(0, 0, 0, 0.46);
+        box-shadow: var(--ag-scc-drawer-shadow, 0 28px 72px rgba(0, 0, 0, 0.62), 0 10px 28px rgba(0, 0, 0, 0.38));
         display: flex;
         flex-direction: column;
         gap: 11px;
@@ -3772,8 +3776,8 @@
         border-radius: 14px;
         background: var(--ag-panel-popover-bg, var(--ag-host-bg, #181b22));
         color: var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6));
-        border: 1px solid var(--ag-host-border, rgba(128, 128, 128, 0.24));
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        border: 1px solid color-mix(in srgb, var(--ag-host-fg, #ffffff) 7%, transparent);
+        box-shadow: 0 32px 88px rgba(0, 0, 0, 0.68), 0 12px 32px rgba(0, 0, 0, 0.44), 0 0 0 1px rgba(0, 0, 0, 0.28);
         padding: 18px 20px;
         display: flex;
         flex-direction: column;
@@ -3782,7 +3786,8 @@
         box-sizing: border-box;
       }
       .ag-sdm-backdrop[data-theme="light"] .ag-sdm-dialog {
-        box-shadow: 0 20px 56px rgba(15, 23, 42, 0.2);
+        border-color: color-mix(in srgb, var(--ag-host-fg, #0f172a) 9%, transparent);
+        box-shadow: 0 28px 72px rgba(15, 23, 42, 0.20), 0 8px 24px rgba(15, 23, 42, 0.10);
       }
       .ag-sdm-title {
         font-size: 15px;

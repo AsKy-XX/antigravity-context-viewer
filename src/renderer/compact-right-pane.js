@@ -3594,9 +3594,11 @@
   function isVisibleElement(el) {
     if (!el || el.hidden) return false;
     try {
+      if (el.style && (el.style.display === 'none' || el.style.visibility === 'hidden')) return false;
       if (typeof el.getClientRects === 'function' && el.getClientRects().length === 0) return false;
-      if (typeof getComputedStyle === 'function') {
-        const cs = getComputedStyle(el);
+      const csFn = el.ownerDocument?.defaultView?.getComputedStyle || (typeof getComputedStyle === 'function' ? getComputedStyle : null);
+      if (typeof csFn === 'function') {
+        const cs = csFn(el);
         if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
       }
     } catch { }
@@ -3713,7 +3715,19 @@
     if (!doc || typeof doc.querySelectorAll !== 'function') return null;
     const panels = Array.from(doc.querySelectorAll('[data-testid="overview-panel"]')).filter((el) => el && el.isConnected !== false && !isFallbackOverviewShellNode(el));
     if (!panels.length) return null;
-    return selectPreferredOverviewPanel(doc, panels.filter(isVisibleElement)) || panels[0] || null;
+    const win = doc.defaultView || null;
+    const hasViewport = Number(win?.innerWidth || 0) > 0;
+    const hasRealComputedStyle = typeof win?.getComputedStyle === 'function';
+    const minWidth = hasRealComputedStyle ? 40 : 39;
+    const visiblePanels = panels.filter((p) => {
+      if (!isVisibleElement(p)) return false;
+      if (hasViewport && typeof p.getBoundingClientRect === 'function') {
+        const r = p.getBoundingClientRect();
+        if (!r || !(Number(r.width) > minWidth)) return false;
+      }
+      return true;
+    });
+    return selectPreferredOverviewPanel(doc, visiblePanels) || null;
   }
 
   function isFallbackNodeVisiblyActive(el) {
@@ -4162,7 +4176,7 @@
       --ag-cp-hover: color-mix(in srgb, var(--ag-cp-text) 7%, transparent);
       --ag-cp-line: color-mix(in srgb, var(--ag-cp-text) 14%, transparent);
       --ag-cp-track: color-mix(in srgb, var(--ag-cp-text) 12%, transparent);
-      --ag-cp-accent: #60a5fa;
+      --ag-cp-accent: var(--ag-host-accent, #60a5fa);
       --ag-cp-ok: #34d399;
       --ag-cp-warn: #f5b942;
       --ag-cp-bad: #f87171;
@@ -4175,7 +4189,7 @@
       --ag-cp-menu-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
       --ag-cp-ac-pill-bg: color-mix(in srgb, var(--ag-cp-text) 8%, transparent);
       --ag-cp-ac-pill-hover: color-mix(in srgb, var(--ag-cp-text) 14%, transparent);
-      --ag-cp-ac-check: #60a5fa;
+      --ag-cp-ac-check: var(--ag-host-accent, #60a5fa);
       --ag-cp-warn-bg: rgba(224, 160, 40, 0.10);
       --ag-cp-warn-border: rgba(224, 160, 40, 0.34);
       --ag-cp-bad-bg: rgba(229, 83, 75, 0.10);
@@ -4216,7 +4230,7 @@
       --ag-cp-hover: color-mix(in srgb, var(--ag-cp-text) 6%, transparent);
       --ag-cp-line: color-mix(in srgb, var(--ag-cp-text) 13%, transparent);
       --ag-cp-track: color-mix(in srgb, var(--ag-cp-text) 10%, transparent);
-      --ag-cp-accent: #1d4ed8;
+      --ag-cp-accent: var(--ag-host-accent, #1d4ed8);
       --ag-cp-ok: #15703a;
       --ag-cp-warn: #b45309;
       --ag-cp-bad: #b91c1c;
@@ -4229,7 +4243,7 @@
       --ag-cp-menu-shadow: 0 10px 26px rgba(24, 24, 27, 0.14);
       --ag-cp-ac-pill-bg: color-mix(in srgb, var(--ag-cp-text) 6%, transparent);
       --ag-cp-ac-pill-hover: color-mix(in srgb, var(--ag-cp-text) 11%, transparent);
-      --ag-cp-ac-check: #2563eb;
+      --ag-cp-ac-check: var(--ag-host-accent, #2563eb);
       --ag-cp-warn-bg: rgba(180, 83, 9, 0.08);
       --ag-cp-warn-border: rgba(180, 83, 9, 0.28);
       --ag-cp-bad-bg: rgba(220, 38, 38, 0.08);
@@ -12543,11 +12557,33 @@
         || cur.id === 'ag-compact-topbar-strip-host'
         || cur.id === 'ag-om-main-capsule-host'
         || cur.id === 'ag-classic-topbar-strip-host'
+        || cur.id === 'ag-topbar-plugin-update-pill'
       ) return true;
-      const tid = String(cur.getAttribute?.('data-testid') || '');
+      const tid = String(cur.getAttribute?.('data-testid') || '').trim().toLowerCase();
+      const dataSidebar = String(cur.getAttribute?.('data-sidebar') || '').trim().toLowerCase();
       const cls = String(cur.className || '');
-      if (/(sidebar|window-controls|titlebar-controls|traffic-lights)/i.test(`${tid} ${cls}`)) {
+      if (
+        tid === 'sidebar'
+        || tid === 'left-sidebar'
+        || tid === 'settings-sidebar'
+        || tid === 'app-sidebar'
+        || dataSidebar === 'sidebar'
+        || /(?:^|\s)(?:left-sidebar|app-sidebar|settings-sidebar)(?:\s|$)/i.test(cls)
+        || /(?:window-controls|titlebar-controls|traffic-lights)/i.test(`${tid} ${cls}`)
+      ) {
         return true;
+      }
+      if (
+        tag === 'MAIN'
+        || dataSidebar === 'inset'
+        || tid === 'aux-pane-split'
+        || tid === 'conversation-pane'
+        || cur.hasAttribute?.('data-pane-id')
+        || cls.includes('sidebar-wrapper')
+        || cls.includes('sidebar-inset')
+        || cur.matches?.('[data-testid="aux-pane-split"], [data-testid="conversation-pane"], [data-pane-id], main, [data-sidebar="inset"]')
+      ) {
+        break;
       }
       cur = cur.parentElement;
     }
@@ -12741,6 +12777,51 @@
       return null;
     };
 
+    const resolveToolbarButtonRow = (toolbarEl) => {
+      if (!toolbarEl) return toolbarEl;
+      const directChildren = Array.from(toolbarEl.children || []).filter((ch) => (
+        ch
+        && ch.nodeType === 1
+        && !ch.hidden
+        && ch.getAttribute?.('aria-hidden') !== 'true'
+        && ch.id !== OVERVIEW_MODE_TOGGLE_ID
+        && ch.id !== FALLBACK_OVERVIEW_TOGGLE_ID
+        && ch.id !== 'ag-topbar-plugin-update-pill'
+        && ch.id !== 'ag-om-main-capsule-host'
+        && ch.id !== 'ag-classic-topbar-strip-host'
+        && ch.id !== 'ag-compact-topbar-strip-host'
+        && !ch.hasAttribute?.('data-ag-ws-owned')
+        && !ch.hasAttribute?.('data-om-main-capsule-host')
+        && !isWindowControlNode(ch)
+      ));
+      const directButtons = directChildren.filter((ch) => {
+        const tag = String(ch.tagName || '').toUpperCase();
+        return tag === 'BUTTON' || ch.getAttribute?.('role') === 'button';
+      });
+      if (directButtons.length > 0) return toolbarEl;
+      const buttonRows = directChildren.filter((ch) => {
+        const tag = String(ch.tagName || '').toUpperCase();
+        if (tag !== 'DIV' && tag !== 'SPAN') return false;
+        if (isExcludedToolbarAncestor(ch)) return false;
+        if (typeof ch.querySelector !== 'function') return false;
+        return Boolean(ch.querySelector('[data-testid="toggle-aux-sidebar"], [data-testid="titlebar-more-actions"], button, [role="button"]'));
+      });
+      if (buttonRows.length === 1) return buttonRows[0];
+      const preferredRow = buttonRows.find((row) => Boolean(row.querySelector?.('[data-testid="toggle-aux-sidebar"], [data-testid="titlebar-more-actions"]')));
+      return preferredRow || toolbarEl;
+    };
+
+    const resolveBeforeToolbarAnchor = (container) => {
+      if (!container) return null;
+      for (const ch of Array.from(container.children || [])) {
+        if (!ch || ch.hidden) continue;
+        if (String(ch.getAttribute?.('data-testid') || '').trim().toLowerCase() === 'toggle-aux-sidebar') {
+          return ch;
+        }
+      }
+      return resolveBeforeWindowControl(container);
+    };
+
     const toolbars = Array.from(doc.querySelectorAll('[data-testid="pane-titlebar-toolbar"]'));
     const validToolbars = [];
     for (const tb of toolbars) {
@@ -12752,9 +12833,10 @@
     if (validToolbars.length > 0) {
       const chosenToolbar = selectPreferredFallbackToolbarCandidate(doc, validToolbars);
       if (chosenToolbar) {
+        const targetRow = resolveToolbarButtonRow(chosenToolbar);
         return {
-          parent: chosenToolbar,
-          beforeNode: resolveBeforeWindowControl(chosenToolbar),
+          parent: targetRow,
+          beforeNode: resolveBeforeToolbarAnchor(targetRow),
           kind: 'pane-titlebar-toolbar'
         };
       }
@@ -13008,9 +13090,24 @@
       unmountFallbackOverviewShell(doc);
     }
 
-    function syncFallbackOverviewCompanion(targetParent, isCompact, nextMountMode, lang, copy, theme) {
+    function shouldMountFallbackWhenNativeTogglePresent(ovBtn, isCompact) {
+      if (!enableFallbackOverviewShell || !isCompact || !ovBtn) return false;
+      if (findNativeOverviewPanel(doc)) return false;
+      const pressedOrOpen = ovBtn.getAttribute?.('aria-pressed') === 'true'
+        || ovBtn.getAttribute?.('data-state') === 'open'
+        || ovBtn.getAttribute?.('data-active') === 'true';
+      if (pressedOrOpen) return true;
+      if (typeof doc.querySelector === 'function') {
+        const collapsedHostOrPanel = doc.querySelector('[data-testid="overview-panel-host"], [data-testid="overview-panel"]');
+        if (collapsedHostOrPanel && !isFallbackOverviewShellNode(collapsedHostOrPanel)) return true;
+      }
+      return false;
+    }
+
+    function syncFallbackOverviewCompanion(targetParent, isCompact, nextMountMode, lang, copy, theme, ovBtnRef = null) {
+      const allowMode = nextMountMode === 'fallback' || (nextMountMode === 'overview' && shouldMountFallbackWhenNativeTogglePresent(ovBtnRef, isCompact));
       const shouldShow = Boolean(
-        enableFallbackOverviewShell && isCompact && nextMountMode === 'fallback'
+        enableFallbackOverviewShell && isCompact && allowMode
         && targetParent && btnEl && btnEl.parentElement === targetParent
         && !findNativeOverviewPanel(doc) && isConversationSurfaceActiveForFallbackOverview(doc)
       );
@@ -13153,8 +13250,10 @@
       }
 
       const ovBtn = findOverviewToggleButton(doc);
+      const allowNativeFallback = shouldMountFallbackWhenNativeTogglePresent(ovBtn, isCompact);
       if (
         mountMode === 'overview'
+        && !allowNativeFallback
         && btnEl && btnEl.isConnected && btnEl.parentElement
         && mountedRefBtn && mountedRefBtn.isConnected
         && (!ovBtn || ovBtn === mountedRefBtn)
@@ -13191,7 +13290,7 @@
       lastMissAt = 0;
       ensureStyle();
 
-      if (nextMountMode !== 'fallback') {
+      if (nextMountMode !== 'fallback' && !allowNativeFallback) {
         unmountFallbackOverview();
       }
 
@@ -13262,7 +13361,7 @@
           && (
             nextSibAfterBtn === targetBefore
             || (
-              nextMountMode === 'fallback'
+              (nextMountMode === 'fallback' || allowNativeFallback)
               && nextSibAfterBtn
               && (nextSibAfterBtn.id === FALLBACK_OVERVIEW_TOGGLE_ID || nextSibAfterBtn.hasAttribute?.('data-ag-fallback-overview-toggle'))
               && nextSibAfterBtn.nextSibling === targetBefore
@@ -13285,7 +13384,7 @@
       mountedRefBtn = nextMountMode === 'overview' ? ovBtn : null;
       btnEl.setAttribute('data-ag-mount-kind', nextMountMode);
 
-      const fbRes = syncFallbackOverviewCompanion(targetParent, isCompact, nextMountMode, lang, copy, theme);
+      const fbRes = syncFallbackOverviewCompanion(targetParent, isCompact, nextMountMode, lang, copy, theme, ovBtn);
 
       purgeHostToggleAttrs(btnEl);
       if (sig === lastSig && btnEl.childElementCount > 0) {
@@ -15618,6 +15717,7 @@
     unmountFallbackOverviewShell,
     findOverviewMountTarget,
     findOverviewToggleButton,
+    isExcludedToolbarAncestor,
     findFallbackToolbarAnchor,
     createCompactRightPaneController,
     createCompactTopbarController,

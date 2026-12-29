@@ -18589,18 +18589,27 @@
 
       const isOverviewVisibleNow = () => {
         try {
-          const fbId = globalThis.__AGCompactRightPane?.FALLBACK_OVERVIEW_SHELL_ID || 'ag-compact-fallback-overview-shell';
+          const cpApi = globalThis.__AGCompactRightPane;
+          if (cpApi && typeof cpApi.findNativeOverviewPanel === 'function' && cpApi.findNativeOverviewPanel(document)) {
+            return true;
+          }
+          const fbId = cpApi?.FALLBACK_OVERVIEW_SHELL_ID || 'ag-compact-fallback-overview-shell';
+          const fbShell = document.getElementById(fbId) || document.querySelector('[data-ag-fallback-overview-shell="true"]');
           const candidates = [
-            document.querySelector('[data-testid="overview-panel"]'),
-            document.getElementById(fbId) || document.querySelector('[data-ag-fallback-overview-shell="true"]')
+            ...(cpApi && typeof cpApi.findNativeOverviewPanel === 'function' ? [] : Array.from(document.querySelectorAll('[data-testid="overview-panel"]'))),
+            ...(fbShell ? [fbShell] : [])
           ];
           for (const ov of candidates) {
             if (!ov) continue;
             if (ov.hidden || ov.closest?.('[hidden]')) continue;
+            if (ov.style && (ov.style.display === 'none' || ov.style.visibility === 'hidden')) continue;
             const cs = typeof window?.getComputedStyle === 'function' ? window.getComputedStyle(ov) : null;
             if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
-            const r = ov.getBoundingClientRect?.();
-            if (r && (r.width > 20 || r.height > 20)) return true;
+            if (typeof ov.getBoundingClientRect === 'function') {
+              const r = ov.getBoundingClientRect();
+              if (r && r.width > 40 && r.height > 20) return true;
+              continue;
+            }
             if (!ov.hidden && ov.style?.display !== 'none') return true;
           }
           return false;
@@ -46654,6 +46663,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       } catch { }
       try { syncTopbarWorkspaceControls(); } catch { }
       try { syncOverviewModeToggle?.(); } catch { }
+      try { syncTopbarPluginUpdatePill?.(); } catch { }
       try { syncAuxQuickSwitchAndMorphToolbar(); } catch { }
       try {
         if (nativeAuxTabCtrl && dockPosition === 'aux') {
@@ -46831,6 +46841,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         try { workStepsTranslatorCtrl?.notifyLanguageChange?.(nextLang); } catch { }
         try { syncTopbarWorkspaceControls(); } catch { }
         try { syncOverviewModeToggle?.(); } catch { }
+        try { syncTopbarPluginUpdatePill?.(); } catch { }
         try { syncAuxQuickSwitchAndMorphToolbar(); } catch { }
         try {
           if (nativeAuxTabCtrl && dockPosition === 'aux') {
@@ -54317,6 +54328,462 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }
   }
 
+  const TOPBAR_PLUGIN_UPDATE_PILL_ID = 'ag-topbar-plugin-update-pill';
+  const TOPBAR_PLUGIN_UPDATE_STYLE_ID = 'ag-topbar-plugin-update-pill-style';
+  const DISMISSED_PLUGIN_UPDATE_VER_KEY = 'ag_dismissed_plugin_update_ver';
+
+  const TOPBAR_PLUGIN_UPDATE_PILL_CSS = `
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID} {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 4px 0 7px;
+      margin: 0 4px 0 0;
+      border-radius: 6px;
+      border: 1px solid color-mix(in srgb, var(--ag-host-accent, #3274f6) 38%, var(--ag-host-border, rgba(255, 255, 255, 0.12)));
+      background: color-mix(in srgb, var(--ag-host-accent, #3274f6) 11%, var(--ag-host-bg, #181818));
+      color: var(--ag-host-fg, #f4f4f5);
+      font-family: var(--ag-host-font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-app-region: no-drag !important;
+      app-region: no-drag !important;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}:hover {
+      background: color-mix(in srgb, var(--ag-host-accent, #3274f6) 18%, var(--ag-host-bg, #181818));
+      border-color: color-mix(in srgb, var(--ag-host-accent, #3274f6) 54%, var(--ag-host-border, rgba(255, 255, 255, 0.16)));
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-theme="light"] {
+      border-color: color-mix(in srgb, var(--ag-host-accent, #2563eb) 36%, var(--ag-host-border, rgba(15, 23, 42, 0.14)));
+      background: color-mix(in srgb, var(--ag-host-accent, #2563eb) 10%, var(--ag-host-bg, #ffffff));
+      color: var(--ag-host-fg, #18181b);
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-theme="light"]:hover {
+      background: color-mix(in srgb, var(--ag-host-accent, #2563eb) 16%, var(--ag-host-bg, #ffffff));
+      border-color: color-mix(in srgb, var(--ag-host-accent, #2563eb) 52%, var(--ag-host-border, rgba(15, 23, 42, 0.18)));
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-main {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 100%;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      line-height: 1;
+      cursor: pointer;
+      outline: none;
+      -webkit-app-region: no-drag !important;
+      app-region: no-drag !important;
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-main:focus-visible {
+      outline: 2px solid var(--ag-host-accent, #3274f6);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-emblem {
+      display: block;
+      width: 12px;
+      height: 12px;
+      flex: 0 0 auto;
+      pointer-events: none;
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-label {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-dismiss {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ag-host-fg-secondary, currentColor);
+      opacity: 0.72;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      outline: none;
+      flex: 0 0 auto;
+      -webkit-app-region: no-drag !important;
+      app-region: no-drag !important;
+      transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-dismiss:hover {
+      opacity: 1;
+      background: color-mix(in srgb, var(--ag-host-fg, currentColor) 14%, transparent);
+      color: var(--ag-host-fg, currentColor);
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-dismiss:focus-visible {
+      opacity: 1;
+      outline: 2px solid var(--ag-host-accent, #3274f6);
+      outline-offset: 1px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #${TOPBAR_PLUGIN_UPDATE_PILL_ID},
+      #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-dismiss {
+        transition: none !important;
+      }
+    }
+  `;
+
+  function resolveTopbarUpdatePillText(key, vars, fallbackZhCn, fallbackZhTw, fallbackEn) {
+    try {
+      if (typeof t === 'function') {
+        const translated = t(key, vars);
+        if (translated && translated !== key) return String(translated);
+      }
+    } catch { }
+    let tpl = fallbackEn || fallbackZhCn;
+    try {
+      if (typeof __AG_TR__ === 'function') {
+        tpl = __AG_TR__(currentPanelLanguage, fallbackZhCn, fallbackZhTw, fallbackEn);
+      } else {
+        const l = String(currentPanelLanguage || '').toLowerCase();
+        if (l.startsWith('zh-tw') || l.startsWith('zh-hk') || l.startsWith('zh-mo') || l.includes('hant')) tpl = fallbackZhTw;
+        else if (l.startsWith('zh')) tpl = fallbackZhCn;
+        else tpl = fallbackEn;
+      }
+    } catch { }
+    let out = String(tpl || '');
+    if (vars && typeof vars === 'object') {
+      for (const [k, v] of Object.entries(vars)) {
+        out = out.split(`{${k}}`).join(String(v ?? ''));
+      }
+    }
+    return out;
+  }
+
+  function resolveAvailablePluginUpdateVersion() {
+    const isEmbeddedIde = typeof isEmbeddedIdeHost === 'function' && isEmbeddedIdeHost();
+    if (state.disposed || state.pluginSuspended || pluginToggleGate?.isSuspended?.() || isEmbeddedIde) {
+      return '';
+    }
+    const rawVer = (cachedLatestRelease && cachedLatestRelease.hasUpdate && cachedLatestRelease.latestVersion)
+      ? String(cachedLatestRelease.latestVersion).trim()
+      : (typeof state.availablePluginUpdateVersion === 'string' ? state.availablePluginUpdateVersion.trim() : '');
+    if (!rawVer) return '';
+    const cleanVer = rawVer.replace(/^v/i, '');
+    if (!cleanVer) return '';
+    const appliedTarget = String(updateTargetVersion || lastApplyUpdateResult?.version || '').trim().replace(/^v/i, '');
+    if (lastApplyUpdateResult?.ok && appliedTarget && appliedTarget === cleanVer && !state.availablePluginUpdateVersion) {
+      return '';
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const dismissed = String(localStorage.getItem(DISMISSED_PLUGIN_UPDATE_VER_KEY) || '').trim();
+        if (dismissed && (dismissed === rawVer || dismissed === cleanVer)) return '';
+      }
+    } catch { }
+    return rawVer;
+  }
+
+  function ensureTopbarPluginUpdateStyle(doc) {
+    if (!doc || !doc.head) return;
+    let st = doc.getElementById?.(TOPBAR_PLUGIN_UPDATE_STYLE_ID);
+    if (st) {
+      if (st.textContent !== TOPBAR_PLUGIN_UPDATE_PILL_CSS) st.textContent = TOPBAR_PLUGIN_UPDATE_PILL_CSS;
+      return;
+    }
+    st = doc.createElement('style');
+    st.id = TOPBAR_PLUGIN_UPDATE_STYLE_ID;
+    st.setAttribute('data-ag-ws-owned', 'true');
+    st.textContent = TOPBAR_PLUGIN_UPDATE_PILL_CSS;
+    doc.head.appendChild(st);
+  }
+
+  function unmountTopbarPluginUpdatePill({ removeStyle = false } = {}) {
+    if (typeof document === 'undefined') return false;
+    let removed = false;
+    try {
+      const existing = document.getElementById?.(TOPBAR_PLUGIN_UPDATE_PILL_ID);
+      if (existing) {
+        existing.remove();
+        removed = true;
+      }
+      if (typeof document.querySelectorAll === 'function') {
+        for (const n of Array.from(document.querySelectorAll(`#${TOPBAR_PLUGIN_UPDATE_PILL_ID}, [data-testid="ag-topbar-plugin-update-pill"]`))) {
+          try { n.remove(); removed = true; } catch { }
+        }
+      }
+      if (removeStyle) {
+        document.getElementById?.(TOPBAR_PLUGIN_UPDATE_STYLE_ID)?.remove?.();
+      }
+    } catch { }
+    return removed;
+  }
+
+  function openPluginUpdateSettingsFromPill() {
+    let opened = false;
+    try {
+      if (hostSettingsCtrl && typeof hostSettingsCtrl.openHostSettingsPage === 'function') {
+        const res = hostSettingsCtrl.openHostSettingsPage({
+          page: 'settings',
+          subpage: 'updates',
+          targetId: 'ag-ns-row-version-update',
+          highlightTarget: true
+        });
+        if (res?.ok || res?.pending) opened = true;
+      }
+    } catch { }
+    if (!opened) {
+      try {
+        if (typeof openContextSettings === 'function') {
+          openContextSettings({ section: 'about' });
+        }
+      } catch { }
+    }
+  }
+
+  function findTopbarPluginUpdateAnchor(doc) {
+    if (!doc) return null;
+    const shareBtn = doc.getElementById?.('ag-topbar-share-btn') || doc.querySelector?.('[data-testid="ag-topbar-share-session"]');
+    if (shareBtn && shareBtn.isConnected !== false && shareBtn.parentElement && !shareBtn.hidden) {
+      const pos = String(shareBtn.getAttribute?.('data-ag-share-pos') || '').toLowerCase();
+      if (pos !== 'bottom-left' && pos !== 'bottom-right') {
+        return { parent: shareBtn.parentElement, beforeNode: shareBtn };
+      }
+    }
+    const modeBtn = overviewModeToggleCtrl?.getButtonEl?.() || doc.getElementById?.('ag-overview-mode-toggle-btn');
+    if (modeBtn && modeBtn.isConnected !== false && modeBtn.parentElement && !modeBtn.hidden) {
+      return { parent: modeBtn.parentElement, beforeNode: modeBtn };
+    }
+    const cpApi = globalThis.__AGCompactRightPane;
+    const fbAnchor = typeof cpApi?.findFallbackToolbarAnchor === 'function' ? cpApi.findFallbackToolbarAnchor(doc) : null;
+    if (fbAnchor && fbAnchor.parent) {
+      const p = fbAnchor.parent;
+      const directKids = Array.from(p.children || []);
+      const preferredBefore = directKids.find((ch) => (
+        ch && !ch.hidden && (
+          ch.id === 'ag-topbar-share-btn'
+          || ch.id === 'ag-overview-mode-toggle-btn'
+          || ch.getAttribute?.('data-testid') === 'titlebar-more-actions'
+          || ch.getAttribute?.('data-testid') === 'toggle-aux-sidebar'
+        )
+      )) || fbAnchor.beforeNode || null;
+      return { parent: p, beforeNode: preferredBefore };
+    }
+    if (typeof doc.querySelectorAll === 'function') {
+      const toolbars = Array.from(doc.querySelectorAll('[data-testid="pane-titlebar-toolbar"]'));
+      for (const tb of toolbars) {
+        if (!tb || tb.hidden) continue;
+        if (typeof cpApi?.isExcludedToolbarAncestor === 'function' && cpApi.isExcludedToolbarAncestor(tb)) continue;
+        const innerRow = Array.from(tb.children || []).find((ch) => (
+          ch && ch.nodeType === 1 && !ch.hidden && !ch.hasAttribute?.('data-ag-ws-owned')
+          && typeof ch.querySelector === 'function'
+          && Boolean(ch.querySelector('[data-testid="toggle-aux-sidebar"], [data-testid="titlebar-more-actions"], button'))
+        )) || tb;
+        const ref = Array.from(innerRow.children || []).find((ch) => (
+          ch && !ch.hidden && (
+            ch.id === 'ag-topbar-share-btn'
+            || ch.id === 'ag-overview-mode-toggle-btn'
+            || ch.getAttribute?.('data-testid') === 'titlebar-more-actions'
+            || ch.getAttribute?.('data-testid') === 'toggle-aux-sidebar'
+          )
+        )) || null;
+        return { parent: innerRow, beforeNode: ref };
+      }
+    }
+    return null;
+  }
+
+  function buildTopbarPluginUpdateEmblemSvg(doc) {
+    if (!doc || typeof doc.createElementNS !== 'function') {
+      const sp = doc.createElement('span');
+      sp.className = 'ag-tpup-emblem';
+      sp.setAttribute('aria-hidden', 'true');
+      sp.textContent = '◎';
+      return sp;
+    }
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'ag-tpup-emblem');
+    svg.setAttribute('width', '12');
+    svg.setAttribute('height', '12');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const outer = doc.createElementNS(ns, 'circle');
+    outer.setAttribute('cx', '6');
+    outer.setAttribute('cy', '6');
+    outer.setAttribute('r', '4.75');
+    outer.setAttribute('stroke', 'currentColor');
+    outer.setAttribute('stroke-opacity', '0.32');
+    outer.setAttribute('stroke-width', '1.25');
+    const arc = doc.createElementNS(ns, 'path');
+    arc.setAttribute('d', 'M6 1.25A4.75 4.75 0 1 1 2.2 8.85');
+    arc.setAttribute('stroke', 'var(--ag-host-accent, #3274f6)');
+    arc.setAttribute('stroke-width', '1.35');
+    arc.setAttribute('stroke-linecap', 'round');
+    const dot = doc.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', '6');
+    dot.setAttribute('cy', '6');
+    dot.setAttribute('r', '1.65');
+    dot.setAttribute('fill', 'var(--ag-host-accent, #3274f6)');
+    svg.appendChild(outer);
+    svg.appendChild(arc);
+    svg.appendChild(dot);
+    return svg;
+  }
+
+  function syncTopbarPluginUpdatePill() {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return { mounted: false };
+    }
+    const latestVer = resolveAvailablePluginUpdateVersion();
+    if (!latestVer) {
+      unmountTopbarPluginUpdatePill();
+      return { mounted: false, reason: 'no_update_or_dismissed' };
+    }
+    const anchor = findTopbarPluginUpdateAnchor(document);
+    if (!anchor || !anchor.parent) {
+      unmountTopbarPluginUpdatePill();
+      return { mounted: false, reason: 'anchor_not_found' };
+    }
+    ensureTopbarPluginUpdateStyle(document);
+    const cleanVer = latestVer.replace(/^v/i, '');
+    const themeNow = (typeof resolveTheme === 'function' ? resolveTheme() : (host?.getAttribute?.('data-theme') || 'dark')) === 'light'
+      ? 'light'
+      : 'dark';
+    const labelText = resolveTopbarUpdatePillText(
+      'topbarUpdatePill.label',
+      { ver: cleanVer },
+      `插件 ↑ ${cleanVer}`,
+      `外掛 ↑ ${cleanVer}`,
+      `ACV ↑ ${cleanVer}`
+    );
+    const tipText = resolveTopbarUpdatePillText(
+      'topbarUpdatePill.tooltip',
+      { ver: cleanVer },
+      `Context Viewer 插件发现新版本 v${cleanVer}（非客户端更新 · 点击查看或更新）`,
+      `Context Viewer 外掛發現新版本 v${cleanVer}（非用戶端更新 · 點擊查看或更新）`,
+      `Context Viewer plugin update v${cleanVer} available (not Antigravity app update · click to view or update)`
+    );
+    const dismissText = resolveTopbarUpdatePillText(
+      'topbarUpdatePill.dismiss',
+      { ver: cleanVer },
+      `忽略插件 v${cleanVer} 更新提醒`,
+      `忽略外掛 v${cleanVer} 更新提醒`,
+      `Dismiss plugin v${cleanVer} update reminder`
+    );
+
+    let pill = document.getElementById?.(TOPBAR_PLUGIN_UPDATE_PILL_ID) || null;
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.id = TOPBAR_PLUGIN_UPDATE_PILL_ID;
+      pill.setAttribute('role', 'group');
+      pill.setAttribute('data-testid', 'ag-topbar-plugin-update-pill');
+      pill.setAttribute('data-ag-ws-owned', 'true');
+      pill.setAttribute('data-ag-plugin-i18n', 'true');
+      pill.addEventListener('click', (ev) => {
+        if (ev?.target?.closest?.('[data-testid="ag-topbar-plugin-update-dismiss"]')) return;
+        ev?.stopPropagation?.();
+        openPluginUpdateSettingsFromPill();
+      });
+
+      const mainBtn = document.createElement('button');
+      mainBtn.type = 'button';
+      mainBtn.className = 'ag-tpup-main';
+      mainBtn.setAttribute('data-testid', 'ag-topbar-plugin-update-action');
+      mainBtn.appendChild(buildTopbarPluginUpdateEmblemSvg(document));
+      const labelEl = document.createElement('span');
+      labelEl.className = 'ag-tpup-label';
+      mainBtn.appendChild(labelEl);
+
+      const dismissBtn = document.createElement('button');
+      dismissBtn.type = 'button';
+      dismissBtn.className = 'ag-tpup-dismiss';
+      dismissBtn.setAttribute('data-testid', 'ag-topbar-plugin-update-dismiss');
+      dismissBtn.textContent = '×';
+      dismissBtn.addEventListener('click', (ev) => {
+        ev?.stopPropagation?.();
+        ev?.preventDefault?.();
+        const verToDismiss = pill.getAttribute('data-latest-version') || latestVer;
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(DISMISSED_PLUGIN_UPDATE_VER_KEY, String(verToDismiss));
+          }
+        } catch { }
+        unmountTopbarPluginUpdatePill();
+      });
+
+      pill.appendChild(mainBtn);
+      pill.appendChild(dismissBtn);
+    }
+
+    pill.setAttribute('data-theme', themeNow);
+    pill.setAttribute('data-latest-version', latestVer);
+    pill.setAttribute('title', tipText);
+    pill.setAttribute('aria-label', tipText);
+    const mainBtnNode = pill.querySelector?.('[data-testid="ag-topbar-plugin-update-action"]');
+    if (mainBtnNode) {
+      mainBtnNode.setAttribute('title', tipText);
+      mainBtnNode.setAttribute('aria-label', tipText);
+    }
+    const labelNode = pill.querySelector?.('.ag-tpup-label');
+    if (labelNode && labelNode.textContent !== labelText) {
+      labelNode.textContent = labelText;
+    }
+    const dismissNode = pill.querySelector?.('[data-testid="ag-topbar-plugin-update-dismiss"]');
+    if (dismissNode) {
+      dismissNode.setAttribute('title', dismissText);
+      dismissNode.setAttribute('aria-label', dismissText);
+    }
+
+    if (typeof document.querySelectorAll === 'function') {
+      for (const dup of Array.from(document.querySelectorAll(`#${TOPBAR_PLUGIN_UPDATE_PILL_ID}, [data-testid="ag-topbar-plugin-update-pill"]`))) {
+        if (dup && dup !== pill) {
+          try { dup.remove(); } catch { }
+        }
+      }
+    }
+
+    const { parent, beforeNode } = anchor;
+    const validBefore = beforeNode && beforeNode !== pill && beforeNode.parentElement === parent ? beforeNode : null;
+    if (pill.parentElement !== parent || (validBefore && pill.nextSibling !== validBefore)) {
+      try {
+        if (validBefore) parent.insertBefore(pill, validBefore);
+        else parent.appendChild(pill);
+      } catch {
+        return { mounted: false };
+      }
+    }
+    return { mounted: true, version: latestVer, label: labelText };
+  }
+
+  const onThemePaletteChangedForUpdatePill = () => {
+    if (state.disposed) return;
+    try { syncTopbarPluginUpdatePill(); } catch { }
+  };
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('ag-host-theme-palette-change', onThemePaletteChangedForUpdatePill);
+  }
+  const cleanupTopbarPluginUpdatePill = () => {
+    try { window?.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChangedForUpdatePill); } catch { }
+    unmountTopbarPluginUpdatePill({ removeStyle: true });
+  };
+  activeDisposers.add(cleanupTopbarPluginUpdatePill);
+  earlyDisposeHooks.push(cleanupTopbarPluginUpdatePill);
+
   async function checkAppUpdate(manual = false, trigger = currentUpdateTrigger, proxyOverride = null) {
     const dot = el('update-badge-dot');
     const dotCtx = el('update-badge-dot-ctx');
@@ -54346,6 +54813,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       lastUpdateError = null;
       recomputeStrictUpdateState();
       syncHostSettingsUi();
+      syncTopbarPluginUpdatePill();
       if (dot) dot.style.display = 'none';
       if (dotCtx) dotCtx.style.display = 'none';
       if (titleEl) titleEl.textContent = t('update.unavailableTitle');
@@ -54404,6 +54872,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         lastUpdateError = errMsg;
         recomputeStrictUpdateState();
         syncHostSettingsUi();
+        syncTopbarPluginUpdatePill();
         if (dot) dot.style.display = 'none';
         if (dotCtx) dotCtx.style.display = 'none';
         if (titleEl) titleEl.textContent = t('update.failedTitle');
@@ -54427,6 +54896,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         nativeHotReloadHandoffActive = false;
         recomputeStrictUpdateState();
         syncHostSettingsUi();
+        syncTopbarPluginUpdatePill();
         const nextDisplayVer = formatDisplayVersion(res.latestVersion);
         if (dot) dot.style.display = 'block';
         if (dotCtx) dotCtx.style.display = 'block';
@@ -54467,6 +54937,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           strictState = recomputeStrictUpdateState();
         }
         syncHostSettingsUi();
+        syncTopbarPluginUpdatePill();
         if (titleEl) {
           titleEl.textContent = strictState.stage === 'downloaded'
             ? t('hostSettings.stage.downloaded')
@@ -54499,6 +54970,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       lastUpdateError = translateBackendText(err.message);
       recomputeStrictUpdateState();
       syncHostSettingsUi();
+      syncTopbarPluginUpdatePill();
       if (dot) dot.style.display = 'none';
       if (dotCtx) dotCtx.style.display = 'none';
       if (titleEl) titleEl.textContent = t('update.failedTitle');
@@ -54597,6 +55069,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           }
           syncPopoverByStrictStage(strictState, { nextVer, liveInjected: false, nativePluginUpdated: true });
           syncHostSettingsUi();
+          syncTopbarPluginUpdatePill();
           return;
         }
         const isDeferredExitAsarUpdate = Boolean(res.deferredOnExit === true || res.stagedForRestart === true);
@@ -54609,6 +55082,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           const strictState = recomputeStrictUpdateState();
           syncPopoverByStrictStage(strictState, { nextVer, liveInjected: false, deferredOnExit: true });
           syncHostSettingsUi();
+          syncTopbarPluginUpdatePill();
           if (typeof renderQuotaBoard === 'function') {
             renderQuotaBoard(Date.now(), { animate: false });
           }
@@ -54625,6 +55099,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           const strictState = recomputeStrictUpdateState();
           syncPopoverByStrictStage(strictState, { nextVer, liveInjected: false });
           syncHostSettingsUi();
+          syncTopbarPluginUpdatePill();
           return;
         }
         const vEl = el('v');
@@ -54643,6 +55118,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         const finalStrict = recomputeStrictUpdateState();
         syncPopoverByStrictStage(finalStrict, { nextVer, liveInjected: Boolean(res.liveInjected) });
         syncHostSettingsUi();
+        syncTopbarPluginUpdatePill();
         if (typeof renderQuotaBoard === 'function') {
           renderQuotaBoard(Date.now(), { animate: false });
         }
@@ -65584,6 +66060,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (state.pluginSuspended || pluginToggleGate?.isSuspended?.()) {
       try { overviewModeToggleCtrl?.unmount?.(); } catch { }
       try { modeToggleGuideCtrl?.unmount?.(); } catch { }
+      try { unmountTopbarPluginUpdatePill(); } catch { }
       return { mounted: false };
     }
     if (!topbarOverviewModeToggleEnabled) {
@@ -65633,6 +66110,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       lang: currentPanelLanguage,
       theme: themeNow
     });
+    try { syncTopbarPluginUpdatePill(); } catch { }
     if (
       res?.mounted
       && displayMode === 'compact'
@@ -66002,6 +66480,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       try { compactTopbarCtrl?.unmount?.(); } catch { }
       try { overviewModeToggleCtrl?.unmount?.(); } catch { }
       try { modeToggleGuideCtrl?.unmount?.(); } catch { }
+      try { unmountTopbarPluginUpdatePill(); } catch { }
       try { closeCompactFullPanelOverlay?.(); } catch { }
       return { active: false };
     }
@@ -67916,7 +68395,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
 
   function isNodeInsideAuxOrSystemControls(node) {
     if (!node || typeof node.closest !== 'function') return false;
-    if (node.closest('[data-side-panel-focus-scope], [data-side-panel-open], #ag-ctx-meter-host, [data-ag-ws-pinned-browser], [data-testid*="window-control"], .window-controls, .window-controls-container')) {
+    const sidePanelAnc = node.closest('[data-side-panel-focus-scope], [data-side-panel-open]');
+    if (sidePanelAnc) {
+      const isWorkbenchSplitWrapper = Boolean(
+        typeof sidePanelAnc.querySelector === 'function'
+        && sidePanelAnc.querySelector('[data-testid="aux-pane-split"]')
+        && !node.closest?.('[data-side-panel-focus-scope]')
+      );
+      if (!isWorkbenchSplitWrapper) return true;
+    }
+    if (node.closest('#ag-ctx-meter-host, [data-ag-ws-pinned-browser], [data-testid*="window-control"], .window-controls, .window-controls-container')) {
       return true;
     }
     const aria = String(node.getAttribute?.('aria-label') || node.getAttribute?.('title') || '').trim().toLowerCase();
@@ -68055,9 +68543,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (isNodeInsideAuxOrSystemControls(btn)) return false;
     const testId = String(btn.getAttribute?.('data-testid') || '').toLowerCase();
     if (testId === 'toggle-aux-sidebar' || testId === 'app-update-button' || testId === 'manual-update-button') return false;
-    if (btn.id === 'ag-wco-spacer' || btn.id === 'ag-context-meter') return false;
+    if (btn.id === 'ag-wco-spacer' || btn.id === 'ag-context-meter' || btn.id === TOPBAR_PLUGIN_UPDATE_PILL_ID) return false;
     if (btn.getAttribute?.('aria-hidden') === 'true') return false;
-    if (btn.closest?.('[data-testid="app-update-button"], [data-testid="manual-update-button"], [data-ag-ws-owned], [data-om-main-capsule-host], #ag-om-main-capsule-host, #ag-classic-topbar-strip-host, #ag-context-meter, #ag-session-status-pill-host, #ag-topbar-ws-controls, #ag-theme-tri-switch-host, #ag-om-session-tabs-host, [aria-hidden="true"], .ag-cs-conv-aura-host, .ag-cs-ripple-host')) {
+    if (btn.closest?.('[data-testid="app-update-button"], [data-testid="manual-update-button"], [data-ag-ws-owned], [data-om-main-capsule-host], #ag-topbar-plugin-update-pill, #ag-om-main-capsule-host, #ag-classic-topbar-strip-host, #ag-context-meter, #ag-session-status-pill-host, #ag-topbar-ws-controls, #ag-theme-tri-switch-host, #ag-om-session-tabs-host, [aria-hidden="true"], .ag-cs-conv-aura-host, .ag-cs-ripple-host')) {
       return false;
     }
     return typeof isTopbarAnchorNodeVisible === 'function' ? isTopbarAnchorNodeVisible(btn) : true;
@@ -87605,6 +88093,12 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     checkUpdate: manual => checkAppUpdate(manual),
     applyUpdate: () => applyAppUpdate(),
     getLatestRelease: () => cachedLatestRelease,
+    syncTopbarPluginUpdatePill: () => syncTopbarPluginUpdatePill(),
+    setLatestReleaseForTest: (rel) => {
+      cachedLatestRelease = rel && typeof rel === 'object' ? rel : null;
+      state.availablePluginUpdateVersion = (rel && rel.hasUpdate && rel.latestVersion) ? String(rel.latestVersion) : '';
+      return syncTopbarPluginUpdatePill();
+    },
     openGithubRepo: path => openGithubRepo(path),
     updateHeatTabThumb: () => updateHeatTabThumb(),
     getPlanSettings: () => ({
@@ -90313,6 +90807,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         try { if (typeof unmountMainCapsule === 'function') unmountMainCapsule(); } catch { }
         try { if (typeof unmountClassicTopbarStrip === 'function') unmountClassicTopbarStrip(); } catch { }
         try { if (typeof unmountSessionFourViews === 'function') unmountSessionFourViews(); } catch { }
+        try { unmountTopbarPluginUpdatePill(); } catch { }
         try { menuBarThemeSwitch?.host?.remove?.(); } catch { }
       },
       mount: () => {
@@ -90331,6 +90826,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         try { syncTurnBranchLifecycle(); } catch { }
         try { syncSessionStatusPill(); } catch { }
         try { ensureMenuBarThemeSwitch(); } catch { }
+        try { syncTopbarPluginUpdatePill(); } catch { }
       }
     });
 
