@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const meterMain = require('../lib/meter-main');
 const collector = require('../lib/meter-collector');
+const lsWatchdogProbe = require('../lib/ls-watchdog-probe');
 const lsWatchdog = require('../src/renderer/ls-watchdog');
 const uiFeedback = require('../src/renderer/ui-feedback');
 
@@ -5087,4 +5088,208 @@ test('StreamingArgsSubtreeLivenessAndSecurity: streaming tool-args signature, cr
   const rendererMainSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/main.js'), 'utf8');
   assert.match(rendererMainSrc, /terminalOrIdleIds/);
   assert.match(rendererMainSrc, /hasRunningSubagents/);
+});
+
+test('PR638Hardening: deadlocked /boost parent+subagent alerts, stale stepSig cannot reset generating stream baseline, and P2/P3 invariants hold', async () => {
+  const origin = 'http://127.0.0.1:44638';
+  const cidParent = 'e6380001-1111-4111-8111-111111111101';
+  const cidWorker = 'e6380002-2222-4222-8222-222222222202';
+  const cidStream = 'e6380003-3333-4333-8333-333333333303';
+  const cidGrand = 'e6380004-4444-4444-8444-444444444404';
+  const cidMissingMid = 'e6380005-5555-4555-8555-555555555505';
+
+  assert.equal(
+    lsWatchdogProbe.isWatchdogAsyncWaitToolName('define_subagent'),
+    false,
+    'define_subagent is synchronous and must not be treated as an async wait tool'
+  );
+
+  const t0 = 1768000000000;
+  const fleetGrand = lsWatchdogProbe.summarizeFleetTrajectoriesForWatchdog(
+    {
+      trajectorySummaries: {
+        [cidParent]: {
+          status: 'CASCADE_RUN_STATUS_RUNNING',
+          stepCount: 10,
+          hasRunningSubagents: true,
+          lastModifiedTime: new Date(t0 - 150000).toISOString()
+        },
+        [cidGrand]: {
+          status: 'CASCADE_RUN_STATUS_RUNNING',
+          stepCount: 4,
+          trajectoryMetadata: {
+            parentConversationId: cidMissingMid,
+            rootConversationId: cidParent,
+            nestingDepth: 2
+          },
+          lastModifiedTime: new Date(t0 - 5000).toISOString()
+        }
+      }
+    },
+    t0,
+    45000
+  );
+  assert.equal(fleetGrand.fleetAsyncWaitingCascadeIds.includes(cidParent), true);
+  assert.equal(fleetGrand.deadlockedParentIds.has(cidParent), false);
+
+  meterMain.resetLsWatchdogStateForTest();
+  let boostNow = t0;
+  let boostMono = 10000;
+  const boostAlerts = [];
+  const boostCtrl = lsWatchdog.createLsWatchdogController({
+    now: () => boostNow,
+    monoNow: () => boostMono,
+    checkLsHealth: (payload) =>
+      meterMain.checkLanguageServerHealthAndSilentHang(origin, payload, {
+        now: boostNow,
+        probeDelayMs: 0,
+        emitAlert: true,
+        _callRpc: async (method, body) => {
+          if (method === 'GetAllCascadeTrajectories') {
+            return {
+              trajectorySummaries: {
+                [cidParent]: {
+                  status: 'CASCADE_RUN_STATUS_RUNNING',
+                  stepCount: 12,
+                  hasRunningSubagents: true,
+                  lastModifiedTime: new Date(t0 - 160000).toISOString()
+                },
+                [cidWorker]: {
+                  status: 'CASCADE_RUN_STATUS_RUNNING',
+                  stepCount: 6,
+                  trajectoryMetadata: { parentConversationId: cidParent, nestingDepth: 1 },
+                  lastModifiedTime: new Date(t0 - 160000).toISOString()
+                }
+              }
+            };
+          }
+          if (method === 'GetCascadeTrajectory') {
+            return {
+              status: 'CASCADE_RUN_STATUS_RUNNING',
+              numTotalSteps: body.cascadeId === cidParent ? 12 : 6
+            };
+          }
+          if (method === 'GetCascadeTrajectorySteps') {
+            if (body.cascadeId === cidParent) {
+              return {
+                steps: [
+                  {
+                    type: 'CORTEX_STEP_TYPE_GENERIC',
+                    status: 'CORTEX_STEP_STATUS_RUNNING',
+                    metadata: { toolCall: { name: 'invoke_subagent' } }
+                  }
+                ]
+              };
+            }
+            return {
+              steps: [
+                {
+                  type: 'CORTEX_STEP_TYPE_GENERIC',
+                  status: 'CORTEX_STEP_STATUS_RUNNING',
+                  metadata: { toolCall: { name: 'post_message' } }
+                }
+              ]
+            };
+          }
+          return {};
+        }
+      }),
+    onAlert: (ev) => boostAlerts.push(ev)
+  });
+
+  const boostHostLive = {
+    hasHostStore: true,
+    runningIds: new Set([cidParent, cidWorker]),
+    cancelingIds: new Set(),
+    waitingIds: new Set(),
+    asyncWaitingIds: new Set([cidParent]),
+    archivedIds: new Set(),
+    rawSummaries: {
+      [cidParent]: {
+        status: 'CASCADE_RUN_STATUS_RUNNING',
+        stepCount: 12,
+        hasRunningSubagents: true,
+        lastModifiedTime: new Date(t0 - 160000).toISOString()
+      },
+      [cidWorker]: {
+        status: 'CASCADE_RUN_STATUS_RUNNING',
+        stepCount: 6,
+        trajectoryMetadata: { parentConversationId: cidParent, nestingDepth: 1 },
+        lastModifiedTime: new Date(t0 - 160000).toISOString()
+      }
+    }
+  };
+  for (let i = 0; i < 32; i += 1) {
+    boostCtrl.tick({
+      activeRouteId: cidParent,
+      isExpectedRunning: true,
+      isWaitingAsyncTask: true,
+      stepCount: 12,
+      progressSig: 'BOOST:12',
+      hostLive: boostHostLive
+    });
+    await boostCtrl.flushActiveProbeForTest();
+    if (boostAlerts.length > 0) break;
+    boostNow += 5000;
+    boostMono += 5000;
+  }
+  assert.ok(boostAlerts.length >= 1, 'deadlocked /boost 1 parent + 1 subagent must trigger alert');
+
+  meterMain.resetLsWatchdogStateForTest();
+  let streamNow = t0 + 500000;
+  let streamMono = 500000;
+  const streamAlerts = [];
+  const frozenEditArgs = 'x'.repeat(5000);
+  const streamCtrl = lsWatchdog.createLsWatchdogController({
+    now: () => streamNow,
+    monoNow: () => streamMono,
+    checkLsHealth: (payload) =>
+      meterMain.checkLanguageServerHealthAndSilentHang(origin, payload, {
+        now: streamNow,
+        probeDelayMs: 0,
+        emitAlert: false,
+        _callRpc: async (method) => {
+          if (method === 'GetAllCascadeTrajectories') return { trajectorySummaries: {} };
+          if (method === 'GetCascadeTrajectory') {
+            return { status: 'CASCADE_RUN_STATUS_RUNNING', numTotalSteps: 14 };
+          }
+          if (method === 'GetCascadeTrajectorySteps') {
+            return {
+              steps: [
+                {
+                  type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
+                  status: 'CORTEX_STEP_STATUS_GENERATING',
+                  plannerResponse: {
+                    response: '',
+                    toolCalls: [{ name: 'edit_file', argumentsJson: frozenEditArgs }]
+                  }
+                }
+              ]
+            };
+          }
+          return {};
+        }
+      }),
+    onAlert: (ev) => streamAlerts.push(ev)
+  });
+
+  for (let i = 0; i < 32; i += 1) {
+    streamCtrl.tick({
+      activeRouteId: cidStream,
+      isExpectedRunning: true,
+      stepCount: 14,
+      stepSig: 'STALE_SCAN_SIG_S0',
+      progressSig: 'STREAM:14:STALE_SCAN_SIG_S0'
+    });
+    await streamCtrl.flushActiveProbeForTest();
+    if (streamAlerts.length > 0) break;
+    streamNow += 5000;
+    streamMono += 5000;
+  }
+  assert.equal(
+    streamAlerts.length,
+    1,
+    'frozen PLANNER_RESPONSE/GENERATING stream with stale caller stepSig must confirm zero-growth and alert'
+  );
+  assert.equal(streamAlerts[0].kind, 'silent_turn_stalled');
 });

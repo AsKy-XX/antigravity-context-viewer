@@ -7400,8 +7400,19 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
     if (exe) {
       const cdpTmp = makeTmpDir('acv-cdp-hot-theme-');
       const userDataDir = makeTmpDir('acv-cdp-hot-prof-');
-      const htmlPath = path.join(cdpTmp, 'scroll.html');
-      fs.writeFileSync(htmlPath, builtDoc.previewHtml, 'utf8');
+      const hostDoc =
+        '<!doctype html><html><body style="margin:0"><iframe id="rep" sandbox="allow-scripts" src="/scroll.html" style="width:1200px;height:840px;border:0;display:block"></iframe></body></html>';
+      const fixtureServer = http.createServer((req, res) => {
+        if (req.url === '/scroll.html') {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(builtDoc.previewHtml);
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(hostDoc);
+      });
+      await new Promise((resolve) => fixtureServer.listen(0, '127.0.0.1', resolve));
+      const fixturePort = fixtureServer.address().port;
       const port = 19700 + Math.floor(Math.random() * 250);
       const proc = spawn(
         exe,
@@ -7417,28 +7428,31 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
         { stdio: 'ignore' }
       );
       let cdp = null;
+      let iframeCdp = null;
+      const listCdpTargets = () =>
+        new Promise((resolve, reject) => {
+          http
+            .get(`http://127.0.0.1:${port}/json/list`, (resp) => {
+              let body = '';
+              resp.on('data', (chunk) => {
+                body += chunk;
+              });
+              resp.on('end', () => {
+                try {
+                  resolve(JSON.parse(body));
+                } catch (e) {
+                  reject(e);
+                }
+              });
+            })
+            .on('error', reject);
+        });
       try {
         let wsUrl = '';
         for (let i = 0; i < 40; i += 1) {
           await new Promise((r) => setTimeout(r, 150));
           try {
-            const list = await new Promise((resolve, reject) => {
-              http
-                .get(`http://127.0.0.1:${port}/json/list`, (resp) => {
-                  let body = '';
-                  resp.on('data', (chunk) => {
-                    body += chunk;
-                  });
-                  resp.on('end', () => {
-                    try {
-                      resolve(JSON.parse(body));
-                    } catch (e) {
-                      reject(e);
-                    }
-                  });
-                })
-                .on('error', reject);
-            });
+            const list = await listCdpTargets();
             const page = Array.isArray(list)
               ? list.find((x) => x.type === 'page' && x.webSocketDebuggerUrl)
               : null;
@@ -7459,11 +7473,67 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
           deviceScaleFactor: 1,
           mobile: false
         });
-        await cdp.send('Page.navigate', { url: pathToFileURL(htmlPath).href });
-        await new Promise((r) => setTimeout(r, 450));
+        await cdp.send('Page.navigate', { url: `http://127.0.0.1:${fixturePort}/host.html` });
+        let iframeWsUrl = '';
+        let childFrameId = '';
+        for (let i = 0; i < 40; i += 1) {
+          await new Promise((r) => setTimeout(r, 100));
+          try {
+            const targets = await listCdpTargets();
+            const iframeTarget = Array.isArray(targets)
+              ? targets.find(
+                  (x) =>
+                    x.type === 'iframe' &&
+                    String(x.url || '').includes('/scroll.html') &&
+                    x.webSocketDebuggerUrl
+                )
+              : null;
+            if (iframeTarget) {
+              iframeWsUrl = iframeTarget.webSocketDebuggerUrl;
+              break;
+            }
+          } catch {}
+          try {
+            const tree = await cdp.send('Page.getFrameTree');
+            const cand = tree?.frameTree?.childFrames?.[0]?.frame?.id;
+            if (cand) {
+              childFrameId = cand;
+              break;
+            }
+          } catch {}
+        }
+        let childCtxId = null;
+        if (iframeWsUrl) {
+          iframeCdp = new CdpClient(iframeWsUrl);
+          await iframeCdp.connect();
+          await iframeCdp.send('Runtime.enable');
+        } else {
+          assert.ok(childFrameId, 'Sandboxed preview iframe must mount cleanly');
+          const worldRes = await cdp.send('Page.createIsolatedWorld', {
+            frameId: childFrameId,
+            worldName: 'ag-report-probe'
+          });
+          childCtxId = worldRes?.executionContextId;
+          assert.ok(childCtxId, 'Isolated world for sandboxed preview iframe must be created');
+        }
 
-        const evalJs = async (expression) => {
+        const evalParent = async (expression) => {
           const out = await cdp.send('Runtime.evaluate', { expression, returnByValue: true });
+          assert.equal(
+            out.exceptionDetails,
+            undefined,
+            `CDP parent eval threw: ${JSON.stringify(out.exceptionDetails)}`
+          );
+          return out.result?.value;
+        };
+        const evalJs = async (expression) => {
+          const out = iframeCdp
+            ? await iframeCdp.send('Runtime.evaluate', { expression, returnByValue: true })
+            : await cdp.send('Runtime.evaluate', {
+                expression,
+                contextId: childCtxId,
+                returnByValue: true
+              });
           assert.equal(
             out.exceptionDetails,
             undefined,
@@ -7471,6 +7541,11 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
           );
           return out.result?.value;
         };
+        for (let i = 0; i < 30; i += 1) {
+          const ready = await evalJs("document.documentElement.classList.contains('v5-js')");
+          if (ready) break;
+          await new Promise((r) => setTimeout(r, 100));
+        }
 
         const before = await evalJs(`(() => {
           window.scrollTo({ top: 1800, behavior: 'instant' });
@@ -7491,10 +7566,27 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
         );
 
         const ivory = studioMod.computeStudioThemeCssVars('ivory', null, 'FT');
-        const afterSync = await evalJs(`(() => {
+        const spoofRejected = await evalJs(`(() => {
           const valid = ${JSON.stringify({ type: 'ag-urs-theme', isLight: ivory.isLight, vars: ivory.vars })};
           window.dispatchEvent(new MessageEvent('message', { data: valid }));
-          window.dispatchEvent(new MessageEvent('message', { data: { type: 'ag-urs-theme', isLight: true, vars: { '--evil-key': '#FF0000', '--r-accent': 'url(https://evil.example/x)' } } }));
+          return document.documentElement.getAttribute('data-theme-mode');
+        })()`);
+        assert.equal(
+          spoofRejected,
+          'dark',
+          'Synthetic null-source MessageEvent must be rejected by F-04 parent source guard'
+        );
+
+        await evalParent(`(() => {
+          const cw = document.getElementById('rep').contentWindow;
+          const valid = ${JSON.stringify({ type: 'ag-urs-theme', isLight: ivory.isLight, vars: ivory.vars })};
+          cw.postMessage(valid, '*');
+          cw.postMessage({ type: 'ag-urs-theme', isLight: true, vars: { '--evil-key': '#FF0000', '--r-accent': 'url(https://evil.example/x)' } }, '*');
+          return true;
+        })()`);
+        await new Promise((r) => setTimeout(r, 80));
+
+        const afterSync = await evalJs(`(() => {
           const tarot = document.querySelector('.tarot-card-back');
           return {
             mode: document.documentElement.getAttribute('data-theme-mode'),
@@ -7530,17 +7622,27 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
           'Tarot card back must hot-swap between Moon (dark) and Sun (light) without reload'
         );
 
-        // 7. Keep-Alive Suspended Ghost-BGM Guard: ag-urs-suspend must stay suspended across visibilitychange & wheel/click until ag-urs-resume
-        const suspendCheck = await evalJs(`(() => {
-          window.dispatchEvent(new MessageEvent('message', { data: { type: 'ag-urs-suspend' } }));
-          const afterSuspend = document.documentElement.getAttribute('data-host-suspended');
+        await evalParent(`(() => {
+          document.getElementById('rep').contentWindow.postMessage({ type: 'ag-urs-suspend' }, '*');
+          return true;
+        })()`);
+        await new Promise((r) => setTimeout(r, 60));
+        const afterSuspend = await evalJs(`(() => {
+          const s1 = document.documentElement.getAttribute('data-host-suspended');
           document.dispatchEvent(new Event('visibilitychange'));
           window.dispatchEvent(new Event('wheel'));
-          const afterVisChange = document.documentElement.getAttribute('data-host-suspended');
-          window.dispatchEvent(new MessageEvent('message', { data: { type: 'ag-urs-resume' } }));
-          const afterResume = document.documentElement.getAttribute('data-host-suspended');
-          return { afterSuspend, afterVisChange, afterResume };
+          const s2 = document.documentElement.getAttribute('data-host-suspended');
+          return { afterSuspend: s1, afterVisChange: s2 };
         })()`);
+        await evalParent(`(() => {
+          document.getElementById('rep').contentWindow.postMessage({ type: 'ag-urs-resume' }, '*');
+          return true;
+        })()`);
+        await new Promise((r) => setTimeout(r, 60));
+        const afterResume = await evalJs(
+          `document.documentElement.getAttribute('data-host-suspended')`
+        );
+        const suspendCheck = { ...afterSuspend, afterResume };
         assert.equal(
           suspendCheck.afterSuspend,
           '1',
@@ -7557,6 +7659,12 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
           'ag-urs-resume must cleanly clear suspended guard'
         );
       } finally {
+        try {
+          if (iframeCdp && typeof iframeCdp.close === 'function') iframeCdp.close();
+        } catch {}
+        try {
+          fixtureServer.close();
+        } catch {}
         await terminateHeadlessBrowserTree(proc, cdp);
         fs.rmSync(cdpTmp, { recursive: true, force: true });
         fs.rmSync(userDataDir, { recursive: true, force: true });

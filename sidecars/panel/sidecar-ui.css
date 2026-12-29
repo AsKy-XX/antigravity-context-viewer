@@ -895,7 +895,7 @@ select.ag-sc-select-native-proxy {
   cursor: pointer;
   text-align: left;
   outline: none;
-  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  transition: border-color 0.12s ease;
 }
 
 .ag-sc-dd-opt:hover:not(:disabled),

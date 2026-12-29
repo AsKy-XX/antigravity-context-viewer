@@ -83016,14 +83016,17 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   function hasPassedUnfullQuotaBucket(snap, nowMs = Date.now()) {
     if (!snap || typeof snap !== 'object') return false;
     for (const p of (snap.pools || [])) {
+      if (!p || typeof p !== 'object' || p.disabled === true || p.noPermission === true || p.no_permission === true) continue;
       for (const b of (p.buckets || [])) {
-        if (!b || typeof b !== 'object') continue;
+        if (!b || typeof b !== 'object' || b.disabled === true || b.noPermission === true || b.no_permission === true) continue;
         let resetAtMs = Number(b.resetAtMs);
         if ((!Number.isFinite(resetAtMs) || resetAtMs <= 0) && typeof (b.resetTimeIso || b.resetTime) === 'string') {
           resetAtMs = Date.parse(b.resetTimeIso || b.resetTime);
         }
         if (!Number.isFinite(resetAtMs) || resetAtMs <= 0 || resetAtMs > nowMs - 5000) continue;
-        const frac = Number(b.remainingFraction);
+        const rawFrac = b.remainingFraction;
+        const hasNumFrac = rawFrac !== null && rawFrac !== undefined && rawFrac !== '' && typeof rawFrac !== 'boolean';
+        const frac = hasNumFrac ? Number(rawFrac) : NaN;
         if ((Number.isFinite(frac) && frac >= 0 && frac < 1) || b.isExhausted === true) {
           return true;
         }
@@ -83303,6 +83306,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       : (host.getAttribute('data-window-active') === 'false' || (typeof document !== 'undefined' && Boolean(document.hidden)));
     const gateNowMs = Number.isFinite(Number(meta.nowMs)) ? Number(meta.nowMs) : Date.now();
 
+    let recoveryBypassApplied = false;
     if (meta._legacyTestBypass !== true) {
       const allowEmptySwitchRefresh = Boolean(
         meta.allowEmptyCacheOnAccountSwitch === true
@@ -83327,7 +83331,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         && (!quotaState.lastSuccessAtMs || (gateNowMs - quotaState.lastSuccessAtMs) >= 30000)
       );
       if (allowRecoveryRefresh) {
-        lastQuotaRecoveryBypassAtMs = gateNowMs;
+        recoveryBypassApplied = true;
         meta = { ...meta, _resolvedAllowRecoveryRefresh: true };
       }
       if (!allowEmptySwitchRefresh && !allowEmptyColdRetry && !allowRecoveryRefresh) {
@@ -83379,6 +83383,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         }
         return quotaInFlightEntry.promise;
       }
+    }
+
+    if (recoveryBypassApplied) {
+      lastQuotaRecoveryBypassAtMs = gateNowMs;
     }
 
     const isSilent = Boolean(meta.silent) && !isManual;
@@ -91605,9 +91613,25 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         const stepCount = scanMatchesRoute && Number.isFinite(Number(state.scan?.session?.steps))
           ? Number(state.scan.session.steps)
           : (scanHydrated && Number.isFinite(Number(state.count)) && Number(state.count) > 0 ? Number(state.count) : null);
-        const stepSig = scanMatchesRoute
-          ? String(state.scan?.lastStepSignature || state.turnState?.lastStepSignature || '')
-          : String(state.turnState?.lastStepSignature || '');
+        const turnMatchesRoute = Boolean(
+          normCid
+          && state.turnState
+          && sameRouteId(state.turnState.cascadeId || state.turnState.conversationId || '', normCid)
+        );
+        const turnSteps = turnMatchesRoute && Number.isFinite(Number(state.turnState?.stepCount))
+          ? Number(state.turnState.stepCount)
+          : -1;
+        const scanSteps = scanMatchesRoute && Number.isFinite(Number(state.scan?.session?.steps))
+          ? Number(state.scan.session.steps)
+          : -1;
+        const preferTurnStepSig = Boolean(
+          turnMatchesRoute && state.turnState?.lastStepSignature && turnSteps >= scanSteps
+        );
+        const stepSig = preferTurnStepSig
+          ? String(state.turnState.lastStepSignature)
+          : (scanMatchesRoute
+            ? String(state.scan?.lastStepSignature || state.turnState?.lastStepSignature || '')
+            : String(state.turnState?.lastStepSignature || ''));
         const streamProgressSig = [
           state.turnState?.streamBytes ?? '',
           state.turnState?.thinkingChars ?? '',

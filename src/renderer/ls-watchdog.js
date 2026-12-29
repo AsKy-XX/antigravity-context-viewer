@@ -280,13 +280,36 @@ const {
     return null;
   }
 
+  function hasHostSummarySubagentFlag(info) {
+    if (!info || typeof info !== 'object') return false;
+    if (
+      info.hasRunningSubagents === true
+      || info.has_running_subagents === true
+      || info.hasActiveChildren === true
+      || info.has_active_children === true
+    ) {
+      return true;
+    }
+    const activeSubCount = Number(info.activeSubagentCount ?? info.active_subagent_count ?? 0);
+    return Number.isFinite(activeSubCount) && activeSubCount > 0;
+  }
+
   function buildHostSummarySig(info) {
     if (!info || typeof info !== 'object') return '';
     const steps = Number.isFinite(Number(info.stepCount)) ? Number(info.stepCount) : '';
     const modRaw = info.lastModifiedTime || info.updatedAt || '';
     const modMs = modRaw ? (Date.parse(String(modRaw)) || 0) : 0;
     const st = String(info.status ?? '').trim().toUpperCase();
-    return `${steps}|${modMs}|${st}`;
+    const bgRaw = Number(
+      info.backgroundTaskCount
+      ?? info.background_task_count
+      ?? info.activeBackgroundTaskCount
+      ?? info.active_background_task_count
+      ?? 0
+    );
+    const bgCount = Number.isFinite(bgRaw) && bgRaw > 0 ? bgRaw : 0;
+    const hasSub = hasHostSummarySubagentFlag(info) ? 1 : 0;
+    return `${steps}|${modMs}|${st}|${bgCount}|${hasSub}`;
   }
 
   function lookupHostRawSummary(hostLive, cid) {
@@ -300,19 +323,55 @@ const {
     return null;
   }
 
-  function isHostSummaryWaitingAsync(info) {
-    if (!info || typeof info !== 'object') return false;
-    if (
-      info.hasRunningSubagents === true
-      || info.has_running_subagents === true
-      || info.hasActiveChildren === true
-      || info.has_active_children === true
-    ) {
-      return true;
+  function isHostSummaryWaitingAsync(info, nowMs = 0, hostLive = null, cid = '', staleThresholdMs = 45000) {
+    if (!hasHostSummarySubagentFlag(info)) return false;
+    if (!(nowMs > 0)) return true;
+    const cidLower = normalizeCascadeId(cid);
+    const rawSummaries = hostLive?.rawSummaries;
+    if (cidLower && rawSummaries && typeof rawSummaries === 'object') {
+      let runningChildren = 0;
+      let liveChildren = 0;
+      for (const [rawId, chInfo] of Object.entries(rawSummaries)) {
+        const chLower = normalizeCascadeId(rawId);
+        if (!chLower || chLower === cidLower || !chInfo || typeof chInfo !== 'object') continue;
+        if (chInfo.annotations?.archived === true) continue;
+        const tm = chInfo.trajectoryMetadata && typeof chInfo.trajectoryMetadata === 'object'
+          ? chInfo.trajectoryMetadata
+          : (chInfo.trajectory_metadata && typeof chInfo.trajectory_metadata === 'object' ? chInfo.trajectory_metadata : null);
+        const parentRef = normalizeCascadeId(
+          tm?.parentConversationId || tm?.parentCascadeId || tm?.parent_conversation_id || tm?.parent_cascade_id
+          || chInfo.parentConversationId || chInfo.parentCascadeId || chInfo.parent_conversation_id || chInfo.parent_cascade_id || ''
+        );
+        const rootRef = normalizeCascadeId(
+          tm?.rootConversationId || tm?.rootCascadeId || tm?.root_conversation_id || tm?.root_cascade_id
+          || chInfo.rootConversationId || chInfo.rootCascadeId || chInfo.root_conversation_id || chInfo.root_cascade_id || ''
+        );
+        if (parentRef !== cidLower && rootRef !== cidLower) continue;
+        const chStVal = chInfo.status;
+        const chStStr = typeof chStVal === 'string' ? chStVal.trim().toUpperCase() : '';
+        const chWaitingArr = Array.isArray(chInfo.waitingSteps)
+          ? chInfo.waitingSteps
+          : (Array.isArray(chInfo.waiting_steps) ? chInfo.waiting_steps : null);
+        const chIsWaiting = Boolean((chWaitingArr && chWaitingArr.length > 0) || /WAITING|CANCELING/i.test(chStStr) || chStVal === 3);
+        const chIsRunning = !chIsWaiting && Boolean(
+          chStVal === 2 || chStVal === 4 || chStStr.includes('RUNNING') || chStStr.includes('BUSY') || chStStr.includes('EXECUTING') || chStStr.includes('STREAMING')
+        );
+        if (!chIsRunning) continue;
+        runningChildren += 1;
+        const chModMs = Date.parse(chInfo.lastModifiedTime || chInfo.updatedAt || chInfo.createdTime || '') || 0;
+        if (chModMs === 0 || (nowMs - chModMs) < staleThresholdMs) {
+          liveChildren += 1;
+        }
+      }
+      if (runningChildren > 0) {
+        return liveChildren > 0;
+      }
     }
-    const activeSubCount = Number(info.activeSubagentCount ?? info.active_subagent_count ?? 0);
-    if (Number.isFinite(activeSubCount) && activeSubCount > 0) return true;
-    return false;
+    const modMs = Date.parse(info.lastModifiedTime || info.updatedAt || info.createdTime || '') || 0;
+    if (modMs > 0 && (nowMs - modMs) >= 180000) {
+      return false;
+    }
+    return true;
   }
 
   function isHostSummarySubagent(info) {
@@ -879,7 +938,10 @@ const {
 
       for (const cid of runningSet) {
         const info = lookupHostRawSummary(hostLive, cid);
-        if (waitingSet.has(cid) || asyncWaitingSet.has(cid) || cancelingSet.has(cid) || archivedSet.has(cid) || isHostSummaryWaitingAsync(info)) {
+        const subFlagRevoked = hasHostSummarySubagentFlag(info) && !isHostSummaryWaitingAsync(info, now, hostLive, cid, cfg.fleetBgStallMs);
+        const cidAsyncWaiting = (!subFlagRevoked && asyncWaitingSet.has(cid))
+          || isHostSummaryWaitingAsync(info, now, hostLive, cid, cfg.fleetBgStallMs);
+        if (waitingSet.has(cid) || cidAsyncWaiting || cancelingSet.has(cid) || archivedSet.has(cid)) {
           cascadeTracks.delete(cid);
           continue;
         }
@@ -896,6 +958,7 @@ const {
             lastProgressAt: now,
             lastStepCount: stepCount,
             lastStepSignature: '',
+            lastInputStepSig: '',
             lastProbeAt: 0,
             lastProbeStalledMs: 0,
             initialProbeDone: false,
@@ -937,7 +1000,10 @@ const {
       for (const [cid, entry] of Array.from(cascadeTracks.entries())) {
         if (cid === activeCid) continue;
         const info = lookupHostRawSummary(hostLive, cid);
-        if (!runningSet.has(cid) || waitingSet.has(cid) || asyncWaitingSet.has(cid) || cancelingSet.has(cid) || archivedSet.has(cid) || isHostSummaryWaitingAsync(info)) {
+        const subFlagRevoked = hasHostSummarySubagentFlag(info) && !isHostSummaryWaitingAsync(info, now, hostLive, cid, cfg.fleetBgStallMs);
+        const cidAsyncWaiting = (!subFlagRevoked && asyncWaitingSet.has(cid))
+          || isHostSummaryWaitingAsync(info, now, hostLive, cid, cfg.fleetBgStallMs);
+        if (!runningSet.has(cid) || waitingSet.has(cid) || cidAsyncWaiting || cancelingSet.has(cid) || archivedSet.has(cid)) {
           cascadeTracks.delete(cid);
           const pendingSend = pendingSendSlaByCascade.get(cid);
           if (pendingSend && !pendingSend.rpcInFlight && !pendingSend.wsAbnormallyClosed) {
@@ -1116,11 +1182,15 @@ const {
         snapshot.isWaitingForUser === true
         || (activeCid && hostLive?.waitingIds?.has?.(activeCid))
       );
-      const isWaitingAsyncTask = Boolean(
-        snapshot.isWaitingAsyncTask === true
-        || (activeCid && hostLive?.asyncWaitingIds?.has?.(activeCid))
-        || isHostSummaryWaitingAsync(activeRawSummary)
-      );
+      const activeSubFlagRevoked = hasHostSummarySubagentFlag(activeRawSummary)
+        && !isHostSummaryWaitingAsync(activeRawSummary, now, hostLive, activeCid, cfg.fleetBgStallMs);
+      const isWaitingAsyncTask = activeSubFlagRevoked
+        ? false
+        : Boolean(
+          snapshot.isWaitingAsyncTask === true
+          || (activeCid && hostLive?.asyncWaitingIds?.has?.(activeCid))
+          || isHostSummaryWaitingAsync(activeRawSummary, now, hostLive, activeCid, cfg.fleetBgStallMs)
+        );
       const scanHydrated = snapshot.scanHydrated !== false;
       const hasObservedStepCount = scanHydrated
         && snapshot.stepCount !== null
@@ -1388,6 +1458,7 @@ const {
               lastProgressAt: now,
               lastStepCount: observedStepCount !== null ? observedStepCount : activeSummarySteps,
               lastStepSignature: stepSig,
+              lastInputStepSig: stepSig,
               lastProbeAt: 0,
               lastProbeStalledMs: 0,
               initialProbeDone: false,
@@ -1429,7 +1500,10 @@ const {
             } else if (activeSummarySteps > entry.lastStepCount) {
               entry.lastStepCount = activeSummarySteps;
             }
-            if (stepSig) entry.lastStepSignature = stepSig;
+            if (stepSig && stepSig !== entry.lastInputStepSig) {
+              entry.lastInputStepSig = stepSig;
+              entry.lastStepSignature = stepSig;
+            }
             entry.lastSeenAt = now;
           }
 
@@ -1473,7 +1547,7 @@ const {
               cascadeId: activeCid,
               stalledMs: effectiveProbeStalledMs,
               ...(probeStepCount !== undefined ? { lastStepCount: probeStepCount } : {}),
-              lastStepSignature: stepSig || entry.lastStepSignature || '',
+              lastStepSignature: entry.lastStepSignature || stepSig || '',
               expectedRunning: true
             }, (res) => {
               const cur = cascadeTracks.get(activeCid);
@@ -1541,10 +1615,12 @@ const {
         if (cid === activeCid) continue;
         if (hostLive?.cancelingIds?.has?.(cid) || hostLive?.archivedIds?.has?.(cid)) continue;
         const bgSummary = lookupHostRawSummary(hostLive, cid);
+        const bgSubFlagRevoked = hasHostSummarySubagentFlag(bgSummary)
+          && !isHostSummaryWaitingAsync(bgSummary, now, hostLive, cid, cfg.fleetBgStallMs);
         const bgBlocked = Boolean(
           hostLive?.waitingIds?.has?.(cid)
-          || hostLive?.asyncWaitingIds?.has?.(cid)
-          || isHostSummaryWaitingAsync(bgSummary)
+          || (!bgSubFlagRevoked && hostLive?.asyncWaitingIds?.has?.(cid))
+          || isHostSummaryWaitingAsync(bgSummary, now, hostLive, cid, cfg.fleetBgStallMs)
         );
         const track = cascadeTracks.get(cid);
         const bgStepCount = track && track.lastStepCount > 0 ? track.lastStepCount : null;

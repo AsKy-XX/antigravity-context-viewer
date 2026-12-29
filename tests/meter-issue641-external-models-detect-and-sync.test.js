@@ -14,7 +14,10 @@ const providerCatalog = require(path.join(ROOT, 'lib', 'provider-catalog.js'));
 const customModels = require(path.join(ROOT, 'lib', 'custom-models.js'));
 const modelIcons = require(path.join(ROOT, 'lib', 'model-icons.js'));
 const meterMain = require(path.join(ROOT, 'lib', 'meter-main.js'));
-const extModelsRawSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'external-models-ui.js'), 'utf8');
+const extModelsRawSrc = fs.readFileSync(
+  path.join(ROOT, 'src', 'renderer', 'external-models-ui.js'),
+  'utf8'
+);
 
 function createRealConnectedMockDom() {
   const docListeners = new Map();
@@ -61,7 +64,9 @@ function createRealConnectedMockDom() {
   }
 
   function matchesSelector(node, sel) {
-    return String(sel || '').split(',').some((part) => matchesSimple(node, part));
+    return String(sel || '')
+      .split(',')
+      .some((part) => matchesSimple(node, part));
   }
 
   let body = null;
@@ -96,13 +101,17 @@ function createRealConnectedMockDom() {
         }
         return false;
       },
-      get id() { return attrs.get('id') || ''; },
+      get id() {
+        return attrs.get('id') || '';
+      },
       set id(v) {
         const s = String(v || '');
         if (s) attrs.set('id', s);
         else attrs.delete('id');
       },
-      get className() { return attrs.get('class') || ''; },
+      get className() {
+        return attrs.get('class') || '';
+      },
       set className(v) {
         const s = String(v || '');
         attrs.set('class', s);
@@ -128,7 +137,9 @@ function createRealConnectedMockDom() {
           attrs.set('class', Array.from(classSet).join(' '));
           return on;
         },
-        contains(item) { return classSet.has(item); }
+        contains(item) {
+          return classSet.has(item);
+        }
       },
       get textContent() {
         if (node.children.length > 0) return node.children.map((ch) => ch.textContent).join('');
@@ -155,8 +166,12 @@ function createRealConnectedMockDom() {
           node.hidden = true;
         }
       },
-      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
-      hasAttribute(k) { return attrs.has(String(k)); },
+      getAttribute(k) {
+        return attrs.has(String(k)) ? attrs.get(String(k)) : null;
+      },
+      hasAttribute(k) {
+        return attrs.has(String(k));
+      },
       removeAttribute(k) {
         attrs.delete(String(k));
         if (k === 'hidden') node.hidden = false;
@@ -201,7 +216,9 @@ function createRealConnectedMockDom() {
         }
         return false;
       },
-      matches(sel) { return matchesSelector(node, sel); },
+      matches(sel) {
+        return matchesSelector(node, sel);
+      },
       closest(sel) {
         let cur = node;
         while (cur) {
@@ -221,7 +238,9 @@ function createRealConnectedMockDom() {
         walk(node);
         return out;
       },
-      querySelector(sel) { return node.querySelectorAll(sel)[0] || null; },
+      querySelector(sel) {
+        return node.querySelectorAll(sel)[0] || null;
+      },
       addEventListener(type, fn) {
         if (!listeners.has(type)) listeners.set(type, []);
         listeners.get(type).push(fn);
@@ -238,12 +257,19 @@ function createRealConnectedMockDom() {
           target: node,
           currentTarget: node,
           defaultPrevented: false,
-          preventDefault() { this.defaultPrevented = true; },
-          stopPropagation() { this._stopped = true; },
+          preventDefault() {
+            this.defaultPrevented = true;
+          },
+          stopPropagation() {
+            this._stopped = true;
+          },
           composedPath() {
             const p = [];
             let cur = node;
-            while (cur) { p.push(cur); cur = cur.parentNode; }
+            while (cur) {
+              p.push(cur);
+              cur = cur.parentNode;
+            }
             return p;
           },
           ...ev
@@ -257,14 +283,18 @@ function createRealConnectedMockDom() {
         }
         return eventObj;
       },
-      _getListeners(type) { return listeners.get(type) || []; },
+      _getListeners(type) {
+        return listeners.get(type) || [];
+      },
       click() {
         if (!node.disabled) return node.dispatch('click');
       },
       focus() {
         if (node.ownerDocument) node.ownerDocument.activeElement = node;
       },
-      getRootNode() { return node.ownerDocument; }
+      getRootNode() {
+        return node.ownerDocument;
+      }
     };
     return node;
   }
@@ -272,8 +302,12 @@ function createRealConnectedMockDom() {
   doc = {
     activeElement: null,
     defaultView: null,
-    createElement(tag) { return createNode(tag, doc); },
-    createElementNS(_ns, tag) { return createNode(tag, doc); },
+    createElement(tag) {
+      return createNode(tag, doc);
+    },
+    createElementNS(_ns, tag) {
+      return createNode(tag, doc);
+    },
     addEventListener(type, fn) {
       if (!docListeners.has(type)) docListeners.set(type, []);
       docListeners.get(type).push(fn);
@@ -312,7 +346,9 @@ function loadExtModelsControllerInVm(dict = null) {
     t: (key, vars) => {
       let out = dict && Object.hasOwn(dict, key) ? dict[key] : key;
       if (vars && typeof vars === 'object') {
-        out = String(out).replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : ''));
+        out = String(out).replace(/\{(\w+)\}/g, (_, k) =>
+          vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : ''
+        );
       }
       return out;
     },
@@ -400,13 +436,21 @@ test('Issue641-1: in-flight detect syncs render signature and recovers cleanly w
 
   const rendersBeforeTick = ctrl.getState().renderCount;
   ctrl.render();
-  assert.equal(ctrl.getState().lastRenderSkipped, true, 'routine background render() during in-flight detect must skip replacing DOM');
+  assert.equal(
+    ctrl.getState().lastRenderSkipped,
+    true,
+    'routine background render() during in-flight detect must skip replacing DOM'
+  );
   assert.equal(ctrl.getState().renderCount, rendersBeforeTick);
   assert.equal(container.querySelector('.ctx-ext-provider-host'), hostBeforeDetect);
 
   ctrl.render({ force: true });
   const hostAfterForce = container.querySelector('.ctx-ext-provider-host');
-  assert.notEqual(hostAfterForce, hostBeforeDetect, 'forced render creates a new providerHost and orphans the old subtree');
+  assert.notEqual(
+    hostAfterForce,
+    hostBeforeDetect,
+    'forced render creates a new providerHost and orphans the old subtree'
+  );
   assert.equal(hostBeforeDetect.isConnected, false);
   assert.equal(container.contains(hostBeforeDetect), false);
   assert.equal(getLiveDetectBtn().getAttribute('data-detect-loading'), 'true');
@@ -431,9 +475,17 @@ test('Issue641-1: in-flight detect syncs render signature and recovers cleanly w
   await new Promise((r) => setTimeout(r, 20));
 
   assert.equal(ctrl.getState().detectLoading, false);
-  assert.equal(getLiveDetectBtn().getAttribute('data-detect-loading'), 'false', 'live detect button must exit loading state after orphan DOM race');
+  assert.equal(
+    getLiveDetectBtn().getAttribute('data-detect-loading'),
+    'false',
+    'live detect button must exit loading state after orphan DOM race'
+  );
   assert.equal(getLiveDetectBtn().getAttribute('data-action'), 'detect-models');
-  assert.equal(container.querySelectorAll('.ctx-ext-detect-item').length, 1, 'live DOM must show detected model list after orphan fallback render');
+  assert.equal(
+    container.querySelectorAll('.ctx-ext-detect-item').length,
+    1,
+    'live DOM must show detected model list after orphan fallback render'
+  );
 
   getLiveDetectBtn().click();
   assert.equal(ctrl.getState().detectLoading, true);
@@ -444,7 +496,11 @@ test('Issue641-1: in-flight detect syncs render signature and recovers cleanly w
   await new Promise((r) => setTimeout(r, 95));
   assert.equal(ctrl.getState().detectLoading, false);
   assert.ok(ctrl.getState().detectRunSeq > seqBeforeTimeout, 'timeout must increment detectRunSeq');
-  assert.equal(getLiveDetectBtn().getAttribute('data-detect-loading'), 'false', 'live detect button must exit loading state after timeout on orphaned subtree');
+  assert.equal(
+    getLiveDetectBtn().getAttribute('data-detect-loading'),
+    'false',
+    'live detect button must exit loading state after timeout on orphaned subtree'
+  );
   const errEl = container.querySelector('.ctx-ext-detect-box .ctx-ext-feedback.is-error');
   assert.ok(errEl, 'live DOM must display timeout error box');
   assert.match(errEl.textContent, /timed out/i);
@@ -454,7 +510,11 @@ test('Issue641-1: in-flight detect syncs render signature and recovers cleanly w
     entries: [{ model: { id: 'late-stale-model', label: 'Late Stale' } }]
   });
   await new Promise((r) => setTimeout(r, 20));
-  assert.equal(container.querySelectorAll('.ctx-ext-detect-item').length, 0, 'late response after timeout must be discarded');
+  assert.equal(
+    container.querySelectorAll('.ctx-ext-detect-item').length,
+    0,
+    'late response after timeout must be discarded'
+  );
 
   getLiveDetectBtn().click();
   ctrl.render({ force: true });
@@ -507,11 +567,29 @@ test('Issue641-2: provider-catalog parses max_output_length, filters non-text ou
     effort: 'high'
   });
 
-  assert.equal(providerCatalog.derive({ id: 'sensenova-img-1', output_modalities: ['image'] }), undefined);
-  assert.equal(providerCatalog.derive({ id: 'sensenova-json-ocr', output_modalities: ['json'] }), undefined);
-  assert.equal(providerCatalog.derive({ id: 'sensenova-tts', output_modalities: ['audio'] }), undefined);
-  assert.equal(providerCatalog.derive({ id: 'sensenova-vid', output_modalities: ['video'] }), undefined);
-  assert.equal(providerCatalog.derive({ id: 'sensenova-emb', architecture: { output_modalities: ['embedding'] } }), undefined);
+  assert.equal(
+    providerCatalog.derive({ id: 'sensenova-img-1', output_modalities: ['image'] }),
+    undefined
+  );
+  assert.equal(
+    providerCatalog.derive({ id: 'sensenova-json-ocr', output_modalities: ['json'] }),
+    undefined
+  );
+  assert.equal(
+    providerCatalog.derive({ id: 'sensenova-tts', output_modalities: ['audio'] }),
+    undefined
+  );
+  assert.equal(
+    providerCatalog.derive({ id: 'sensenova-vid', output_modalities: ['video'] }),
+    undefined
+  );
+  assert.equal(
+    providerCatalog.derive({
+      id: 'sensenova-emb',
+      architecture: { output_modalities: ['embedding'] }
+    }),
+    undefined
+  );
 
   const conventional = providerCatalog.derive({
     id: 'deepseek-chat',
@@ -538,19 +616,21 @@ test('Issue641-2: provider-catalog parses max_output_length, filters non-text ou
   const srv = http.createServer((req, res) => {
     if (req.url === '/v1/models') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({
-        data: [
-          {
-            id: 'sensenova-6.9-flash',
-            context_length: 1000000,
-            max_output_length: 393216,
-            input_modalities: ['text', 'image'],
-            output_modalities: ['text']
-          },
-          { id: 'sensenova-image-v2', output_modalities: ['image'] },
-          { id: 'sensenova-structured-json', output_modalities: ['json'] }
-        ]
-      }));
+      res.end(
+        JSON.stringify({
+          data: [
+            {
+              id: 'sensenova-6.9-flash',
+              context_length: 1000000,
+              max_output_length: 393216,
+              input_modalities: ['text', 'image'],
+              output_modalities: ['text']
+            },
+            { id: 'sensenova-image-v2', output_modalities: ['image'] },
+            { id: 'sensenova-structured-json', output_modalities: ['json'] }
+          ]
+        })
+      );
       return;
     }
     res.writeHead(404);
@@ -564,12 +644,15 @@ test('Issue641-2: provider-catalog parses max_output_length, filters non-text ou
   t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
   const cfgPath = path.join(tmpDir, 'models.json');
 
-  const detected = await providerCatalog.detect({
-    id: 'sensenova_local',
-    protocol: 'chat',
-    baseUrl: `http://127.0.0.1:${srv.address().port}/v1`,
-    apiKey: 'sk-test-local'
-  }, cfgPath);
+  const detected = await providerCatalog.detect(
+    {
+      id: 'sensenova_local',
+      protocol: 'chat',
+      baseUrl: `http://127.0.0.1:${srv.address().port}/v1`,
+      apiKey: 'sk-test-local'
+    },
+    cfgPath
+  );
   assert.equal(detected.length, 1, 'detect() must skip non-text output models');
   assert.equal(detected[0].model.id, 'sensenova-6.9-flash');
   assert.equal(detected[0].model.output, 393216);
@@ -577,13 +660,15 @@ test('Issue641-2: provider-catalog parses max_output_length, filters non-text ou
 
   const brandMeta = customModels.extractCustomModelBrandMeta({
     enabled: true,
-    providers: [{
-      id: 'sn',
-      protocol: 'chat',
-      baseUrl: 'https://token.sensenova.cn/v1',
-      enabled: true,
-      models: [{ slot: 1620, id: 'sensenova-6.9-flash', enabled: true }]
-    }]
+    providers: [
+      {
+        id: 'sn',
+        protocol: 'chat',
+        baseUrl: 'https://token.sensenova.cn/v1',
+        enabled: true,
+        models: [{ slot: 1620, id: 'sensenova-6.9-flash', enabled: true }]
+      }
+    ]
   });
   assert.equal(brandMeta[0]?.supportsEffort, true);
 });
@@ -643,7 +728,11 @@ test('Issue641-3: non-destructive Sync Existing Metadata updates context/output/
         savedPayload = structuredClone(req.save);
         return {
           ok: true,
-          config: { enabled: req.save.enabled, subagentRouting: req.save.subagentRouting, providers: req.save.providers },
+          config: {
+            enabled: req.save.enabled,
+            subagentRouting: req.save.subagentRouting,
+            providers: req.save.providers
+          },
           presets: [],
           prices: {},
           lsAttached: true,
@@ -699,7 +788,10 @@ test('Issue641-3: non-destructive Sync Existing Metadata updates context/output/
   await new Promise((r) => setTimeout(r, 20));
 
   const syncBtn = container.querySelector('[data-action="sync-existing-metadata"]');
-  assert.ok(syncBtn, 'Sync Existing Metadata button must appear when detected models match already-added models');
+  assert.ok(
+    syncBtn,
+    'Sync Existing Metadata button must appear when detected models match already-added models'
+  );
   assert.equal(ctrl.getState().isDirty, false);
 
   syncBtn.click();
@@ -725,7 +817,11 @@ test('Issue641-3: non-destructive Sync Existing Metadata updates context/output/
   assert.equal(pro.context, 512000);
   assert.equal(pro.output, 131072);
   assert.equal(pro.vision, false);
-  assert.deepEqual(pro.levels, ['low', 'high'], 'existing configured levels must not be overwritten');
+  assert.deepEqual(
+    pro.levels,
+    ['low', 'high'],
+    'existing configured levels must not be overwritten'
+  );
   assert.equal(pro.effort, 'low', 'configured effort must not be overwritten');
   assert.equal(pro.label, 'My Pro Alias');
   assert.equal(pro.enabled, true);
@@ -759,36 +855,66 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
         style: { cssText: '' },
         disabled: false,
         _text: nodeType === 3 ? String(textVal || '') : '',
-        get id() { return attrs.get('id') || ''; },
-        set id(v) { node.setAttribute('id', v); },
-        get className() { return Array.from(classes).join(' '); },
+        get id() {
+          return attrs.get('id') || '';
+        },
+        set id(v) {
+          node.setAttribute('id', v);
+        },
+        get className() {
+          return Array.from(classes).join(' ');
+        },
         set className(v) {
           classes.clear();
-          String(v || '').split(/\s+/).filter(Boolean).forEach((c) => classes.add(c));
+          String(v || '')
+            .split(/\s+/)
+            .filter(Boolean)
+            .forEach((c) => classes.add(c));
           attrs.set('class', Array.from(classes).join(' '));
         },
         classList: {
-          add(...cs) { cs.forEach((c) => classes.add(c)); },
-          remove(...cs) { cs.forEach((c) => classes.delete(c)); },
-          contains(c) { return classes.has(c); }
+          add(...cs) {
+            cs.forEach((c) => classes.add(c));
+          },
+          remove(...cs) {
+            cs.forEach((c) => classes.delete(c));
+          },
+          contains(c) {
+            return classes.has(c);
+          }
         },
         get attributes() {
-          return Array.from(attrs.entries()).map(([name, value]) => ({ name, value, namespaceURI: null }));
+          return Array.from(attrs.entries()).map(([name, value]) => ({
+            name,
+            value,
+            namespaceURI: null
+          }));
         },
         setAttribute(k, v) {
           attrs.set(String(k), String(v));
           if (k === 'class') {
             classes.clear();
-            String(v).split(/\s+/).filter(Boolean).forEach((c) => classes.add(c));
+            String(v)
+              .split(/\s+/)
+              .filter(Boolean)
+              .forEach((c) => classes.add(c));
           }
           if (String(k).startsWith('data-')) {
-            const camel = String(k).slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+            const camel = String(k)
+              .slice(5)
+              .replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
             node.dataset[camel] = String(v);
           }
         },
-        getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
-        hasAttribute(k) { return attrs.has(String(k)); },
-        removeAttribute(k) { attrs.delete(String(k)); },
+        getAttribute(k) {
+          return attrs.has(String(k)) ? attrs.get(String(k)) : null;
+        },
+        hasAttribute(k) {
+          return attrs.has(String(k));
+        },
+        removeAttribute(k) {
+          attrs.delete(String(k));
+        },
         get textContent() {
           if (node.nodeType === 3) return node._text;
           if (node.childNodes.length === 0) return node._text;
@@ -801,8 +927,12 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
             node.childNodes = [];
           }
         },
-        get firstChild() { return node.childNodes[0] || null; },
-        get lastElementChild() { return node.children[node.children.length - 1] || null; },
+        get firstChild() {
+          return node.childNodes[0] || null;
+        },
+        get lastElementChild() {
+          return node.children[node.children.length - 1] || null;
+        },
         get previousElementSibling() {
           if (!node.parentElement) return null;
           const idx = node.parentElement.children.indexOf(node);
@@ -811,12 +941,16 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
         get nextElementSibling() {
           if (!node.parentElement) return null;
           const idx = node.parentElement.children.indexOf(node);
-          return idx >= 0 && idx + 1 < node.parentElement.children.length ? node.parentElement.children[idx + 1] : null;
+          return idx >= 0 && idx + 1 < node.parentElement.children.length
+            ? node.parentElement.children[idx + 1]
+            : null;
         },
         get isConnected() {
           let cur = node;
           while (cur.parentElement) cur = cur.parentElement;
-          return Boolean(cur.tagName && ['html', 'body', 'head'].includes(cur.tagName.toLowerCase()));
+          return Boolean(
+            cur.tagName && ['html', 'body', 'head'].includes(cur.tagName.toLowerCase())
+          );
         },
         appendChild(ch) {
           if (!ch) return ch;
@@ -827,7 +961,9 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
           if (ch.nodeType === 1) node.children.push(ch);
           return ch;
         },
-        append(...items) { for (const it of items) node.appendChild(it); },
+        append(...items) {
+          for (const it of items) node.appendChild(it);
+        },
         prepend(ch) {
           if (!ch) return;
           if (ch.parentElement) ch.remove();
@@ -877,37 +1013,45 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
           listeners.get(type).push(fn);
         },
         matches(sel) {
-          return String(sel || '').split(',').map((s) => s.trim()).filter(Boolean).some((part) => {
-            if (node.nodeType !== 1) return false;
-            let rest = part;
-            if (rest.includes(':not(')) {
-              const negs = [];
-              rest = rest.replace(/:not\(([^)]+)\)/g, (_, inner) => { negs.push(inner); return ''; });
-              for (const n of negs) if (node.matches(n)) return false;
-            }
-            if (rest.endsWith(':empty')) {
-              if (node.children.length > 0 || node.textContent.length > 0) return false;
-              rest = rest.slice(0, -6);
-            }
-            const tagM = rest.match(/^([a-zA-Z0-9_-]+)/);
-            if (tagM) {
-              if (node.tagName.toLowerCase() !== tagM[1].toLowerCase()) return false;
-              rest = rest.slice(tagM[1].length);
-            }
-            const idRe = /#([a-zA-Z0-9_-]+)/g;
-            let m;
-            while ((m = idRe.exec(rest)) !== null) if (node.id !== m[1]) return false;
-            rest = rest.replace(idRe, '');
-            const clsRe = /\.([a-zA-Z0-9_-]+)/g;
-            while ((m = clsRe.exec(rest)) !== null) if (!node.classList.contains(m[1])) return false;
-            rest = rest.replace(clsRe, '');
-            const attrRe = /\[([^\]=]+)(?:="([^"]*)")?\]/g;
-            while ((m = attrRe.exec(rest)) !== null) {
-              const val = node.getAttribute(m[1]);
-              if (m[2] !== undefined ? val !== m[2] : val === null) return false;
-            }
-            return true;
-          });
+          return String(sel || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .some((part) => {
+              if (node.nodeType !== 1) return false;
+              let rest = part;
+              if (rest.includes(':not(')) {
+                const negs = [];
+                rest = rest.replace(/:not\(([^)]+)\)/g, (_, inner) => {
+                  negs.push(inner);
+                  return '';
+                });
+                for (const n of negs) if (node.matches(n)) return false;
+              }
+              if (rest.endsWith(':empty')) {
+                if (node.children.length > 0 || node.textContent.length > 0) return false;
+                rest = rest.slice(0, -6);
+              }
+              const tagM = rest.match(/^([a-zA-Z0-9_-]+)/);
+              if (tagM) {
+                if (node.tagName.toLowerCase() !== tagM[1].toLowerCase()) return false;
+                rest = rest.slice(tagM[1].length);
+              }
+              const idRe = /#([a-zA-Z0-9_-]+)/g;
+              let m;
+              while ((m = idRe.exec(rest)) !== null) if (node.id !== m[1]) return false;
+              rest = rest.replace(idRe, '');
+              const clsRe = /\.([a-zA-Z0-9_-]+)/g;
+              while ((m = clsRe.exec(rest)) !== null)
+                if (!node.classList.contains(m[1])) return false;
+              rest = rest.replace(clsRe, '');
+              const attrRe = /\[([^\]=]+)(?:="([^"]*)")?\]/g;
+              while ((m = attrRe.exec(rest)) !== null) {
+                const val = node.getAttribute(m[1]);
+                if (m[2] !== undefined ? val !== m[2] : val === null) return false;
+              }
+              return true;
+            });
         },
         closest(sel) {
           let cur = node;
@@ -928,7 +1072,9 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
           walk(node);
           return out;
         },
-        querySelector(sel) { return node.querySelectorAll(sel)[0] || null; },
+        querySelector(sel) {
+          return node.querySelectorAll(sel)[0] || null;
+        },
         cloneDeep() {
           const cl = createNode(node.tagName, node.nodeType, node._text);
           for (const [k, v] of attrs.entries()) cl.setAttribute(k, v);
@@ -972,7 +1118,7 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
       },
       dispatchEvent(ev) {
         dispatched.push(ev.type);
-        for (const fn of (winListeners.get(ev.type) || [])) fn(ev);
+        for (const fn of winListeners.get(ev.type) || []) fn(ev);
       }
     };
     class DOMParser {
@@ -1030,7 +1176,11 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
     env.ctx
   );
 
-  assert.equal(hydrateCalls, 1, 'opening model picker before async hydration must trigger onEnsureHydrated');
+  assert.equal(
+    hydrateCalls,
+    1,
+    'opening model picker before async hydration must trigger onEnsureHydrated'
+  );
   assert.equal(env.dispatched.includes('cv:ensure-custom-models-bound'), false);
 
   env.ctx.__labels = [
@@ -1053,7 +1203,11 @@ test('Issue161-1: model-icons dispatches cv:ensure-custom-models-bound even with
   dsRow.appendChild(dsLbl);
   panel.appendChild(dsRow);
   handle.repaint();
-  assert.equal(panel.dataset.cvAutoRefreshed, undefined, 'once custom model appears, cvAutoRefreshed resets for future portal reuse');
+  assert.equal(
+    panel.dataset.cvAutoRefreshed,
+    undefined,
+    'once custom model appears, cvAutoRefreshed resets for future portal reuse'
+  );
 
   handle.dispose();
 });
@@ -1063,30 +1217,33 @@ test('Issue161-2: meter-main handles ensureBound action and rebinds LS after res
   t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
   const cfgFile = path.join(tmpDir, 'context-viewer-models.json');
 
-  customModels.saveConfig({
-    enabled: true,
-    providers: [
-      {
-        id: 'official_deepseek',
-        name: 'DeepSeek',
-        preset: 'deepseek',
-        protocol: 'chat',
-        baseUrl: 'https://api.deepseek.com/v1',
-        apiKey: 'sk-test-issue161',
-        enabled: true,
-        models: [
-          {
-            slot: 1630,
-            id: 'deepseek-flash',
-            label: 'DeepSeek-V4.1-Flash 1214',
-            effort: 'high',
-            levels: ['none', 'low', 'high', 'max'],
-            enabled: true
-          }
-        ]
-      }
-    ]
-  }, cfgFile);
+  customModels.saveConfig(
+    {
+      enabled: true,
+      providers: [
+        {
+          id: 'official_deepseek',
+          name: 'DeepSeek',
+          preset: 'deepseek',
+          protocol: 'chat',
+          baseUrl: 'https://api.deepseek.com/v1',
+          apiKey: 'sk-test-issue161',
+          enabled: true,
+          models: [
+            {
+              slot: 1630,
+              id: 'deepseek-flash',
+              label: 'DeepSeek-V4.1-Flash 1214',
+              effort: 'high',
+              levels: ['none', 'low', 'high', 'max'],
+              enabled: true
+            }
+          ]
+        }
+      ]
+    },
+    cfgFile
+  );
 
   const boundRes = await meterMain.handleCustomModelsAction(
     { ensureBound: true },
@@ -1094,12 +1251,16 @@ test('Issue161-2: meter-main handles ensureBound action and rebinds LS after res
   );
   t.after(async () => {
     try {
-      await require(path.join(ROOT, 'lib', 'cloudcode-proxy.js')).getSharedCloudCodeProxy().stop({ restoreUpstream: false });
-    } catch { }
+      await require(path.join(ROOT, 'lib', 'cloudcode-proxy.js'))
+        .getSharedCloudCodeProxy()
+        .stop({ restoreUpstream: false });
+    } catch {}
   });
   assert.equal(boundRes.ok, true);
   assert.equal(boundRes.modelsEnabled, true);
-  assert.ok(Array.isArray(boundRes.brandMeta) && boundRes.brandMeta.some((m) => m.id === 'deepseek-flash'));
+  assert.ok(
+    Array.isArray(boundRes.brandMeta) && boundRes.brandMeta.some((m) => m.id === 'deepseek-flash')
+  );
 
   let customOnlyRebindCalls = 0;
   meterMain.resetLsWatchdogStateForTest();
@@ -1114,14 +1275,22 @@ test('Issue161-2: meter-main handles ensureBound action and rebinds LS after res
       getLsPort: () => 52345,
       setIntentionalTermination: () => {}
     },
-    _terminateHostProc: async () => { curPid = 8102; },
+    _terminateHostProc: async () => {
+      curPid = 8102;
+    },
     cloudCodeProxy: {
       getStatus: () => ({ enabled: false, customModelsEnabled: true }),
-      ensureLanguageServerBound: async () => { customOnlyRebindCalls += 1; }
+      ensureLanguageServerBound: async () => {
+        customOnlyRebindCalls += 1;
+      }
     }
   });
   assert.equal(restartRes.ok, true);
-  assert.equal(customOnlyRebindCalls, 1, 'LS restart must rebind proxy when customModelsEnabled is true even if context override proxy is off');
+  assert.equal(
+    customOnlyRebindCalls,
+    1,
+    'LS restart must rebind proxy when customModelsEnabled is true even if context override proxy is off'
+  );
   meterMain.resetLsWatchdogStateForTest();
 
   const rendererMainSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'main.js'), 'utf8');
@@ -1133,7 +1302,10 @@ test('Issue161-2: meter-main handles ensureBound action and rebinds LS after res
 });
 
 test('Issue641-4: zero ordinary JS comments across all modified source files and this regression test', () => {
-  const w56Src = fs.readFileSync(path.join(ROOT, 'tests', 'meter-w56-trace-requests-collab-collapse.test.js'), 'utf8');
+  const w56Src = fs.readFileSync(
+    path.join(ROOT, 'tests', 'meter-w56-trace-requests-collab-collapse.test.js'),
+    'utf8'
+  );
   const scannerBody = w56Src.slice(
     w56Src.indexOf('function scanOrdinaryCommentsLexical(src)'),
     w56Src.indexOf('function paethPredictor(')
@@ -1151,6 +1323,10 @@ test('Issue641-4: zero ordinary JS comments across all modified source files and
   for (const rel of targets) {
     const code = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     const hits = scanFn(code);
-    assert.deepEqual(hits, [], `Unexpected ordinary comments in ${rel}: ${JSON.stringify(hits.slice(0, 5))}`);
+    assert.deepEqual(
+      hits,
+      [],
+      `Unexpected ordinary comments in ${rel}: ${JSON.stringify(hits.slice(0, 5))}`
+    );
   }
 });

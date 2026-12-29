@@ -484,7 +484,9 @@ test('Export V2-3: static-png / static-pdf rendering preserves full visual fidel
   assert.ok(!/<script\b/i.test(hPng));
   assert.ok(!/<script\b/i.test(hPdf));
   assert.ok(
-    hInteractive.includes('if(ev.source&&ev.source!==window.parent)return;'),
+    hInteractive.includes(
+      'if(!ev.source||ev.source!==window.parent||window.parent===window)return;'
+    ),
     'postMessage must validate parent source'
   );
   assert.ok(

@@ -171,6 +171,7 @@ export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/session-storage-reclaim',
   '/ledger-details-page',
   '/ledger-claim-single-account',
+  '/ledger-rollback-last-claim',
   '/session-search-query',
   '/session-tags-action',
   '/session-bookmarks-action',

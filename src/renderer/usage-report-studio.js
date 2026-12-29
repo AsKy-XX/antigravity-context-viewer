@@ -312,7 +312,6 @@
   const VALID_STUDIO_PERIODS = new Set(['7d', '30d', '90d', '1y', 'all']);
 
   function resolvePreviewIframeSandbox(layout) {
-    // Scroll layout runs the SHA-256 CSP inline micro-engine inside an opaque null origin (without allow-same-origin).
     return layout === 'scroll' ? 'allow-scripts' : '';
   }
 
@@ -1178,7 +1177,6 @@
       if (bottom > inset && bottom <= 72) inset = bottom;
     };
     try {
-      // 1. Visible host titlebars & custom window control buttons (Minimize / Maximize / Close)
       const visibleSelectors = [
         '[data-testid="title-menu-bar"]',
         '.agy-shell > div.shrink-0',
@@ -1200,7 +1198,6 @@
         if (el.closest?.(`#${STUDIO_HOST_ID}, #${CONFIRM_HOST_ID}, #${EXPORT_DOCK_ID}`)) continue;
         considerRect(el.getBoundingClientRect(), 14);
       }
-      // 2. Layout-box titlebar check: fullpage pages hide @container/titlebar via visibility:hidden while preserving its top band height!
       const hiddenLayoutBars = doc.querySelectorAll('[class*="@container/titlebar"], [data-testid="pane-titlebar-toolbar"]');
       for (let i = 0; i < hiddenLayoutBars.length; i += 1) {
         const el = hiddenLayoutBars[i];
@@ -1209,7 +1206,6 @@
         if (st && st.display === 'none') continue;
         considerRect(el.getBoundingClientRect(), 20);
       }
-      // 3. Fullpage overlays (#ag-profile-home-page / #ag-context-insights-page) already align their top below the host titlebar
       if (typeof doc.getElementById === 'function') {
         for (const pageId of ['ag-profile-home-page', 'ag-context-insights-page']) {
           const pg = doc.getElementById(pageId);
@@ -1220,7 +1216,6 @@
           }
         }
       }
-      // 4. Desktop Windows/Linux safety floor: Antigravity uses frameless titleBarStyle:'hidden' with top-right custom controls (~40px)
       const isDesktopHost = Boolean(win?.contextMeterAPI || win?.electronAPI);
       const navStr = String(win?.navigator?.platform || win?.navigator?.userAgent || '');
       const isMac = /Mac|Darwin/i.test(navStr);
@@ -1957,7 +1952,6 @@
           ev.stopPropagation?.();
           return;
         }
-        // Prevent wheel events on backdrop / header / stage frame from bleeding into the underlying profile page
         ev.preventDefault?.();
         ev.stopPropagation?.();
       }, { passive: false });
@@ -2158,7 +2152,6 @@
       if (!ev || modalStack.length === 0) return;
       const top = modalStack[modalStack.length - 1];
       if (ev.key === 'Escape') {
-        // Allow closing Studio anytime even while a background export is running (floating dock takes over!)
         if (busy && top.id === 'public-confirm') {
           ev.preventDefault?.();
           return;
@@ -2352,8 +2345,8 @@
     const triggerHiddenIframePrint = (html) => {
       try {
         if (!doc || !doc.body) return false;
+        if (typeof html !== 'string' || /<script\b/i.test(html) || !html.includes("script-src 'none'")) return false;
         const iframe = doc.createElement('iframe');
-        // Static print HTML strictly uses script-src 'none' CSP; allow-same-origin prevents SecurityError on contentWindow.print()
         iframe.setAttribute('sandbox', 'allow-modals allow-same-origin');
         iframe.style.position = 'fixed';
         iframe.style.width = '0';
@@ -2853,7 +2846,6 @@
     };
 
     const runLegacyOrLiveHostExport = async (format, frozenQuery, job, copy) => {
-      // Zero-latency HTML export from previewCache in live-host mode when an interactive preview is already cached!
       if (format === 'html') {
         const cacheKey = makePreviewCacheKey(frozenQuery);
         const cached = previewCache.get(cacheKey);
@@ -3025,7 +3017,6 @@
           exportPollTimer = setTimeout(() => { void pollExportStatus(jobId); }, 200);
           return;
         }
-        // Fallback if custom mock returned direct completion payload
         if (startRes.savedFilename || startRes.copied) {
           exportJob.savedFilename = startRes.savedFilename || '';
           exportJob.revealToken = startRes.revealToken || '';
@@ -3347,7 +3338,6 @@
       } else if (hostEl) {
         hostEl.hidden = true;
         if (hostEl.style) hostEl.style.display = 'none';
-        // Prune excess cached HTML strings on hide to keep memory footprint lean
         while (previewCache.size > 1) {
           const oldestKey = previewCache.keys().next().value;
           if (!oldestKey || oldestKey === lastRenderedQueryKey) break;
@@ -3397,7 +3387,6 @@
       onToastExternal = typeof openOpts.onToast === 'function' ? openOpts.onToast : null;
       ensurePluginGateRegistered();
 
-      // Keep-Alive warm resume (< 10ms instant re-open without re-decoding 94 WebP assets!)
       const hostStillMounted = Boolean(
         hostEl
         && (!doc.body.contains || doc.body.contains(hostEl))

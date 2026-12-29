@@ -104,7 +104,7 @@ test('CDP Bridge: 双后端共挂同一页面时，非目标 bridgeId 静默忽�
 
   const bridgeB = liveHost.createCdpBridgeManager({
     secret: 'secret-bridge-B',
-    backendSource: 'native-sidecar',
+    backendSource: 'live-host',
     createCdpClientFn: bus.createClient,
     forwardLocalRequest: async (routePath) => {
       bridgeBForwarded += 1;
@@ -113,7 +113,7 @@ test('CDP Bridge: 双后端共挂同一页面时，非目标 bridgeId 静默忽�
   });
   const bridgeA = liveHost.createCdpBridgeManager({
     secret: 'secret-bridge-A',
-    backendSource: 'live-host',
+    backendSource: 'native-sidecar',
     createCdpClientFn: bus.createClient,
     forwardLocalRequest: async (routePath) => {
       bridgeAForwarded += 1;

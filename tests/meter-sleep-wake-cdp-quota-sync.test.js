@@ -60,27 +60,22 @@ test('CDP bridge: inconclusive probe during sleep-freeze does not poison direct-
   };
 
   try {
-    // 1. Frozen wake probe fails -> must remain inconclusive and not poison probedDirectOkByPageId
     await mgr.syncPages([page]);
     assert.equal(mgr.getActiveCount(), 0);
 
-    // 2. Once page responds again, syncPages must retry and attach
     phase = 'awake';
     await mgr.syncPages([page]);
     assert.equal(mgr.getActiveCount(), 1);
     assert.equal(attachEvalCount, 1);
 
-    // 3. Simulate laptop sleep closing WS
     assert.equal(typeof closeCb, 'function');
     closeCb();
     assert.equal(mgr.getActiveCount(), 0);
 
-    // 4. Subsequent syncPages must re-attach directly via everBridgedPageIds
     await mgr.syncPages([page]);
     assert.equal(mgr.getActiveCount(), 1);
     assert.equal(attachEvalCount, 2);
 
-    // 5. clearDirectProbeCache must remain callable for sleep-resume recovery
     assert.equal(typeof mgr.clearDirectProbeCache, 'function');
     mgr.clearDirectProbeCache();
   } finally {
@@ -137,12 +132,14 @@ test('meter-collector: non-forced query upgrades once to forceRefresh for passed
             email: 'quota-test@example.com',
             planStatus: { planInfo: { teamsTier: 'TEAMS_TIER_PRO', planName: 'Pro' } },
             cascadeModelConfigData: {
-              clientModelConfigs: [{
-                modelId: 'gemini-4-neon-high',
-                label: 'Gemini Neon (High)',
-                modelOrAlias: { model: 'MODEL_PLACEHOLDER_M532' },
-                quotaInfo: { remainingFraction: 1, resetTime: futureIso }
-              }]
+              clientModelConfigs: [
+                {
+                  modelId: 'gemini-4-neon-high',
+                  label: 'Gemini Neon (High)',
+                  modelOrAlias: { model: 'MODEL_PLACEHOLDER_M532' },
+                  quotaInfo: { remainingFraction: 1, resetTime: futureIso }
+                }
+              ]
             }
           }
         };
@@ -151,19 +148,37 @@ test('meter-collector: non-forced query upgrades once to forceRefresh for passed
         if (payload && payload.forceRefresh === true) {
           return {
             response: {
-              groups: [{
-                displayName: 'Gemini Models',
-                buckets: [{ bucketId: 'gemini-5h', window: '5h', remainingFraction: 1, resetTime: futureIso }]
-              }]
+              groups: [
+                {
+                  displayName: 'Gemini Models',
+                  buckets: [
+                    {
+                      bucketId: 'gemini-5h',
+                      window: '5h',
+                      remainingFraction: 1,
+                      resetTime: futureIso
+                    }
+                  ]
+                }
+              ]
             }
           };
         }
         return {
           response: {
-            groups: [{
-              displayName: 'Gemini Models',
-              buckets: [{ bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.17, resetTime: passedIso }]
-            }]
+            groups: [
+              {
+                displayName: 'Gemini Models',
+                buckets: [
+                  {
+                    bucketId: 'gemini-5h',
+                    window: '5h',
+                    remainingFraction: 0.17,
+                    resetTime: passedIso
+                  }
+                ]
+              }
+            ]
           }
         };
       }
@@ -171,7 +186,6 @@ test('meter-collector: non-forced query upgrades once to forceRefresh for passed
     }
   });
 
-  // 1. Stale passed-reset 17% bucket triggers exactly one automatic forceRefresh -> 100%
   const res1 = await collector.fetchQuotaSnapshotFromHost({
     origin: 'http://127.0.0.1:63648',
     source: 'auto_poll',
@@ -188,9 +202,8 @@ test('meter-collector: non-forced query upgrades once to forceRefresh for passed
   assert.equal(res1.forceRefreshApplied, true);
   assert.equal(calls.filter((c) => c.method === 'RetrieveUserQuotaSummary').length, 2);
 
-  // 2. Recovery source with allowRecoveryRefresh bypasses 15-min cooldown after >=30s
   calls = [];
-  const res2 = await collector.fetchQuotaSnapshotFromHost({
+  const resHealthyGated = await collector.fetchQuotaSnapshotFromHost({
     origin: 'http://127.0.0.1:63648',
     source: 'transport_ready',
     force: false,
@@ -202,11 +215,109 @@ test('meter-collector: non-forced query upgrades once to forceRefresh for passed
     nowMs: baseNow + 40000,
     connect: mockConnect
   });
+  assert.equal(resHealthyGated.gated, true);
+  assert.equal(resHealthyGated.fromCacheOnly, true);
+  assert.equal(calls.length, 0);
+
+  collector.resetQuotaHostCacheForTest();
+  let returnStalePassedOnForce = true;
+  const mockStaleThenRecoverConnect = async () => ({
+    origin: 'http://127.0.0.1:63648',
+    call: async (method, payload) => {
+      calls.push({ method, payload });
+      if (method === 'GetUserStatus') {
+        return {
+          userStatus: {
+            email: 'quota-test@example.com',
+            planStatus: { planInfo: { teamsTier: 'TEAMS_TIER_PRO', planName: 'Pro' } },
+            cascadeModelConfigData: {
+              clientModelConfigs: [
+                {
+                  modelId: 'gemini-4-neon-high',
+                  label: 'Gemini Neon (High)',
+                  modelOrAlias: { model: 'MODEL_PLACEHOLDER_M532' },
+                  quotaInfo: { remainingFraction: 0.17, resetTime: passedIso }
+                }
+              ]
+            }
+          }
+        };
+      }
+      if (method === 'RetrieveUserQuotaSummary') {
+        if (!returnStalePassedOnForce && payload && payload.forceRefresh === true) {
+          return {
+            response: {
+              groups: [
+                {
+                  displayName: 'Gemini Models',
+                  buckets: [
+                    {
+                      bucketId: 'gemini-5h',
+                      window: '5h',
+                      remainingFraction: 1,
+                      resetTime: futureIso
+                    }
+                  ]
+                }
+              ]
+            }
+          };
+        }
+        return {
+          response: {
+            groups: [
+              {
+                displayName: 'Gemini Models',
+                buckets: [
+                  {
+                    bucketId: 'gemini-5h',
+                    window: '5h',
+                    remainingFraction: 0.17,
+                    resetTime: passedIso
+                  }
+                ]
+              }
+            ]
+          }
+        };
+      }
+      return {};
+    }
+  });
+
+  calls = [];
+  const resSeed = await collector.fetchQuotaSnapshotFromHost({
+    origin: 'http://127.0.0.1:63648',
+    source: 'auto_poll',
+    force: false,
+    manual: false,
+    enforceAutoQuotaGate: true,
+    autoQuotaRefreshEnabled: true,
+    autoQuotaRefreshIntervalMin: 15,
+    nowMs: baseNow,
+    connect: mockStaleThenRecoverConnect
+  });
+  assert.equal(resSeed.ok, true);
+  assert.equal(resSeed.snapshot.pools[0].buckets[0].remainingFraction, 0.17);
+
+  calls = [];
+  returnStalePassedOnForce = false;
+  const res2 = await collector.fetchQuotaSnapshotFromHost({
+    origin: 'http://127.0.0.1:63648',
+    source: 'transport_ready',
+    force: false,
+    manual: false,
+    allowRecoveryRefresh: true,
+    enforceAutoQuotaGate: true,
+    autoQuotaRefreshEnabled: true,
+    autoQuotaRefreshIntervalMin: 15,
+    nowMs: baseNow + 40000,
+    connect: mockStaleThenRecoverConnect
+  });
   assert.equal(res2.ok, true);
   assert.equal(res2.gated, undefined);
   assert.ok(calls.length >= 2);
 
-  // 3. Repeated recovery request within 60s stays gated
   calls = [];
   const res3 = await collector.fetchQuotaSnapshotFromHost({
     origin: 'http://127.0.0.1:63648',
@@ -218,7 +329,7 @@ test('meter-collector: non-forced query upgrades once to forceRefresh for passed
     autoQuotaRefreshEnabled: true,
     autoQuotaRefreshIntervalMin: 15,
     nowMs: baseNow + 50000,
-    connect: mockConnect
+    connect: mockStaleThenRecoverConnect
   });
   assert.equal(res3.gated, true);
   assert.equal(calls.length, 0);
