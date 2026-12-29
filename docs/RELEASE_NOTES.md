@@ -1,20 +1,20 @@
-# v1.2.26
+# v1.2.27
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.26_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.26_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.26_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.26.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.27_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.27_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.27_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.27.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **提问导航悬浮条新增纯图标竖向胶囊样式、毛玻璃模糊度与底色深浅滑块**. 新增带文字标准浮条与 `36px` 纯图标竖向胶囊切换, 重校准默认底色为比聊天画布浅一度并收轻阴影与描边, 同时提供 `0–24px` 毛玻璃模糊度与 `-20` 至 `+25` 底色深浅微调滑块（0ms 实时预览、双击恢复默认、全量 32 语种与轻量模式自动降级）.
-- **无工作区纯对话会话补齐顶栏概览开关与右侧精简概览面板兜底**. 当会话未绑定本地工作区且缺少原生概览按钮与概览面板时, 精简模式下在顶栏自动挂载概览显示/隐藏按钮与右侧 `310px` 精简概览面板外壳, 完整承载上下文拆解与额度看板, 提问导航胶囊同步避让, 原生概览面板恢复或进入设置页时自动让位.
-- **主进程加载器自动优先读取新版 `live-runtime` 运行时包**. `getMeterSource` 与外置打包语言读取器在 Electron / `app.asar` 环境下自动校验并优先选用版本号更新且完整的 `live-runtime` 运行时文件, 消除 Windows 锁盘热更后的版本漂移与残留旧界面问题, 继续优化.
+- **Smooth 风格 13 分类短页设置、极简关于更新卡与全页面布尔开关强调色对齐**. 将设置页重构为 Smooth 风格左侧 13 分类短页导航并完整保留全部原有开关、跨分类搜索与深链跳转, 将关于与更新卡精简为默认折叠运行通道详情的轻量卡片, 同时将设置页、账号与额度页、浮窗与 Sidecar 面板全部布尔开关统一对齐 Antigravity 客户端自定义强调色.
+- **修复 Antigravity 2.43.1 概览面板与顶栏开关缺失, 新增右上角专属插件更新小提醒**. 适配 Antigravity 2.43.1 `group/sidebar-wrapper` 容器拓扑并识别折叠态 `0px` 宿主概览容器, 恢复右侧精简概览面板与顶栏开关挂载, 并在右上角顶栏新增带双环徽标的 Context Viewer 专属插件更新提醒胶囊, 与客户端本体更新明确区分且支持按版本忽略.
+- **图片与视频 `20px` 极简原生展开图标、弹窗弱边框深阴影及左下角快捷切号弹窗原生收窄**. 将聊天媒体链接旁的展开控件收轻为 `20px` 无边框极简幽灵图标, 统一淡化存储清理中心、技能管理、会话导出与报告工坊弹窗外框并强化柔和悬浮阴影, 同步弱化左下角快捷切号弹窗与触发卡边框、对齐客户端表面色与强调色, 并将弹窗宽度紧凑锁定至 `226px` 以内不越出 `240px` 左侧栏边界, 继续优化.
 
 ### 致谢
 
@@ -22,27 +22,39 @@
 
 </details>
 
-<details id="v1226-en">
+<details id="v1227-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.26_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.26_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.26_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.26.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.27_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.27_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.27_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.27.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Floating Question Navigation Icon-Only Vertical Pill, Frosted-Glass Blur & Subtle Canvas Tone Controls**. Added a `36px` pure-icon vertical pill mode alongside the standard labeled bar, recalibrated the default dark/light surface to sit one subtle step distinct from the chat canvas with softened borders and shadows, and added `0–24px` frosted-glass blur and `-20` to `+25` surface tone sliders with instant preview, double-click reset, 32-language coverage, and lite-mode backdrop-filter bypass.
-- **Workspaceless Conversation Fallback Overview Toggle & Right Pane Shell**. Automatically mounts a compact Overview show/hide toolbar button and a `310px` right-hand fallback Overview shell hosting the Context and Model Quota cards when a detached/workspaceless chat has no native overview toggle or panel, with automatic Question Nav capsule offset and instant yield when native Overview or Settings appears.
-- **Main-Process Newer `live-runtime` Bundle Priority Loader**. `getMeterSource` and packed-locale hydration automatically prefer a valid newer `live-runtime` bundle when running inside Electron / `app.asar`, eliminating stale-UI version drift when `app.asar` is locked during updates, with continued optimizations.
+- **Smooth 13-Category Settings Rail, Slim Update Card & Host-Accent Switch Alignment**. Refactored Settings into a 13-category Smooth left-rail layout with every existing toggle, cross-category search, and deep-link preserved, slimmed the About & Updates card with collapsible technical details, and aligned all boolean toggle switches across Settings, Accounts & Quota, popovers, and Sidecar to the host client's custom accent color.
+- **Antigravity 2.43.1 Overview Panel & Topbar Toggle Fix plus Top-Right ACV Update Pill**. Adapted toolbar discovery to Antigravity 2.43.1 `group/sidebar-wrapper` layouts and collapsed `0px` overview hosts to restore the right-hand compact overview pane and toggle, and added a compact top-right Context Viewer plugin update reminder pill with a distinct dual-ring emblem and per-version dismiss.
+- **Minimal `20px` Native Media Triggers, Soft-Shadow Modals & Clamped `226px` Sidebar Account Popover**. Slimmed inline image/video expanders into borderless `20px` ghost icons, softened outer borders with layered floating elevation shadows across Storage Cleanup Center, Skills Manager, Session Export, and Usage Report Studio, and softened the bottom-left account switcher borders/surface tone while clamping popover width to `226px` strictly inside the `240px` left sidebar, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.27 - 2026-12-30
+
+### 简体中文
+- Smooth 风格 13 分类短页设置、极简更新卡与全页面布尔开关强调色对齐. 重构左侧 13 分类短页导航且完整保留所有设置项与跨类搜索, 折叠默认运行通道技术详情, 并将全站布尔开关与客户端自定义强调色对齐.
+- 修复 Antigravity 2.43.1 概览面板与顶栏开关缺失并新增右上角插件更新提醒. 适配 `group/sidebar-wrapper` 拓扑与折叠态 `0px` 概览宿主以恢复右侧精简概览与顶栏开关, 新增带双环图标与按版本忽略的 Context Viewer 专属插件更新胶囊.
+- 图片视频 `20px` 极简展开图标、弹窗弱边框深阴影与左侧快捷切号 `226px` 紧凑收窄. 聊天媒体触发器收轻为无边框 `20px` 幽灵图标, 弱化存储清理中心等弹窗及左下角快捷切号边框并加深悬浮阴影、对齐客户端底色与强调色, 弹窗宽度锁定于 `240px` 左侧栏分界线内, 继续优化.
+
+### English
+- Smooth 13-category Settings rail, slim update card, and host-accent boolean switches. Rebuilt Settings into 13 focused left-rail categories with all switches and cross-category search intact, collapsed technical update details by default, and aligned all boolean switches to the client's custom accent color.
+- Antigravity 2.43.1 Overview panel and topbar toggle fix plus top-right plugin update reminder pill. Fixed `group/sidebar-wrapper` exclusion and collapsed `0px` overview host detection to restore the compact right pane and toggle, and added a distinct ACV plugin update pill with per-version dismiss.
+- Minimal `20px` ghost media triggers, softened modal borders with layered elevation shadows, and `226px` clamped sidebar account popover. Replaced pill media triggers with borderless `20px` ghost icons, softened borders across Storage Cleanup Center and sibling modals plus the bottom-left account switcher with host-aligned surface tone and deep shadows, and clamped the account popover strictly inside the `240px` left sidebar, with continued optimizations.
 
 ## v1.2.26 - 2026-12-30
 
