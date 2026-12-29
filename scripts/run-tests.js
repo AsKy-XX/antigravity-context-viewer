@@ -629,7 +629,10 @@ const TEST_FILES = [
   'tests/meter-w86-fallback-overview-and-live-source.test.js',
   'tests/meter-w87-smooth-settings-and-switch-accent.test.js',
   'tests/meter-w87-overview-fix-minimal-media-modal-update-pill.test.js',
-  'tests/meter-w87-sidebar-popover-soft-border-and-tone.test.js'
+  'tests/meter-w87-sidebar-popover-soft-border-and-tone.test.js',
+  'tests/meter-w88-integrated-account-and-overview-card.test.js',
+  'tests/meter-w88-bookmark-theme-nav-preview-skills-modal.test.js',
+  'tests/meter-w88-settings-sidebar-active-isolation.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);
@@ -692,12 +695,18 @@ function cleanupTestTempRoot() {
     if (path.dirname(resolved).toLowerCase() !== baseTempRoot.toLowerCase()) return;
     if (!path.basename(resolved).startsWith('acv-test-run-')) return;
     fs.rmSync(resolved, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
-  } catch {  }
+  } catch {}
 }
 
 process.once('exit', cleanupTestTempRoot);
-process.once('SIGINT', () => { cleanupTestTempRoot(); process.exit(130); });
-process.once('SIGTERM', () => { cleanupTestTempRoot(); process.exit(143); });
+process.once('SIGINT', () => {
+  cleanupTestTempRoot();
+  process.exit(130);
+});
+process.once('SIGTERM', () => {
+  cleanupTestTempRoot();
+  process.exit(143);
+});
 
 const SERIAL_PERF_TESTS = new Set([
   'tests/meter-session-batch-async-pipeline.test.js',
@@ -730,7 +739,9 @@ function selectShard(files, spec) {
   const index = Number(match?.[1]);
   const count = Number(match?.[2]);
   if (!match || index < 1 || index > count || count > files.length) {
-    throw new Error('Expected --shard i/n (or AG_TEST_SHARD=i/n) with 1 <= i <= n <= registered file count');
+    throw new Error(
+      'Expected --shard i/n (or AG_TEST_SHARD=i/n) with 1 <= i <= n <= registered file count'
+    );
   }
   return files.filter((_, i) => i % count === index - 1);
 }
