@@ -89,7 +89,26 @@
       exposed_projectNames: '项目名称',
       exposed_costs: 'API 费用',
       exposed_sessionTitles: '会话标题',
-      exposed_exactTimestamps: '精确时间戳'
+      exposed_exactTimestamps: '精确时间戳',
+      handoffRegionLabel: 'GitHub Pages 托管引导',
+      handoffTitlePrefilled: '已导出报告 HTML 并填入新对话（不会自动发送）',
+      handoffBodyPrefilled: '核对输入框中的部署指令后手动发送，AI 将直接原样部署 index.html 到 GitHub Pages 并返回最终公开访问网址。',
+      handoffTitleClipboard: '已导出报告 HTML，请按 {shortcut} 手动粘贴部署指令',
+      handoffBodyClipboard: '输入框暂未接受自动填入，GitHub Pages 托管指令已复制到剪贴板。请点击下方新对话输入框并按 {shortcut} 粘贴发送，AI 将原样部署 index.html 并返回公开网址。',
+      handoffTitleDraft: '已保留未发送草稿，请切至新对话按 {shortcut} 粘贴',
+      handoffBodyDraft: '检测到当前输入框有未发送内容，已为您保留原草稿并导出报告 HTML。托管指令已复制到剪贴板，请在空白新对话中按 {shortcut} 粘贴发送。',
+      handoffTitleCopiedOnly: '已导出报告 HTML 并复制托管指令（请按 {shortcut} 粘贴）',
+      handoffBodyCopiedOnly: '已生成脱敏单文件 index.html 并复制 GitHub Pages 托管指令。新建空白对话并按 {shortcut} 粘贴发送，AI 将原样部署并返回公开网址。',
+      handoffTitlePasted: '检测到已粘贴部署指令，核对后即可发送',
+      handoffRetryPrefillBtn: '再次尝试填入输入框',
+      handoffCopyAgainBtn: '重新复制指令',
+      handoffCopiedFeedback: '已重新复制',
+      handoffOpenHtmlDirBtn: '打开已导出 HTML 目录',
+      handoffCloseBtn: '关闭',
+      handoffUrlHint: '预计公开网址：{url}',
+      handoffRetrySuccess: '已成功填入新对话输入框（不会自动发送），核对后即可发送。',
+      handoffRetryFailed: '仍未能自动填入，请直接点击下方聊天输入框并按 {shortcut} 手动粘贴。',
+      confirmLockedFloorSummary: '本机路径、会话标题、项目名称与 API 费用已默认锁定隐藏（不写入公开 HTML）'
     }),
     'zh-TW': Object.freeze({
       studioTitle: '使用報告與分享工坊',
@@ -169,7 +188,26 @@
       exposed_projectNames: '專案名稱',
       exposed_costs: 'API 費用',
       exposed_sessionTitles: '工作階段標題',
-      exposed_exactTimestamps: '精確時間戳'
+      exposed_exactTimestamps: '精確時間戳',
+      handoffRegionLabel: 'GitHub Pages 託管引導',
+      handoffTitlePrefilled: '已匯出報告 HTML 並填入新對話（不會自動發送）',
+      handoffBodyPrefilled: '核對輸入框中的部署指令後手動發送，AI 將直接原樣部署 index.html 至 GitHub Pages 並回傳最終公開網址。',
+      handoffTitleClipboard: '已匯出報告 HTML，請按 {shortcut} 手動貼上部署指令',
+      handoffBodyClipboard: '輸入框暫未接受自動填入，GitHub Pages 託管指令已複製到剪貼簿。請點擊下方新對話輸入框並按 {shortcut} 貼上發送，AI 將原樣部署 index.html 並回傳公開網址。',
+      handoffTitleDraft: '已保留未發送草稿，請切至新對話按 {shortcut} 貼上',
+      handoffBodyDraft: '偵測到目前輸入框有未發送內容，已為您保留原草稿並匯出報告 HTML。託管指令已複製到剪貼簿，請在空白新對話中按 {shortcut} 貼上發送。',
+      handoffTitleCopiedOnly: '已匯出報告 HTML 並複製託管指令（請按 {shortcut} 貼上）',
+      handoffBodyCopiedOnly: '已產生脫敏單檔 index.html 並複製 GitHub Pages 託管指令。新建空白對話並按 {shortcut} 貼上發送，AI 將原樣部署並回傳公開網址。',
+      handoffTitlePasted: '偵測到已貼上部署指令，核對後即可發送',
+      handoffRetryPrefillBtn: '再次嘗試填入輸入框',
+      handoffCopyAgainBtn: '重新複製指令',
+      handoffCopiedFeedback: '已重新複製',
+      handoffOpenHtmlDirBtn: '開啟已匯出 HTML 資料夾',
+      handoffCloseBtn: '關閉',
+      handoffUrlHint: '預計公開網址：{url}',
+      handoffRetrySuccess: '已成功填入新對話輸入框（不會自動發送），核對後即可發送。',
+      handoffRetryFailed: '仍未能自動填入，請直接點擊下方聊天輸入框並按 {shortcut} 手動貼上。',
+      confirmLockedFloorSummary: '本機路徑、工作階段標題、專案名稱與 API 費用已預設鎖定隱藏（不寫入公開 HTML）'
     }),
     en: Object.freeze({
       studioTitle: 'Usage Report & Share Studio',
@@ -249,7 +287,26 @@
       exposed_projectNames: 'Project names',
       exposed_costs: 'API costs',
       exposed_sessionTitles: 'Session titles',
-      exposed_exactTimestamps: 'Exact timestamps'
+      exposed_exactTimestamps: 'Exact timestamps',
+      handoffRegionLabel: 'GitHub Pages Deploy Guide',
+      handoffTitlePrefilled: 'Exported report HTML & prefilled new chat (never auto-sent)',
+      handoffBodyPrefilled: 'Review and send the prompt manually — AI will deploy your exported index.html as-is to GitHub Pages and return the live public URL.',
+      handoffTitleClipboard: 'Exported report HTML — press {shortcut} to paste the deploy prompt',
+      handoffBodyClipboard: 'Auto-fill did not stick in the new chat input, so the deploy prompt was copied to your clipboard. Click the chat input below and press {shortcut} to paste and send.',
+      handoffTitleDraft: 'Unsent draft preserved — switch to a blank chat and press {shortcut}',
+      handoffBodyDraft: 'Your unsent draft was kept untouched while the sanitized report HTML was exported. The deploy prompt is in your clipboard — open a blank chat and press {shortcut} to paste.',
+      handoffTitleCopiedOnly: 'Exported report HTML & copied deploy prompt (press {shortcut} to paste)',
+      handoffBodyCopiedOnly: 'Your sanitized single-file index.html is ready and the deploy prompt is on your clipboard. Paste it into a blank chat with {shortcut} to publish and receive the live URL.',
+      handoffTitlePasted: 'Deploy prompt pasted — review and send when ready',
+      handoffRetryPrefillBtn: 'Retry Auto-Fill',
+      handoffCopyAgainBtn: 'Copy Prompt Again',
+      handoffCopiedFeedback: 'Copied!',
+      handoffOpenHtmlDirBtn: 'Show Exported HTML',
+      handoffCloseBtn: 'Dismiss',
+      handoffUrlHint: 'Target URL: {url}',
+      handoffRetrySuccess: 'Prefilled into the chat input (never auto-sent). Review and send when ready.',
+      handoffRetryFailed: 'Still could not auto-fill. Click the chat input below and press {shortcut} to paste manually.',
+      confirmLockedFloorSummary: 'Local paths, session titles, project names & API costs are always hidden in the public HTML'
     })
   });
 
@@ -260,6 +317,9 @@
         return globalScope.__AG_LOCALIZE_DICT__(norm, USAGE_REPORT_I18N, 'usageReport');
       } catch { }
     }
+    const low = norm.toLowerCase();
+    if (low.includes('tw') || low.includes('hk') || low.includes('hant')) return USAGE_REPORT_I18N['zh-TW'];
+    if (low.startsWith('zh')) return USAGE_REPORT_I18N['zh-CN'];
     return USAGE_REPORT_I18N[norm] || USAGE_REPORT_I18N.en;
   }
 
@@ -271,6 +331,7 @@
   }
 
   function getStudioExtraCopy(lang) {
+    const copy = getUsageReportCopy(lang);
     const trFn = typeof globalScope?.__AG_TR__ === 'function'
       ? globalScope.__AG_TR__
       : fallbackTriLangText;
@@ -303,25 +364,25 @@
       exportBackgroundBtn: __AG_TR__('后台继续', '背景繼續', 'Run in Background'),
       exportReturnStudioBtn: __AG_TR__('返回工坊', '返回工坊', 'Open Studio'),
       exportCloseBgTitle: __AG_TR__('关闭工坊（导出任务将在后台继续并在完成后提醒）', '關閉工坊（匯出任務將在背景繼續並在完成後提醒）', 'Hide Studio (export keeps running in background and notifies when done)'),
-      handoffRegionLabel: __AG_TR__('GitHub Pages 托管引导', 'GitHub Pages 託管引導', 'GitHub Pages Deploy Guide'),
-      handoffTitlePrefilled: __AG_TR__('已导出报告 HTML 并填入新对话（不会自动发送）', '已匯出報告 HTML 並填入新對話（不會自動發送）', 'Exported report HTML & prefilled new chat (never auto-sent)'),
-      handoffBodyPrefilled: __AG_TR__('核对输入框中的部署指令后手动发送，AI 将直接原样部署 index.html 到 GitHub Pages 并返回最终公开访问网址。', '核對輸入框中的部署指令後手動發送，AI 將直接原樣部署 index.html 至 GitHub Pages 並回傳最終公開網址。', 'Review and send the prompt manually — AI will deploy your exported index.html as-is to GitHub Pages and return the live public URL.'),
-      handoffTitleClipboard: __AG_TR__('已导出报告 HTML，请按 {shortcut} 手动粘贴部署指令', '已匯出報告 HTML，請按 {shortcut} 手動貼上部署指令', 'Exported report HTML — press {shortcut} to paste the deploy prompt'),
-      handoffBodyClipboard: __AG_TR__('输入框暂未接受自动填入，GitHub Pages 托管指令已复制到剪贴板。请点击下方新对话输入框并按 {shortcut} 粘贴发送，AI 将原样部署 index.html 并返回公开网址。', '輸入框暫未接受自動填入，GitHub Pages 託管指令已複製到剪貼簿。請點擊下方新對話輸入框並按 {shortcut} 貼上發送，AI 將原樣部署 index.html 並回傳公開網址。', 'Auto-fill did not stick in the new chat input, so the deploy prompt was copied to your clipboard. Click the chat input below and press {shortcut} to paste and send.'),
-      handoffTitleDraft: __AG_TR__('已保留未发送草稿，请切至新对话按 {shortcut} 粘贴', '已保留未發送草稿，請切至新對話按 {shortcut} 貼上', 'Unsent draft preserved — switch to a blank chat and press {shortcut}'),
-      handoffBodyDraft: __AG_TR__('检测到当前输入框有未发送内容，已为您保留原草稿并导出报告 HTML。托管指令已复制到剪贴板，请在空白新对话中按 {shortcut} 粘贴发送。', '偵測到目前輸入框有未發送內容，已為您保留原草稿並匯出報告 HTML。託管指令已複製到剪貼簿，請在空白新對話中按 {shortcut} 貼上發送。', 'Your unsent draft was kept untouched while the sanitized report HTML was exported. The deploy prompt is in your clipboard — open a blank chat and press {shortcut} to paste.'),
-      handoffTitleCopiedOnly: __AG_TR__('已导出报告 HTML 并复制托管指令（请按 {shortcut} 粘贴）', '已匯出報告 HTML 並複製託管指令（請按 {shortcut} 貼上）', 'Exported report HTML & copied deploy prompt (press {shortcut} to paste)'),
-      handoffBodyCopiedOnly: __AG_TR__('已生成脱敏单文件 index.html 并复制 GitHub Pages 托管指令。新建空白对话并按 {shortcut} 粘贴发送，AI 将原样部署并返回公开网址。', '已產生脫敏單檔 index.html 並複製 GitHub Pages 託管指令。新建空白對話並按 {shortcut} 貼上發送，AI 將原樣部署並回傳公開網址。', 'Your sanitized single-file index.html is ready and the deploy prompt is on your clipboard. Paste it into a blank chat with {shortcut} to publish and receive the live URL.'),
-      handoffTitlePasted: __AG_TR__('检测到已粘贴部署指令，核对后即可发送', '偵測到已貼上部署指令，核對後即可發送', 'Deploy prompt pasted — review and send when ready'),
-      handoffRetryPrefillBtn: __AG_TR__('再次尝试填入输入框', '再次嘗試填入輸入框', 'Retry Auto-Fill'),
-      handoffCopyAgainBtn: __AG_TR__('重新复制指令', '重新複製指令', 'Copy Prompt Again'),
-      handoffCopiedFeedback: __AG_TR__('已重新复制', '已重新複製', 'Copied!'),
-      handoffOpenHtmlDirBtn: __AG_TR__('打开已导出 HTML 目录', '開啟已匯出 HTML 資料夾', 'Show Exported HTML'),
-      handoffCloseBtn: __AG_TR__('关闭', '關閉', 'Dismiss'),
-      handoffUrlHint: __AG_TR__('预计公开网址：{url}', '預計公開網址：{url}', 'Target URL: {url}'),
-      handoffRetrySuccess: __AG_TR__('已成功填入新对话输入框（不会自动发送），核对后即可发送。', '已成功填入新對話輸入框（不會自動發送），核對後即可發送。', 'Prefilled into the chat input (never auto-sent). Review and send when ready.'),
-      handoffRetryFailed: __AG_TR__('仍未能自动填入，请直接点击下方聊天输入框并按 {shortcut} 手动粘贴。', '仍未能自動填入，請直接點擊下方聊天輸入框並按 {shortcut} 手動貼上。', 'Still could not auto-fill. Click the chat input below and press {shortcut} to paste manually.'),
-      confirmLockedFloorSummary: __AG_TR__('本机路径、会话标题、项目名称与 API 费用已默认锁定隐藏（不写入公开 HTML）', '本機路徑、工作階段標題、專案名稱與 API 費用已預設鎖定隱藏（不寫入公開 HTML）', 'Local paths, session titles, project names & API costs are always hidden in the public HTML')
+      handoffRegionLabel: copy.handoffRegionLabel,
+      handoffTitlePrefilled: copy.handoffTitlePrefilled,
+      handoffBodyPrefilled: copy.handoffBodyPrefilled,
+      handoffTitleClipboard: copy.handoffTitleClipboard,
+      handoffBodyClipboard: copy.handoffBodyClipboard,
+      handoffTitleDraft: copy.handoffTitleDraft,
+      handoffBodyDraft: copy.handoffBodyDraft,
+      handoffTitleCopiedOnly: copy.handoffTitleCopiedOnly,
+      handoffBodyCopiedOnly: copy.handoffBodyCopiedOnly,
+      handoffTitlePasted: copy.handoffTitlePasted,
+      handoffRetryPrefillBtn: copy.handoffRetryPrefillBtn,
+      handoffCopyAgainBtn: copy.handoffCopyAgainBtn,
+      handoffCopiedFeedback: copy.handoffCopiedFeedback,
+      handoffOpenHtmlDirBtn: copy.handoffOpenHtmlDirBtn,
+      handoffCloseBtn: copy.handoffCloseBtn,
+      handoffUrlHint: copy.handoffUrlHint,
+      handoffRetrySuccess: copy.handoffRetrySuccess,
+      handoffRetryFailed: copy.handoffRetryFailed,
+      confirmLockedFloorSummary: copy.confirmLockedFloorSummary
     };
   }
 
@@ -1393,7 +1454,6 @@
 
     let insertRes = await insertPromptIntoComposerEditor(editorEl, prompt, nonceTag, targetDoc, targetWin, verifyWaitMs);
 
-    // Guard against delayed React route remount wiping out an early write on the outgoing editor instance.
     if (insertRes.ok && effWaitMs >= 500) {
       await new Promise((r) => setTimeout(r, 220));
       const liveEd = findMainComposerEditor(targetDoc, targetWin);
@@ -2810,7 +2870,7 @@
             const target = ev?.target;
             if (target && typeof target.closest === 'function' && target.closest(`#${HANDOFF_BANNER_ID}`)) return;
             const pastedText = String(ev?.clipboardData?.getData?.('text/plain') || '');
-            const matchesTag = !nonceTag || pastedText.includes(nonceTag);
+            const matchesTag = Boolean(nonceTag && pastedText.includes(nonceTag));
             if (!matchesTag && pastedText.trim()) return;
             setTimeout(() => {
               if (handoffBannerEl !== banner) return;
@@ -3699,8 +3759,6 @@
           : copy.confirmAllSafe;
       };
 
-      // Only surface the two toggles that visibly affect the exported public report;
-      // local paths, session titles, project names and API costs stay locked hidden by default.
       const checkDefs = [
         ['hideEmail', copy.hideEmail],
         ['hideExactTimestamps', copy.hideTimestamps]

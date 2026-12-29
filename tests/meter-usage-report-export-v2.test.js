@@ -1573,7 +1573,6 @@ test('Export V2-11: GitHub Pages handoff exports sanitized single-file HTML bund
     assert.equal(revealRes.ok, true);
     assert.equal(revealedPath, res.stagedHtmlPath);
 
-    // Stale staging dir pruning (>24h)
     const oldDir = path.join(stateDir, 'gh-pages-staging', 'acv-report-30d-old00001');
     fs.mkdirSync(oldDir, { recursive: true });
     fs.writeFileSync(path.join(oldDir, 'index.html'), '<html>old</html>', 'utf8');
@@ -1843,7 +1842,6 @@ test('Export V2-12: Delayed React route remount + Lexical async paste prefill & 
     getComputedStyle: () => ({ display: 'block', visibility: 'visible' })
   };
 
-  // Subcase A: Delayed React route remount + async Lexical synthetic paste
   const composerWrap = makeEl('div');
   composerWrap.className = 'surface-composer';
   const oldEditor = makeEl('div');
@@ -1896,7 +1894,6 @@ test('Export V2-12: Delayed React route remount + Lexical async paste prefill & 
   );
   assert.equal(enterOrSubmitCount, 0);
 
-  // Subcase B: Persistent Ctrl+V guidance banner on clipboard fallback + Retry Auto-Fill + Show Exported HTML
   newEditor.remove();
   newChatBtn.remove();
   const revealedTokens = [];
@@ -1959,7 +1956,6 @@ test('Export V2-12: Delayed React route remount + Lexical async paste prefill & 
   await new Promise((r) => setTimeout(r, 30));
   assert.deepEqual(revealedTokens, ['tok-gh-html-dir']);
 
-  // Mount a blank editor and click Retry Auto-Fill
   const retryEditor = makeEl('textarea');
   composerWrap.appendChild(retryEditor);
   const retryBtn = banner.querySelector('[data-ag-urs-handoff-action="retry-prefill"]');
@@ -1970,7 +1966,6 @@ test('Export V2-12: Delayed React route remount + Lexical async paste prefill & 
   assert.equal(banner.getAttribute('data-ag-handoff-mode'), 'prefilled');
   assert.equal(banner.getAttribute('data-ag-handoff-tone'), 'ok');
 
-  // Subcase C: Manual paste detection transitions warn banner to pasted state
   retryEditor.remove();
   ctrl.open({ lang: 'zh-CN' });
   ctrl.openPublicConfirmModal(null);

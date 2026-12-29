@@ -498,7 +498,6 @@ test('Legacy thought containers and <details><summary>Thought...</summary> skip 
     ])
   );
 
-  // worked-for-collapsible containing both a tool step <pre> and a nested thinking card
   main.appendChild(
     h.el('div', { class: 'relative' }, [
       h.el('button', { 'data-testid': 'worked-for-collapsible', 'aria-expanded': 'true' }, [
@@ -524,7 +523,6 @@ test('Legacy thought containers and <details><summary>Thought...</summary> skip 
     ])
   );
 
-  // Turn 1: expanded thinking card followed by untagged official response
   main.appendChild(
     h.el('div', { class: 'flex flex-col gap-0.5' }, [
       h.el('div', { class: 'relative' }, [
@@ -541,7 +539,6 @@ test('Legacy thought containers and <details><summary>Thought...</summary> skip 
     ])
   );
 
-  // Turn 2: collapsed thinking card followed by untagged official response
   main.appendChild(
     h.el('div', { class: 'flex flex-col gap-0.5' }, [
       h.el('div', { class: 'relative' }, [
@@ -557,7 +554,6 @@ test('Legacy thought containers and <details><summary>Thought...</summary> skip 
     ])
   );
 
-  // Turn 3: thin trigger wrapper -> thought body -> trailing untagged official response
   main.appendChild(
     h.el('div', { class: 'flex flex-col gap-0.5' }, [
       h.el('div', { class: 'header-only-thin-box' }, [
@@ -570,7 +566,6 @@ test('Legacy thought containers and <details><summary>Thought...</summary> skip 
     ])
   );
 
-  // Official planner response containing an illustrative <details><summary>Thought for 5s</summary>
   main.appendChild(
     h.el('div', { 'data-testid': 'planner-response-text' }, [
       h.el('details', { open: 'true' }, [
@@ -986,7 +981,6 @@ test('Chromium E2E: thinking-collapsible-content & side-question J0 keep full un
         });
         enhancer.enhanceAll();
 
-        // Simulate streaming growth inside thinking-stream-pre (20 lines)
         const streamPre = document.getElementById('thinking-stream-pre');
         const streamCode = streamPre.querySelector('code');
         streamCode.textContent = Array.from({ length: 20 }, (_, i) => 'streaming thought line ' + (i + 1)).join('\\n');

@@ -2796,6 +2796,7 @@
 
     const api = {
       mountPre: mountActions,
+      detachPre: detachPreActions,
       enhanceAll,
       pruneDisconnected,
       saveCodeBlock,
@@ -12206,7 +12207,13 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     }
 
     function enqueuePreForMount(pre, force = false) {
-      if (!isPreElement(pre) || !codeEnhancer.isEnabled() || isExcludedCodeBlockNode(pre)) return false;
+      if (!isPreElement(pre) || !codeEnhancer.isEnabled()) return false;
+      if (isExcludedCodeBlockNode(pre)) {
+        if (pre.getAttribute?.(ENHANCED_PRE_ATTR) === 'true' && typeof codeEnhancer.detachPre === 'function') {
+          codeEnhancer.detachPre(pre);
+        }
+        return false;
+      }
       if (!force && pre.getAttribute?.(ENHANCED_PRE_ATTR) === 'true') return false;
       if (incQueue.preSet.has(pre)) return false;
       incQueue.preSet.add(pre);
