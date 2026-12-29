@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.21 (2026-12-28)</b> · 多会话 Language Server 静默卡死看门狗与历史冷加载检测全面升级 (#632 / PR #633). SQLite 账本无损列压缩、冷归档自愈与占位符定价签名隔离 (#634 / PR #635). 面板 29 语种按需外置预载与 DOM/IME 低延迟及轻量模式对比度加固. · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.22 (2026-12-29)</b> · 新增 32 语种用量报告与分享工坊及冷热双层单账号认领安全加固 (#639/#640) ; 升级 LS 看门狗流式零增长复检与 /boost・/swarm 派生子树活性 (#637/#638) ; 修复休眠唤醒 CDP 桥接失联、跨重置额度滞留及外部模型自动探测与选单自愈 (#636/#641/#161) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
