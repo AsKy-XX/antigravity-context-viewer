@@ -1,50 +1,68 @@
-# v1.2.21
+# v1.2.22
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.21_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.21_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.21_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.21.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.22_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.22_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.22_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.22.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **多会话并发 Language Server 静默卡死看门狗全面升级与托管水合热升级 (`#632` / `PR #633`)**. 建立 Windows 与 POSIX 进程树分层识别以区分持久基础设施/钩子与真实瞬态子命令, 引入按会话隔离的多会话计时映射与历史对话冷加载通道卡死检测 `trajectory_load_stalled`, 补齐 StartCascade 与 SendUserCascadeMessage SLA 追踪及 Antigravity 2.43.1 二进制 WebSocket 帧解析, 加固两阶段热重启安全阀、睡眠唤醒过滤与托管水合脚本自动升级.
-- **大账本 SQLite 紧凑存储、冷归档自愈与占位符定价签名隔离 (`#634` / `PR #635`)**. 启用 `auto_vacuum=INCREMENTAL`、复合速度索引与 `calls.payload` 无损列压缩并保持透明水合, 引入空冷归档毒丸自愈、热/冷重叠防双计与增量原地热路径补丁, 彻底消除未加载定价目录占位符签名 `pricingSig` 引发的全表重建互搏与 `calls_write_rev` 异常跳增.
-- **面板 29 语种按需外置加载与 DOM/IME 低延迟全面加固 (`#634` / `PR #635`)**. 将 29 语种扩展字典外置至 `i18n/panel-locales-packed.json` 按需拉取并在热注入时预载首屏活动语言, 大幅瘦身渲染包体积; 合并高频 DOM 总线并启用隐藏态硬断开与共享 Shadow DOM `adoptedStyleSheets`, 引入 IME 合成期 rAF 合并与输入保护期以消除中文输入法卡顿, 同步修复轻量模式下导出弹窗卡片背景过渡延迟导致的跨极性快速切主题对比度抖动, 继续优化.
+- **用量报告与分享工坊、闭合分享图标与单账号历史认领安全加固 (`#639` / `PR #640`)**. 新增个人用量报告与分享工坊, 支持 32 语种本地化预览、SHA-256 CSP 隔离沙箱、离线 PNG/PDF 导出与受控 AI 交接提示词, 并统一个人主页闭合分享图标; 全面加固单账号历史认领的冷归档多账号 Fail-Closed 校验、冷热双层认领与回滚、IDE 桥接与 Sidecar 的 `planToken` 防重放及传输脱敏, 同步补齐 VS Code 运行时清单与 `postMessage` 来源守卫.
+- **Language Server 看门狗流式参数零增长复检与 `/boost`・`/swarm` 派生子树活性 (`#637` / `PR #638`)**. 为 `PLANNER_RESPONSE / GENERATING` 长参数生成建立跨轮零增长基线复检并修复过期 `stepSig` 覆盖循环, 引入 `/boost` 与 `/swarm` 派生子树活性判定、死锁父会话豁免撤销、单子代理误抑制修复及 `backgroundTaskCount` 粘滞 A/B 隔离.
+- **笔记本休眠唤醒 CDP Bridge 自愈与跨重置额度同步 (`PR #636`)**. 将直连探测升级为三态并记录 `everBridgedPageIds` 避免唤醒冻结毒化缓存, 接入 Sidecar 休眠时间跳变自愈与跨重置未满桶一次 `forceRefresh` 自动升级, 同步加固 60s 恢复冷却、30s 成功底线与禁用/无权限桶过滤.
+- **外部自定义模型自动探测修复、SenseNova 元数据同步与选单自愈 (`#641` / `#161`)**. 修复外部模型页 DOM 重建后自动探测停滞与按钮状态卡死, 完善 SenseNova `/v1/models` 响应解析与已保存模型元数据一键同步, 加固模型选单自动水合与重绑自愈, 并修复浅色系统下 Sidecar 暗色下拉选中对比度延迟问题, 继续优化.
 
 ### 致谢
 
-- 感谢社区贡献者 [@Leon40818](https://github.com/Leon40818) 提出 `#632`、`#634` 并连续贡献 `PR #633`、`PR #635`.
+- 感谢社区贡献者 [@Leon40818](https://github.com/Leon40818) 提出 `#637`、`#639` 并贡献 `PR #638`、`PR #640`.
+- 感谢社区贡献者 [@liujunchao-nju](https://github.com/liujunchao-nju) 贡献 `PR #636`.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1221-en">
+<details id="v1222-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.21_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.21_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.21_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.21.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.22_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.22_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.22_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.22.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Multi-Session Language Server Watchdog Overhaul & Managed Rehydrate Upgrade (`#632` / `PR #633`)**. Added Windows and POSIX process-tree classification separating persistent infra and hooks from real transient child commands, per-cascade stall tracking with historical cold-load deadlock detection `trajectory_load_stalled`, StartCascade and SendUserCascadeMessage SLA guards, Antigravity 2.43.1 binary WebSocket frame extraction, 2-phase hot-restart safety guards, sleep-vs-minimize wake filtering, and managed rehydrate hook auto-upgrades.
-- **SQLite Ledger Compaction, Cold-Archive Self-Heal & Placeholder PricingSig Isolation (`#634` / `PR #635`)**. Enabled `auto_vacuum=INCREMENTAL`, expression speed indexes, and lossless `calls.payload` column compaction with transparent hydration across annotation and query paths, added legacy empty cold-archive self-healing and hot/cold overlap dedupe, and eliminated placeholder `pricingSig` full-table rebuild ping-pong while syncing incremental `rollup_cost_breakdown_ready` and `rollup_pricing_sig` metadata so in-place token-history hot patches stay intact.
-- **Externalized 29-Locale On-Demand Loading & DOM/IME Latency Hardening (`#634` / `PR #635`)**. Externalized 29 extended locales into `i18n/panel-locales-packed.json` with authenticated `/api/panel-locale` delivery and first-frame hot-inject preloading to shrink the renderer bundle, consolidated high-frequency DOM buses with hidden-state disconnect and shared Shadow DOM `adoptedStyleSheets`, added IME composition rAF coalescing and typing guards to remove CJK input stalls, and disabled export-card background transitions in Lite Mode so fast cross-polarity theme switches keep >= 4.5:1 contrast, with continued optimizations.
+- **Usage Report & Share Studio, Closed Share Icon & Single-Account Claim Hardening (`#639` / `PR #640`)**. Added the Usage Report & Share Studio with 32-language localized previews, SHA-256 CSP sandbox isolation, offscreen PNG/PDF export, guarded AI handoff prompts, and the closed Share icon on Personal Stats Home. Hardened single-account history claim with fail-closed cold-archive multi-account inspection, hot/cold claim and rollback parity, `planToken` and response sanitization across IDE Bridge and Sidecar routes, VS Code runtime manifest parity, and strict `postMessage` source checks.
+- **LS Watchdog Streaming Zero-Growth Recheck & `/boost`・`/swarm` Derived Subtree Liveness (`#637` / `PR #638`)**. Added cross-probe zero-growth baseline verification for `PLANNER_RESPONSE / GENERATING` streams while fixing stale `stepSig` overwrites, introduced `/boost` and `/swarm` derived subtree liveness with deadlocked parent exemption revocation and sole-subagent suppression fixes, and separated sticky `backgroundTaskCount` states.
+- **Laptop Sleep/Wake CDP Bridge Recovery & Passed-Reset Quota Sync (`PR #636`)**. Upgraded loopback probing to tri-state with bounded `everBridgedPageIds` reattachment so wake freezes never poison probe caches, wired Sidecar sleep-jump recovery and single `forceRefresh` upgrades for passed unfull reset buckets, and tightened 60s recovery cooldowns, 30s success floors, and disabled/no-permission bucket guards.
+- **External Custom Models Auto-Detect Fix, SenseNova Parsing & Model Picker Self-Heal (`#641` / `#161`)**. Resolved orphan-DOM auto-detect freezes on the External Models view, added SenseNova `/v1/models` parsing and saved-model metadata sync, strengthened automatic model picker hydration and rebinding, and eliminated dark-theme Sidecar dropdown contrast lag on light OS themes, with continued optimizations.
 
 ### Credits
 
-- Thanks to community contributor [@Leon40818](https://github.com/Leon40818) for filing `#632` and `#634` and contributing `PR #633` and `PR #635`.
+- Thanks to community contributor [@Leon40818](https://github.com/Leon40818) for filing `#637` and `#639` and contributing `PR #638` and `PR #640`.
+- Thanks to community contributor [@liujunchao-nju](https://github.com/liujunchao-nju) for contributing `PR #636`.
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.22 - 2026-12-29
+
+### 简体中文
+- 用量报告与分享工坊、闭合分享图标与单账号认领加固 (`#639` / `PR #640`, 感谢 `@Leon40818`). 新增 32 语种用量报告与分享工坊、SHA-256 CSP 隔离预览与离线 PNG/PDF 导出, 统一闭合分享图标, 补齐冷归档多账号 Fail-Closed 校验、冷热双层认领回滚、IDE 桥接与 Sidecar 路由脱敏及 VS Code 清单一致.
+- Language Server 看门狗流式零增长复检与 `/boost`・`/swarm` 派生子树活性 (`#637` / `PR #638`, 感谢 `@Leon40818`). 新增生成期跨轮零增长基线复检与过期 `stepSig` 防覆盖保护, 补齐派生子树活性判定、死锁父会话与单子代理告警修复及粘滞 `backgroundTaskCount` 分离.
+- 休眠唤醒 CDP Bridge 自愈与跨重置额度同步 (`PR #636`, 感谢 `@liujunchao-nju`). 引入三态直连探测、`everBridgedPageIds` 自动重连、Sidecar 休眠跳变回调与跨重置未满桶自动升级一次 `forceRefresh`, 并加固恢复冷却与无权限桶过滤.
+- 外部自定义模型自动探测、SenseNova 元数据同步与选单自愈 (`#641` / `#161`). 修复孤立 DOM 探测冻结、完善 SenseNova `/v1/models` 解析与元数据同步、强化模型选单自动重绑与 Sidecar 暗色下拉对比度, 继续优化.
+
+### English
+- Usage Report & Share Studio, closed Share icon, and single-account claim hardening (`#639` / `PR #640`, thanks `@Leon40818`). Added the 32-language Usage Report & Share Studio with SHA-256 CSP sandboxed preview and offscreen PNG/PDF export, unified the closed Share icon, and hardened fail-closed cold-archive checks, hot/cold claim rollback, IDE Bridge/Sidecar transport sanitization, and VS Code manifest coverage.
+- LS watchdog streaming zero-growth recheck and `/boost`・`/swarm` derived subtree liveness (`#637` / `PR #638`, thanks `@Leon40818`). Added cross-probe generating zero-growth baseline verification with stale `stepSig` protection, derived subtree liveness, deadlocked parent and sole-subagent alert fixes, and sticky `backgroundTaskCount` separation.
+- Laptop sleep/wake CDP bridge recovery and passed-reset quota sync (`PR #636`, thanks `@liujunchao-nju`). Added tri-state loopback probing, bounded `everBridgedPageIds` reattachment, Sidecar sleep-jump recovery, single `forceRefresh` upgrades for passed unfull buckets, and stricter recovery cooldown and permission guards.
+- External custom models auto-detect, SenseNova metadata sync, and picker self-heal (`#641` / `#161`). Fixed orphan-DOM detect freezes, improved SenseNova `/v1/models` parsing and saved-model metadata sync, strengthened automatic model picker rebinding, and fixed Sidecar dark dropdown contrast lag, with continued optimizations.
 
 ## v1.2.21 - 2026-12-28
 
