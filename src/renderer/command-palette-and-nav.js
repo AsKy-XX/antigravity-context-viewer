@@ -46,6 +46,7 @@
   const NAV_CAPSULE_TONE_STORAGE_KEY = 'ag_question_nav_capsule_tone';
   const NAV_CAPSULE_TOGGLE_EVENT = 'ag:question-nav-capsule-toggle';
   const NAV_CAPSULE_APPEARANCE_EVENT = 'ag:question-nav-capsule-appearance';
+  const NAV_CAPSULE_SETTINGS_PREVIEW_EVENT = 'ag:nav-capsule-settings-preview';
   const NAV_CAPSULE_DEFAULT_STYLE = 'full';
   const NAV_CAPSULE_DEFAULT_BLUR = 10;
   const NAV_CAPSULE_DEFAULT_TONE = 0;
@@ -2864,6 +2865,9 @@
   --ag-cp-mark: var(--ag-host-accent-soft, color-mix(in srgb, var(--ag-cp-accent) 26%, transparent));
   --ag-cp-shadow: 0 24px 64px rgba(0, 0, 0, 0.46);
   --ag-cp-popover-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  --ag-cp-drawer-bg: color-mix(in srgb, var(--ag-host-bg, var(--ag-host-surface, #161618)) 76%, var(--ag-panel-popover-bg, #28282c) 24%);
+  --ag-cp-drawer-border: color-mix(in srgb, var(--ag-host-border, rgba(255, 255, 255, 0.08)) 78%, transparent);
+  --ag-cp-drawer-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.64), 0 10px 24px -6px rgba(0, 0, 0, 0.42);
   --ag-cp-guide-bg: var(--ag-panel-popover-bg, var(--ag-host-surface, #222225));
   --ag-cp-guide-border: var(--ag-host-control-border, rgba(128, 128, 128, 0.22));
   --ag-cp-thinking-bg: var(--ag-panel-popover-bg, var(--ag-host-surface, #1e1e20));
@@ -3242,6 +3246,10 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
 #ag-cmdk-nav-root .ag-nav-capsule:focus-within {
   opacity: 1;
 }
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-preview="true"] {
+  z-index: 2147483640;
+  opacity: 1;
+}
 #ag-cmdk-nav-root .ag-nav-capsule-track {
   overflow: hidden;
   width: 100%;
@@ -3565,10 +3573,11 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   overflow-y: auto;
   padding: 12px;
   border-radius: 14px;
-  border: 1px solid var(--ag-cp-border);
-  background: var(--ag-cp-bg);
-  box-shadow: var(--ag-cp-shadow);
-  backdrop-filter: blur(18px);
+  border: 1px solid var(--ag-cp-drawer-border);
+  background: var(--ag-cp-drawer-bg);
+  box-shadow: var(--ag-cp-drawer-shadow);
+  backdrop-filter: blur(20px) saturate(1.18);
+  -webkit-backdrop-filter: blur(20px) saturate(1.18);
   animation: ag-cp-drawer-in 150ms ease-out both;
 }
 #ag-cmdk-nav-root .ag-cp-drawer[hidden] {
@@ -3579,8 +3588,11 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-bottom: 8px;
   margin-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ag-cp-border) 68%, transparent);
   font-size: 13px;
+  font-weight: 500;
 }
 #ag-cmdk-nav-root .ag-cp-drawer-head > span:first-child {
   min-width: 0;
@@ -3607,10 +3619,11 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   height: 24px;
   padding: 0 8px;
   border-radius: 7px;
-  border: 1px solid var(--ag-cp-border);
-  background: transparent;
-  color: var(--ag-cp-text);
+  border: 1px solid color-mix(in srgb, var(--ag-cp-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--ag-cp-accent) 14%, transparent);
+  color: color-mix(in srgb, var(--ag-cp-accent) 55%, var(--ag-cp-text));
   font-size: 11px;
+  font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -3618,7 +3631,7 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   font-family: inherit;
   box-sizing: border-box;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease, opacity 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease, opacity 120ms ease;
 }
 #ag-cmdk-nav-root .ag-cp-bookmark-add > span {
   min-width: 0;
@@ -3626,8 +3639,9 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   text-overflow: ellipsis;
 }
 #ag-cmdk-nav-root .ag-cp-bookmark-add:hover:not(:disabled) {
-  background: var(--ag-cp-hover);
-  border-color: var(--ag-cp-border-strong);
+  background: color-mix(in srgb, var(--ag-cp-accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--ag-cp-accent) 44%, transparent);
+  color: var(--ag-cp-text);
 }
 #ag-cmdk-nav-root .ag-cp-bookmark-add:active:not(:disabled) {
   transform: scale(0.97);
@@ -3643,7 +3657,6 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   outline: 2px solid var(--ag-cp-accent);
   outline-offset: 1px;
 }
-#ag-cmdk-nav-root .ag-cp-bookmark-row,
 #ag-cmdk-nav-root .ag-sc-row {
   display: flex;
   align-items: center;
@@ -3651,6 +3664,24 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   padding: 6px 4px;
   border-bottom: 1px solid var(--ag-cp-border);
   font-size: 12px;
+}
+#ag-cmdk-nav-root .ag-cp-bookmark-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 3px;
+  border-radius: 9px;
+  border-bottom: none;
+  background: color-mix(in srgb, var(--ag-cp-text) 3%, transparent);
+  font-size: 12px;
+  transition: background-color 120ms ease;
+}
+#ag-cmdk-nav-root .ag-cp-bookmark-row:last-child {
+  margin-bottom: 0;
+}
+#ag-cmdk-nav-root .ag-cp-bookmark-row:hover {
+  background: color-mix(in srgb, var(--ag-cp-accent) 8%, var(--ag-cp-hover));
 }
 #ag-cmdk-nav-root .ag-cp-bookmark-jump {
   flex: 1 1 0%;
@@ -3700,6 +3731,9 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   min-width: 0;
   max-width: 58%;
   overflow: hidden;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--ag-cp-text) 5%, transparent);
+  color: var(--ag-cp-muted);
 }
 #ag-cmdk-nav-root .ag-cp-bookmark-clear > span {
   min-width: 0;
@@ -3707,13 +3741,27 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#ag-cmdk-nav-root .ag-cp-bookmark-clear:hover:not(:disabled) {
+  background: color-mix(in srgb, #ef4444 13%, var(--ag-cp-hover));
+  border-color: color-mix(in srgb, #ef4444 26%, transparent);
+  color: color-mix(in srgb, #fca5a5 65%, var(--ag-cp-text));
+}
 #ag-cmdk-nav-root .ag-cp-bookmark-remove {
   max-width: 55%;
   overflow: hidden;
   text-overflow: ellipsis;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ag-cp-muted);
 }
-#ag-cmdk-nav-root .ag-cp-bookmark-clear:hover:not(:disabled),
-#ag-cmdk-nav-root .ag-cp-bookmark-remove:hover:not(:disabled),
+#ag-cmdk-nav-root .ag-cp-bookmark-remove:hover:not(:disabled) {
+  background: color-mix(in srgb, #ef4444 14%, var(--ag-cp-hover));
+  border-color: color-mix(in srgb, #ef4444 26%, transparent);
+  color: color-mix(in srgb, #fca5a5 68%, var(--ag-cp-text));
+}
 #ag-cmdk-nav-root .ag-sc-btn:hover:not(:disabled),
 #ag-cmdk-nav-root .ag-sc-key:hover:not(:disabled),
 #ag-cmdk-nav-root .ag-sc-reset-all:hover:not(:disabled) {
@@ -4054,7 +4102,8 @@ html:not([data-ag-cp-theme="dark"]) [data-panel-tone="light"]:not(.dark):not(.da
 .light-theme:not([data-panel-tone="dark"]) #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
 .light:not([data-panel-tone="dark"]) #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
 .ag-dynbg-light:not([data-panel-tone="dark"]) #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
-[data-theme="light"]:not([data-panel-tone="dark"]) #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
+[data-theme="light"]:not([data-panel-tone="dark"]):not([data-ag-popover-tone="dark"]) #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
+:root[data-ag-popover-tone="light"] #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
 [data-panel-tone="light"] #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
 [data-om-session-tabs-tone="light"]:not([data-panel-tone="dark"]) #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
 [data-agy-theme*="light" i]:not([data-panel-tone="dark"]) #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]),
@@ -4072,6 +4121,9 @@ html:not([data-ag-cp-theme="dark"]) [data-panel-tone="light"]:not(.dark):not(.da
   --ag-cp-mark: var(--ag-host-accent-soft, color-mix(in srgb, var(--ag-cp-accent) 22%, transparent));
   --ag-cp-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
   --ag-cp-popover-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+  --ag-cp-drawer-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 18%, var(--ag-panel-popover-bg, #ffffff) 82%);
+  --ag-cp-drawer-border: color-mix(in srgb, var(--ag-host-border, rgba(15, 23, 42, 0.09)) 82%, transparent);
+  --ag-cp-drawer-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.16), 0 8px 20px -6px rgba(15, 23, 42, 0.08);
   --ag-cp-guide-bg: var(--ag-panel-popover-bg, var(--ag-host-surface, #ffffff));
   --ag-cp-guide-border: var(--ag-host-control-border, rgba(15, 23, 42, 0.16));
   --ag-cp-thinking-bg: var(--ag-panel-popover-bg, var(--ag-host-surface, #f8f9fa));
@@ -4229,7 +4281,6 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root *::after,
   transition-duration: 0s !important;
   transition-delay: 0s !important;
   animation: none !important;
-  will-change: auto !important;
 }
 :root[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-cp-overlay,
 body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-cp-overlay,
@@ -4625,6 +4676,8 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         if (dom.navCapsule) {
           syncNavCapsuleGeometry();
         }
+      } else if (dom.navCapsule && dom.navCapsule.hidden && isContextViewerSettingsPreviewActive()) {
+        syncNavCapsuleGeometry();
       }
       if (changed && setOpts.emitEvent !== false) {
         dispatchNavCapsuleAppearanceEvent(setOpts.source || 'nav-capsule');
@@ -4651,6 +4704,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     }
 
     function isNavCapsuleEffectivelyCollapsed() {
+      if (isContextViewerSettingsPreviewActive()) return false;
       if (navCapsuleCollapsedPref) return true;
       return Boolean(navCapsuleAutoCollapsed && !navCapsuleNarrowTempExpanded);
     }
@@ -10112,6 +10166,112 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       return false;
     }
 
+    function isLiveSettingsRootNodeVisible(el) {
+      if (!el || el.isConnected === false) return false;
+      let cur = el;
+      let guard = 0;
+      while (cur && guard < 24) {
+        if (cur.hidden === true || cur.inert === true) return false;
+        if (typeof cur.getAttribute === 'function') {
+          if (cur.getAttribute('hidden') !== null) return false;
+          if (cur.getAttribute('aria-hidden') === 'true') return false;
+        }
+        if (cur.style && (cur.style.display === 'none' || cur.style.visibility === 'hidden')) return false;
+        const rootNode = typeof cur.getRootNode === 'function' ? cur.getRootNode() : null;
+        if (cur.parentElement) {
+          cur = cur.parentElement;
+        } else if (cur.parentNode && cur.parentNode !== rootNode && cur.parentNode !== doc) {
+          cur = cur.parentNode;
+        } else if (rootNode && rootNode.host) {
+          cur = rootNode.host;
+        } else {
+          break;
+        }
+        if (cur === doc || cur === doc?.documentElement || cur === doc?.body) break;
+        guard += 1;
+      }
+      if (typeof el.getBoundingClientRect === 'function') {
+        return isElementVisibleForOverlay(el, 80, 80);
+      }
+      return isNodePotentiallyVisible(el);
+    }
+
+    function hasLiveContextSettingsControls(scopeRoot) {
+      if (!scopeRoot) return false;
+      if (typeof scopeRoot.getElementById === 'function') {
+        if (
+          scopeRoot.getElementById('ag-ns-row-question-nav-capsule-enabled')
+          || scopeRoot.getElementById('ag-ns-flat-tabs')
+          || scopeRoot.getElementById('ag-ns-sw-questionNavCapsuleEnabled')
+        ) {
+          return true;
+        }
+      }
+      if (typeof scopeRoot.querySelector === 'function') {
+        return Boolean(scopeRoot.querySelector(
+          '#ag-ns-row-question-nav-capsule-enabled, .ag-ns-smooth-shell, [data-ag-ns-switch="questionNavCapsuleEnabled"]'
+        ));
+      }
+      return false;
+    }
+
+    function hasVisibleLiveContextSettingsRoot(docRef) {
+      if (!docRef) return false;
+      const hostPage = typeof docRef.getElementById === 'function'
+        ? docRef.getElementById('ag-cm-host-settings-page')
+        : null;
+      if (hostPage && hostPage.isConnected !== false) {
+        if (!isLiveSettingsRootNodeVisible(hostPage)) return false;
+        const sr = hostPage.shadowRoot || null;
+        const nsRoot = (sr && typeof sr.getElementById === 'function' ? sr.getElementById('ag-ns-root') : null)
+          || (sr && typeof sr.querySelector === 'function' ? sr.querySelector('#ag-ns-root') : null)
+          || (typeof hostPage.querySelector === 'function' ? hostPage.querySelector('#ag-ns-root') : null);
+        if (!nsRoot || nsRoot.hidden === true) return false;
+        return hasLiveContextSettingsControls(sr || nsRoot);
+      }
+      if (typeof docRef.querySelectorAll === 'function') {
+        const modalRoots = Array.from(docRef.querySelectorAll('.settings-modal-container, [role="dialog"][aria-modal="true"]') || []);
+        for (const modalEl of modalRoots) {
+          if (!modalEl || modalEl.id === 'ag-skills-manager-modal') continue;
+          if (dom.root && typeof dom.root.contains === 'function' && dom.root.contains(modalEl)) continue;
+          if (typeof modalEl.closest === 'function' && modalEl.closest('#ag-cmdk-nav-root')) continue;
+          if (!isLiveSettingsRootNodeVisible(modalEl)) continue;
+          const nsRoot = typeof modalEl.querySelector === 'function' ? modalEl.querySelector('#ag-ns-root') : null;
+          if (nsRoot && nsRoot.hidden !== true && hasLiveContextSettingsControls(nsRoot)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function isContextViewerSettingsPreviewActive() {
+      if (!doc) return false;
+      if (doc.documentElement && typeof doc.documentElement.getAttribute === 'function'
+        && doc.documentElement.getAttribute('data-om-fullpage-active') === 'true') {
+        return false;
+      }
+      if (typeof doc.getElementById === 'function') {
+        for (const pageId of OVERLAY_PAGE_IDS) {
+          if (pageId === 'ag-cm-host-settings-page') continue;
+          const otherEl = doc.getElementById(pageId);
+          if (isElementVisibleForOverlay(otherEl, 80, 80)) return false;
+        }
+      }
+      if (hasVisibleLiveContextSettingsRoot(doc)) return true;
+      if (doc.documentElement && typeof doc.documentElement.getAttribute === 'function'
+        && doc.documentElement.getAttribute('data-ag-nav-settings-preview') === 'true') {
+        const hostPage = typeof doc.getElementById === 'function'
+          ? doc.getElementById('ag-cm-host-settings-page')
+          : null;
+        if (hostPage && (hostPage.hidden === true || hostPage.inert === true || hostPage.isConnected === false)) {
+          return false;
+        }
+        return true;
+      }
+      return false;
+    }
+
     function isStandalonePageVisibleNow() {
       if (!doc) return false;
       if (doc.documentElement && typeof doc.documentElement.getAttribute === 'function'
@@ -11161,10 +11321,13 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     function applyNavCapsuleVisualState(baseRightPx, meta = {}) {
       const cap = dom.navCapsule;
       if (!cap) return { collapsed: false, hoverExpanded: false, collapsing: false, appliedRightPx: baseRightPx, topPx: dom.lastNavTopPx, verticalAvoided: Boolean(dom.lastNavVerticalAvoided) };
-      dom.lastNavRightPx = Math.max(12, Math.round(Number(baseRightPx) || 12));
+      const isSettingsPreview = Boolean(meta.settingsPreview || isContextViewerSettingsPreviewActive());
+      if (!isSettingsPreview) {
+        dom.lastNavRightPx = Math.max(12, Math.round(Number(baseRightPx) || 12));
+      }
       if (meta.drawerBaseRightPx !== undefined) {
         dom.lastDrawerBaseRightPx = Math.max(12, Math.round(Number(meta.drawerBaseRightPx) || dom.lastNavRightPx));
-      } else if (meta.fromGeometrySync) {
+      } else if (meta.fromGeometrySync && !isSettingsPreview) {
         dom.lastDrawerBaseRightPx = dom.lastNavRightPx;
       }
       if (meta.topPx !== undefined) {
@@ -11177,7 +11340,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       }
       syncDrawerSafeRightOffset(dom.lastDrawerBaseRightPx || dom.lastNavRightPx);
 
-      const effectiveCollapsed = isNavCapsuleEffectivelyCollapsed();
+      const effectiveCollapsed = isSettingsPreview ? false : isNavCapsuleEffectivelyCollapsed();
       const wasHoverExpanded = Boolean(state.navHoverExpanded || state.navFocused || state.bookmarksPanelOpen);
       if (!effectiveCollapsed && (state.navHoverExpanded || state.navFocused)) {
         state.navHoverExpanded = false;
@@ -11186,10 +11349,14 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       }
       const hoverExpanded = effectiveCollapsed && (state.navHoverExpanded || state.navFocused || state.bookmarksPanelOpen);
       state.navCapsuleCollapsed = effectiveCollapsed;
-      const isNarrowPane = meta.isNarrowPane !== undefined
-        ? Boolean(meta.isNarrowPane)
-        : Boolean(dom.lastNavIsNarrowPane || (navCapsuleAutoCollapsed && !state.navGutterCollapsed));
-      dom.lastNavIsNarrowPane = isNarrowPane;
+      const isNarrowPane = isSettingsPreview
+        ? false
+        : (meta.isNarrowPane !== undefined
+          ? Boolean(meta.isNarrowPane)
+          : Boolean(dom.lastNavIsNarrowPane || (navCapsuleAutoCollapsed && !state.navGutterCollapsed)));
+      if (!isSettingsPreview) {
+        dom.lastNavIsNarrowPane = isNarrowPane;
+      }
 
       const nowVisuallyExpanded = !cap.hidden && (!effectiveCollapsed || hoverExpanded);
       const wasVisuallyExpanded = Boolean(state.navVisuallyExpanded);
@@ -11668,10 +11835,78 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         resetNavCollapsingState();
         syncRootNavObscuredAttr(false);
         cap.hidden = true;
+        cap.removeAttribute?.('data-ag-nav-preview');
         cap.setAttribute('data-ag-nav-hidden-reason', 'disabled');
         destroyBookmarkStarGuide();
         return { visible: false, rightPx: 12, reason: 'disabled' };
       }
+
+      if (isContextViewerSettingsPreviewActive()) {
+        const winObj = doc.defaultView || navWindow || (typeof rootScope !== 'undefined' ? rootScope : null);
+        const winW = Number(winObj?.innerWidth || doc.documentElement?.clientWidth || 0) || 0;
+        const winH = Number(winObj?.innerHeight || doc.documentElement?.clientHeight || 0) || 0;
+        syncRootNavObscuredAttr(false);
+        if (cap.hidden) {
+          cap.hidden = false;
+          cap.removeAttribute('data-ag-nav-hidden-reason');
+        }
+        cap.setAttribute('data-ag-nav-preview', 'true');
+        const measuredW = measureExpandedCapsuleWidth();
+        const expandedW = Math.max(
+          navCapsuleStyleState === 'icon' ? 36 : 96,
+          Math.round(measuredW || dom.lastExpandedCapsuleWidth || (navCapsuleStyleState === 'icon' ? 36 : 104))
+        );
+        let previewRightPx = Math.max(12, Math.round(dom.lastNavRightPx || 12));
+        if (winW > 0 && typeof doc.querySelectorAll === 'function') {
+          let modalRect = null;
+          const modalCandidates = Array.from(doc.querySelectorAll('.settings-modal-container, [role="dialog"][aria-modal="true"]') || []);
+          for (const mEl of modalCandidates) {
+            if (!mEl || mEl.id === 'ag-skills-manager-modal') continue;
+            if (dom.root && typeof dom.root.contains === 'function' && dom.root.contains(mEl)) continue;
+            if (typeof mEl.closest === 'function' && mEl.closest('#ag-cmdk-nav-root')) continue;
+            if (!isNodePotentiallyVisible(mEl)) continue;
+            const r = typeof mEl.getBoundingClientRect === 'function' ? mEl.getBoundingClientRect() : null;
+            if (r && r.width > 80 && r.height > 80) {
+              modalRect = r;
+              break;
+            }
+          }
+          if (modalRect && (winW - previewRightPx - expandedW) < modalRect.right + 8) {
+            const rightMargin = winW - modalRect.right;
+            previewRightPx = rightMargin >= expandedW + 18
+              ? Math.max(10, Math.min(previewRightPx, Math.round(rightMargin - expandedW - 8)))
+              : 10;
+          }
+        }
+        dom.navDockAnchor = {
+          rightEdgeX: winW > 0 ? winW : 1280,
+          centerY: winH > 0 ? Math.round(winH * 0.5) : 400,
+          minTriggerY: null,
+          onSplitter: false
+        };
+        const visual = applyNavCapsuleVisualState(previewRightPx, {
+          isNarrowPane: false,
+          fromGeometrySync: true,
+          settingsPreview: true,
+          topPx: null,
+          verticalAvoided: false,
+          drawerBaseRightPx: previewRightPx
+        });
+        return {
+          visible: true,
+          rightPx: visual.appliedRightPx,
+          topPx: visual.topPx,
+          verticalAvoided: false,
+          reason: 'settings-preview',
+          preview: true,
+          collapsed: false,
+          autoCollapsed: false,
+          hoverExpanded: false,
+          freeGutterPx: state.navFreeGutterPx,
+          freeGutterSource: state.navFreeGutterSource
+        };
+      }
+      cap.removeAttribute?.('data-ag-nav-preview');
 
       if (isStandalonePageVisibleNow()) {
         resetNavCollapsingState();
@@ -12855,7 +13090,11 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         } catch { }
       };
       if (doc.documentElement) {
-        observeOnce(doc.documentElement, ['data-pane-resizing', 'data-om-fullpage-active', 'data-ag-cm-host-open', 'data-ag-cm-aux-tab-active']);
+        observeOnce(doc.documentElement, ['data-pane-resizing', 'data-om-fullpage-active', 'data-ag-cm-host-open', 'data-ag-cm-aux-tab-active', 'data-ag-nav-settings-preview']);
+      }
+      if (typeof doc.getElementById === 'function') {
+        const hostSettingsPageEl = doc.getElementById('ag-cm-host-settings-page');
+        if (hostSettingsPageEl) observeOnce(hostSettingsPageEl, ['hidden', 'inert', 'style', 'aria-hidden']);
       }
       if (typeof doc.querySelectorAll === 'function') {
         for (const sheet of Array.from(doc.querySelectorAll('.agy-sheet') || [])) {
@@ -13302,6 +13541,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
           }
           const isStandalonePageActiveFast = () => {
             if (!doc) return false;
+            if (isContextViewerSettingsPreviewActive()) return false;
             const docEl = doc.documentElement;
             if (docEl && typeof docEl.getAttribute === 'function') {
               if (docEl.getAttribute('data-om-fullpage-active') === 'true') return true;
@@ -13647,6 +13887,13 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
             };
             winObj.addEventListener(NAV_CAPSULE_APPEARANCE_EVENT, dom.navAppearanceEventHandler);
           }
+          if (!dom.navSettingsPreviewEventHandler) {
+            dom.navSettingsPreviewEventHandler = () => {
+              if (controllerDisposed) return;
+              try { syncNavCapsuleGeometry(); } catch { }
+            };
+            winObj.addEventListener(NAV_CAPSULE_SETTINGS_PREVIEW_EVENT, dom.navSettingsPreviewEventHandler);
+          }
           if (!dom.navStorageHandler) {
             dom.navStorageHandler = (ev) => {
               if (!ev) return;
@@ -13890,6 +14137,10 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         if (dom.navAppearanceEventHandler) {
           try { navWindow.removeEventListener(NAV_CAPSULE_APPEARANCE_EVENT, dom.navAppearanceEventHandler); } catch { }
           dom.navAppearanceEventHandler = null;
+        }
+        if (dom.navSettingsPreviewEventHandler) {
+          try { navWindow.removeEventListener(NAV_CAPSULE_SETTINGS_PREVIEW_EVENT, dom.navSettingsPreviewEventHandler); } catch { }
+          dom.navSettingsPreviewEventHandler = null;
         }
         if (dom.navStorageHandler) {
           try { navWindow.removeEventListener('storage', dom.navStorageHandler); } catch { }
@@ -14212,6 +14463,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     NAV_CAPSULE_TONE_STORAGE_KEY,
     NAV_CAPSULE_TOGGLE_EVENT,
     NAV_CAPSULE_APPEARANCE_EVENT,
+    NAV_CAPSULE_SETTINGS_PREVIEW_EVENT,
     NAV_CAPSULE_NARROW_WIDTH_PX,
     normalizeNavCapsuleStyle,
     normalizeNavCapsuleBlur,
