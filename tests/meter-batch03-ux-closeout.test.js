@@ -2702,9 +2702,10 @@ test('nav-settings-ux 回归 #3/#4 + PR #126 (#124) + GitHub #127 + PR #138 (#11
   assert.equal(pluginBtn.style['--ag-hs-active-bg'], 'rgb(42, 42, 46)');
 
   const liveCss = navAlign.buildAlignedHostSettingsNavCss(['#ag-cm-host-settings-nav']);
-  assert.ok(liveCss.includes('var(--secondary-foreground, var(--ag-hs-inactive-color'), '未选中态应优先使用实时宿主变量 --secondary-foreground');
-  assert.ok(liveCss.includes('var(--foreground, var(--ag-hs-active-color'), '选中态应优先使用实时宿主变量 --foreground');
-  assert.ok(liveCss.includes('var(--sidebar-secondary, var(--ag-hs-active-bg'), '选中底色应优先使用实时宿主变量 --sidebar-secondary');
+  assert.ok(liveCss.includes('var(--ag-hs-inactive-color, var(--muted-foreground'), '未选中态应优先使用实时采样字色 --ag-hs-inactive-color 并回退 --muted-foreground');
+  assert.ok(liveCss.includes('var(--ag-hs-inactive-icon-color, var(--muted-foreground'), '未选中图标应优先使用实时采样图标色 --ag-hs-inactive-icon-color');
+  assert.ok(liveCss.includes('var(--ag-hs-active-color, var(--foreground'), '选中态应优先使用实时采样字色 --ag-hs-active-color 并回退 --foreground');
+  assert.ok(liveCss.includes('var(--ag-hs-active-bg, var(--sidebar-secondary'), '选中底色应优先使用实时采样底色 --ag-hs-active-bg 并回退 --sidebar-secondary');
   const removedProps = [];
   const liveStyle = mkMockStyle();
   liveStyle.removeProperty = (k) => { removedProps.push(k); delete liveStyle[k]; };
@@ -2715,26 +2716,51 @@ test('nav-settings-ux 回归 #3/#4 + PR #126 (#124) + GitHub #127 + PR #138 (#11
     style: liveStyle,
     querySelector: () => ({ style: {} })
   };
-  const docEl = {};
+  let liveThemeMode = 'dark';
+  const docEl = {
+    getAttribute: (k) => (k === 'data-theme' ? liveThemeMode : ''),
+    className: 'dark'
+  };
   const liveThemeWin = {
     document: { documentElement: docEl },
     getComputedStyle(el) {
       if (el === docEl) {
         return {
           getPropertyValue(name) {
-            if (name === '--foreground') return '#0A0A0C';
-            if (name === '--secondary-foreground') return '#3F3F46';
+            if (name === '--foreground') return liveThemeMode === 'light' ? '#0A0A0C' : '#F4F4F5';
+            if (name === '--secondary-foreground') return liveThemeMode === 'light' ? '#18181B' : '#F4F4F5';
             return '';
           }
+        };
+      }
+      if (el === nativeBrowser && liveThemeMode === 'light') {
+        return {
+          ...mockWin.getComputedStyle(el),
+          color: 'rgb(82, 82, 91)'
+        };
+      }
+      if (el === nativeGeneral && liveThemeMode === 'light') {
+        return {
+          backgroundColor: 'rgba(0, 0, 0, 0.06)',
+          color: 'rgb(10, 10, 12)'
         };
       }
       return mockWin.getComputedStyle(el);
     }
   };
   navAlign.alignHostSettingsNavTypography(nativeBrowser, [livePluginBtn], liveThemeWin, { activeNativeRefBtn: nativeGeneral });
-  assert.ok(removedProps.includes('--ag-hs-inactive-color'), '宿主具备实时主题变量时应清除静态 --ag-hs-inactive-color');
-  assert.ok(removedProps.includes('--ag-hs-active-color'), '宿主具备实时主题变量时应清除静态 --ag-hs-active-color');
-  assert.ok(removedProps.includes('--ag-hs-active-bg'), '宿主具备实时主题变量时应清除静态 --ag-hs-active-bg');
+  assert.equal(removedProps.includes('--ag-hs-inactive-color'), false, '存在亮白 --secondary-foreground 时不得删除实时采样的 --ag-hs-inactive-color');
+  assert.equal(livePluginBtn.style['--ag-hs-inactive-color'], 'rgb(157, 157, 157)', '应写入未选中官方项的实时计算字色');
+  assert.equal(livePluginBtn.style['--ag-hs-inactive-icon-color'], 'rgb(157, 157, 157)', '应同步写入未选中官方项的实时计算图标色');
+  assert.equal(livePluginBtn.style['--ag-hs-active-color'], 'rgb(204, 204, 204)', '应写入选中官方项的实时计算字色');
+  assert.equal(livePluginBtn.style['--ag-hs-active-bg'], 'rgb(42, 42, 46)', '应写入选中官方项的实时计算底色');
+
+  liveThemeMode = 'light';
+  docEl.className = 'light';
+  navAlign.alignHostSettingsNavTypography(nativeBrowser, [livePluginBtn], liveThemeWin, { activeNativeRefBtn: nativeGeneral });
+  assert.equal(livePluginBtn.style['--ag-hs-inactive-color'], 'rgb(82, 82, 91)', '切换主题后缓存失效并刷新为新主题未选中官方项字色');
+  assert.equal(livePluginBtn.style['--ag-hs-active-color'], 'rgb(10, 10, 12)', '切换主题后应刷新为新主题选中官方项字色');
+  assert.equal(livePluginBtn.style['--ag-hs-active-bg'], 'rgba(0, 0, 0, 0.06)', '切换主题后应刷新为新主题选中官方项底色');
 
   assert.equal(typeof insightsMod.createSidebarInsightsHostController, 'function');
   assert.equal(typeof insightsMod.syncSidebarInsightsButtonStyle, 'function');

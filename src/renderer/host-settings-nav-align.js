@@ -19,19 +19,29 @@
     return /\b(active|is-active|selected|bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-ide-input-background)\b/.test(cls);
   }
 
+  function isNativeNavBtnMuted(btn) {
+    if (!btn) return false;
+    return btn.getAttribute?.('data-ag-hs-muted') === 'true'
+      || btn.getAttribute?.('data-ag-hs-prev-selected') === 'true';
+  }
+
   function pickUnselectedNativeNavRef(nativeBtns, preferredBtn = null) {
     const list = (Array.isArray(nativeBtns) ? nativeBtns : []).filter(Boolean);
     const activeRef = list.find((b) => isNativeNavBtnSelected(b)) || null;
-    if (preferredBtn && !isNativeNavBtnSelected(preferredBtn)) {
+    const isUntouchedUnselected = (b) => Boolean(b) && !isNativeNavBtnSelected(b) && !isNativeNavBtnMuted(b);
+    if (preferredBtn && isUntouchedUnselected(preferredBtn)) {
       return { unselectedRef: preferredBtn, activeRef };
     }
-    const unselectedBrowser = list.find((b) => (
-      !isNativeNavBtnSelected(b) && (
-        b.id === 'settings-nav-item-Browser'
-        || b.getAttribute?.('data-testid') === 'settings-nav-item-Browser'
-        || /browser|浏览器|瀏覽器/i.test(String(b.textContent || ''))
-      )
-    ));
+    const isBrowserBtn = (b) => (
+      b.id === 'settings-nav-item-Browser'
+      || b.getAttribute?.('data-testid') === 'settings-nav-item-Browser'
+      || /browser|浏览器|瀏覽器/i.test(String(b.textContent || ''))
+    );
+    const untouchedBrowser = list.find((b) => isUntouchedUnselected(b) && isBrowserBtn(b));
+    if (untouchedBrowser) return { unselectedRef: untouchedBrowser, activeRef };
+    const anyUntouched = list.find((b) => isUntouchedUnselected(b));
+    if (anyUntouched) return { unselectedRef: anyUntouched, activeRef };
+    const unselectedBrowser = list.find((b) => !isNativeNavBtnSelected(b) && isBrowserBtn(b));
     if (unselectedBrowser) return { unselectedRef: unselectedBrowser, activeRef };
     const anyUnselected = list.find((b) => !isNativeNavBtnSelected(b)) || preferredBtn || list[0] || null;
     return { unselectedRef: anyUnselected, activeRef };
@@ -78,10 +88,10 @@
         transition: color 150ms ease, opacity 150ms ease !important;
       }
       ${inactiveIconSel} {
-        color: var(--muted-foreground, var(--secondary-foreground, currentColor)) !important;
+        color: var(--ag-hs-inactive-icon-color, var(--muted-foreground, var(--ag-hs-inactive-color, currentColor))) !important;
       }
       ${activeIconSel} {
-        color: var(--foreground, var(--ag-hs-active-color, currentColor)) !important;
+        color: var(--ag-hs-active-icon-color, var(--ag-hs-active-color, var(--foreground, currentColor))) !important;
       }
       ${labelSel} {
         pointer-events: none !important;
@@ -102,16 +112,16 @@
       ${inactiveSel} {
         background: transparent !important;
         background-color: transparent !important;
-        color: var(--secondary-foreground, var(--ag-hs-inactive-color, inherit)) !important;
+        color: var(--ag-hs-inactive-color, var(--muted-foreground, var(--secondary-foreground, inherit))) !important;
         opacity: var(--ag-hs-inactive-opacity, 1) !important;
       }
       ${inactiveHoverSel} {
         background: var(--sidebar-muted, rgba(128, 128, 128, 0.10)) !important;
-        color: var(--foreground, var(--ag-hs-active-color, inherit)) !important;
+        color: var(--ag-hs-active-color, var(--foreground, inherit)) !important;
       }
       ${activeSel} {
-        background: var(--sidebar-secondary, var(--ag-hs-active-bg, var(--vscode-list-activeSelectionBackground, color-mix(in srgb, var(--primary, var(--ag-host-accent, #3b82f6)) 16%, transparent)))) !important;
-        color: var(--foreground, var(--ag-hs-active-color, var(--vscode-list-activeSelectionForeground, inherit))) !important;
+        background: var(--ag-hs-active-bg, var(--sidebar-secondary, var(--vscode-list-activeSelectionBackground, color-mix(in srgb, var(--primary, var(--ag-host-accent, #3b82f6)) 16%, transparent)))) !important;
+        color: var(--ag-hs-active-color, var(--foreground, var(--vscode-list-activeSelectionForeground, inherit))) !important;
         opacity: 1 !important;
       }
       @media (prefers-reduced-motion: reduce) {
@@ -314,6 +324,7 @@
       String(rootEl?.style?.colorScheme || ''),
       readInlineVar(rootEl, '--foreground'),
       readInlineVar(rootEl, '--secondary-foreground'),
+      readInlineVar(rootEl, '--muted-foreground'),
       readInlineVar(rootEl, '--sidebar-secondary'),
       readInlineVar(rootEl, '--background'),
       String(bodyEl?.getAttribute?.('data-theme') || ''),
@@ -469,20 +480,27 @@
   }
 
   function applyNavTypographySnapshotToTargets(targets, snapshot) {
-    const { metrics, activeBg, activeColor, hasLiveHostThemeVars } = snapshot;
+    const { metrics, activeBg, activeColor, activeIconColor, themeSig } = snapshot;
     for (const btn of targets) {
       if (!btn.style) continue;
 
       if (typeof btn.style.setProperty === 'function') {
         try {
-          if (hasLiveHostThemeVars) {
-            removeCssCustomPropIfPresent(btn.style, '--ag-hs-inactive-color');
+          if (metrics.color) setCssCustomPropIfChanged(btn.style, '--ag-hs-inactive-color', metrics.color);
+          const resolvedInactiveIconColor = metrics.iconColor || metrics.color;
+          if (resolvedInactiveIconColor) {
+            setCssCustomPropIfChanged(btn.style, '--ag-hs-inactive-icon-color', resolvedInactiveIconColor);
+          }
+          if (activeBg) setCssCustomPropIfChanged(btn.style, '--ag-hs-active-bg', activeBg);
+          if (activeColor) setCssCustomPropIfChanged(btn.style, '--ag-hs-active-color', activeColor);
+          if (activeIconColor) setCssCustomPropIfChanged(btn.style, '--ag-hs-active-icon-color', activeIconColor);
+          if (activeBg || activeColor || activeIconColor) {
+            btn.__agHsActiveThemeSig = themeSig || '';
+          } else if (themeSig && btn.__agHsActiveThemeSig && btn.__agHsActiveThemeSig !== themeSig) {
             removeCssCustomPropIfPresent(btn.style, '--ag-hs-active-bg');
             removeCssCustomPropIfPresent(btn.style, '--ag-hs-active-color');
-          } else {
-            if (metrics.color) setCssCustomPropIfChanged(btn.style, '--ag-hs-inactive-color', metrics.color);
-            if (activeBg) setCssCustomPropIfChanged(btn.style, '--ag-hs-active-bg', activeBg);
-            if (activeColor) setCssCustomPropIfChanged(btn.style, '--ag-hs-active-color', activeColor);
+            removeCssCustomPropIfPresent(btn.style, '--ag-hs-active-icon-color');
+            delete btn.__agHsActiveThemeSig;
           }
           if (metrics.opacity) setCssCustomPropIfChanged(btn.style, '--ag-hs-inactive-opacity', metrics.opacity);
           if (metrics.gap) setCssCustomPropIfChanged(btn.style, '--ag-hs-nav-gap', metrics.gap);
@@ -588,6 +606,8 @@
     const cs = getCS(nativeRefBtn);
     const refInnerTextEl = pickInnerTextEl(nativeRefBtn);
     const innerCs = refInnerTextEl ? getCS(refInnerTextEl) : null;
+    const refSvgEl = nativeRefBtn.querySelector?.('svg') || null;
+    const svgCs = refSvgEl ? getCS(refSvgEl) : null;
 
     const pickTextVal = (prop, fallback = '') => (
       (innerCs && innerCs[prop])
@@ -610,6 +630,7 @@
       lineHeight: pickTextVal('lineHeight'),
       letterSpacing: pickTextVal('letterSpacing'),
       color: pickTextVal('color'),
+      iconColor: (svgCs && svgCs.color) || pickTextVal('color'),
       opacity: pickBoxVal('opacity'),
       paddingLeft: pickBoxVal('paddingLeft'),
       paddingRight: pickBoxVal('paddingRight'),
@@ -623,24 +644,20 @@
     const activeCs = activeRefBtn ? getCS(activeRefBtn) : null;
     const activeInner = activeRefBtn?.querySelector?.('span, div, p') || null;
     const activeInnerCs = activeInner ? getCS(activeInner) : null;
+    const activeSvgEl = activeRefBtn?.querySelector?.('svg') || null;
+    const activeSvgCs = activeSvgEl ? getCS(activeSvgEl) : null;
     const activeBg = activeCs?.backgroundColor && activeCs.backgroundColor !== 'rgba(0, 0, 0, 0)' && activeCs.backgroundColor !== 'transparent'
       ? activeCs.backgroundColor
       : '';
     const activeColor = (activeInnerCs?.color || activeCs?.color || '');
-
-    const rootCs = rootEl ? getCS(rootEl) : null;
-    const hasLiveHostThemeVars = Boolean(
-      rootCs &&
-      typeof rootCs.getPropertyValue === 'function' &&
-      String(rootCs.getPropertyValue('--foreground') || '').trim() &&
-      String(rootCs.getPropertyValue('--secondary-foreground') || '').trim()
-    );
+    const activeIconColor = (activeSvgCs && activeSvgCs.color) || activeColor;
 
     const snapshot = {
       metrics: { ...metrics },
       activeBg,
       activeColor,
-      hasLiveHostThemeVars
+      activeIconColor,
+      themeSig
     };
     if (!bypassCache && ttlMs > 0) {
       storeNavAlignSnapshot(win, rootEl, nativeRefBtn, activeRefBtn, themeSig, lightSig, nowMs, clockDomain, snapshot);
