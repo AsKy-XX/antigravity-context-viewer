@@ -1464,3 +1464,530 @@ test('Export V2-10: Desktop titlebar floor, inert exemption, wheel lock, backgro
     } catch {}
   }
 });
+
+test('Export V2-11: GitHub Pages handoff exports sanitized single-file HTML bundle & instructs as-is deployment returning live URL', async () => {
+  const crypto = require('crypto');
+  const tmpDir = makeTmpDir('acv-gh-pages-stage-');
+  try {
+    const stateDir = path.join(tmpDir, 'state');
+    const ledgerPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    fs.writeFileSync(
+      ledgerPath,
+      JSON.stringify({
+        calls: [
+          {
+            callId: 'ghp-1',
+            source: 'desktop',
+            date: '2026-03-24',
+            timestamp: new Date(2026, 2, 24, 14, 30, 0).getTime(),
+            modelExactId: 'gemini-2.5-pro',
+            inputTokens: 12000,
+            outputTokens: 4500,
+            costUsd: 0.42
+          }
+        ]
+      }),
+      'utf8'
+    );
+
+    const res = await meterMain.dispatchUsageReportAction(
+      {
+        action: 'stage-ai-handoff',
+        publicConfirmed: true,
+        ghLogin: 'octodev',
+        query: { period: '30d', layout: 'scroll', theme: 'persona', lang: 'zh-CN' }
+      },
+      {
+        ledgerPath,
+        stateDir,
+        disableSqlite: true,
+        accountDisplayEmail: 'secret-owner@example.com'
+      }
+    );
+
+    assert.equal(res.ok, true);
+    assert.deepEqual(res.exposedCategories, []);
+    assert.equal(res.repoName, 'antigravity-usage-report-30d');
+    assert.equal(res.expectedPagesUrl, 'https://octodev.github.io/antigravity-usage-report-30d/');
+    assert.ok(res.stagedDir && res.stagedDir.startsWith(path.join(stateDir, 'gh-pages-staging')));
+    assert.equal(res.stagedHtmlPath, path.join(res.stagedDir, 'index.html'));
+    assert.ok(fs.existsSync(res.stagedHtmlPath), 'staged index.html must exist on disk');
+    assert.ok(fs.existsSync(path.join(res.stagedDir, '.nojekyll')), 'staged .nojekyll must exist');
+    assert.ok(
+      fs.existsSync(path.join(res.stagedDir, '.acv-usage-report-site')),
+      'staged .acv-usage-report-site sentinel must exist'
+    );
+
+    const stagedHtml = fs.readFileSync(res.stagedHtmlPath, 'utf8');
+    assert.ok(stagedHtml.startsWith('<!DOCTYPE html>'), 'staged index.html must be full HTML doc');
+    assert.equal(
+      stagedHtml.includes('secret-owner@example.com'),
+      false,
+      'staged public HTML must honor default email redaction'
+    );
+    assert.equal(
+      stagedHtml.includes(tmpDir),
+      false,
+      'staged public HTML must never leak local filesystem paths'
+    );
+
+    const actualSha = crypto.createHash('sha256').update(stagedHtml, 'utf8').digest('hex');
+    assert.equal(res.stagedHtmlSha256, actualSha);
+    assert.equal(res.stagedHtmlBytes, Buffer.byteLength(stagedHtml, 'utf8'));
+
+    assert.ok(res.handoffPrompt.includes('prebuilt-single-file-html'));
+    assert.ok(res.handoffPrompt.includes(res.stagedDir));
+    const closeTag = res.nonceTag.replace('<<<ACV_GH_PAGES_DEPLOY_', '<<<END_ACV_GH_PAGES_DEPLOY_');
+    const manifestJsonStr = res.handoffPrompt
+      .slice(
+        res.handoffPrompt.indexOf(res.nonceTag) + res.nonceTag.length,
+        res.handoffPrompt.indexOf(closeTag)
+      )
+      .trim();
+    const manifest = JSON.parse(manifestJsonStr);
+    assert.equal(manifest.deployMode, 'prebuilt-single-file-html');
+    assert.equal(manifest.stagedDir, res.stagedDir);
+    assert.equal(manifest.stagedHtmlPath, res.stagedHtmlPath);
+    assert.equal(manifest.stagedHtmlSha256, actualSha);
+    assert.equal(manifest.expectedPagesUrl, res.expectedPagesUrl);
+    assert.ok(res.handoffPrompt.includes(res.stagedHtmlSha256));
+    assert.ok(res.handoffPrompt.includes(res.expectedPagesUrl));
+    assert.ok(res.handoffPrompt.includes('.acv-usage-report-site'));
+    assert.ok(res.handoffPrompt.includes('.nojekyll'));
+    assert.ok(res.handoffPrompt.includes('--source=.'));
+    assert.equal(
+      res.handoffPrompt.includes('heatmapSummary'),
+      false,
+      'handoff prompt must deploy prebuilt HTML instead of dumping raw chart JSON to rebuild'
+    );
+
+    let revealedPath = '';
+    const revealRes = await meterMain.dispatchUsageReportAction(
+      { action: 'reveal-export', revealToken: res.revealToken },
+      {
+        revealExportFile: async (p) => {
+          revealedPath = p;
+        }
+      }
+    );
+    assert.equal(revealRes.ok, true);
+    assert.equal(revealedPath, res.stagedHtmlPath);
+
+    // Stale staging dir pruning (>24h)
+    const oldDir = path.join(stateDir, 'gh-pages-staging', 'acv-report-30d-old00001');
+    fs.mkdirSync(oldDir, { recursive: true });
+    fs.writeFileSync(path.join(oldDir, 'index.html'), '<html>old</html>', 'utf8');
+    const staleDate = new Date(Date.now() - 36 * 60 * 60 * 1000);
+    fs.utimesSync(oldDir, staleDate, staleDate);
+    const cleaned = meterMain.cleanupStaleGhPagesStagingDirs(stateDir);
+    assert.ok(cleaned.removed.includes(oldDir), 'stale >24h staging dir should be pruned');
+    assert.equal(fs.existsSync(oldDir), false);
+    assert.equal(fs.existsSync(res.stagedDir), true, 'fresh staging dir must remain intact');
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {}
+  }
+});
+
+test('Export V2-12: Delayed React route remount + Lexical async paste prefill & persistent Ctrl+V handoff banner', async () => {
+  const studioMod = require('../src/renderer/usage-report-studio');
+  let enterOrSubmitCount = 0;
+  const clipboardWrites = [];
+  const docListeners = new Map();
+
+  class MockDataTransfer {
+    constructor() {
+      this._map = new Map();
+    }
+    setData(type, val) {
+      this._map.set(type, String(val));
+    }
+    getData(type) {
+      return this._map.get(type) || '';
+    }
+  }
+  class MockClipboardEvent {
+    constructor(type, init = {}) {
+      this.type = type;
+      this.bubbles = Boolean(init.bubbles);
+      this.cancelable = Boolean(init.cancelable);
+      this.clipboardData = init.clipboardData || new MockDataTransfer();
+      this.defaultPrevented = false;
+      this.target = init.target || null;
+    }
+    preventDefault() {
+      this.defaultPrevented = true;
+    }
+  }
+
+  function makeEl(tagName) {
+    const el = {
+      tagName: String(tagName || 'div').toUpperCase(),
+      id: '',
+      className: '',
+      attrs: {},
+      style: {
+        setProperty(k, v) {
+          this[k] = v;
+        }
+      },
+      children: [],
+      parentElement: null,
+      isConnected: true,
+      hidden: false,
+      inert: false,
+      value: '',
+      textContent: '',
+      innerText: '',
+      focusCount: 0,
+      listeners: new Map(),
+      setAttribute(k, v) {
+        this.attrs[k] = String(v);
+        if (k === 'id') this.id = String(v);
+        if (k === 'class') this.className = String(v);
+      },
+      getAttribute(k) {
+        return this.attrs[k] ?? null;
+      },
+      removeAttribute(k) {
+        delete this.attrs[k];
+      },
+      appendChild(c) {
+        c.parentElement = this;
+        c.isConnected = this.isConnected;
+        this.children.push(c);
+        return c;
+      },
+      removeChild(c) {
+        const i = this.children.indexOf(c);
+        if (i >= 0) this.children.splice(i, 1);
+        c.parentElement = null;
+        c.isConnected = false;
+      },
+      remove() {
+        this.parentElement?.removeChild(this);
+        this.isConnected = false;
+      },
+      get firstChild() {
+        return this.children[0] || null;
+      },
+      contains(other) {
+        let cur = other;
+        while (cur) {
+          if (cur === this) return true;
+          cur = cur.parentElement;
+        }
+        return false;
+      },
+      addEventListener(t, fn) {
+        if (!this.listeners.has(t)) this.listeners.set(t, []);
+        this.listeners.get(t).push(fn);
+      },
+      removeEventListener(t, fn) {
+        const arr = this.listeners.get(t);
+        if (!arr) return;
+        const i = arr.indexOf(fn);
+        if (i >= 0) arr.splice(i, 1);
+      },
+      dispatchEvent(ev) {
+        if (ev && !ev.target) ev.target = this;
+        for (const fn of this.listeners.get(ev.type) || []) fn(ev);
+        return !ev.defaultPrevented;
+      },
+      click() {
+        this.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} });
+      },
+      focus() {
+        this.focusCount += 1;
+        mockDoc.activeElement = this;
+      },
+      getBoundingClientRect: () => ({
+        top: 100,
+        bottom: 140,
+        left: 0,
+        right: 400,
+        width: 400,
+        height: 40
+      }),
+      matches(sel) {
+        const parts = String(sel)
+          .split(',')
+          .map((s) => s.trim());
+        return parts.some((p) => {
+          if (p === '[inert]') return this.inert === true || this.attrs.inert !== undefined;
+          if (p.startsWith('#')) return this.id === p.slice(1);
+          if (p.startsWith('.')) return this.className.split(/\s+/).includes(p.slice(1));
+          const attrMatches = [...p.matchAll(/\[([^=\]]+)(?:="([^"]*)")?\]/g)];
+          const tagPart = p
+            .replace(/\[[^\]]+\]/g, '')
+            .replace(/\.[^\s.[]+/g, '')
+            .trim();
+          if (tagPart && tagPart.toUpperCase() !== this.tagName) return false;
+          for (const cls of p.match(/\.([a-zA-Z0-9_-]+)/g) || []) {
+            if (!this.className.split(/\s+/).includes(cls.slice(1))) return false;
+          }
+          if (attrMatches.length > 0) {
+            return attrMatches.every((m) =>
+              m[2] !== undefined ? this.attrs[m[1]] === m[2] : this.attrs[m[1]] !== undefined
+            );
+          }
+          return Boolean(tagPart);
+        });
+      },
+      closest(sel) {
+        let cur = this;
+        while (cur) {
+          if (cur.matches(sel)) return cur;
+          cur = cur.parentElement;
+        }
+        return null;
+      },
+      querySelectorAll(sel) {
+        const out = [];
+        const walk = (n) => {
+          for (const c of n.children || []) {
+            if (c.matches(sel)) out.push(c);
+            walk(c);
+          }
+        };
+        walk(this);
+        return out;
+      },
+      querySelector(sel) {
+        return this.querySelectorAll(sel)[0] || null;
+      }
+    };
+    return el;
+  }
+
+  const mockDoc = {
+    head: makeEl('head'),
+    body: makeEl('body'),
+    documentElement: makeEl('html'),
+    activeElement: null,
+    createElement: (t) => makeEl(t),
+    getElementById(id) {
+      const find = (n) => {
+        if (n.id === id) return n;
+        for (const c of n.children || []) {
+          const hit = find(c);
+          if (hit) return hit;
+        }
+        return null;
+      };
+      return find(this.body) || find(this.head);
+    },
+    querySelectorAll(sel) {
+      const selectors = String(sel)
+        .split(',')
+        .map((s) => s.trim());
+      const seen = new Set();
+      const out = [];
+      const walk = (n) => {
+        for (const c of n.children || []) {
+          const matched = selectors.some((single) => {
+            const parts = single.split(/\s+/).filter(Boolean);
+            if (parts.length === 1) return c.matches(parts[0]);
+            if (parts.length === 2)
+              return c.matches(parts[1]) && Boolean(c.parentElement?.closest(parts[0]));
+            return false;
+          });
+          if (matched && !seen.has(c)) {
+            seen.add(c);
+            out.push(c);
+          }
+          walk(c);
+        }
+      };
+      walk(this.body);
+      return out;
+    },
+    querySelector(sel) {
+      return this.querySelectorAll(sel)[0] || null;
+    },
+    addEventListener(t, fn) {
+      if (!docListeners.has(t)) docListeners.set(t, []);
+      docListeners.get(t).push(fn);
+    },
+    removeEventListener(t, fn) {
+      const arr = docListeners.get(t);
+      if (!arr) return;
+      const i = arr.indexOf(fn);
+      if (i >= 0) arr.splice(i, 1);
+    },
+    dispatchEvent(ev) {
+      for (const fn of docListeners.get(ev.type) || []) fn(ev);
+    }
+  };
+  const mockWin = {
+    location: { href: 'http://127.0.0.1:9999/c/old-session-123' },
+    navigator: {
+      platform: 'Win32',
+      clipboard: {
+        writeText: async (t) => {
+          clipboardWrites.push(String(t));
+        }
+      }
+    },
+    ClipboardEvent: MockClipboardEvent,
+    DataTransfer: MockDataTransfer,
+    Event: class {
+      constructor(type, init = {}) {
+        this.type = type;
+        this.bubbles = Boolean(init.bubbles);
+      }
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible' })
+  };
+
+  // Subcase A: Delayed React route remount + async Lexical synthetic paste
+  const composerWrap = makeEl('div');
+  composerWrap.className = 'surface-composer';
+  const oldEditor = makeEl('div');
+  oldEditor.setAttribute('data-lexical-editor', 'true');
+  oldEditor.setAttribute('contenteditable', 'true');
+  oldEditor.innerText = 'old session residual';
+  composerWrap.appendChild(oldEditor);
+  mockDoc.body.appendChild(composerWrap);
+
+  let newEditor = null;
+  const newChatBtn = makeEl('button');
+  newChatBtn.setAttribute('data-testid', 'new-conversation-button');
+  newChatBtn.addEventListener('click', () => {
+    setTimeout(() => {
+      oldEditor.remove();
+      mockWin.location.href = 'http://127.0.0.1:9999/';
+      newEditor = makeEl('div');
+      newEditor.setAttribute('data-lexical-editor', 'true');
+      newEditor.setAttribute('contenteditable', 'true');
+      newEditor.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') enterOrSubmitCount += 1;
+      });
+      newEditor.addEventListener('paste', (ev) => {
+        ev.preventDefault();
+        const pasted = ev.clipboardData.getData('text/plain');
+        setTimeout(() => {
+          newEditor.innerText = pasted;
+          newEditor.textContent = pasted;
+        }, 55);
+      });
+      composerWrap.appendChild(newEditor);
+    }, 120);
+  });
+  mockDoc.body.appendChild(newChatBtn);
+
+  const prefillRes = await studioMod.prefillPromptIntoBlankChat({
+    prompt: 'DEPLOY_HTML_PROMPT <<<ACV_GH_PAGES_DEPLOY_test123>>>',
+    nonceTag: '<<<ACV_GH_PAGES_DEPLOY_test123>>>',
+    doc: mockDoc,
+    win: mockWin,
+    waitTimeoutMs: 1800
+  });
+  assert.equal(prefillRes.mode, 'prefilled');
+  assert.equal(prefillRes.autoSent, false);
+  assert.ok(newEditor && newEditor.innerText.includes('<<<ACV_GH_PAGES_DEPLOY_test123>>>'));
+  assert.equal(
+    oldEditor.innerText,
+    'old session residual',
+    'outgoing old editor must not be clobbered'
+  );
+  assert.equal(enterOrSubmitCount, 0);
+
+  // Subcase B: Persistent Ctrl+V guidance banner on clipboard fallback + Retry Auto-Fill + Show Exported HTML
+  newEditor.remove();
+  newChatBtn.remove();
+  const revealedTokens = [];
+  const ctrl = studioMod.createUsageReportStudioController({
+    document: mockDoc,
+    window: mockWin,
+    handoffWaitTimeoutMs: 120,
+    invokeAction: async (payload) => {
+      if (payload.action === 'build') {
+        return {
+          ok: true,
+          previewHtml: '<!DOCTYPE html><html><body>ok</body></html>',
+          widthPx: 1120
+        };
+      }
+      if (payload.action === 'stage-ai-handoff') {
+        return {
+          ok: true,
+          handoffPrompt: 'DEPLOY_HTML_PROMPT <<<ACV_GH_PAGES_DEPLOY_banner999>>>',
+          nonceTag: '<<<ACV_GH_PAGES_DEPLOY_banner999>>>',
+          expectedPagesUrl: 'https://octodev.github.io/antigravity-usage-report-30d/',
+          revealToken: 'tok-gh-html-dir'
+        };
+      }
+      if (payload.action === 'reveal-export') {
+        revealedTokens.push(payload.revealToken);
+        return { ok: true, revealed: true };
+      }
+      return { ok: true };
+    },
+    getCommunityStatus: async () => ({
+      ghAvailable: true,
+      ghAuthenticated: true,
+      ghLogin: 'octodev'
+    })
+  });
+
+  ctrl.open({ lang: 'zh-CN' });
+  ctrl.openPublicConfirmModal(null);
+  const proceedBtn = mockDoc
+    .getElementById('ag-usage-report-public-confirm-host')
+    .querySelector('[data-ag-urs-confirm-action="proceed"]');
+  proceedBtn.click();
+  await new Promise((r) => setTimeout(r, 260));
+
+  const banner = mockDoc.getElementById('ag-usage-report-handoff-banner');
+  assert.ok(banner, 'clipboard fallback must mount persistent handoff guidance banner');
+  assert.equal(banner.getAttribute('data-ag-handoff-mode'), 'clipboard_fallback');
+  assert.equal(banner.getAttribute('data-ag-handoff-tone'), 'warn');
+  assert.ok(banner.querySelector('.ag-urs-handoff-title').textContent.includes('Ctrl+V'));
+  assert.ok(
+    banner
+      .querySelector('.ag-urs-handoff-meta')
+      .textContent.includes('octodev.github.io/antigravity-usage-report-30d/')
+  );
+
+  const openDirBtn = banner.querySelector('[data-ag-urs-handoff-action="open-html-dir"]');
+  assert.ok(openDirBtn, 'banner must expose Show Exported HTML button');
+  openDirBtn.click();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(revealedTokens, ['tok-gh-html-dir']);
+
+  // Mount a blank editor and click Retry Auto-Fill
+  const retryEditor = makeEl('textarea');
+  composerWrap.appendChild(retryEditor);
+  const retryBtn = banner.querySelector('[data-ag-urs-handoff-action="retry-prefill"]');
+  assert.ok(retryBtn, 'warn banner must expose Retry Auto-Fill button');
+  retryBtn.click();
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(retryEditor.value.includes('<<<ACV_GH_PAGES_DEPLOY_banner999>>>'));
+  assert.equal(banner.getAttribute('data-ag-handoff-mode'), 'prefilled');
+  assert.equal(banner.getAttribute('data-ag-handoff-tone'), 'ok');
+
+  // Subcase C: Manual paste detection transitions warn banner to pasted state
+  retryEditor.remove();
+  ctrl.open({ lang: 'zh-CN' });
+  ctrl.openPublicConfirmModal(null);
+  mockDoc
+    .getElementById('ag-usage-report-public-confirm-host')
+    .querySelector('[data-ag-urs-confirm-action="proceed"]')
+    .click();
+  await new Promise((r) => setTimeout(r, 260));
+  const banner2 = mockDoc.getElementById('ag-usage-report-handoff-banner');
+  assert.equal(banner2.getAttribute('data-ag-handoff-mode'), 'clipboard_fallback');
+  const pasteDt = new MockDataTransfer();
+  pasteDt.setData('text/plain', 'DEPLOY_HTML_PROMPT <<<ACV_GH_PAGES_DEPLOY_banner999>>>');
+  mockDoc.dispatchEvent(new MockClipboardEvent('paste', { clipboardData: pasteDt }));
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(banner2.getAttribute('data-ag-handoff-mode'), 'pasted');
+  assert.equal(banner2.getAttribute('data-ag-handoff-tone'), 'ok');
+
+  ctrl.close({ silent: true, destroy: true });
+  assert.equal(mockDoc.getElementById('ag-usage-report-handoff-banner'), null);
+});

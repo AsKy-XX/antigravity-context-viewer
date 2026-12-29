@@ -86,6 +86,7 @@
     '#ag-usage-report-public-confirm-host',
     '#ag-usage-report-export-dock',
     '#ag-usage-report-toast',
+    '#ag-usage-report-handoff-banner',
     '#ag-ph-claim-backdrop',
     '#ag-om-session-tabs-host',
     '[data-om-session-tabs-root]',
