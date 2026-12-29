@@ -1076,6 +1076,55 @@
   let sidebarStorageBadgeEnabled = readBootBoolPrefDefaultTrue('sidebarStorageBadgeEnabled', 'ag_sidebar_storage_badge_enabled');
   let sidebarArchiveBoxEnabled = readBootBoolPrefDefaultTrue('sidebarArchiveBoxEnabled', 'ag_sidebar_archive_box_enabled');
   let questionNavCapsuleEnabled = readBootBoolPrefDefaultTrue('questionNavCapsuleEnabled', 'ag_question_nav_capsule_enabled');
+  function normalizeQuestionNavCapsuleStyle(raw) {
+    const s = String(raw == null ? '' : raw).trim().toLowerCase();
+    return s === 'icon' ? 'icon' : 'full';
+  }
+  function normalizeQuestionNavCapsuleBlur(raw) {
+    if (raw === '' || raw === null || raw === undefined || typeof raw === 'boolean') return 10;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return 10;
+    return Math.max(0, Math.min(24, Math.round(n)));
+  }
+  function normalizeQuestionNavCapsuleTone(raw) {
+    if (raw === '' || raw === null || raw === undefined || typeof raw === 'boolean') return 0;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(-20, Math.min(25, Math.round(n)));
+  }
+  function readBootQuestionNavCapsuleStyle() {
+    try {
+      const boot = getBootSettingsSnapshot();
+      const raw = boot?.questionNavCapsuleStyle ?? boot?.uiPreferences?.questionNavCapsuleStyle;
+      if (typeof raw === 'string' && raw.trim() !== '') return normalizeQuestionNavCapsuleStyle(raw);
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('ag_question_nav_capsule_style') : null;
+      if (saved) return normalizeQuestionNavCapsuleStyle(saved);
+    } catch { }
+    return 'full';
+  }
+  function readBootQuestionNavCapsuleBlur() {
+    try {
+      const boot = getBootSettingsSnapshot();
+      const raw = boot?.questionNavCapsuleBlur ?? boot?.uiPreferences?.questionNavCapsuleBlur;
+      if (raw !== undefined && raw !== null && raw !== '' && typeof raw !== 'boolean') return normalizeQuestionNavCapsuleBlur(raw);
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('ag_question_nav_capsule_blur') : null;
+      if (saved !== null && saved !== '') return normalizeQuestionNavCapsuleBlur(saved);
+    } catch { }
+    return 10;
+  }
+  function readBootQuestionNavCapsuleTone() {
+    try {
+      const boot = getBootSettingsSnapshot();
+      const raw = boot?.questionNavCapsuleTone ?? boot?.uiPreferences?.questionNavCapsuleTone;
+      if (raw !== undefined && raw !== null && raw !== '' && typeof raw !== 'boolean') return normalizeQuestionNavCapsuleTone(raw);
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('ag_question_nav_capsule_tone') : null;
+      if (saved !== null && saved !== '') return normalizeQuestionNavCapsuleTone(saved);
+    } catch { }
+    return 0;
+  }
+  let questionNavCapsuleStyle = readBootQuestionNavCapsuleStyle();
+  let questionNavCapsuleBlur = readBootQuestionNavCapsuleBlur();
+  let questionNavCapsuleTone = readBootQuestionNavCapsuleTone();
   function hasAnyClassicTopbarUnitEnabled() {
     return Boolean(
       classicTopbarShowQuota
@@ -18540,14 +18589,21 @@
 
       const isOverviewVisibleNow = () => {
         try {
-          const ov = document.querySelector('[data-testid="overview-panel"]');
-          if (!ov) return false;
-          if (ov.hidden || ov.closest?.('[hidden]')) return false;
-          const cs = typeof window?.getComputedStyle === 'function' ? window.getComputedStyle(ov) : null;
-          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
-          const r = ov.getBoundingClientRect?.();
-          if (r && (r.width > 20 || r.height > 20)) return true;
-          return !ov.hidden && ov.style?.display !== 'none';
+          const fbId = globalThis.__AGCompactRightPane?.FALLBACK_OVERVIEW_SHELL_ID || 'ag-compact-fallback-overview-shell';
+          const candidates = [
+            document.querySelector('[data-testid="overview-panel"]'),
+            document.getElementById(fbId) || document.querySelector('[data-ag-fallback-overview-shell="true"]')
+          ];
+          for (const ov of candidates) {
+            if (!ov) continue;
+            if (ov.hidden || ov.closest?.('[hidden]')) continue;
+            const cs = typeof window?.getComputedStyle === 'function' ? window.getComputedStyle(ov) : null;
+            if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
+            const r = ov.getBoundingClientRect?.();
+            if (r && (r.width > 20 || r.height > 20)) return true;
+            if (!ov.hidden && ov.style?.display !== 'none') return true;
+          }
+          return false;
         } catch { return false; }
       };
 
@@ -18618,6 +18674,19 @@
         }
         compactOpeningOverviewGuardUntil = 0;
 
+        if (!isOverviewVisibleNow()) {
+          const cpFallbackApi = globalThis.__AGCompactRightPane;
+          const fbBtn = document.getElementById?.(cpFallbackApi?.FALLBACK_OVERVIEW_TOGGLE_ID || 'ag-compact-fallback-overview-toggle-btn')
+            || document.querySelector?.('[data-ag-fallback-overview-toggle="true"]');
+          if (fbBtn && !fbBtn.hidden) {
+            if (cpFallbackApi?.isFallbackOverviewOpen?.(document) === false) {
+              cpFallbackApi.setFallbackOverviewOpen?.(document, true);
+              try { syncOverviewModeToggle(); } catch { }
+            } else if (typeof fbBtn.click === 'function' && fbBtn.getAttribute?.('aria-pressed') !== 'true') {
+              try { fbBtn.click(); } catch { }
+            }
+          }
+        }
         if (!isOverviewVisibleNow()) {
           cachedNativeAuxSidebarAt = 0;
           const openedAuxCheck = findOpenNativeAuxSidebarOnly();
@@ -53099,6 +53168,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (savedQuestionNav !== undefined && !isPrefToggleInFlight('questionNavCapsuleEnabled')) {
           setQuestionNavCapsuleEnabled(savedQuestionNav !== false, { persist: false, syncUi: false, source: 'main-restore' });
         }
+        const savedQuestionNavStyle = settingsRes.questionNavCapsuleStyle ?? settingsRes.uiPreferences?.questionNavCapsuleStyle;
+        const savedQuestionNavBlur = settingsRes.questionNavCapsuleBlur ?? settingsRes.uiPreferences?.questionNavCapsuleBlur;
+        const savedQuestionNavTone = settingsRes.questionNavCapsuleTone ?? settingsRes.uiPreferences?.questionNavCapsuleTone;
+        if (savedQuestionNavStyle !== undefined || savedQuestionNavBlur !== undefined || savedQuestionNavTone !== undefined) {
+          setQuestionNavCapsuleAppearance({
+            ...(savedQuestionNavStyle !== undefined ? { style: savedQuestionNavStyle } : {}),
+            ...(savedQuestionNavBlur !== undefined ? { blur: savedQuestionNavBlur } : {}),
+            ...(savedQuestionNavTone !== undefined ? { tone: savedQuestionNavTone } : {})
+          }, { persist: false, syncUi: false, source: 'main-restore' });
+        }
         const savedStatusPillLang = settingsRes.sessionStatusPillLang ?? settingsRes.uiPreferences?.sessionStatusPillLang;
         if (savedStatusPillLang !== undefined) {
           sessionStatusPillLang = normalizeSessionStatusPillLang(savedStatusPillLang);
@@ -56179,6 +56258,90 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       try { syncHostSettingsUi(); } catch { }
     }
     return questionNavCapsuleEnabled;
+  }
+
+  function setQuestionNavCapsuleAppearance(patch, opts = {}) {
+    if (!patch || typeof patch !== 'object') {
+      return { style: questionNavCapsuleStyle, blur: questionNavCapsuleBlur, tone: questionNavCapsuleTone };
+    }
+    const rawStyle = patch.style !== undefined ? patch.style : patch.questionNavCapsuleStyle;
+    const rawBlur = patch.blur !== undefined ? patch.blur : patch.questionNavCapsuleBlur;
+    const rawTone = patch.tone !== undefined ? patch.tone : patch.questionNavCapsuleTone;
+    const ctrlPatch = {};
+    const uiPrefPatch = {};
+    if (rawStyle !== undefined && rawStyle !== null && String(rawStyle).trim() !== '') {
+      const nextStyle = normalizeQuestionNavCapsuleStyle(rawStyle);
+      questionNavCapsuleStyle = nextStyle;
+      ctrlPatch.style = nextStyle;
+      uiPrefPatch.questionNavCapsuleStyle = nextStyle;
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_question_nav_capsule_style', nextStyle); } catch { }
+    }
+    if (rawBlur !== undefined && rawBlur !== null && rawBlur !== '' && typeof rawBlur !== 'boolean' && Number.isFinite(Number(rawBlur))) {
+      const nextBlur = normalizeQuestionNavCapsuleBlur(rawBlur);
+      questionNavCapsuleBlur = nextBlur;
+      ctrlPatch.blur = nextBlur;
+      uiPrefPatch.questionNavCapsuleBlur = nextBlur;
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_question_nav_capsule_blur', String(nextBlur)); } catch { }
+    }
+    if (rawTone !== undefined && rawTone !== null && rawTone !== '' && typeof rawTone !== 'boolean' && Number.isFinite(Number(rawTone))) {
+      const nextTone = normalizeQuestionNavCapsuleTone(rawTone);
+      questionNavCapsuleTone = nextTone;
+      ctrlPatch.tone = nextTone;
+      uiPrefPatch.questionNavCapsuleTone = nextTone;
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_question_nav_capsule_tone', String(nextTone)); } catch { }
+    }
+    if (opts.skipCtrlSync !== true && Object.keys(ctrlPatch).length > 0) {
+      try {
+        cmdPaletteNavUiCtrl?.setNavCapsuleAppearance?.(ctrlPatch, {
+          persist: false,
+          emitEvent: false,
+          source: opts.source || 'main-settings'
+        });
+      } catch { }
+    }
+    if (opts.emitEvent === true && Object.keys(ctrlPatch).length > 0) {
+      try {
+        window.dispatchEvent(new CustomEvent('ag:question-nav-capsule-appearance', {
+          detail: {
+            style: questionNavCapsuleStyle,
+            blur: questionNavCapsuleBlur,
+            tone: questionNavCapsuleTone,
+            source: opts.source || 'main-settings'
+          }
+        }));
+      } catch { }
+    }
+    if (opts.persist !== false && Object.keys(uiPrefPatch).length > 0 && (typeof window?.contextMeterAPI?.saveSettings === 'function' || hasLiveHttpBridge())) {
+      void saveSettingsPayloadBridge({
+        ...uiPrefPatch,
+        uiPreferences: { ...uiPrefPatch }
+      });
+    }
+    if (opts.syncUi !== false) {
+      try { syncHostSettingsUi(); } catch { }
+    }
+    return { style: questionNavCapsuleStyle, blur: questionNavCapsuleBlur, tone: questionNavCapsuleTone };
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    const onExternalQuestionNavCapsuleAppearance = (ev) => {
+      if (state.disposed) return;
+      const detail = ev?.detail;
+      if (!detail || typeof detail !== 'object') return;
+      if (detail.source === 'main-settings' || detail.source === 'main-restore') return;
+      setQuestionNavCapsuleAppearance(detail, {
+        persist: false,
+        syncUi: false,
+        skipCtrlSync: detail.source === 'nav-capsule',
+        emitEvent: false,
+        source: detail.source || 'external-event'
+      });
+    };
+    window.addEventListener('ag:question-nav-capsule-appearance', onExternalQuestionNavCapsuleAppearance);
+    const cleanupQuestionNavAppearanceListener = () => {
+      try { window.removeEventListener('ag:question-nav-capsule-appearance', onExternalQuestionNavCapsuleAppearance); } catch { }
+    };
+    activeDisposers.add(cleanupQuestionNavAppearanceListener);
+    earlyDisposeHooks.push(cleanupQuestionNavAppearanceListener);
   }
   if (SIDEBAR_QUICK_PIN_MOD && typeof SIDEBAR_QUICK_PIN_MOD.createSidebarQuickPinController === 'function') {
     if (sidebarQuickPinEnabled) {
@@ -61000,6 +61163,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             hoverCardsEnabled: Boolean(hoverCardsEnabled),
             questionNavCapsuleEnabled: Boolean(questionNavCapsuleEnabled),
             questionNavCapsuleAvailable: !isEmbeddedIde,
+            questionNavCapsuleStyle: normalizeQuestionNavCapsuleStyle(questionNavCapsuleStyle),
+            questionNavCapsuleBlur: normalizeQuestionNavCapsuleBlur(questionNavCapsuleBlur),
+            questionNavCapsuleTone: normalizeQuestionNavCapsuleTone(questionNavCapsuleTone),
             showTurnFooter: Boolean(showTurnFooterStats),
             speedDisplayMode: speedDisplayMode === 'e2e' ? 'e2e' : 'stream',
             scheduledQuotaSnapshotEnabled, quotaSnapshotGranularity,
@@ -62172,6 +62338,18 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           });
           return;
         }
+        if (key === 'questionNavCapsuleStyle') {
+          setQuestionNavCapsuleAppearance({ style: value }, { persist: true, syncUi: true, source: 'host-settings' });
+          return;
+        }
+        if (key === 'questionNavCapsuleBlur') {
+          setQuestionNavCapsuleAppearance({ blur: value }, { persist: true, syncUi: false, source: 'host-settings' });
+          return;
+        }
+        if (key === 'questionNavCapsuleTone') {
+          setQuestionNavCapsuleAppearance({ tone: value }, { persist: true, syncUi: false, source: 'host-settings' });
+          return;
+        }
         if (key === 'cliIconColorMode') { setCliIconColorMode(value, { persist: true }); syncHostSettingsUi(); return; }
         if (key === 'quotaWindowMode') { setQuotaBadgeWindowMode(value, { persist: true }); syncHostSettingsUi(); return; }
         if (key === 'autoHideTopbarOnDock') {
@@ -62491,6 +62669,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         mode: 'all'
       }),
       onNativeAction: (actionName, payload) => {
+        if (actionName === 'saveQuestionNavCapsuleAppearance') {
+          setQuestionNavCapsuleAppearance(payload || {}, { persist: false, syncUi: false, source: 'context-settings' });
+          return;
+        }
         if (actionName === 'resetTypingPredictionFx') {
           resetTypingPredictionFxConfig();
           return;
@@ -64811,6 +64993,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const fallback = document.querySelector?.('[data-testid="toggle-overview-panel"], [data-overview-panel-toggle], [data-testid="overview-panel-overview-toggle"]');
       if (fallback && typeof fallback.click === 'function') return fallback;
     } catch { }
+    try {
+      const fbToggle = document.getElementById?.(cpApi?.FALLBACK_OVERVIEW_TOGGLE_ID || 'ag-compact-fallback-overview-toggle-btn')
+        || document.querySelector?.('[data-ag-fallback-overview-toggle="true"]');
+      if (fbToggle && !fbToggle.hidden && typeof fbToggle.click === 'function') return fbToggle;
+    } catch { }
     return null;
   }
 
@@ -64819,24 +65006,34 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const closedAuxJustNow = Boolean(opts?.closedAuxJustNow);
     const residualAuxRoot = opts?.residualAuxRoot || null;
 
-    const isOverviewVisibleNow = () => {
-      const ovPanel = document.querySelector?.('[data-testid="overview-panel"]');
-      if (!ovPanel || ovPanel.hidden) return false;
-      try {
-        const cs = typeof window?.getComputedStyle === 'function' ? window.getComputedStyle(ovPanel) : null;
-        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
-      } catch { }
-      if (typeof ovPanel.getBoundingClientRect === 'function') {
-        const r = ovPanel.getBoundingClientRect();
-        return Boolean(r && Number(r.width) > 20 && Number(r.height) > 20);
+    const resolveVisibleOverviewPanelNow = () => {
+      const fbId = globalThis.__AGCompactRightPane?.FALLBACK_OVERVIEW_SHELL_ID || 'ag-compact-fallback-overview-shell';
+      const candidates = [
+        document.querySelector?.('[data-testid="overview-panel"]'),
+        document.getElementById?.(fbId) || document.querySelector?.('[data-ag-fallback-overview-shell="true"]')
+      ];
+      for (const ovPanel of candidates) {
+        if (!ovPanel || ovPanel.hidden || ovPanel.isConnected === false) continue;
+        try {
+          const cs = typeof window?.getComputedStyle === 'function' ? window.getComputedStyle(ovPanel) : null;
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
+        } catch { }
+        if (typeof ovPanel.getBoundingClientRect === 'function') {
+          const r = ovPanel.getBoundingClientRect();
+          if (r && Number(r.width) > 20 && Number(r.height) > 20) return ovPanel;
+          continue;
+        }
+        return ovPanel;
       }
-      return true;
+      return null;
     };
+
+    const isOverviewVisibleNow = () => Boolean(resolveVisibleOverviewPanelNow());
 
     const isCompactCardMountedInOverview = () => {
       const st = compactRightPaneCtrl?.getState?.();
       if (!st?.mounted) return false;
-      const ovPanel = document.querySelector?.('[data-testid="overview-panel"]');
+      const ovPanel = resolveVisibleOverviewPanelNow();
       const compactRoot = document.getElementById?.(globalThis.__AGCompactRightPane?.COMPACT_ROOT_ID || 'ag-compact-right-pane-root');
       return Boolean(ovPanel && compactRoot && compactRoot.isConnected && !compactRoot.hidden && ovPanel.contains?.(compactRoot));
     };
@@ -65026,6 +65223,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       asyncPersist: true,
       deferCompactOverviewReveal: true
     });
+    const cpFallbackApi = globalThis.__AGCompactRightPane;
+    if (
+      cpFallbackApi
+      && !cpFallbackApi.findNativeOverviewPanel?.(document)
+      && !cpFallbackApi.findOverviewToggleButton?.(document)
+      && cpFallbackApi.isFallbackOverviewOpen?.(document) === false
+    ) {
+      cpFallbackApi.setFallbackOverviewOpen?.(document, true);
+      try { syncOverviewModeToggle(); } catch { }
+    }
     revealCompactOverviewPaneIfClosed({
       closedAuxJustNow: Boolean(modeRes?.closedAuxInfo?.clickedCloseAux),
       residualAuxRoot: modeRes?.closedAuxInfo?.targetRoot || null
@@ -65406,6 +65613,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           } else {
             switchToFullModeAndReveal();
           }
+        },
+        onFallbackOverviewToggle: () => {
+          try { syncCompactRightPaneAndTopbar({ force: true, skipAutoOpenOverview: true }); } catch { }
         }
       });
       const cleanupOmt = () => {
@@ -65423,6 +65633,18 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       lang: currentPanelLanguage,
       theme: themeNow
     });
+    if (
+      res?.mounted
+      && displayMode === 'compact'
+      && res?.fallbackOverviewOpen
+      && !compactRightPaneCtrl?.getState?.()?.mounted
+    ) {
+      if (compactRightPaneCtrl && typeof compactRightPaneCtrl.nudgeRemount === 'function' && compactRightPaneCtrl.getState?.()?.lastContextModel) {
+        try { compactRightPaneCtrl.nudgeRemount(); } catch { }
+      } else if (!syncCompactRightPaneInProgress) {
+        try { syncCompactRightPaneAndTopbar({ force: true, skipAutoOpenOverview: true }); } catch { }
+      }
+    }
     const showcaseRes = syncDualModeShowcase({ overviewMounted: Boolean(res?.mounted) });
     const showcaseActive = Boolean(showcaseRes?.visible || dualModeShowcaseCtrl?.isVisible?.() || !dualModeShowcaseV1017Seen);
     if (typeof cpApi.createModeToggleOnboardingGuideController === 'function') {
@@ -65769,6 +65991,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
 
   let compactHostModelWatchBound = false;
   let syncCompactHostModelGuard = false;
+  let syncCompactRightPaneInProgress = false;
   let lastCompactTimelineAutoFetchKey = '';
   let lastCompactTimelineAutoFetchAt = 0;
 
@@ -65782,7 +66005,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       try { closeCompactFullPanelOverlay?.(); } catch { }
       return { active: false };
     }
+    syncCompactRightPaneInProgress = true;
     try { syncOverviewModeToggle(); } catch { }
+    finally { syncCompactRightPaneInProgress = false; }
     if (!__agIsViewSwitchQuiet()) {
       try { ensureHostWorkspaceStyles(); markHostTopRightControlWrappers({ skipEnsureStyles: true }); } catch { }
     }
@@ -91489,6 +91714,23 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             getLang: getLangFn,
             showNavCapsule: Boolean(questionNavCapsuleEnabled),
             isNavCapsuleEnabled: () => Boolean(questionNavCapsuleEnabled),
+            navCapsuleStyle: normalizeQuestionNavCapsuleStyle(questionNavCapsuleStyle),
+            navCapsuleBlur: normalizeQuestionNavCapsuleBlur(questionNavCapsuleBlur),
+            navCapsuleTone: normalizeQuestionNavCapsuleTone(questionNavCapsuleTone),
+            getNavCapsuleAppearance: () => ({
+              style: normalizeQuestionNavCapsuleStyle(questionNavCapsuleStyle),
+              blur: normalizeQuestionNavCapsuleBlur(questionNavCapsuleBlur),
+              tone: normalizeQuestionNavCapsuleTone(questionNavCapsuleTone)
+            }),
+            onSaveNavCapsuleAppearance: (patch, meta) => {
+              setQuestionNavCapsuleAppearance(patch, {
+                persist: true,
+                syncUi: true,
+                skipCtrlSync: true,
+                emitEvent: false,
+                source: meta?.source || 'nav-capsule'
+              });
+            },
             onSaveNavCapsuleEnabled: (val, meta) => {
               setQuestionNavCapsuleEnabled(Boolean(val), {
                 persist: true,

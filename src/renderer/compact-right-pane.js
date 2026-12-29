@@ -3806,8 +3806,8 @@
     const lang = resolveLang(opts.lang || 'zh-CN');
     const copy = getCopy(lang);
     const theme = opts.theme === 'light' ? 'light' : 'dark';
-    const titleText = copy.fallbackOverviewTitle || (lang === 'en' ? 'Overview' : (lang === 'zh-TW' ? '概覽' : '概览'));
-    const closeAria = copy.fallbackOverviewCloseAria || (lang === 'en' ? 'Close' : (lang === 'zh-TW' ? '關閉' : '关闭'));
+    const titleText = copy.fallbackOverviewTitle || COMPACT_I18N.en.fallbackOverviewTitle;
+    const closeAria = copy.fallbackOverviewCloseAria || COMPACT_I18N.en.fallbackOverviewCloseAria;
 
     let shell = doc.getElementById?.(FALLBACK_OVERVIEW_SHELL_ID) || doc.querySelector?.('[data-ag-fallback-overview-shell="true"]') || null;
     if (!shell) {
@@ -13062,7 +13062,7 @@
         catch { try { targetParent.appendChild(fbToggleBtn); } catch { } }
       }
       const open = isFallbackOverviewOpen(doc);
-      const fbTip = copy.fallbackOverviewToggleTip || (lang === 'en' ? 'Show/Hide Overview Panel' : (lang === 'zh-TW' ? '顯示/隱藏概覽面板' : '显示/隐藏概览面板'));
+      const fbTip = copy.fallbackOverviewToggleTip || COMPACT_I18N.en.fallbackOverviewToggleTip;
       currentFbTipText = fbTip;
       fbToggleBtn.setAttribute('data-theme', theme);
       fbToggleBtn.setAttribute('aria-label', fbTip);
