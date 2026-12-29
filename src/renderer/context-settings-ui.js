@@ -7722,6 +7722,11 @@ svg[hidden] {
   width: 224px;
   min-width: 210px;
 }
+#ag-ns-val-questionNavCapsuleBlur,
+#ag-ns-val-questionNavCapsuleTone {
+  flex: 0 0 auto;
+  min-width: 54px;
+}
 .ag-cg-range-wrap .ag-cg-range {
   flex: 1 1 150px;
   min-width: 110px;
@@ -8910,6 +8915,38 @@ svg[hidden] {
             <span id="ag-ns-status-questionNavCapsuleEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="questionNavCapsuleEnabled" aria-live="polite" hidden></span>
             <button type="button" id="ag-ns-sw-questionNavCapsuleEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="questionNavCapsuleEnabled" aria-labelledby="ag-ns-title-questionNavCapsuleEnabled" aria-describedby="ag-ns-desc-questionNavCapsuleEnabled"></button>
           </div>
+        </div>
+      </div>
+      <div id="ag-ns-row-question-nav-capsule-style" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-questionNavCapsuleStyle" class="ag-ns-row-title" data-i18n="settings.questionNavCapsule.style.title">导航条外观样式</div>
+          <div id="ag-ns-desc-questionNavCapsuleStyle" class="ag-ns-row-desc" data-i18n="settings.questionNavCapsule.style.desc">切换带文字标签的标准浮条，或去掉文字的纯图标竖向胶囊。</div>
+        </div>
+        <div class="ag-ns-control">
+          <div id="ag-ns-seg-questionNavCapsuleStyle" class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-questionNavCapsuleStyle" aria-describedby="ag-ns-desc-questionNavCapsuleStyle" data-ag-ns-seg="questionNavCapsuleStyle">
+            <button type="button" id="ag-ns-btn-qnav-style-full" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="full" data-value="full" data-ag-qnav-style="full" data-i18n="settings.questionNavCapsule.style.full">带文字</button>
+            <button type="button" id="ag-ns-btn-qnav-style-icon" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="icon" data-value="icon" data-ag-qnav-style="icon" data-i18n="settings.questionNavCapsule.style.icon">纯图标胶囊</button>
+          </div>
+        </div>
+      </div>
+      <div id="ag-ns-row-question-nav-capsule-blur" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-questionNavCapsuleBlur" class="ag-ns-row-title" data-i18n="settings.questionNavCapsule.blur.title">毛玻璃模糊度</div>
+          <div id="ag-ns-desc-questionNavCapsuleBlur" class="ag-ns-row-desc" data-i18n="settings.questionNavCapsule.blur.desc">调节悬浮条背景毛玻璃模糊强度（0–24px），双击滑块恢复默认 10px。</div>
+        </div>
+        <div class="ag-ns-control ag-cg-range-wrap">
+          <input type="range" id="ag-ns-range-questionNavCapsuleBlur" class="ag-cg-range" min="0" max="24" step="1" value="10" aria-labelledby="ag-ns-title-questionNavCapsuleBlur" aria-describedby="ag-ns-desc-questionNavCapsuleBlur" aria-valuetext="10px" />
+          <span id="ag-ns-val-questionNavCapsuleBlur" class="ag-cg-val">10px</span>
+        </div>
+      </div>
+      <div id="ag-ns-row-question-nav-capsule-tone" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-questionNavCapsuleTone" class="ag-ns-row-title" data-i18n="settings.questionNavCapsule.tone.title">背景深浅微调</div>
+          <div id="ag-ns-desc-questionNavCapsuleTone" class="ag-ns-row-desc" data-i18n="settings.questionNavCapsule.tone.desc">默认仅比聊天底色浅一度，向左更深更贴近底色，向右更浅更醒目，双击滑块恢复默认。</div>
+        </div>
+        <div class="ag-ns-control ag-cg-range-wrap">
+          <input type="range" id="ag-ns-range-questionNavCapsuleTone" class="ag-cg-range" min="-20" max="25" step="1" value="0" aria-labelledby="ag-ns-title-questionNavCapsuleTone" aria-describedby="ag-ns-desc-questionNavCapsuleTone" aria-valuetext="0" />
+          <span id="ag-ns-val-questionNavCapsuleTone" class="ag-cg-val" data-i18n="settings.questionNavCapsule.tone.default">默认</span>
         </div>
       </div>
       <div id="ag-ns-row-code-collapse-enabled" class="ag-ns-row is-switch-row" data-switch-row="codeCollapseEnabled">
@@ -13676,6 +13713,9 @@ svg[hidden] {
             seq: mySeq,
             untilMs: Date.now() + 1200
           });
+          if (key === 'questionNavCapsuleStyle' && typeof container._agNsHandleQuestionNavStyleSelect === 'function') {
+            container._agNsHandleQuestionNavStyleSelect(val, btn);
+          }
           if (typeof cbs.onChange === 'function') {
             var ret;
             try {
@@ -13956,6 +13996,12 @@ svg[hidden] {
                 qnStore.setItem('ag_question_nav_capsule_enabled', nextVal ? 'true' : 'false');
               }
             } catch { }
+            if (container._agNsLastSettings && typeof container._agNsLastSettings === 'object') {
+              container._agNsLastSettings.questionNavCapsuleEnabled = nextVal;
+            }
+            if (typeof container._agNsSyncQuestionNavSubRows === 'function') {
+              container._agNsSyncQuestionNavSubRows(nextVal);
+            }
             try {
               if (qnWin && typeof qnWin.dispatchEvent === 'function') {
                 var CEvt = typeof qnWin.CustomEvent === 'function' ? qnWin.CustomEvent : (typeof CustomEvent === 'function' ? CustomEvent : null);
@@ -14115,6 +14161,299 @@ svg[hidden] {
 
     (function bindQuestionNavExternalSync() {
       var qnWin = container.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+      var qnStore = function () {
+        try {
+          return (qnWin && qnWin.localStorage) || (typeof localStorage !== 'undefined' ? localStorage : null);
+        } catch {
+          return null;
+        }
+      };
+      var normQnStyle = function (raw) {
+        return String(raw ?? '').trim().toLowerCase() === 'icon' ? 'icon' : 'full';
+      };
+      var normQnBlur = function (raw) {
+        if (raw === '' || raw === null || raw === undefined || typeof raw === 'boolean') return 10;
+        var n = Number(raw);
+        return Number.isFinite(n) ? Math.max(0, Math.min(24, Math.round(n))) : 10;
+      };
+      var normQnTone = function (raw) {
+        if (raw === '' || raw === null || raw === undefined || typeof raw === 'boolean') return 0;
+        var n = Number(raw);
+        return Number.isFinite(n) ? Math.max(-20, Math.min(25, Math.round(n))) : 0;
+      };
+      var resolveQnT = function () {
+        if (typeof container._agNsLastT === 'function') return container._agNsLastT;
+        if (typeof cbs.t === 'function') return cbs.t;
+        return nsT;
+      };
+      var formatQnBlurText = function (blurVal) {
+        var b = normQnBlur(blurVal);
+        if (b <= 0) {
+          var tFn = resolveQnT();
+          var res = tFn('settings.questionNavCapsule.blur.off', null, 'Off');
+          return (res && res !== 'settings.questionNavCapsule.blur.off') ? res : 'Off';
+        }
+        return b + 'px';
+      };
+      var formatQnToneText = function (toneVal) {
+        var tNum = normQnTone(toneVal);
+        if (tNum === 0) {
+          var tFn = resolveQnT();
+          var res = tFn('settings.questionNavCapsule.tone.default', null, 'Default');
+          return (res && res !== 'settings.questionNavCapsule.tone.default') ? res : 'Default';
+        }
+        return (tNum > 0 ? '+' : '') + String(tNum);
+      };
+      var updateRangeFillPct = function (inp, val, minVal, maxVal) {
+        if (!inp || !inp.style) return;
+        var span = maxVal - minVal;
+        var pct = span > 0 ? ((val - minVal) / span) * 100 : 0;
+        var clampedPct = Math.max(0, Math.min(100, pct));
+        if (typeof inp.style.setProperty === 'function') {
+          inp.style.setProperty('--ag-range-pct', clampedPct.toFixed(1) + '%');
+        } else {
+          inp.style['--ag-range-pct'] = clampedPct.toFixed(1) + '%';
+        }
+      };
+      var readCurAppearance = function () {
+        var st = container._agNsLastSettings || {};
+        var ls = qnStore();
+        var blurInp = byId(root, 'ag-ns-range-questionNavCapsuleBlur');
+        var toneInp = byId(root, 'ag-ns-range-questionNavCapsuleTone');
+        var styleGrp = byId(root, 'ag-ns-seg-questionNavCapsuleStyle');
+        var domStyle = '';
+        if (styleGrp && typeof styleGrp.querySelector === 'function') {
+          var actBtn = styleGrp.querySelector('.ag-ns-seg-btn.is-active, [aria-checked="true"]');
+          if (actBtn) domStyle = actBtn.getAttribute('data-ag-qnav-style') || actBtn.getAttribute('data-val') || '';
+        }
+        var styleVal = normQnStyle(domStyle || (st.questionNavCapsuleStyle !== undefined ? st.questionNavCapsuleStyle : ls?.getItem?.('ag_question_nav_capsule_style')));
+        var blurVal = normQnBlur(blurInp && blurInp.value !== '' ? blurInp.value : (st.questionNavCapsuleBlur !== undefined ? st.questionNavCapsuleBlur : ls?.getItem?.('ag_question_nav_capsule_blur')));
+        var toneVal = normQnTone(toneInp && toneInp.value !== '' ? toneInp.value : (st.questionNavCapsuleTone !== undefined ? st.questionNavCapsuleTone : ls?.getItem?.('ag_question_nav_capsule_tone')));
+        return { style: styleVal, blur: blurVal, tone: toneVal };
+      };
+      var syncQuestionNavSubRows = function (enabledOverride) {
+        var st = container._agNsLastSettings || {};
+        var hideDesktop = st.desktopUiTogglesAvailable === false;
+        var unavailable = st.questionNavCapsuleAvailable === false;
+        var enabledNow;
+        if (typeof enabledOverride === 'boolean') {
+          enabledNow = enabledOverride;
+        } else if (typeof st.questionNavCapsuleEnabled === 'boolean') {
+          enabledNow = st.questionNavCapsuleEnabled;
+        } else {
+          var ls = qnStore();
+          enabledNow = ls?.getItem?.('ag_question_nav_capsule_enabled') !== 'false';
+        }
+        var hideSub = hideDesktop || unavailable || !enabledNow;
+        var styleRow = byId(root, 'ag-ns-row-question-nav-capsule-style');
+        var blurRow = byId(root, 'ag-ns-row-question-nav-capsule-blur');
+        var toneRow = byId(root, 'ag-ns-row-question-nav-capsule-tone');
+        if (styleRow) styleRow.hidden = hideSub;
+        if (blurRow) blurRow.hidden = hideSub;
+        if (toneRow) toneRow.hidden = hideSub;
+        if (!hideSub) {
+          var styleSeg = byId(root, 'ag-ns-seg-questionNavCapsuleStyle');
+          if (styleSeg && styleSeg._agGlassPillCtrl && typeof styleSeg._agGlassPillCtrl.sync === 'function') {
+            styleSeg._agGlassPillCtrl.sync({ animate: false });
+          }
+        }
+      };
+      container._agNsSyncQuestionNavSubRows = syncQuestionNavSubRows;
+
+      var applyQuestionNavAppearanceDom = function (next) {
+        if (!next || typeof next !== 'object') return;
+        if (next.style !== undefined) {
+          var normStyle = normQnStyle(next.style);
+          var styleGrp = byId(root, 'ag-ns-seg-questionNavCapsuleStyle');
+          if (styleGrp && typeof styleGrp.querySelectorAll === 'function') {
+            var sBtns = styleGrp.querySelectorAll('.ag-ns-seg-btn');
+            for (var si = 0; si < sBtns.length; si++) {
+              var bVal = sBtns[si].getAttribute('data-ag-qnav-style') || sBtns[si].getAttribute('data-val');
+              var isAct = bVal === normStyle;
+              sBtns[si].classList?.toggle?.('is-active', isAct);
+              sBtns[si].setAttribute?.('aria-checked', isAct ? 'true' : 'false');
+            }
+            if (styleGrp._agGlassPillCtrl && typeof styleGrp._agGlassPillCtrl.sync === 'function') {
+              styleGrp._agGlassPillCtrl.sync({ animate: true });
+            }
+          }
+          if (container._agNsLastSettings && typeof container._agNsLastSettings === 'object') {
+            container._agNsLastSettings.questionNavCapsuleStyle = normStyle;
+          }
+        }
+        if (next.blur !== undefined) {
+          var normBlur = normQnBlur(next.blur);
+          var blurInp = byId(root, 'ag-ns-range-questionNavCapsuleBlur');
+          var blurValEl = byId(root, 'ag-ns-val-questionNavCapsuleBlur');
+          var blurTxt = formatQnBlurText(normBlur);
+          if (blurInp) {
+            if (String(blurInp.value) !== String(normBlur)) blurInp.value = String(normBlur);
+            blurInp.setAttribute?.('aria-valuetext', blurTxt);
+            updateRangeFillPct(blurInp, normBlur, 0, 24);
+          }
+          if (blurValEl && blurValEl.textContent !== blurTxt) blurValEl.textContent = blurTxt;
+          if (container._agNsLastSettings && typeof container._agNsLastSettings === 'object') {
+            container._agNsLastSettings.questionNavCapsuleBlur = normBlur;
+          }
+        }
+        if (next.tone !== undefined) {
+          var normTone = normQnTone(next.tone);
+          var toneInp = byId(root, 'ag-ns-range-questionNavCapsuleTone');
+          var toneValEl = byId(root, 'ag-ns-val-questionNavCapsuleTone');
+          var toneTxt = formatQnToneText(normTone);
+          if (toneInp) {
+            if (String(toneInp.value) !== String(normTone)) toneInp.value = String(normTone);
+            toneInp.setAttribute?.('aria-valuetext', toneTxt);
+            updateRangeFillPct(toneInp, normTone, -20, 25);
+          }
+          if (toneValEl && toneValEl.textContent !== toneTxt) toneValEl.textContent = toneTxt;
+          if (container._agNsLastSettings && typeof container._agNsLastSettings === 'object') {
+            container._agNsLastSettings.questionNavCapsuleTone = normTone;
+          }
+        }
+      };
+      container._agNsApplyQuestionNavAppearanceDom = applyQuestionNavAppearanceDom;
+
+      var dispatchAppearancePreview = function (detailPatch) {
+        var cur = readCurAppearance();
+        var merged = {
+          style: detailPatch.style !== undefined ? normQnStyle(detailPatch.style) : cur.style,
+          blur: detailPatch.blur !== undefined ? normQnBlur(detailPatch.blur) : cur.blur,
+          tone: detailPatch.tone !== undefined ? normQnTone(detailPatch.tone) : cur.tone,
+          source: 'context-settings'
+        };
+        var ls = qnStore();
+        try {
+          if (ls && typeof ls.setItem === 'function') {
+            if (detailPatch.style !== undefined) ls.setItem('ag_question_nav_capsule_style', merged.style);
+            if (detailPatch.blur !== undefined) ls.setItem('ag_question_nav_capsule_blur', String(merged.blur));
+            if (detailPatch.tone !== undefined) ls.setItem('ag_question_nav_capsule_tone', String(merged.tone));
+          }
+        } catch { }
+        try {
+          if (qnWin && typeof qnWin.dispatchEvent === 'function') {
+            var CEvt = typeof qnWin.CustomEvent === 'function' ? qnWin.CustomEvent : (typeof CustomEvent === 'function' ? CustomEvent : null);
+            var ev = CEvt
+              ? new CEvt('ag:question-nav-capsule-appearance', { detail: merged })
+              : { type: 'ag:question-nav-capsule-appearance', detail: merged };
+            qnWin.dispatchEvent(ev);
+          }
+        } catch { }
+        return merged;
+      };
+
+      var qnPersistTimer = null;
+      var qnPendingPersistPatch = {};
+      var flushQuestionNavAppearancePersist = function (immediatePatch, meta) {
+        if (qnPersistTimer != null) {
+          clearTimeout(qnPersistTimer);
+          qnPersistTimer = null;
+        }
+        var patch = Object.assign({}, qnPendingPersistPatch, immediatePatch || {});
+        qnPendingPersistPatch = {};
+        var uiPrefPatch = {};
+        if (patch.style !== undefined) uiPrefPatch.questionNavCapsuleStyle = normQnStyle(patch.style);
+        if (patch.blur !== undefined) uiPrefPatch.questionNavCapsuleBlur = normQnBlur(patch.blur);
+        if (patch.tone !== undefined) uiPrefPatch.questionNavCapsuleTone = normQnTone(patch.tone);
+        var keys = Object.keys(uiPrefPatch);
+        if (keys.length === 0) return;
+        var payload = Object.assign({}, uiPrefPatch, { uiPreferences: Object.assign({}, uiPrefPatch) });
+        if (typeof cbs.onChange === 'function' && !(meta && meta.skipOnChange)) {
+          if (uiPrefPatch.questionNavCapsuleBlur !== undefined) {
+            try { cbs.onChange('questionNavCapsuleBlur', uiPrefPatch.questionNavCapsuleBlur, meta || {}); } catch { }
+          }
+          if (uiPrefPatch.questionNavCapsuleTone !== undefined) {
+            try { cbs.onChange('questionNavCapsuleTone', uiPrefPatch.questionNavCapsuleTone, meta || {}); } catch { }
+          }
+        }
+        var persistedViaCb = false;
+        if (typeof cbs.saveSettings === 'function') {
+          try { Promise.resolve(cbs.saveSettings(payload)).catch(function () { }); persistedViaCb = true; } catch { }
+        }
+        if (typeof cbs.onAction === 'function') {
+          try { cbs.onAction('saveQuestionNavCapsuleAppearance', payload); } catch { }
+        }
+        if (!persistedViaCb && qnWin && qnWin.contextMeterAPI && typeof qnWin.contextMeterAPI.saveSettings === 'function') {
+          try { Promise.resolve(qnWin.contextMeterAPI.saveSettings(payload)).catch(function () { }); } catch { }
+        } else if (!persistedViaCb && qnWin && qnWin.__AGContextMeterLive && qnWin.__AGContextMeterLive.port && qnWin.__AGContextMeterLive.token && typeof fetch === 'function') {
+          try {
+            var liveHost = String(qnWin.__AGContextMeterLive.host || '127.0.0.1');
+            var urlHost = liveHost.includes(':') && !liveHost.startsWith('[') ? '[' + liveHost + ']' : liveHost;
+            fetch('http://' + urlHost + ':' + qnWin.__AGContextMeterLive.port + '/save-settings', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-AG-Context-Token': String(qnWin.__AGContextMeterLive.token)
+              },
+              body: JSON.stringify(payload)
+            }).catch(function () { });
+          } catch { }
+        }
+      };
+
+      var scheduleQuestionNavAppearancePersist = function (patch, meta) {
+        Object.assign(qnPendingPersistPatch, patch || {});
+        if (qnPersistTimer != null) clearTimeout(qnPersistTimer);
+        qnPersistTimer = setTimeout(function () {
+          qnPersistTimer = null;
+          flushQuestionNavAppearancePersist(null, meta);
+        }, 120);
+        if (qnPersistTimer && typeof qnPersistTimer.unref === 'function') qnPersistTimer.unref();
+      };
+
+      container._agNsHandleQuestionNavStyleSelect = function (val, btn) {
+        var normStyle = normQnStyle(val);
+        applyQuestionNavAppearanceDom({ style: normStyle });
+        dispatchAppearancePreview({ style: normStyle });
+        flushQuestionNavAppearancePersist({ style: normStyle }, { sourceEl: btn, skipOnChange: true });
+      };
+
+      var blurRangeInp = byId(root, 'ag-ns-range-questionNavCapsuleBlur');
+      if (blurRangeInp && !blurRangeInp._agQnBound) {
+        blurRangeInp._agQnBound = true;
+        var handleBlurEvent = function (evType) {
+          if (blurRangeInp.disabled) return;
+          var nextBlur = normQnBlur(blurRangeInp.value);
+          applyQuestionNavAppearanceDom({ blur: nextBlur });
+          dispatchAppearancePreview({ blur: nextBlur });
+          if (evType === 'input') {
+            scheduleQuestionNavAppearancePersist({ blur: nextBlur }, { sourceEl: blurRangeInp, eventType: 'input' });
+          } else {
+            flushQuestionNavAppearancePersist({ blur: nextBlur }, { sourceEl: blurRangeInp, eventType: evType });
+          }
+        };
+        blurRangeInp.addEventListener('input', function () { handleBlurEvent('input'); });
+        blurRangeInp.addEventListener('change', function () { handleBlurEvent('change'); });
+        blurRangeInp.addEventListener('dblclick', function () {
+          if (blurRangeInp.disabled) return;
+          blurRangeInp.value = '10';
+          handleBlurEvent('reset');
+        });
+      }
+
+      var toneRangeInp = byId(root, 'ag-ns-range-questionNavCapsuleTone');
+      if (toneRangeInp && !toneRangeInp._agQnBound) {
+        toneRangeInp._agQnBound = true;
+        var handleToneEvent = function (evType) {
+          if (toneRangeInp.disabled) return;
+          var nextTone = normQnTone(toneRangeInp.value);
+          applyQuestionNavAppearanceDom({ tone: nextTone });
+          dispatchAppearancePreview({ tone: nextTone });
+          if (evType === 'input') {
+            scheduleQuestionNavAppearancePersist({ tone: nextTone }, { sourceEl: toneRangeInp, eventType: 'input' });
+          } else {
+            flushQuestionNavAppearancePersist({ tone: nextTone }, { sourceEl: toneRangeInp, eventType: evType });
+          }
+        };
+        toneRangeInp.addEventListener('input', function () { handleToneEvent('input'); });
+        toneRangeInp.addEventListener('change', function () { handleToneEvent('change'); });
+        toneRangeInp.addEventListener('dblclick', function () {
+          if (toneRangeInp.disabled) return;
+          toneRangeInp.value = '0';
+          handleToneEvent('reset');
+        });
+      }
+
       if (!qnWin || typeof qnWin.addEventListener !== 'function' || container._agNsQuestionNavSyncBound) return;
       container._agNsQuestionNavSyncBound = true;
       var syncQuestionNavSwitchDom = function (nextEnabled) {
@@ -14127,6 +14466,7 @@ svg[hidden] {
           container._agNsLastSettings.questionNavCapsuleEnabled = isOnVal;
         }
         if (nsSwitchOptimistic) nsSwitchOptimistic.delete('questionNavCapsuleEnabled');
+        syncQuestionNavSubRows(isOnVal);
       };
       var onCustomToggle = function (ev) {
         if (container.isConnected === false) {
@@ -14138,15 +14478,33 @@ svg[hidden] {
         if (detail.source === 'settings-ui') return;
         syncQuestionNavSwitchDom(detail.enabled);
       };
+      var onCustomAppearance = function (ev) {
+        if (container.isConnected === false) {
+          try { qnWin.removeEventListener('ag:question-nav-capsule-appearance', onCustomAppearance); } catch { }
+          return;
+        }
+        var detail = ev && ev.detail;
+        if (!detail || typeof detail !== 'object' || detail.source === 'context-settings') return;
+        applyQuestionNavAppearanceDom(detail);
+      };
       var onStorageSync = function (ev) {
         if (container.isConnected === false) {
           try { qnWin.removeEventListener('storage', onStorageSync); } catch { }
           return;
         }
-        if (!ev || ev.key !== 'ag_question_nav_capsule_enabled') return;
-        syncQuestionNavSwitchDom(ev.newValue !== 'false');
+        if (!ev) return;
+        if (ev.key === 'ag_question_nav_capsule_enabled') {
+          syncQuestionNavSwitchDom(ev.newValue !== 'false');
+        } else if (ev.key === 'ag_question_nav_capsule_style') {
+          applyQuestionNavAppearanceDom({ style: ev.newValue || 'full' });
+        } else if (ev.key === 'ag_question_nav_capsule_blur') {
+          applyQuestionNavAppearanceDom({ blur: ev.newValue != null ? ev.newValue : 10 });
+        } else if (ev.key === 'ag_question_nav_capsule_tone') {
+          applyQuestionNavAppearanceDom({ tone: ev.newValue != null ? ev.newValue : 0 });
+        }
       };
       qnWin.addEventListener('ag:question-nav-capsule-toggle', onCustomToggle);
+      qnWin.addEventListener('ag:question-nav-capsule-appearance', onCustomAppearance);
       qnWin.addEventListener('storage', onStorageSync);
     })();
 
@@ -14968,6 +15326,16 @@ svg[hidden] {
       var group = segGroups[i];
       var segKey = group.getAttribute('data-ag-ns-seg');
       var curVal = settings[segKey] !== undefined ? String(settings[segKey]) : '';
+      if (segKey === 'questionNavCapsuleStyle' && !curVal) {
+        try {
+          var qnSegWin = container.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+          var qnSegStore = (qnSegWin && qnSegWin.localStorage) || (typeof localStorage !== 'undefined' ? localStorage : null);
+          var qnStyleRaw = settings.uiPreferences?.questionNavCapsuleStyle ?? qnSegStore?.getItem?.('ag_question_nav_capsule_style');
+          curVal = String(qnStyleRaw ?? '').trim().toLowerCase() === 'icon' ? 'icon' : 'full';
+        } catch {
+          curVal = 'full';
+        }
+      }
       if (nsSegOptMap && segKey && nsSegOptMap.has(segKey)) {
         var segOpt = nsSegOptMap.get(segKey);
         var segFb = swFbMap[segKey] || null;
@@ -16259,8 +16627,77 @@ svg[hidden] {
       if (dtiRow) dtiRow.hidden = hideDesktopUiToggles;
     }
     var questionNavCapsuleRow = byId(root, 'ag-ns-row-question-nav-capsule-enabled');
+    var qnWinRender = container.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+    var qnStoreRender = null;
+    try { qnStoreRender = (qnWinRender && qnWinRender.localStorage) || (typeof localStorage !== 'undefined' ? localStorage : null); } catch { qnStoreRender = null; }
+    var isQuestionNavEnabled = settings.questionNavCapsuleEnabled !== undefined
+      ? Boolean(settings.questionNavCapsuleEnabled)
+      : (settings.uiPreferences?.questionNavCapsuleEnabled !== undefined
+        ? Boolean(settings.uiPreferences.questionNavCapsuleEnabled)
+        : (qnStoreRender && typeof qnStoreRender.getItem === 'function' ? qnStoreRender.getItem('ag_question_nav_capsule_enabled') !== 'false' : true));
+    if (nsOptMap && nsOptMap.has('questionNavCapsuleEnabled')) {
+      var qnOpt = nsOptMap.get('questionNavCapsuleEnabled');
+      if (qnOpt && Date.now() < qnOpt.untilMs) isQuestionNavEnabled = Boolean(qnOpt.value);
+    }
+    var hideQuestionNavMain = hideDesktopUiToggles || settings.questionNavCapsuleAvailable === false;
+    var hideQuestionNavSub = hideQuestionNavMain || !isQuestionNavEnabled;
     if (questionNavCapsuleRow) {
-      questionNavCapsuleRow.hidden = hideDesktopUiToggles || settings.questionNavCapsuleAvailable === false;
+      questionNavCapsuleRow.hidden = hideQuestionNavMain;
+    }
+    var qnStyleRow = byId(root, 'ag-ns-row-question-nav-capsule-style');
+    var qnBlurRow = byId(root, 'ag-ns-row-question-nav-capsule-blur');
+    var qnToneRow = byId(root, 'ag-ns-row-question-nav-capsule-tone');
+    if (qnStyleRow) qnStyleRow.hidden = hideQuestionNavSub;
+    if (qnBlurRow) qnBlurRow.hidden = hideQuestionNavSub;
+    if (qnToneRow) qnToneRow.hidden = hideQuestionNavSub;
+    var qnResolvedT = typeof data.t === 'function' ? data.t : (typeof t === 'function' ? t : nsT);
+    container._agNsLastT = qnResolvedT;
+    var qnStyleNow = String(
+      settings.questionNavCapsuleStyle !== undefined
+        ? settings.questionNavCapsuleStyle
+        : (settings.uiPreferences?.questionNavCapsuleStyle !== undefined
+          ? settings.uiPreferences.questionNavCapsuleStyle
+          : (qnStoreRender?.getItem?.('ag_question_nav_capsule_style') || 'full'))
+    ).trim().toLowerCase() === 'icon' ? 'icon' : 'full';
+    var qnBlurRaw = settings.questionNavCapsuleBlur !== undefined
+      ? settings.questionNavCapsuleBlur
+      : (settings.uiPreferences?.questionNavCapsuleBlur !== undefined
+        ? settings.uiPreferences.questionNavCapsuleBlur
+        : qnStoreRender?.getItem?.('ag_question_nav_capsule_blur'));
+    var qnBlurParsed = (qnBlurRaw === '' || qnBlurRaw === null || qnBlurRaw === undefined || typeof qnBlurRaw === 'boolean') ? 10 : Number(qnBlurRaw);
+    var qnBlurNow = Number.isFinite(qnBlurParsed) ? Math.max(0, Math.min(24, Math.round(qnBlurParsed))) : 10;
+    var qnToneRaw = settings.questionNavCapsuleTone !== undefined
+      ? settings.questionNavCapsuleTone
+      : (settings.uiPreferences?.questionNavCapsuleTone !== undefined
+        ? settings.uiPreferences.questionNavCapsuleTone
+        : qnStoreRender?.getItem?.('ag_question_nav_capsule_tone'));
+    var qnToneParsed = (qnToneRaw === '' || qnToneRaw === null || qnToneRaw === undefined || typeof qnToneRaw === 'boolean') ? 0 : Number(qnToneRaw);
+    var qnToneNow = Number.isFinite(qnToneParsed) ? Math.max(-20, Math.min(25, Math.round(qnToneParsed))) : 0;
+    if (typeof container._agNsApplyQuestionNavAppearanceDom === 'function') {
+      container._agNsApplyQuestionNavAppearanceDom({
+        style: qnStyleNow,
+        blur: qnBlurNow,
+        tone: qnToneNow
+      });
+    } else {
+      var qnBlurInpFallback = byId(root, 'ag-ns-range-questionNavCapsuleBlur');
+      var qnBlurValFallback = byId(root, 'ag-ns-val-questionNavCapsuleBlur');
+      var qnBlurTxtFallback = qnBlurNow <= 0 ? (qnResolvedT('settings.questionNavCapsule.blur.off', null, 'Off') || 'Off') : (qnBlurNow + 'px');
+      if (qnBlurInpFallback) {
+        qnBlurInpFallback.value = String(qnBlurNow);
+        qnBlurInpFallback.setAttribute?.('aria-valuetext', qnBlurTxtFallback);
+        qnBlurInpFallback.style?.setProperty?.('--ag-range-pct', ((qnBlurNow / 24) * 100).toFixed(1) + '%');
+      }
+      if (qnBlurValFallback) qnBlurValFallback.textContent = qnBlurTxtFallback;
+      var qnToneInpFallback = byId(root, 'ag-ns-range-questionNavCapsuleTone');
+      var qnToneValFallback = byId(root, 'ag-ns-val-questionNavCapsuleTone');
+      var qnToneTxtFallback = qnToneNow === 0 ? (qnResolvedT('settings.questionNavCapsule.tone.default', null, 'Default') || 'Default') : ((qnToneNow > 0 ? '+' : '') + String(qnToneNow));
+      if (qnToneInpFallback) {
+        qnToneInpFallback.value = String(qnToneNow);
+        qnToneInpFallback.setAttribute?.('aria-valuetext', qnToneTxtFallback);
+        qnToneInpFallback.style?.setProperty?.('--ag-range-pct', (((qnToneNow + 20) / 45) * 100).toFixed(1) + '%');
+      }
+      if (qnToneValFallback) qnToneValFallback.textContent = qnToneTxtFallback;
     }
 
     var cacheDesc = byId(root, 'ag-ns-cache-size-desc');
@@ -24466,6 +24903,30 @@ svg[hidden] {
         subpage: 'session',
         targetId: 'ag-ns-row-question-nav-capsule-enabled',
         keywords: ['question nav', 'question navigation', 'prev question', 'previous question', 'next question', 'bookmarks', 'floating bar', 'capsule', 'hide', 'collapse', '提问导航', '上一提问', '下一提问', '书签', '悬浮条', '浮窗', '导航', '隐藏', '收起', '关闭']
+      });
+      add({
+        id: 'cvSession.questionNavCapsuleStyle',
+        label: tx('settings.questionNavCapsule.style.title', 'Navigation bar style'),
+        description: tx('settings.questionNavCapsule.style.desc', ''),
+        subpage: 'session',
+        targetId: 'ag-ns-row-question-nav-capsule-style',
+        keywords: ['question nav', 'capsule style', 'icon only', 'icon capsule', 'no text', 'text labels', 'floating bar', '提问导航', '外观样式', '纯图标', '纯图标胶囊', '去文字', '带文字', '胶囊']
+      });
+      add({
+        id: 'cvSession.questionNavCapsuleBlur',
+        label: tx('settings.questionNavCapsule.blur.title', 'Frosted glass blur'),
+        description: tx('settings.questionNavCapsule.blur.desc', ''),
+        subpage: 'session',
+        targetId: 'ag-ns-row-question-nav-capsule-blur',
+        keywords: ['question nav', 'frosted glass', 'blur', 'backdrop filter', 'glass', 'translucent', '提问导航', '毛玻璃', '磨砂', '模糊', '模糊度', '半透明']
+      });
+      add({
+        id: 'cvSession.questionNavCapsuleTone',
+        label: tx('settings.questionNavCapsule.tone.title', 'Surface tone'),
+        description: tx('settings.questionNavCapsule.tone.desc', ''),
+        subpage: 'session',
+        targetId: 'ag-ns-row-question-nav-capsule-tone',
+        keywords: ['question nav', 'tone', 'surface', 'brightness', 'lighter', 'darker', 'canvas', 'background', '提问导航', '深浅', '底色', '明暗', '浅一度', '背景深浅']
       });
     }
     add({

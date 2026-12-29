@@ -41,7 +41,39 @@
   const BOOKMARK_STAR_GUIDE_STORAGE_KEY = 'ag.bookmarkStarGuideSeen.v1';
   const NAV_CAPSULE_ENABLED_STORAGE_KEY = 'ag_question_nav_capsule_enabled';
   const NAV_CAPSULE_COLLAPSED_STORAGE_KEY = 'ag_question_nav_capsule_collapsed';
+  const NAV_CAPSULE_STYLE_STORAGE_KEY = 'ag_question_nav_capsule_style';
+  const NAV_CAPSULE_BLUR_STORAGE_KEY = 'ag_question_nav_capsule_blur';
+  const NAV_CAPSULE_TONE_STORAGE_KEY = 'ag_question_nav_capsule_tone';
   const NAV_CAPSULE_TOGGLE_EVENT = 'ag:question-nav-capsule-toggle';
+  const NAV_CAPSULE_APPEARANCE_EVENT = 'ag:question-nav-capsule-appearance';
+  const NAV_CAPSULE_DEFAULT_STYLE = 'full';
+  const NAV_CAPSULE_DEFAULT_BLUR = 10;
+  const NAV_CAPSULE_DEFAULT_TONE = 0;
+
+  function normalizeNavCapsuleStyle(raw) {
+    const s = String(raw == null ? '' : raw).trim().toLowerCase();
+    return s === 'icon' ? 'icon' : NAV_CAPSULE_DEFAULT_STYLE;
+  }
+
+  function normalizeNavCapsuleBlur(raw) {
+    if (raw === '' || raw === null || raw === undefined || typeof raw === 'boolean') return NAV_CAPSULE_DEFAULT_BLUR;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return NAV_CAPSULE_DEFAULT_BLUR;
+    return Math.max(0, Math.min(24, Math.round(n)));
+  }
+
+  function normalizeNavCapsuleTone(raw) {
+    if (raw === '' || raw === null || raw === undefined || typeof raw === 'boolean') return NAV_CAPSULE_DEFAULT_TONE;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return NAV_CAPSULE_DEFAULT_TONE;
+    return Math.max(-20, Math.min(25, Math.round(n)));
+  }
+
+  function computeNavCapsuleGlassAlpha(blurPx) {
+    const b = normalizeNavCapsuleBlur(blurPx);
+    if (b <= 0) return 97;
+    return Math.round(92 - Math.min(24, b) * 0.75);
+  }
   const NAV_CAPSULE_NARROW_WIDTH_PX = 520;
   const NAV_CAPSULE_EXPANDED_HEIGHT_PX = 120;
   const NAV_VERTICAL_AVOID_GAP_PX = 12;
@@ -2836,6 +2868,11 @@
   --ag-cp-guide-border: var(--ag-host-control-border, rgba(128, 128, 128, 0.22));
   --ag-cp-thinking-bg: var(--ag-panel-popover-bg, var(--ag-host-surface, #1e1e20));
   --ag-cp-thinking-border: var(--ag-host-border, rgba(128, 128, 128, 0.20));
+  --ag-nav-base-surface: color-mix(in srgb, var(--ag-host-bg, var(--ag-host-surface, #161618)) 94%, #ffffff 6%);
+  --ag-nav-border: color-mix(in srgb, var(--ag-host-border, rgba(128, 128, 128, 0.18)) 78%, transparent);
+  --ag-nav-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  --ag-nav-shadow-hover: 0 4px 14px rgba(0, 0, 0, 0.20);
+  --ag-nav-toast-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
   font-family: inherit;
   color: var(--ag-cp-text);
 }
@@ -3163,6 +3200,11 @@
   color: var(--ag-cp-muted);
   font-size: 11px;
 }
+#ag-cmdk-nav-root .ag-nav-capsule,
+#ag-cmdk-nav-root .ag-nav-toast {
+  --ag-nav-toned-surface: color-mix(in srgb, var(--ag-nav-base-surface) calc(100% - var(--ag-nav-tone-mix-pct, 0%)), var(--ag-nav-tone-mix-color, #ffffff) var(--ag-nav-tone-mix-pct, 0%));
+  --ag-nav-surface-bg: color-mix(in srgb, var(--ag-nav-toned-surface) var(--ag-nav-glass-alpha, 85%), transparent);
+}
 #ag-cmdk-nav-root .ag-nav-capsule {
   position: fixed;
   right: 12px;
@@ -3173,14 +3215,20 @@
   gap: 3px;
   padding: 4px;
   border-radius: 14px;
-  border: 1px solid var(--ag-cp-border);
-  background: var(--ag-cp-bg);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(14px);
+  border: 1px solid var(--ag-nav-border, color-mix(in srgb, var(--ag-host-border, rgba(128, 128, 128, 0.18)) 78%, transparent));
+  background: var(--ag-nav-surface-bg);
+  box-shadow: var(--ag-nav-shadow, 0 2px 10px rgba(0, 0, 0, 0.14));
+  backdrop-filter: blur(var(--ag-nav-blur-px, 10px)) saturate(1.1);
+  -webkit-backdrop-filter: blur(var(--ag-nav-blur-px, 10px)) saturate(1.1);
   transform-origin: right center;
   transform: translate3d(0, -50%, 0) scale(1);
-  opacity: 0.84;
+  opacity: 0.9;
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-glass="off"],
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-glass="off"] .ag-nav-toast {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 #ag-cmdk-nav-root .ag-nav-capsule[hidden],
 html[data-om-fullpage-active="true"] #ag-cmdk-nav-root .ag-nav-capsule,
@@ -3277,7 +3325,7 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   border-right-width: 0;
   gap: 0;
   opacity: 0.46;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--ag-nav-shadow, 0 2px 10px rgba(0, 0, 0, 0.14));
 }
 #ag-cmdk-nav-root .ag-nav-capsule.is-collapsing {
   opacity: 0.46;
@@ -3307,7 +3355,7 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   transform: translate3d(0, -50%, 0) scale(1);
   opacity: 1;
   transform-origin: right center;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--ag-nav-shadow-hover, 0 4px 14px rgba(0, 0, 0, 0.20));
 }
 #ag-cmdk-nav-root .ag-nav-capsule.is-collapsed.is-hover-expanded:not(.is-collapsing) {
   clip-path: inset(-68px -12px -20px -24px);
@@ -3384,6 +3432,62 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
 #ag-cmdk-nav-root .ag-nav-capsule.is-narrow-compact:not(.is-collapsed) .ag-nav-btn span {
   display: none;
 }
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"]:not(.is-collapsed),
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"].is-hover-expanded {
+  border-radius: 999px;
+  padding: 4px;
+  width: auto;
+  align-items: center;
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"]:not(.is-collapsed) .ag-nav-capsule-track,
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"].is-hover-expanded .ag-nav-capsule-track {
+  align-items: center;
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"]:not(.is-collapsed) .ag-nav-capsule-controls,
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"].is-hover-expanded .ag-nav-capsule-controls {
+  width: 26px;
+  justify-content: center;
+  gap: 0;
+  padding: 0 2px 3px;
+  margin: 0;
+  border-bottom: 1px solid var(--ag-nav-border, color-mix(in srgb, var(--ag-host-border, rgba(128, 128, 128, 0.18)) 78%, transparent));
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"]:not(.is-collapsed) [data-ag-nav-action="toggle-collapse"],
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"].is-hover-expanded [data-ag-nav-action="toggle-collapse"] {
+  width: 22px;
+  height: 18px;
+  border-radius: 999px;
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"] [data-ag-nav-action="hide"] {
+  display: none;
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"]:not(.is-collapsed) .ag-nav-capsule-body,
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"].is-hover-expanded .ag-nav-capsule-body {
+  align-items: center;
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"] .ag-nav-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  gap: 0;
+  border-radius: 999px;
+  position: relative;
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"] .ag-nav-btn span[data-ag-nav-label] {
+  display: none;
+}
+#ag-cmdk-nav-root .ag-nav-capsule[data-ag-nav-style="icon"] .ag-nav-btn .ag-nav-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 12px;
+  height: 12px;
+  padding: 0 3px;
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+}
 #ag-cmdk-nav-root .ag-nav-btn {
   display: inline-flex;
   align-items: center;
@@ -3418,13 +3522,14 @@ html[data-ag-nav-obscured="true"] #ag-cmdk-nav-root .ag-star-guide-popover {
   bottom: calc(100% + 8px);
   padding: 4px 9px;
   border-radius: 8px;
-  border: 1px solid var(--ag-cp-border);
-  background: var(--ag-cp-bg);
+  border: 1px solid var(--ag-nav-border, color-mix(in srgb, var(--ag-host-border, rgba(128, 128, 128, 0.18)) 78%, transparent));
+  background: var(--ag-nav-surface-bg);
   color: var(--ag-cp-text);
   font-size: 11px;
   white-space: nowrap;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(12px);
+  box-shadow: var(--ag-nav-toast-shadow, 0 3px 12px rgba(0, 0, 0, 0.16));
+  backdrop-filter: blur(var(--ag-nav-blur-px, 10px)) saturate(1.1);
+  -webkit-backdrop-filter: blur(var(--ag-nav-blur-px, 10px)) saturate(1.1);
   pointer-events: none;
   opacity: 0;
   transform: translate3d(0, 4px, 0);
@@ -3915,6 +4020,11 @@ html:not([data-ag-cp-theme="dark"]) [data-panel-tone="light"]:not(.dark):not(.da
     --ag-cp-guide-border: var(--ag-host-control-border, rgba(15, 23, 42, 0.16));
     --ag-cp-thinking-bg: var(--ag-panel-popover-bg, var(--ag-host-surface, #f8f9fa));
     --ag-cp-thinking-border: var(--ag-host-border, rgba(15, 23, 42, 0.16));
+    --ag-nav-base-surface: color-mix(in srgb, var(--ag-host-bg, var(--ag-host-surface, #f7f8fa)) 95%, #000000 5%);
+    --ag-nav-border: color-mix(in srgb, var(--ag-host-border, rgba(15, 23, 42, 0.12)) 78%, transparent);
+    --ag-nav-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    --ag-nav-shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.12);
+    --ag-nav-toast-shadow: 0 3px 10px rgba(15, 23, 42, 0.10);
   }
   :root:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-agy-theme*="dark" i]):not([style*="color-scheme: dark" i]):not([style*="color-scheme:dark" i]):not([data-om-session-tabs-tone="dark"]) body:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]) #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]) .ag-cp-overlay,
   :root:not(.dark):not(.dark-theme):not([data-theme="dark"]):not([data-panel-tone="dark"]):not([data-agy-theme*="dark" i]):not([style*="color-scheme: dark" i]):not([style*="color-scheme:dark" i]):not([data-om-session-tabs-tone="dark"]) > #ag-cmdk-nav-root:not(.dark-theme):not([data-ag-cp-theme="dark"]) .ag-cp-overlay {
@@ -3966,6 +4076,11 @@ html:not([data-ag-cp-theme="dark"]) [data-panel-tone="light"]:not(.dark):not(.da
   --ag-cp-guide-border: var(--ag-host-control-border, rgba(15, 23, 42, 0.16));
   --ag-cp-thinking-bg: var(--ag-panel-popover-bg, var(--ag-host-surface, #f8f9fa));
   --ag-cp-thinking-border: var(--ag-host-border, rgba(15, 23, 42, 0.16));
+  --ag-nav-base-surface: color-mix(in srgb, var(--ag-host-bg, var(--ag-host-surface, #f7f8fa)) 95%, #000000 5%);
+  --ag-nav-border: color-mix(in srgb, var(--ag-host-border, rgba(15, 23, 42, 0.12)) 78%, transparent);
+  --ag-nav-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  --ag-nav-shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.12);
+  --ag-nav-toast-shadow: 0 3px 10px rgba(15, 23, 42, 0.10);
 }
 html[data-ag-thinking-active="true"] #ag-cmdk-nav-root .ag-nav-capsule,
 html[data-ag-thinking-active="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
@@ -3977,6 +4092,11 @@ html[data-ag-thinking-active="true"] #ag-cmdk-nav-root .ag-cp-panel {
   background: var(--ag-cp-thinking-bg, var(--ag-panel-popover-bg, var(--ag-host-surface, #1e1e20))) !important;
   border-color: var(--ag-cp-thinking-border, var(--ag-host-border, rgba(128, 128, 128, 0.20)));
   color: var(--ag-cp-text);
+}
+html[data-ag-thinking-active="true"] #ag-cmdk-nav-root .ag-nav-capsule,
+html[data-ag-thinking-active="true"] #ag-cmdk-nav-root .ag-nav-toast {
+  background: var(--ag-nav-toned-surface, var(--ag-nav-base-surface, var(--ag-cp-thinking-bg, var(--ag-host-bg, #1e1e20)))) !important;
+  border-color: var(--ag-nav-border, var(--ag-cp-thinking-border, var(--ag-host-border, rgba(128, 128, 128, 0.20))));
 }
 #ag-cmdk-nav-root.light-theme:not(.dark-theme):not([data-ag-cp-theme="dark"]) .ag-cp-overlay,
 #ag-cmdk-nav-root[data-ag-cp-theme="light"]:not(.dark-theme) .ag-cp-overlay,
@@ -4147,6 +4267,16 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
   border-color: var(--ag-cp-thinking-border, var(--ag-host-border, rgba(128, 128, 128, 0.20)));
   box-shadow: var(--ag-cp-shadow);
 }
+:root[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-nav-capsule,
+:root[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-nav-toast,
+body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-nav-capsule,
+body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-nav-toast,
+#ag-cmdk-nav-root[${LITE_MODE_ATTR}="true"] .ag-nav-capsule,
+#ag-cmdk-nav-root[${LITE_MODE_ATTR}="true"] .ag-nav-toast {
+  background: var(--ag-nav-toned-surface, var(--ag-nav-base-surface, var(--ag-cp-thinking-bg, var(--ag-host-bg, #1e1e20)))) !important;
+  border-color: var(--ag-nav-border, var(--ag-cp-thinking-border, var(--ag-host-border, rgba(128, 128, 128, 0.20))));
+  box-shadow: var(--ag-nav-shadow, 0 2px 10px rgba(0, 0, 0, 0.14));
+}
 :root[${LITE_MODE_ATTR}="true"] .ag-msg-star,
 body[${LITE_MODE_ATTR}="true"] .ag-msg-star {
   transition: none !important;
@@ -4217,6 +4347,8 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     const getDisplayMode = typeof options.getDisplayMode === 'function' ? options.getDisplayMode : null;
     const isNavCapsuleEnabledFn = typeof options.isNavCapsuleEnabled === 'function' ? options.isNavCapsuleEnabled : null;
     const onSaveNavCapsuleEnabled = typeof options.onSaveNavCapsuleEnabled === 'function' ? options.onSaveNavCapsuleEnabled : null;
+    const getNavCapsuleAppearanceOpt = typeof options.getNavCapsuleAppearance === 'function' ? options.getNavCapsuleAppearance : null;
+    const onSaveNavCapsuleAppearance = typeof options.onSaveNavCapsuleAppearance === 'function' ? options.onSaveNavCapsuleAppearance : null;
     const saveSettingsFn = typeof options.saveSettings === 'function' ? options.saveSettings : null;
     const loadSettingsFn = typeof options.loadSettings === 'function' ? options.loadSettings : null;
     const narrowCollapseWidthPx = Number.isFinite(Number(options.narrowCollapseWidthPx))
@@ -4249,6 +4381,18 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         : (typeof cancelAnimationFrame === 'function'
           ? (id) => cancelAnimationFrame(id)
           : (id) => (clearTimer ? clearTimer(id) : undefined)));
+
+    function readStorageRaw(key) {
+      try {
+        const raw = storage && typeof storage.getItem === 'function' ? storage.getItem(key) : null;
+        if (raw !== null && raw !== undefined && raw !== '') return raw;
+        if (navWindow && navWindow.localStorage && navWindow.localStorage !== storage && typeof navWindow.localStorage.getItem === 'function') {
+          const wRaw = navWindow.localStorage.getItem(key);
+          if (wRaw !== null && wRaw !== undefined && wRaw !== '') return wRaw;
+        }
+      } catch { }
+      return null;
+    }
 
     function readStorageFlag(key, defaultValue) {
       try {
@@ -4289,6 +4433,211 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     let navCapsuleAutoCollapsed = false;
     let navCapsuleNarrowTempExpanded = false;
     let navToggleRevision = 0;
+    let navAppearanceRevision = 0;
+
+    function readBootSettingsAppearance() {
+      const boot = navWindow && navWindow.__AGContextMeterSettings;
+      if (!boot || typeof boot !== 'object') return {};
+      const uiPrefs = boot.uiPreferences && typeof boot.uiPreferences === 'object' ? boot.uiPreferences : {};
+      return {
+        style: boot.questionNavCapsuleStyle !== undefined ? boot.questionNavCapsuleStyle : uiPrefs.questionNavCapsuleStyle,
+        blur: boot.questionNavCapsuleBlur !== undefined ? boot.questionNavCapsuleBlur : uiPrefs.questionNavCapsuleBlur,
+        tone: boot.questionNavCapsuleTone !== undefined ? boot.questionNavCapsuleTone : uiPrefs.questionNavCapsuleTone
+      };
+    }
+
+    const initialOptAppearance = safeInvoke(getNavCapsuleAppearanceOpt, null) || {};
+    const initialBootAppearance = readBootSettingsAppearance();
+    const hasExplicitNavStyleOpt = typeof options.navCapsuleStyle === 'string' && options.navCapsuleStyle.trim() !== '';
+    const hasExplicitNavBlurOpt = options.navCapsuleBlur !== undefined && options.navCapsuleBlur !== null && options.navCapsuleBlur !== '' && Number.isFinite(Number(options.navCapsuleBlur));
+    const hasExplicitNavToneOpt = options.navCapsuleTone !== undefined && options.navCapsuleTone !== null && options.navCapsuleTone !== '' && Number.isFinite(Number(options.navCapsuleTone));
+    let navCapsuleStyleState = normalizeNavCapsuleStyle(
+      hasExplicitNavStyleOpt
+        ? options.navCapsuleStyle
+        : (initialOptAppearance.style !== undefined
+          ? initialOptAppearance.style
+          : (initialBootAppearance.style !== undefined
+            ? initialBootAppearance.style
+            : readStorageRaw(NAV_CAPSULE_STYLE_STORAGE_KEY)))
+    );
+    let navCapsuleBlurState = normalizeNavCapsuleBlur(
+      hasExplicitNavBlurOpt
+        ? options.navCapsuleBlur
+        : (initialOptAppearance.blur !== undefined
+          ? initialOptAppearance.blur
+          : (initialBootAppearance.blur !== undefined
+            ? initialBootAppearance.blur
+            : readStorageRaw(NAV_CAPSULE_BLUR_STORAGE_KEY)))
+    );
+    let navCapsuleToneState = normalizeNavCapsuleTone(
+      hasExplicitNavToneOpt
+        ? options.navCapsuleTone
+        : (initialOptAppearance.tone !== undefined
+          ? initialOptAppearance.tone
+          : (initialBootAppearance.tone !== undefined
+            ? initialBootAppearance.tone
+            : readStorageRaw(NAV_CAPSULE_TONE_STORAGE_KEY)))
+    );
+
+    function applyNavCapsuleAppearanceToDom() {
+      const cap = dom.navCapsule;
+      if (!cap) return;
+      const isGlassOn = navCapsuleBlurState > 0;
+      const alphaPct = computeNavCapsuleGlassAlpha(navCapsuleBlurState);
+      const toneMixColor = navCapsuleToneState < 0 ? '#000000' : '#ffffff';
+      const toneMixPct = Math.abs(navCapsuleToneState);
+      if (typeof cap.setAttribute === 'function') {
+        cap.setAttribute('data-ag-nav-style', navCapsuleStyleState);
+        cap.setAttribute('data-ag-nav-glass', isGlassOn ? 'on' : 'off');
+        cap.setAttribute('data-ag-nav-blur', String(navCapsuleBlurState));
+        cap.setAttribute('data-ag-nav-tone', String(navCapsuleToneState));
+      }
+      if (cap.style && typeof cap.style.setProperty === 'function') {
+        cap.style.setProperty('--ag-nav-tone-mix-color', toneMixColor);
+        cap.style.setProperty('--ag-nav-tone-mix-pct', `${toneMixPct}%`);
+        cap.style.setProperty('--ag-nav-blur-px', `${navCapsuleBlurState}px`);
+        cap.style.setProperty('--ag-nav-glass-alpha', `${alphaPct}%`);
+      } else if (cap.style) {
+        cap.style['--ag-nav-tone-mix-color'] = toneMixColor;
+        cap.style['--ag-nav-tone-mix-pct'] = `${toneMixPct}%`;
+        cap.style['--ag-nav-blur-px'] = `${navCapsuleBlurState}px`;
+        cap.style['--ag-nav-glass-alpha'] = `${alphaPct}%`;
+      }
+    }
+
+    function dispatchNavCapsuleAppearanceEvent(source) {
+      if (!navWindow || typeof navWindow.dispatchEvent !== 'function') return;
+      try {
+        const CEvt = typeof navWindow.CustomEvent === 'function'
+          ? navWindow.CustomEvent
+          : (typeof CustomEvent === 'function' ? CustomEvent : null);
+        const detail = {
+          style: navCapsuleStyleState,
+          blur: navCapsuleBlurState,
+          tone: navCapsuleToneState,
+          source: String(source || 'nav-capsule')
+        };
+        const ev = CEvt
+          ? new CEvt(NAV_CAPSULE_APPEARANCE_EVENT, { detail })
+          : { type: NAV_CAPSULE_APPEARANCE_EVENT, detail };
+        navWindow.dispatchEvent(ev);
+      } catch { }
+    }
+
+    function persistNavCapsuleAppearanceAsync(patch, source) {
+      const uiPrefPatch = {};
+      if (patch.style !== undefined) uiPrefPatch.questionNavCapsuleStyle = patch.style;
+      if (patch.blur !== undefined) uiPrefPatch.questionNavCapsuleBlur = patch.blur;
+      if (patch.tone !== undefined) uiPrefPatch.questionNavCapsuleTone = patch.tone;
+      if (Object.keys(uiPrefPatch).length === 0) return;
+      const payload = { ...uiPrefPatch, uiPreferences: { ...uiPrefPatch } };
+      if (onSaveNavCapsuleAppearance) {
+        try { Promise.resolve(onSaveNavCapsuleAppearance({ ...patch }, { source })).catch(() => { }); } catch { }
+        return;
+      }
+      if (saveSettingsFn) {
+        try { Promise.resolve(saveSettingsFn(payload)).catch(() => { }); } catch { }
+        return;
+      }
+      if (navWindow && navWindow.contextMeterAPI && typeof navWindow.contextMeterAPI.saveSettings === 'function') {
+        try { Promise.resolve(navWindow.contextMeterAPI.saveSettings(payload)).catch(() => { }); } catch { }
+        return;
+      }
+      const live = navWindow && navWindow.__AGContextMeterLive;
+      const fetchFn = typeof options.fetch === 'function' ? options.fetch : (!testMode && typeof fetch === 'function' ? fetch : null);
+      if (fetchFn && live && live.port && live.token) {
+        try {
+          Promise.resolve(fetchFn(`http://127.0.0.1:${live.port}/save-settings`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-AG-Context-Token': String(live.token)
+            },
+            body: JSON.stringify(payload)
+          })).catch(() => { });
+        } catch { }
+      }
+    }
+
+    function getNavCapsuleAppearance() {
+      return {
+        style: navCapsuleStyleState,
+        blur: navCapsuleBlurState,
+        tone: navCapsuleToneState
+      };
+    }
+
+    function setNavCapsuleAppearance(patch, setOpts = {}) {
+      if (!patch || typeof patch !== 'object') {
+        return { ok: false, changed: false, ...getNavCapsuleAppearance() };
+      }
+      const rawStyle = patch.style !== undefined ? patch.style : patch.questionNavCapsuleStyle;
+      const rawBlur = patch.blur !== undefined ? patch.blur : patch.questionNavCapsuleBlur;
+      const rawTone = patch.tone !== undefined ? patch.tone : patch.questionNavCapsuleTone;
+      const persistPatch = {};
+      let changed = false;
+      let styleChanged = false;
+      if (rawStyle !== undefined && rawStyle !== null && String(rawStyle).trim() !== '') {
+        const nextStyle = normalizeNavCapsuleStyle(rawStyle);
+        if (nextStyle !== navCapsuleStyleState) {
+          navCapsuleStyleState = nextStyle;
+          changed = true;
+          styleChanged = true;
+        }
+        persistPatch.style = nextStyle;
+        if (setOpts.writeStorage !== false) {
+          writeStorageRaw(NAV_CAPSULE_STYLE_STORAGE_KEY, nextStyle);
+        }
+      }
+      if (rawBlur !== undefined && rawBlur !== null && rawBlur !== '' && typeof rawBlur !== 'boolean' && Number.isFinite(Number(rawBlur))) {
+        const nextBlur = normalizeNavCapsuleBlur(rawBlur);
+        if (nextBlur !== navCapsuleBlurState) {
+          navCapsuleBlurState = nextBlur;
+          changed = true;
+        }
+        persistPatch.blur = nextBlur;
+        if (setOpts.writeStorage !== false) {
+          writeStorageRaw(NAV_CAPSULE_BLUR_STORAGE_KEY, String(nextBlur));
+        }
+      }
+      if (rawTone !== undefined && rawTone !== null && rawTone !== '' && typeof rawTone !== 'boolean' && Number.isFinite(Number(rawTone))) {
+        const nextTone = normalizeNavCapsuleTone(rawTone);
+        if (nextTone !== navCapsuleToneState) {
+          navCapsuleToneState = nextTone;
+          changed = true;
+        }
+        persistPatch.tone = nextTone;
+        if (setOpts.writeStorage !== false) {
+          writeStorageRaw(NAV_CAPSULE_TONE_STORAGE_KEY, String(nextTone));
+        }
+      }
+      if (Object.keys(persistPatch).length > 0 && setOpts.bumpRevision !== false) {
+        navAppearanceRevision += 1;
+      }
+      state.navCapsuleStyle = navCapsuleStyleState;
+      state.navCapsuleBlur = navCapsuleBlurState;
+      state.navCapsuleTone = navCapsuleToneState;
+      applyNavCapsuleAppearanceToDom();
+      if (styleChanged) {
+        dom.lastExpandedCapsuleWidth = 0;
+        dom.lastExpandedCapsuleHeight = 0;
+        state.navGutterCollapsedInitialized = false;
+        if (dom.navCapsule) {
+          syncNavCapsuleGeometry();
+        }
+      }
+      if (changed && setOpts.emitEvent !== false) {
+        dispatchNavCapsuleAppearanceEvent(setOpts.source || 'nav-capsule');
+      }
+      if (Object.keys(persistPatch).length > 0 && setOpts.persist !== false) {
+        persistNavCapsuleAppearanceAsync(persistPatch, setOpts.source || 'nav-capsule');
+      }
+      return {
+        ok: true,
+        changed,
+        ...getNavCapsuleAppearance()
+      };
+    }
 
     function isNavCapsuleEnabledNow() {
       if (isNavCapsuleEnabledFn) {
@@ -4354,8 +4703,11 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     }
 
     function syncNavCapsuleEnabledFromSettings() {
-      if (isNavCapsuleEnabledFn || hasExplicitShowNavCapsule) return Promise.resolve(null);
+      const skipEnabledSync = Boolean(isNavCapsuleEnabledFn || hasExplicitShowNavCapsule);
+      const skipAppearanceSync = Boolean(hasExplicitNavStyleOpt && hasExplicitNavBlurOpt && hasExplicitNavToneOpt);
+      if (skipEnabledSync && skipAppearanceSync) return Promise.resolve(null);
       const revAtStart = navToggleRevision;
+      const appearanceRevAtStart = navAppearanceRevision;
       let req = null;
       if (loadSettingsFn) {
         try { req = Promise.resolve(loadSettingsFn()); } catch { req = null; }
@@ -4379,11 +4731,31 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       }
       if (!req) return Promise.resolve(null);
       return req.then((res) => {
-        if (revAtStart !== navToggleRevision || !res || typeof res !== 'object') return null;
+        if (!res || typeof res !== 'object') return null;
+        const uiPrefs = res.uiPreferences && typeof res.uiPreferences === 'object' ? res.uiPreferences : {};
+        if (!skipAppearanceSync && appearanceRevAtStart === navAppearanceRevision) {
+          const incomingAppearance = {};
+          const rawStyle = res.questionNavCapsuleStyle !== undefined ? res.questionNavCapsuleStyle : uiPrefs.questionNavCapsuleStyle;
+          const rawBlur = res.questionNavCapsuleBlur !== undefined ? res.questionNavCapsuleBlur : uiPrefs.questionNavCapsuleBlur;
+          const rawTone = res.questionNavCapsuleTone !== undefined ? res.questionNavCapsuleTone : uiPrefs.questionNavCapsuleTone;
+          if (!hasExplicitNavStyleOpt && typeof rawStyle === 'string' && rawStyle.trim() !== '') {
+            incomingAppearance.style = rawStyle;
+          }
+          if (!hasExplicitNavBlurOpt && rawBlur !== undefined && rawBlur !== null && rawBlur !== '' && typeof rawBlur !== 'boolean' && Number.isFinite(Number(rawBlur))) {
+            incomingAppearance.blur = rawBlur;
+          }
+          if (!hasExplicitNavToneOpt && rawTone !== undefined && rawTone !== null && rawTone !== '' && typeof rawTone !== 'boolean' && Number.isFinite(Number(rawTone))) {
+            incomingAppearance.tone = rawTone;
+          }
+          if (Object.keys(incomingAppearance).length > 0) {
+            setNavCapsuleAppearance(incomingAppearance, { persist: false, emitEvent: true, bumpRevision: false, source: 'settings-sync' });
+          }
+        }
+        if (skipEnabledSync || revAtStart !== navToggleRevision) return null;
         const rawVal = typeof res.questionNavCapsuleEnabled === 'boolean'
           ? res.questionNavCapsuleEnabled
-          : (typeof res.uiPreferences?.questionNavCapsuleEnabled === 'boolean'
-            ? res.uiPreferences.questionNavCapsuleEnabled
+          : (typeof uiPrefs.questionNavCapsuleEnabled === 'boolean'
+            ? uiPrefs.questionNavCapsuleEnabled
             : null);
         if (typeof rawVal !== 'boolean') return null;
         if (rawVal !== navCapsuleEnabledState) {
@@ -4514,6 +4886,9 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       lastCopied: null,
       lastShortcutError: null,
       navCapsuleEnabled: navCapsuleEnabledState,
+      navCapsuleStyle: navCapsuleStyleState,
+      navCapsuleBlur: navCapsuleBlurState,
+      navCapsuleTone: navCapsuleToneState,
       navCapsuleCollapsed: navCapsuleCollapsedPref,
       navCollapsing: false,
       navVisuallyExpanded: false,
@@ -4645,7 +5020,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       starDocClickHandler: null,
       lastNavPointerDownAt: 0,
       lastNavPointerType: '',
-      lastExpandedCapsuleWidth: 104,
+      lastExpandedCapsuleWidth: navCapsuleStyleState === 'icon' ? 36 : 104,
       lastExpandedCapsuleHeight: NAV_CAPSULE_EXPANDED_HEIGHT_PX,
       lastNavRightPx: 12,
       lastDrawerBaseRightPx: 12,
@@ -4880,6 +5255,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       if (typeof syncRootLiteModeAttr === 'function') {
         syncRootLiteModeAttr();
       }
+      applyNavCapsuleAppearanceToDom();
     }
 
     function refreshCommandItems() {
@@ -10609,21 +10985,25 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
 
     function measureExpandedCapsuleWidth() {
       const cap = dom.navCapsule;
+      const isIconStyle = navCapsuleStyleState === 'icon';
+      const minMeasured = isIconStyle ? 28 : 64;
+      const minClamped = isIconStyle ? 32 : 92;
+      const fallbackWidth = isIconStyle ? 36 : 104;
       if (cap && !cap.hidden && (!isNavCapsuleEffectivelyCollapsed() || state.navHoverExpanded || state.bookmarksPanelOpen)) {
         const offsetW = Number(cap.offsetWidth || 0);
-        if (Number.isFinite(offsetW) && offsetW >= 64 && offsetW <= 260) {
-          dom.lastExpandedCapsuleWidth = Math.max(92, Math.min(220, Math.round(offsetW)));
+        if (Number.isFinite(offsetW) && offsetW >= minMeasured && offsetW <= 260) {
+          dom.lastExpandedCapsuleWidth = Math.max(minClamped, Math.min(220, Math.round(offsetW)));
           return dom.lastExpandedCapsuleWidth;
         }
         if (typeof cap.getBoundingClientRect === 'function') {
           const r = cap.getBoundingClientRect();
-          if (r && Number.isFinite(r.width) && r.width >= 64 && r.width <= 260) {
-            dom.lastExpandedCapsuleWidth = Math.max(92, Math.min(220, Math.round(r.width)));
+          if (r && Number.isFinite(r.width) && r.width >= minMeasured && r.width <= 260) {
+            dom.lastExpandedCapsuleWidth = Math.max(minClamped, Math.min(220, Math.round(r.width)));
             return dom.lastExpandedCapsuleWidth;
           }
         }
       }
-      return dom.lastExpandedCapsuleWidth || 104;
+      return dom.lastExpandedCapsuleWidth || fallbackWidth;
     }
 
     function isFloatingOverviewCardElement(el) {
@@ -10755,7 +11135,8 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     function evaluateGutterCollapsedMode(freeGutterPx) {
       const expandedWidth = measureExpandedCapsuleWidth();
       const baseThreshold = expandedWidth + NAV_SAFE_GUTTER_MARGIN_PX;
-      const enterThreshold = Math.max(88, baseThreshold - NAV_HYSTERESIS_ENTER_DELTA);
+      const enterFloor = navCapsuleStyleState === 'icon' ? 44 : 88;
+      const enterThreshold = Math.max(enterFloor, baseThreshold - NAV_HYSTERESIS_ENTER_DELTA);
       const exitThreshold = baseThreshold + NAV_HYSTERESIS_EXIT_DELTA;
       if (!state.navGutterCollapsedInitialized) {
         state.navGutterCollapsedInitialized = true;
@@ -11715,6 +12096,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       dom.navToast = navToast;
       dom.navCollapseBtn = collapseBtn;
       dom.navHideBtn = hideBtn;
+      applyNavCapsuleAppearanceToDom();
       return true;
     }
 
@@ -13254,6 +13636,17 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
             };
             winObj.addEventListener(NAV_CAPSULE_TOGGLE_EVENT, dom.navToggleEventHandler);
           }
+          if (!dom.navAppearanceEventHandler) {
+            dom.navAppearanceEventHandler = (ev) => {
+              const detail = ev && ev.detail;
+              if (!detail || typeof detail !== 'object') return;
+              if (detail.source === 'nav-capsule' || detail.source === 'settings-sync') {
+                return;
+              }
+              setNavCapsuleAppearance(detail, { persist: false, emitEvent: false, source: detail.source || 'external-event' });
+            };
+            winObj.addEventListener(NAV_CAPSULE_APPEARANCE_EVENT, dom.navAppearanceEventHandler);
+          }
           if (!dom.navStorageHandler) {
             dom.navStorageHandler = (ev) => {
               if (!ev) return;
@@ -13270,6 +13663,12 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
                 navCapsuleCollapsedPref = ev.newValue === 'true';
                 state.navCapsuleCollapsed = isNavCapsuleEffectivelyCollapsed();
                 syncNavCapsuleGeometry();
+              } else if (ev.key === NAV_CAPSULE_STYLE_STORAGE_KEY) {
+                setNavCapsuleAppearance({ style: ev.newValue || NAV_CAPSULE_DEFAULT_STYLE }, { persist: false, emitEvent: false, writeStorage: false, source: 'storage' });
+              } else if (ev.key === NAV_CAPSULE_BLUR_STORAGE_KEY) {
+                setNavCapsuleAppearance({ blur: ev.newValue != null ? ev.newValue : NAV_CAPSULE_DEFAULT_BLUR }, { persist: false, emitEvent: false, writeStorage: false, source: 'storage' });
+              } else if (ev.key === NAV_CAPSULE_TONE_STORAGE_KEY) {
+                setNavCapsuleAppearance({ tone: ev.newValue != null ? ev.newValue : NAV_CAPSULE_DEFAULT_TONE }, { persist: false, emitEvent: false, writeStorage: false, source: 'storage' });
               } else if (ev.key === BOOKMARK_STAR_GUIDE_STORAGE_KEY && (ev.newValue === '1' || ev.newValue === 'true')) {
                 bookmarkStarGuideSeen = true;
                 destroyBookmarkStarGuide();
@@ -13488,6 +13887,10 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
           try { navWindow.removeEventListener(NAV_CAPSULE_TOGGLE_EVENT, dom.navToggleEventHandler); } catch { }
           dom.navToggleEventHandler = null;
         }
+        if (dom.navAppearanceEventHandler) {
+          try { navWindow.removeEventListener(NAV_CAPSULE_APPEARANCE_EVENT, dom.navAppearanceEventHandler); } catch { }
+          dom.navAppearanceEventHandler = null;
+        }
         if (dom.navStorageHandler) {
           try { navWindow.removeEventListener('storage', dom.navStorageHandler); } catch { }
           dom.navStorageHandler = null;
@@ -13566,7 +13969,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       dom.lastPrimaryConvEl = null;
       dom.lastNavPointerDownAt = 0;
       dom.lastNavPointerType = '';
-      dom.lastExpandedCapsuleWidth = 104;
+      dom.lastExpandedCapsuleWidth = navCapsuleStyleState === 'icon' ? 36 : 104;
       dom.lastExpandedCapsuleHeight = NAV_CAPSULE_EXPANDED_HEIGHT_PX;
       dom.lastNavRightPx = 12;
       dom.lastDrawerBaseRightPx = 12;
@@ -13683,9 +14086,14 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       isNavCapsuleEnabled: isNavCapsuleEnabledNow,
       setNavCapsuleEnabled,
       toggleNavCapsuleEnabled,
+      getNavCapsuleAppearance,
+      setNavCapsuleAppearance,
       isNavCapsuleCollapsed: isNavCapsuleEffectivelyCollapsed,
       isNavCapsuleHoverExpanded: () => Boolean(state.navHoverExpanded || state.navFocused),
       getNavCapsuleState: () => ({
+        style: navCapsuleStyleState,
+        blur: navCapsuleBlurState,
+        tone: navCapsuleToneState,
         collapsed: isNavCapsuleEffectivelyCollapsed(),
         collapsing: Boolean(state.navCollapsing),
         autoCollapsed: Boolean(navCapsuleAutoCollapsed),
@@ -13799,8 +14207,16 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
     BOOKMARK_STAR_GUIDE_STORAGE_KEY,
     NAV_CAPSULE_ENABLED_STORAGE_KEY,
     NAV_CAPSULE_COLLAPSED_STORAGE_KEY,
+    NAV_CAPSULE_STYLE_STORAGE_KEY,
+    NAV_CAPSULE_BLUR_STORAGE_KEY,
+    NAV_CAPSULE_TONE_STORAGE_KEY,
     NAV_CAPSULE_TOGGLE_EVENT,
+    NAV_CAPSULE_APPEARANCE_EVENT,
     NAV_CAPSULE_NARROW_WIDTH_PX,
+    normalizeNavCapsuleStyle,
+    normalizeNavCapsuleBlur,
+    normalizeNavCapsuleTone,
+    computeNavCapsuleGlassAlpha,
     ENHANCED_PRE_ATTR,
     COLLAPSE_BAR_ATTR,
     LEGACY_COLLAPSE_BAR_ATTR,
