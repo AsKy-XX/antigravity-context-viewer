@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "プラグイン ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer プラグインの新バージョン v{ver} が利用可能です（IDE 本体ではなくプラグインの更新・クリックして確認または更新）",
   "topbarUpdatePill.dismissAria": "このバージョンの通知を閉じる",
-  "topbarUpdatePill.aria": "Context Viewer プラグイン更新 v{ver} を表示"
+  "topbarUpdatePill.aria": "Context Viewer プラグイン更新 v{ver} を表示",
+  "skillsManager.navLabel": "スキルとプラグイン"
 }

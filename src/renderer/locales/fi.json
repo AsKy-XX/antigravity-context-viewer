@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Lisäosa ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer -lisäosan päivitys v{ver} saatavilla (lisäosan päivitys, ei Antigravity IDE · napsauta päivittääksesi)",
   "topbarUpdatePill.dismissAria": "Ohita tämän version muistutus",
-  "topbarUpdatePill.aria": "Näytä Context Viewer -lisäosan päivitys v{ver}"
+  "topbarUpdatePill.aria": "Näytä Context Viewer -lisäosan päivitys v{ver}",
+  "skillsManager.navLabel": "Taidot ja lisäosat"
 }

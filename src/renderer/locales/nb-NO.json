@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Tillegg ↑ {ver}",
   "topbarUpdatePill.tooltip": "Oppdatering for Context Viewer-tillegget v{ver} er tilgjengelig (tilleggsoppdatering, ikke Antigravity IDE · klikk for å oppdatere)",
   "topbarUpdatePill.dismissAria": "Avvis påminnelse for denne versjonen",
-  "topbarUpdatePill.aria": "Vis oppdatering for Context Viewer-tillegget v{ver}"
+  "topbarUpdatePill.aria": "Vis oppdatering for Context Viewer-tillegget v{ver}",
+  "skillsManager.navLabel": "Ferdigheter og tillegg"
 }

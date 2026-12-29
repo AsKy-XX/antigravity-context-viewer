@@ -5179,7 +5179,7 @@
 
   function sanitizeNavClass(refBtn) {
     return String(refBtn?.className || '')
-      .replace(/\b(bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-card|bg-background|border|border-border|shadow|text-foreground|text-secondary-foreground|text-muted-foreground|text-white|text-black|is-active|active|selected|font-semibold|font-bold|justify-center|text-center|ag-sidebar-insights-nav-btn|ag-sidebar-community-nav-btn|ag-i18n-skip-editor-instance)\b/g, '')
+      .replace(/\b(bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-card|bg-background|border|border-border|shadow|text-foreground|text-secondary-foreground|text-muted-foreground|text-white|text-black|is-active|active|selected|font-semibold|font-bold|justify-center|text-center|ag-sidebar-insights-nav-btn|ag-sidebar-community-nav-btn|ag-sidebar-skills-nav-btn|ag-i18n-skip-editor-instance)\b/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -5231,13 +5231,15 @@
         || n.getAttribute?.('data-ag-sidebar-community') === 'true'
         || n.id === 'ag-sidebar-insights-btn'
         || n.getAttribute?.('data-ag-sidebar-insights') === 'true'
+        || n.id === 'ag-sidebar-skills-btn'
+        || n.getAttribute?.('data-ag-sidebar-skills') === 'true'
         || n.getAttribute?.('data-ag-ws-owned') === 'true'
       ) return true;
       const tid = String(n.getAttribute?.('data-testid') || '').toLowerCase();
       if (tid === 'customize-sidebar-button' || tid === 'conversation-row-sidebar') return true;
       const href = String(n.getAttribute?.('href') || '');
       if (/^\/c\//.test(href)) return true;
-      if (typeof n.closest === 'function' && n.closest('#ag-cmdk-nav-root, #ag-topbar-storage-wrap, #ag-storage-cleanup-modal, #ag-context-meter, #ag-community-lounge-page, #ag-context-insights-page, #ag-profile-home-page, .ag-sbm-dock, [data-ag-ws-owned="true"], [data-testid="conversation-row-sidebar"], [data-cascade-id], [data-session-id], [data-sidebar-section-drop-id], [data-sidebar-row-id]')) {
+      if (typeof n.closest === 'function' && n.closest('#ag-cmdk-nav-root, #ag-topbar-storage-wrap, #ag-storage-cleanup-modal, #ag-context-meter, #ag-community-lounge-page, #ag-context-insights-page, #ag-profile-home-page, #ag-skills-manager-page, #ag-skills-manager-modal, .ag-sbm-dock, [data-ag-ws-owned="true"], [data-testid="conversation-row-sidebar"], [data-cascade-id], [data-session-id], [data-sidebar-section-drop-id], [data-sidebar-row-id]')) {
         return true;
       }
       return false;
@@ -9554,10 +9556,12 @@
     }
 
     function syncTitlebarAndFullpageAttrs() {
+      let anyOpen = viewState.fullPageOpen;
       try {
         const insightsOpen = Boolean(doc?.getElementById?.('ag-context-insights-page') && !doc.getElementById('ag-context-insights-page').hidden);
         const profileOpen = Boolean(doc?.getElementById?.('ag-profile-home-page') && !doc.getElementById('ag-profile-home-page').hidden);
-        const anyOpen = Boolean(viewState.fullPageOpen || insightsOpen || profileOpen);
+        const skillsOpen = Boolean(doc?.getElementById?.('ag-skills-manager-page') && !doc.getElementById('ag-skills-manager-page').hidden);
+        anyOpen = Boolean(viewState.fullPageOpen || insightsOpen || profileOpen || skillsOpen);
         doc?.documentElement?.setAttribute?.('data-om-fullpage-active', anyOpen ? 'true' : 'false');
         if (viewState.fullPageOpen) {
           doc?.documentElement?.setAttribute?.('data-ag-community-fullpage', 'true');
@@ -9567,12 +9571,20 @@
       } catch { }
       try {
         if (typeof globalThis?.AGInsightsAndViews?.syncStandaloneTitlebarMask === 'function') {
-          globalThis.AGInsightsAndViews.syncStandaloneTitlebarMask(doc, win, viewState.fullPageOpen);
+          globalThis.AGInsightsAndViews.syncStandaloneTitlebarMask(doc, win, {
+            active: anyOpen,
+            sidebarContainer: boundSidebarContainer
+          });
         }
       } catch { }
     }
 
     function closeSiblingFullPages() {
+      try {
+        if (win && typeof win.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+          win.dispatchEvent(new CustomEvent('ag-open-community-lounge'));
+        }
+      } catch { }
       try { win?.__agContextMeterViews?.closeContextDetails?.({ viaNativeNav: true }); } catch { }
       try { win?.__agContextMeterViews?.closeProfileHome?.({ viaNativeNav: true }); } catch { }
       try { deps.onBeforeOpenFullPage?.(); } catch { }
@@ -9581,10 +9593,17 @@
         if (ins && !ins.hidden) ins.hidden = true;
         const prof = doc?.getElementById?.('ag-profile-home-page');
         if (prof && !prof.hidden) prof.hidden = true;
+        const skillsPg = doc?.getElementById?.('ag-skills-manager-page');
+        if (skillsPg && !skillsPg.hidden) skillsPg.hidden = true;
         const insBtn = doc?.getElementById?.('ag-sidebar-insights-btn');
         if (insBtn) {
           insBtn.setAttribute('data-active', 'false');
           insBtn.setAttribute('aria-current', 'false');
+        }
+        const skillsBtn = doc?.getElementById?.('ag-sidebar-skills-btn');
+        if (skillsBtn) {
+          skillsBtn.setAttribute('data-active', 'false');
+          skillsBtn.setAttribute('aria-current', 'false');
         }
       } catch { }
     }
@@ -15660,6 +15679,8 @@
         if (
           btn.id === 'ag-sidebar-insights-btn'
           || btn.getAttribute?.('data-ag-sidebar-insights') === 'true'
+          || btn.id === 'ag-sidebar-skills-btn'
+          || btn.getAttribute?.('data-ag-sidebar-skills') === 'true'
           || tid === 'new-conversation-button'
           || tid === 'automations-button'
           || tid === 'plugins-button'
@@ -15853,6 +15874,7 @@
       win.addEventListener('blur', onWindowBlurHiddenCheck);
       win.addEventListener('ag-open-context-details', onSiblingOpenEvent);
       win.addEventListener('ag-open-profile-home', onSiblingOpenEvent);
+      win.addEventListener('ag-open-skills-manager', onSiblingOpenEvent);
       win.addEventListener('ag-sidebar-insights-mounted', onSidebarInsightsMounted);
       win.addEventListener('ag-host-theme-palette-change', syncAllThemes);
       win.addEventListener('ag-lite-mode-change', onLiteModeChange);
@@ -16051,7 +16073,7 @@
     function collectAllSidebarCommunityButtons() {
       const nodes = [];
       const seen = new Set();
-      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-community-floating-card, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal';
+      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-community-floating-card, #ag-skills-manager-page, #ag-skills-manager-modal, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal';
       const pushUnique = (n) => {
         if (!n || seen.has(n)) return;
         if (n.getAttribute?.('data-ag-cl-retired') === '1') return;
@@ -16390,6 +16412,11 @@
           } else {
             anchor.parent.appendChild?.(mountNode);
           }
+          try {
+            if (win && typeof win.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+              win.dispatchEvent(new CustomEvent('ag-sidebar-community-mounted'));
+            }
+          } catch { }
         }
 
         dedupeSidebarNodes(sidebarBtnEl, anchor.useRowWrapper ? sidebarRowEl : null);
@@ -16493,6 +16520,7 @@
         win.removeEventListener('blur', onWindowBlurHiddenCheck);
         win.removeEventListener('ag-open-context-details', onSiblingOpenEvent);
         win.removeEventListener('ag-open-profile-home', onSiblingOpenEvent);
+        win.removeEventListener('ag-open-skills-manager', onSiblingOpenEvent);
         win.removeEventListener('ag-sidebar-insights-mounted', onSidebarInsightsMounted);
         win.removeEventListener('ag-host-theme-palette-change', syncAllThemes);
         win.removeEventListener('ag-lite-mode-change', onLiteModeChange);

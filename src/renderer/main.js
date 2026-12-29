@@ -345,6 +345,7 @@
   let rendererSidebarModulesReady = false;
   let insightsHostCtrl = null;
   let communityLoungeCtrl = null;
+  let skillsManagerPageCtrl = null;
   let lastInsightsHostRoute = null;
   let sessionFourViewsCtrl = null;
   let sessionBatchUiCtrl = null;
@@ -6466,7 +6467,7 @@
     callEnterAnimTimer: null,
     speedBreakdownOpen: false, livePendingRequest: null, liveWaitTickTimer: null,
     lastRequestedModelByCascade: new Map(),
-    streamSampleTracker: null, liveSpeed: null, turnState: null, lastSpeedEval: null, speedOverrideForTest: null,
+    streamSampleTracker: null, liveSpeed: null, turnState: null, turnStateDbContext: null, lastSpeedEval: null, speedOverrideForTest: null,
     compacting: null, compactProbeTimer: null, pendingCompactForceScan: false,
     lastCompactForceScanAt: 0, hostContextWindowUsage: null,
     lastDomCompactingActive: false, lastDomCompactedBannerCount: -1,
@@ -7899,17 +7900,19 @@
       if (!ipcAvailable || srcName === 'ide-bridge') {
         return true;
       }
-      if (srcName === 'live-host') {
+      if (srcName === 'live-host' || srcName === 'native-sidecar') {
         if (routePath && failedLiveHostRoutes.has(routePath)) return false;
         if (backendStatus.liveHealthy === false) return false;
-        if (backendStatus.ipcBackendVersion === METER_RENDERER_VERSION) {
-          return false;
-        }
-        const transportVer = transport?.version ? String(transport.version) : '';
-        if (transportVer && transportVer === METER_RENDERER_VERSION) {
+        if (typeof window !== 'undefined' && window.__AGContextMeterHotReloadContext?.preferLiveHost) {
           return true;
         }
-        if (typeof window !== 'undefined' && window.__AGContextMeterHotReloadContext?.preferLiveHost) {
+        const transportVer = transport?.version ? String(transport.version) : '';
+        if (
+          backendStatus.ipcBackendVersion
+          && backendStatus.ipcBackendVersion !== METER_RENDERER_VERSION
+          && transportVer
+          && transportVer === METER_RENDERER_VERSION
+        ) {
           return true;
         }
         return false;
@@ -8101,7 +8104,7 @@
         syncObservedBackendMeta(srcName, res?.data || res);
         return { source: srcName, result: res };
       }
-      if (srcName === 'live-host' && !shouldPreferLiveHost(hasIpc, liveRoute)) {
+      if ((srcName === 'live-host' || srcName === 'native-sidecar') && !shouldPreferLiveHost(hasIpc, liveRoute)) {
         try {
           const res = await ipcCall();
           syncObservedBackendMeta('electron-ipc', res?.data || res);
@@ -8117,8 +8120,18 @@
         }
       }
       if (routeSupported) {
+        let failoverTimer = null;
         try {
-          const res = await invokeHostTransport(liveRoute, liveBody, liveFetchOpts);
+          const transportPromise = Promise.resolve().then(() => invokeHostTransport(liveRoute, liveBody, liveFetchOpts));
+          transportPromise.catch(() => { });
+          const res = await Promise.race([
+            transportPromise,
+            new Promise((_, reject) => {
+              failoverTimer = setTimeout(() => {
+                reject(new Error('HOST_TRANSPORT_FAILOVER_TIMEOUT'));
+              }, 2500);
+            })
+          ]);
           syncObservedBackendMeta(srcName, res?.data || res);
           return { source: srcName, result: res };
         } catch (transportErr) {
@@ -8128,6 +8141,8 @@
           backendStatus.lastError = transportErr?.message || String(transportErr || '');
           backendStatus.hotReloadFallback = true;
           if (typeof onFallback === 'function') onFallback(transportErr);
+        } finally {
+          if (failoverTimer) clearTimeout(failoverTimer);
         }
       }
       const res = await ipcCall();
@@ -8196,8 +8211,41 @@
     }
   }
 
+  function recordTurnStateDbContext(cid, resData) {
+    if (!resData || typeof resData !== 'object') return false;
+    if (cid && state.route && typeof sameRouteId === 'function' && !sameRouteId(cid, state.route)) return false;
+    const nextDbCtx = (resData.contextFromDb && typeof resData.contextFromDb === 'object')
+      ? resData.contextFromDb
+      : state.turnStateDbContext;
+    if (nextDbCtx === state.turnStateDbContext) return false;
+    state.turnStateDbContext = nextDbCtx;
+    if (displayMode === 'compact' && typeof syncCompactRightPaneAndTopbar === 'function') {
+      try { syncCompactRightPaneAndTopbar(); } catch { }
+    }
+    return true;
+  }
+
   function openSkillsManagerModal(extraOpts = {}) {
     try {
+      const settingsDialogEl = typeof document?.querySelector === 'function'
+        ? document.querySelector('[data-testid="settings-modal"], .settings-modal-container, [data-testid="settings-sidebar"]')
+        : null;
+      const settingsOpenNow = Boolean(
+        (typeof hostSettingsModalOpen !== 'undefined' && hostSettingsModalOpen)
+        || (typeof hostSettingsCtrl !== 'undefined' && hostSettingsCtrl?.isHostModalOpen?.())
+        || settingsDialogEl
+      );
+      if (settingsOpenNow && typeof closeHostSettingsModalForRedirect === 'function') {
+        closeHostSettingsModalForRedirect(settingsDialogEl?.closest?.('[role="dialog"]') || settingsDialogEl || null);
+      }
+      const safeOpts = extraOpts && typeof extraOpts === 'object' ? extraOpts : {};
+      if (!skillsManagerPageCtrl && typeof syncSkillsManagerSidebarPage === 'function') {
+        syncSkillsManagerSidebarPage(currentPanelLanguage || 'zh-CN');
+      }
+      if (skillsManagerPageCtrl && typeof skillsManagerPageCtrl.openFullPage === 'function') {
+        const res = skillsManagerPageCtrl.openFullPage(safeOpts);
+        if (res?.active) return;
+      }
       globalThis.AGSkillsManagerUI?.open?.({
         t: typeof t === 'function' ? t : undefined,
         invokeAction: (body) => invokePluginBackendRoute('/skills-manager-action', body),
@@ -8208,7 +8256,7 @@
             }
           } catch { }
         },
-        ...(extraOpts && typeof extraOpts === 'object' ? extraOpts : {})
+        ...safeOpts
       });
     } catch { }
   }
@@ -8867,6 +8915,7 @@
             '#ag-context-insights-page:not([hidden]), #ag-context-insights-page:not([hidden]) *,',
             '#ag-profile-home-page:not([hidden]), #ag-profile-home-page:not([hidden]) *,',
             '#ag-community-lounge-page:not([hidden]), #ag-community-lounge-page:not([hidden]) *,',
+            '#ag-skills-manager-page:not([hidden]), #ag-skills-manager-page:not([hidden]) *,',
             '#ag-community-floating-card:not([hidden]), #ag-community-floating-card:not([hidden]) *,',
             '#ag-cm-host-settings-page:not([hidden]), #ag-cm-host-settings-page:not([hidden]) *,',
             '#ag-cm-host-compact-progress-page:not([hidden]), #ag-cm-host-compact-progress-page:not([hidden]) *,',
@@ -22902,6 +22951,10 @@
     'ag-community-floating-card',
     'ag-community-lounge-style',
     'ag-sidebar-community-btn',
+    'ag-skills-manager-page',
+    'ag-skills-manager-modal',
+    'ag-skills-manager-styles',
+    'ag-sidebar-skills-btn',
     'ag-context-insights-page',
     'ag-profile-home-page',
     'ag-sidebar-insights-btn',
@@ -22935,7 +22988,7 @@
     'ag-ns-root'
   ]);
 
-  const PLUGIN_OWNED_CLASS_PREFIX_RE = /(?:^|\s)(?:ag-cl-|ag-ci-|ag-spd-|ag-sbm-|ag-cm-|ag-ts-|ag-sidebar-community-|acv-)/;
+  const PLUGIN_OWNED_CLASS_PREFIX_RE = /(?:^|\s)(?:ag-cl-|ag-ci-|ag-sm-|ag-spd-|ag-sbm-|ag-cm-|ag-ts-|ag-sidebar-community-|ag-sidebar-skills-|acv-)/;
 
   function isPluginOwnedExternalDomNode(node) {
     let cur = node && node.nodeType === 1 ? node : node?.parentElement;
@@ -22951,6 +23004,7 @@
         || cur.getAttribute?.('data-ag-meter-ui') === 'true'
         || cur.getAttribute?.('data-ag-plugin-i18n') === 'true'
         || cur.hasAttribute?.('data-ag-community-page')
+        || cur.hasAttribute?.('data-ag-skills-page')
         || cur.hasAttribute?.('data-ag-floating-card')
         || cur.hasAttribute?.('data-ag-lightbox')
         || cur.hasAttribute?.('data-ag-theme-wash')
@@ -22962,6 +23016,7 @@
         || cur.hasAttribute?.('data-ag-media-lightbox')
         || cur.hasAttribute?.('data-ag-media-gallery')
         || cur.getAttribute?.('data-ag-sidebar-community-row') === 'true'
+        || cur.getAttribute?.('data-ag-sidebar-skills-row') === 'true'
         || cur.getAttribute?.('data-testid') === 'ag-sidebar-recent-submenu'
         || cur.getAttribute?.('data-testid') === 'acv-quick-submit-modal'
         || cur.getAttribute?.('data-testid') === 'ag-batch-undo-banner'
@@ -22984,7 +23039,7 @@
     }
     if (cur && cur.nodeType === 1 && cur !== document.body && cur !== document.documentElement && typeof cur.closest === 'function') {
       try {
-        if (cur.closest('[data-ag-ws-owned="true"], [data-ag-meter-ui="true"], [data-ag-plugin-i18n="true"], #ag-context-meter, #ag-community-lounge-page, #ag-community-floating-card, #ag-context-insights-page, #ag-profile-home-page, #acv-quick-submit-modal')) {
+        if (cur.closest('[data-ag-ws-owned="true"], [data-ag-meter-ui="true"], [data-ag-plugin-i18n="true"], #ag-context-meter, #ag-community-lounge-page, #ag-community-floating-card, #ag-skills-manager-page, #ag-skills-manager-modal, #ag-context-insights-page, #ag-profile-home-page, #acv-quick-submit-modal')) {
           return true;
         }
       } catch { }
@@ -23158,13 +23213,14 @@
     if (typeof document?.getElementById !== 'function') return false;
     const wantInsights = Boolean(isModeFeatureEnabled('profileHome')) && isPluginGateModuleAllowed('insights-and-views');
     const wantCommunity = Boolean(sidebarCommunityEntryEnabled) && isPluginGateModuleAllowed('community-lounge');
-    if (!wantInsights && !wantCommunity) return false;
+    const wantSkills = isPluginGateModuleAllowed('skills-manager-ui');
+    if (!wantInsights && !wantCommunity && !wantSkills) return false;
 
     const countSidebarLabels = (selector) => {
       if (typeof document.querySelectorAll !== 'function') return 0;
       let count = 0;
       for (const node of Array.from(document.querySelectorAll(selector) || [])) {
-        if (node.closest?.('#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-community-floating-card, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, [data-ag-cl-retired="1"], [data-ag-si-retired="1"]')) {
+        if (node.closest?.('#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-community-floating-card, #ag-skills-manager-page, #ag-skills-manager-modal, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, [data-ag-cl-retired="1"], [data-ag-si-retired="1"], [data-ag-sm-retired="1"]')) {
           continue;
         }
         count += 1;
@@ -23193,10 +23249,13 @@
 
     const insightsBtn = wantInsights ? document.getElementById('ag-sidebar-insights-btn') : null;
     const communityBtn = wantCommunity ? document.getElementById('ag-sidebar-community-btn') : null;
+    const skillsBtn = wantSkills ? document.getElementById('ag-sidebar-skills-btn') : null;
     const duplicateInsights = wantInsights && countSidebarLabels('.ag-sidebar-insights-label') > 1;
     const duplicateCommunity = wantCommunity && countSidebarLabels('.ag-sidebar-community-label') > 1;
+    const duplicateSkills = wantSkills && countSidebarLabels('.ag-sidebar-skills-label') > 1;
     const insightsSqueezed = Boolean(wantInsights && insightsBtn && isSharingRowWithSibling(insightsBtn));
     const communitySqueezed = Boolean(wantCommunity && communityBtn && isSharingRowWithSibling(communityBtn));
+    const skillsSqueezed = Boolean(wantSkills && skillsBtn && isSharingRowWithSibling(skillsBtn));
 
     let orderInvalid = false;
     if (wantInsights && wantCommunity && insightsBtn && communityBtn) {
@@ -23206,20 +23265,31 @@
         orderInvalid = true;
       }
     }
+    if (wantSkills && skillsBtn) {
+      const anchorPeerBtn = (wantCommunity && communityBtn) ? communityBtn : ((wantInsights && insightsBtn) ? insightsBtn : null);
+      if (anchorPeerBtn) {
+        const peerRect = readNonZeroRect(anchorPeerBtn);
+        const skillsRect = readNonZeroRect(skillsBtn);
+        if (peerRect && skillsRect && skillsRect.top < peerRect.bottom - 2) {
+          orderInvalid = true;
+        }
+      }
+    }
 
     const insightsOk = !wantInsights || Boolean(insightsBtn && insightsBtn.isConnected !== false && !duplicateInsights && !insightsSqueezed);
     const communityOk = !wantCommunity || Boolean(communityBtn && communityBtn.isConnected !== false && !duplicateCommunity && !communitySqueezed);
-    if (insightsOk && communityOk && !orderInvalid) return false;
+    const skillsOk = !wantSkills || Boolean(skillsBtn && skillsBtn.isConnected !== false && !duplicateSkills && !skillsSqueezed);
+    if (insightsOk && communityOk && skillsOk && !orderInvalid) return false;
 
     const hostAnchor = (typeof document.querySelector === 'function'
-      ? document.querySelector('#ag-sidebar-insights-btn, [data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"], [data-testid="plugin-sidebar-item"]')
+      ? document.querySelector('#ag-sidebar-community-btn, #ag-sidebar-insights-btn, [data-testid="plugins-button"], [data-testid="automations-button"], [data-testid="new-conversation-button"], [data-testid="plugin-sidebar-item"]')
       : null)
       || (typeof window !== 'undefined' && typeof window.AGInsightsAndViews?.findSidebarInsightsAnchor === 'function'
         ? window.AGInsightsAndViews.findSidebarInsightsAnchor(document)
         : null);
-    if (!hostAnchor && !duplicateInsights && !duplicateCommunity) return false;
+    if (!hostAnchor && !duplicateInsights && !duplicateCommunity && !duplicateSkills) return false;
 
-    if (!insightsOk || !communityOk || orderInvalid) {
+    if (!insightsOk || !communityOk || !skillsOk || orderInvalid) {
       if (typeof syncInsightsAndOrchestratorViews === 'function') {
         syncInsightsAndOrchestratorViews();
       }
@@ -23233,6 +23303,20 @@
         if (!afterCommunityBtn || afterCommunityBtn.isConnected === false || stillDupCommunity || stillInvalidOrder || isSharingRowWithSibling(afterCommunityBtn)) {
           if (typeof syncCommunityLounge === 'function') {
             syncCommunityLounge(currentPanelLanguage || 'zh-CN');
+          }
+        }
+      }
+      if (wantSkills) {
+        const afterSkillsBtn = document.getElementById('ag-sidebar-skills-btn');
+        const afterPeerBtn = (wantCommunity ? document.getElementById('ag-sidebar-community-btn') : null)
+          || (wantInsights ? document.getElementById('ag-sidebar-insights-btn') : null);
+        const afterPeerRect = readNonZeroRect(afterPeerBtn);
+        const afterSkillsRect = readNonZeroRect(afterSkillsBtn);
+        const stillSkillsOrderBad = Boolean(afterPeerRect && afterSkillsRect && afterSkillsRect.top < afterPeerRect.bottom - 2);
+        const stillDupSkills = countSidebarLabels('.ag-sidebar-skills-label') > 1;
+        if (!afterSkillsBtn || afterSkillsBtn.isConnected === false || stillDupSkills || stillSkillsOrderBad || isSharingRowWithSibling(afterSkillsBtn)) {
+          if (typeof syncSkillsManagerSidebarPage === 'function') {
+            syncSkillsManagerSidebarPage(currentPanelLanguage || 'zh-CN');
           }
         }
       }
@@ -26377,6 +26461,11 @@
       communityLoungeCtrl?.getState?.()?.fullPageOpen
       || (clNode && clNode.isConnected !== false && !clNode.hidden)
     );
+    const smNode = typeof document?.getElementById === 'function' ? document.getElementById('ag-skills-manager-page') : null;
+    const smActive = Boolean(
+      (typeof skillsManagerPageCtrl !== 'undefined' && skillsManagerPageCtrl?.getState?.()?.fullPageOpen)
+      || (smNode && smNode.isConnected !== false && !smNode.hidden)
+    );
     const panelNode = el('panel');
     const pageDockFullVisible = Boolean(
       (panelDockMode === 'page' || dockPosition === 'page' || host.getAttribute?.('data-dock') === 'page')
@@ -26389,6 +26478,7 @@
       insightsSt?.pageVisible
       || insightsSt?.profileVisible
       || clActive
+      || smActive
       || (dcNode && dcNode.isConnected !== false && !dcNode.hidden)
       || (phNode && phNode.isConnected !== false && !phNode.hidden)
     );
@@ -30788,7 +30878,10 @@
       if (typeof api.getTurnState === 'function') {
         tasks.push(
           Promise.resolve(api.getTurnState(cid))
-            .then((res) => { turnState = res?.data || res || null; })
+            .then((res) => {
+              turnState = res?.data || res || null;
+              recordTurnStateDbContext(cid, turnState);
+            })
             .catch(() => { })
         );
       }
@@ -34948,7 +35041,11 @@
             lastTurnFooterTimelineMaxTbByDataSig = { sig: dataSigOnly, maxTb: tbValNow };
           }
         }
-        const needFullTimelineNow = Boolean(state.historyDrawerOpen || (typeof fullSessionPanelCtrl !== 'undefined' && fullSessionPanelCtrl?.isMounted?.()));
+        const needCompactFullFallbackNow = Boolean(
+          displayMode === 'compact'
+          && (!Array.isArray(state.sessionTimeline?.contextFromDb?.groups) || state.sessionTimeline.contextFromDb.groups.length === 0)
+        );
+        const needFullTimelineNow = Boolean(state.historyDrawerOpen || needCompactFullFallbackNow || (typeof fullSessionPanelCtrl !== 'undefined' && fullSessionPanelCtrl?.isMounted?.()));
         if (forceNow || elapsed >= minGapMs) {
           if (turnFooterTimelineRetryTimer) {
             try { clearTimeout(turnFooterTimelineRetryTimer); } catch { }
@@ -34960,7 +35057,11 @@
           turnFooterTimelineRetryTimer = setTimeout(() => {
             turnFooterTimelineRetryTimer = null;
             if (!state.disposed && state.route && !state.timelineLoading && typeof fetchSessionTimeline === 'function') {
-              const needFullNow = Boolean(state.historyDrawerOpen || (typeof fullSessionPanelCtrl !== 'undefined' && fullSessionPanelCtrl?.isMounted?.()));
+              const needCompactFallbackLater = Boolean(
+                displayMode === 'compact'
+                && (!Array.isArray(state.sessionTimeline?.contextFromDb?.groups) || state.sessionTimeline.contextFromDb.groups.length === 0)
+              );
+              const needFullNow = Boolean(state.historyDrawerOpen || needCompactFallbackLater || (typeof fullSessionPanelCtrl !== 'undefined' && fullSessionPanelCtrl?.isMounted?.()));
               void fetchSessionTimeline(state.route, { force: false, lightweightFooterOnly: !needFullNow });
             }
           }, waitMs);
@@ -38547,6 +38648,9 @@
       const ipcFn = window.contextMeterAPI?.getTurnState ? () => window.contextMeterAPI.getTurnState(route) : null;
       const liveCsrf = typeof getRendererCsrfToken === 'function' ? getRendererCsrfToken() : '';
       const { result } = await callBackendWithPriority({ ipcCall: ipcFn, liveRoute: '/turn-state', liveBody: { id: route, ...(liveCsrf ? { csrfToken: liveCsrf } : {}) } });
+      if (result?.ok && result.data) {
+        recordTurnStateDbContext(route, result.data);
+      }
       const status = String(result?.data?.cascadeStatus || '');
       if (result?.ok && result.data.conversation === route && /(?:^|_)(?:IDLE|COMPLETED|DONE|FINISHED)$/i.test(status)
         && !state.disposed && state.route === route && autoCompactEnabled && epochAtCheck === compactDispatchEpoch
@@ -41412,6 +41516,7 @@
     if (!opts.forceFallbackPane && !isStandaloneBrowser && hostSettingsCtrl && typeof hostSettingsCtrl.openHostSettingsPage === 'function') {
       try { insightsHostCtrl?.notifyHostRouteChanged?.(); } catch { }
       try { communityLoungeCtrl?.notifyHostRouteChanged?.(); } catch { }
+      try { skillsManagerPageCtrl?.notifyHostRouteChanged?.(); } catch { }
       const mountRes = hostSettingsCtrl.openHostSettingsPage({
         section: targetSectionId,
         highlightTarget: Boolean(targetSectionId),
@@ -46693,6 +46798,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const profileHomeVisible = Boolean(insightsSt?.profileActive);
     const insightsPageVisible = Boolean(insightsSt?.active);
     const communityFullPageVisible = Boolean(communityLoungeCtrl?.getState?.()?.fullPageOpen);
+    const skillsFullPageVisible = Boolean(skillsManagerPageCtrl?.getState?.()?.fullPageOpen);
     const fspRootNow = el('fsp-root');
     const fspVisibleNow = Boolean(mainPanelVisible && !isContextSettingsView && activeContextTab === 'session' && fspRootNow && !fspRootNow.hidden);
 
@@ -46711,6 +46817,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       try {
         if (communityLoungeCtrl) communityLoungeCtrl.syncMount?.(nextLang);
         else syncCommunityLounge(nextLang);
+      } catch { }
+      try {
+        if (skillsManagerPageCtrl) skillsManagerPageCtrl.syncMount?.(nextLang);
+        else syncSkillsManagerSidebarPage(nextLang);
       } catch { }
       try { syncTopbarWorkspaceControls(); } catch { }
       try { syncOverviewModeToggle?.(); } catch { }
@@ -46759,6 +46869,22 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             const nextClTxt = t('communityLounge.navLabel');
             if (nextClTxt && nextClTxt !== 'communityLounge.navLabel' && clLabel.textContent !== nextClTxt) {
               clLabel.textContent = nextClTxt;
+            }
+          }
+        } catch { }
+      }
+      if (skillsFullPageVisible) {
+        try {
+          if (skillsManagerPageCtrl) skillsManagerPageCtrl.syncMount?.(nextLang);
+          else syncSkillsManagerSidebarPage(nextLang);
+        } catch { }
+      } else {
+        try {
+          const smLabel = document?.querySelector?.('#ag-sidebar-skills-btn .ag-sidebar-skills-label');
+          if (smLabel) {
+            const nextSmTxt = t('skillsManager.navLabel');
+            if (nextSmTxt && nextSmTxt !== 'skillsManager.navLabel' && smLabel.textContent !== nextSmTxt) {
+              smLabel.textContent = nextSmTxt;
             }
           }
         } catch { }
@@ -46884,6 +47010,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           try {
             if (communityLoungeCtrl) communityLoungeCtrl.syncMount?.(nextLang);
             else syncCommunityLounge(nextLang);
+          } catch { }
+        }
+        if (!skillsFullPageVisible) {
+          try {
+            if (skillsManagerPageCtrl) skillsManagerPageCtrl.syncMount?.(nextLang);
+            else syncSkillsManagerSidebarPage(nextLang);
           } catch { }
         }
         try { sidebarStatusCtrl?.setLang?.(nextLang); } catch { }
@@ -56681,6 +56813,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         try { ensureSidebarCustomNavEntriesMounted(); } catch { }
       }
     }
+    try { skillsManagerPageCtrl?.syncMount?.(currentPanelLanguage || 'zh-CN'); } catch { }
     if (opts.persist !== false && (typeof window?.contextMeterAPI?.saveSettings === 'function' || hasLiveHttpBridge())) {
       void saveSettingsPayloadBridge({
         sidebarCommunityEntryEnabled: next,
@@ -64565,12 +64698,27 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       })
       : (pane.isActiveRoute ? lastComputedRightPaneSessionDetail : null);
 
+    const effSession = pane.isActiveRoute && typeof buildEffectiveSessionForComposition === 'function'
+      ? buildEffectiveSessionForComposition()
+      : session;
+    const turnStateDbContext = pane.isActiveRoute
+      ? (state.turnStateDbContext || (state.turnState?.contextFromDb && typeof state.turnState.contextFromDb === 'object' ? state.turnState.contextFromDb : null) || null)
+      : null;
+    const breakdownPending = Boolean(
+      pane.isActiveRoute
+      && !opts.breakdown
+      && !opts.dbContext
+      && (state.timelineLoading || (!tl && !turnStateDbContext && !effSession))
+    );
+
     const unified = typeof cpApi.resolveUnifiedSessionContext === 'function'
       ? cpApi.resolveUnifiedSessionContext({
         sessionId: sid,
         rpDetail,
         latest: d,
         sessionTimeline: tl,
+        turnStateDbContext,
+        breakdownPending,
         dbContext: opts.dbContext,
         envInventory: opts.envInventory,
         hostContextWindowUsage: hostUsage,
@@ -64578,9 +64726,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       })
       : null;
 
-    const effSession = pane.isActiveRoute && typeof buildEffectiveSessionForComposition === 'function'
-      ? buildEffectiveSessionForComposition()
-      : session;
     const limitVal = unified?.limitTokens ?? rpDetail?.limitTokens ?? d?.budget ?? d?.serviceLimit ?? null;
     const activeCtxTok = unified?.usedTokens ?? rpDetail?.usedTokens ?? d?.actual ?? d?.postCompactEstimate ?? d?.estimate ?? null;
     const breakdown = opts.breakdown !== undefined
@@ -64609,6 +64754,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       isStreaming: Boolean(opts.isStreaming ?? pane.scan?.isStreaming ?? tl?.isLiveStreaming ?? activeCall?.isStreaming),
       ...(opts.nowMs !== undefined ? { nowMs: opts.nowMs } : {}),
       sessionTimeline: tl,
+      turnStateDbContext,
+      breakdownPending,
       hostContextWindowUsage: hostUsage,
       tokenUsage: pane.tokenUsage,
       breakdown,
@@ -66037,7 +66184,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const cpApi = globalThis.__AGCompactRightPane;
     const blockingSurfaceOpen = Boolean(
       (typeof sessionViewsFullPageActive === 'function' && sessionViewsFullPageActive())
-      || document?.querySelector?.('[data-testid="settings-sidebar"], #ag-context-insights-page:not([hidden]), #ag-profile-home-page:not([hidden]), #ag-community-lounge-page:not([hidden])')
+      || document?.querySelector?.('[data-testid="settings-sidebar"], #ag-context-insights-page:not([hidden]), #ag-profile-home-page:not([hidden]), #ag-community-lounge-page:not([hidden]), #ag-skills-manager-page:not([hidden])')
     );
     const inConversationUi = Boolean(
       opts.overviewMounted
@@ -66613,6 +66760,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         syncInsightsAndOrchestratorViews();
       }
       syncCommunityLounge(currentPanelLanguage);
+      syncSkillsManagerSidebarPage(currentPanelLanguage);
     } catch { }
     if (displayMode === 'compact') {
       try {
@@ -70475,6 +70623,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           onBeforeOpenFullPage: () => {
             try { insightsHostCtrl?.closeContextDetails?.({ viaNativeNav: true }); } catch { }
             try { insightsHostCtrl?.closeProfileHome?.({ viaNativeNav: true }); } catch { }
+            try { skillsManagerPageCtrl?.closeFullPage?.({ viaNativeNav: true }); } catch { }
           },
           onRouteChange: () => {
             beginViewSwitchFrameProtection('standalone-view');
@@ -70504,6 +70653,57 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       } else if (explicitLang && typeof communityLoungeCtrl.setLang === 'function') {
         communityLoungeCtrl.setLang(langTag);
       }
+    } catch { }
+  }
+
+  function syncSkillsManagerSidebarPage(explicitLang) {
+    if (state.disposed || state.pluginSuspended || !rendererSidebarModulesReady) return;
+    if (!isPluginGateModuleAllowed('skills-manager-ui')) return;
+    try {
+      const smMod = typeof globalThis !== 'undefined' ? globalThis.AGSkillsManagerUI : (typeof window !== 'undefined' ? window.AGSkillsManagerUI : null);
+      if (!smMod || typeof smMod.createSidebarSkillsManagerController !== 'function' || typeof document?.querySelector !== 'function') return;
+      const langTag = explicitLang || currentPanelLanguage || 'zh-CN';
+      if (!skillsManagerPageCtrl) {
+        skillsManagerPageCtrl = smMod.createSidebarSkillsManagerController({
+          document,
+          window,
+          lang: langTag,
+          t: (k, vars, l) => (typeof tForLang === 'function' ? tForLang(l || currentPanelLanguage || 'zh-CN', k, vars) : (typeof t === 'function' ? t(k, vars) : k)),
+          resolveTheme: () => (typeof resolveTheme === 'function' ? resolveTheme() : (host?.getAttribute?.('data-theme') || 'dark')),
+          invokeAction: (body) => invokePluginBackendRoute('/skills-manager-action', body),
+          onMutated: () => {
+            try {
+              if (state.route && typeof runSessionRefreshFeedback === 'function') {
+                void runSessionRefreshFeedback();
+              }
+            } catch { }
+          },
+          onBeforeOpenFullPage: () => {
+            try { insightsHostCtrl?.closeContextDetails?.({ viaNativeNav: true }); } catch { }
+            try { insightsHostCtrl?.closeProfileHome?.({ viaNativeNav: true }); } catch { }
+            try { communityLoungeCtrl?.closeFullPage?.({ viaNativeNav: true }); } catch { }
+          },
+          onRouteChange: () => {
+            beginViewSwitchFrameProtection('standalone-view');
+            try { syncRadialOrbVisibility(); } catch { }
+            scheduleDeferredViewSwitchTask('standaloneChrome', () => {
+              try { ensureComposerStatusBarMounted(); } catch { }
+              try { syncAuxQuickSwitchAndMorphToolbar(); } catch { }
+              try { syncClassicTopbarHostAppearance(); } catch { }
+              try { syncCompactRightPaneAndTopbar({ skipAutoOpenOverview: true }); } catch { }
+              try { syncSessionFourViewsHost(); } catch { }
+            });
+          }
+        });
+        const smInst = skillsManagerPageCtrl;
+        const cleanupSm = () => {
+          try { smInst?.destroy?.(); } catch { }
+          if (skillsManagerPageCtrl === smInst) skillsManagerPageCtrl = null;
+        };
+        activeDisposers.add(cleanupSm);
+        earlyDisposeHooks.push(cleanupSm);
+      }
+      skillsManagerPageCtrl.syncMount(langTag);
     } catch { }
   }
 
@@ -70576,6 +70776,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
               beginViewSwitchFrameProtection('standalone-view');
               if (routeInfo?.active) {
                 try { communityLoungeCtrl?.closeFullPage?.({ viaNativeNav: true }); } catch { }
+                try { skillsManagerPageCtrl?.closeFullPage?.({ viaNativeNav: true }); } catch { }
               }
               try { syncRadialOrbVisibility(); } catch { }
               scheduleDeferredViewSwitchTask('standaloneChrome', () => {
@@ -70730,6 +70931,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         insightsHostCtrl.setSidebarNavEntryHidden?.(!showProfileHomeNow);
         insightsHostCtrl.syncMount(langTag);
         syncCommunityLounge(langTag);
+        syncSkillsManagerSidebarPage(langTag);
         try { syncFounderGoldThemeAttrs(); } catch { }
         const legacyTokensOverlay = el('panel-tokens');
         if (legacyTokensOverlay && !legacyTokensOverlay.hidden) {
@@ -72746,6 +72948,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         sessionId: state.route || sessionViewsActiveRouteKey || null,
         latest: d,
         sessionTimeline: rawTl,
+        turnStateDbContext: state.turnStateDbContext || null,
         hostContextWindowUsage: state.hostContextWindowUsage,
         tokenUsage: state.tokenUsage
       })
@@ -74585,11 +74788,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const st = insightsHostCtrl?.getState?.();
       if (st && (st.pageVisible === true || st.profileVisible === true)) return true;
       if (communityLoungeCtrl?.getState?.()?.fullPageOpen === true) return true;
+      if (skillsManagerPageCtrl?.getState?.()?.fullPageOpen === true) return true;
     } catch { }
     try {
       const pageId = (mod && mod.INSIGHTS_FULLPAGE_ID) || 'ag-context-insights-page';
       const profileId = (mod && mod.PROFILE_HOME_PAGE_ID) || 'ag-profile-home-page';
-      for (const id of [pageId, profileId, 'ag-community-lounge-page']) {
+      for (const id of [pageId, profileId, 'ag-community-lounge-page', 'ag-skills-manager-page']) {
         const node = document.getElementById(id);
         if (node && !node.hidden) return true;
       }
@@ -75038,6 +75242,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const titleEl = document.getElementById('conv-title') || anchor?.headerEl?.querySelector?.('.conv-title');
       if (titleEl) titleEl.textContent = String(opts.title);
     }
+    if (state.route !== nextId) state.turnStateDbContext = null;
     state.route = nextId;
     compactIdleSessionCaches(nextId);
     resetSessionViewsForConversationSwitch(nextId, { keepCollabTab: opts.keepCollabTab === true });
@@ -79911,7 +80116,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const sig = buildCallDisplaySignature(latest);
       if (sig && sig !== state.lastTimelineCallSig && Date.now() - state.lastTimelineFetchAt > 1200) {
         state.lastTimelineCallSig = sig;
-        const needFullNow = Boolean(state.historyDrawerOpen || (typeof fullSessionPanelCtrl !== 'undefined' && fullSessionPanelCtrl?.isMounted?.()));
+        const needCompactFullFallback = Boolean(
+          displayMode === 'compact'
+          && (!Array.isArray(state.sessionTimeline?.contextFromDb?.groups) || state.sessionTimeline.contextFromDb.groups.length === 0)
+        );
+        const needFullNow = Boolean(state.historyDrawerOpen || needCompactFullFallback || (typeof fullSessionPanelCtrl !== 'undefined' && fullSessionPanelCtrl?.isMounted?.()));
         void fetchSessionTimeline(state.route, needFullNow
           ? { force: true, lightweightFooterOnly: false }
           : { force: false, lightweightFooterOnly: true });
@@ -81540,6 +81749,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       if (result?.data?.conversation && UUID_STRICT_RE.test(String(result.data.conversation)) && !sameRouteId(result.data.conversation, state.route)) return;
       if (!result?.ok) throw new Error(result?.error || t('diag.scanInvalidResult'));
       state.scan = result.data; state.scanError = '';
+      recordTurnStateDbContext(id, result.data);
       recordSwitchPerfArrival('firstScanMs', id, result.data?.generatorCount ?? result.data?.session?.steps ?? null);
       try { composerDraftsCtrl?.reconcileFromHostScan?.(state.route); } catch { }
       if (result.data.cloudCodeContextStatus && typeof applyCloudCodeContextStatus === 'function') {
@@ -87384,7 +87594,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         timelineFileFilter: 'all', timelineFileQuery: '',
         timelineCmdFilter: 'all', timelineCmdQuery: '',
         lastTimelineFetchAt: 0, lastTimelineCallSig: '', lastTurnFooterTimelineAttemptSig: '',
-        speedBreakdownOpen: false, streamSampleTracker: null, liveSpeed: null, turnState: null, lastSpeedEval: null, speedOverrideForTest: null,
+        speedBreakdownOpen: false, streamSampleTracker: null, liveSpeed: null, turnState: null, turnStateDbContext: null, lastSpeedEval: null, speedOverrideForTest: null,
         pendingCompactForceScan: false, lastCompactForceScanAt: 0, hostContextWindowUsage: null,
         lastDomCompactingActive: false, lastDomCompactedBannerCount: -1,
         restoredFromCache: false
@@ -88582,6 +88792,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     setSessionCallsForTest: (calls, opts = {}) => {
       if (opts.route && state.route !== opts.route) {
         state.route = opts.route;
+        state.turnStateDbContext = null;
         state.displayedCallRecord = null;
         state.displayedCallSig = '';
         state.pendingLatestCallRecord = null;
@@ -88909,8 +89120,10 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     openTopLayerDirectApiModalForTest: (opts = {}) => openTopLayerDirectApiModal(opts),
     toggle: (open) => toggle(open),
     setComposerStateForTest: (customState = {}) => {
+      const prevTestRoute = state.route;
       if ('route' in customState) state.route = customState.route;
       else if (customState.scan?.conversation) state.route = customState.scan.conversation;
+      if (state.route !== prevTestRoute) state.turnStateDbContext = null;
       if ('scan' in customState) state.scan = customState.scan;
       if ('latest' in customState) state.latest = customState.latest;
       if (customState.allTurns) state.allTurns = customState.allTurns;
@@ -89582,6 +89795,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         callsEntries: calls.map(c => [c?.callId, c]).filter(([k]) => Boolean(k))
       }, { protectedRoute: opts.applyToActiveState ? routeId : state.route });
       if (opts.applyToActiveState || sameRouteId(routeId, state.route)) {
+        if (!sameRouteId(routeId, state.route)) state.turnStateDbContext = null;
         state.route = routeId;
         if (patch.latest !== undefined) state.latest = patch.latest;
         if (patch.scan !== undefined) state.scan = patch.scan;
@@ -90226,11 +90440,17 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
   };
   const onSidebarInsightsMountedForCommunity = () => {
     if (state.disposed || state.pluginSuspended || !rendererSidebarModulesReady) return;
-    if (!sidebarCommunityEntryEnabled || !isPluginGateModuleAllowed('community-lounge')) return;
-    const btn = typeof document?.getElementById === 'function' ? document.getElementById('ag-sidebar-community-btn') : null;
-    if (!btn || btn.isConnected === false) {
-      try { syncCommunityLounge(currentPanelLanguage || 'zh-CN'); } catch { }
-      return;
+    if (sidebarCommunityEntryEnabled && isPluginGateModuleAllowed('community-lounge')) {
+      const btn = typeof document?.getElementById === 'function' ? document.getElementById('ag-sidebar-community-btn') : null;
+      if (!btn || btn.isConnected === false) {
+        try { syncCommunityLounge(currentPanelLanguage || 'zh-CN'); } catch { }
+      }
+    }
+    if (isPluginGateModuleAllowed('skills-manager-ui')) {
+      const smBtn = typeof document?.getElementById === 'function' ? document.getElementById('ag-sidebar-skills-btn') : null;
+      if (!smBtn || smBtn.isConnected === false) {
+        try { syncSkillsManagerSidebarPage(currentPanelLanguage || 'zh-CN'); } catch { }
+      }
     }
     try { ensureSidebarCustomNavEntriesMounted(); } catch { }
   };
@@ -90244,6 +90464,8 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       activeDisposers.add(() => window?.removeEventListener?.('resize', onComposerResize));
       window.addEventListener('ag-sidebar-insights-mounted', onSidebarInsightsMountedForCommunity);
       activeDisposers.add(() => window?.removeEventListener?.('ag-sidebar-insights-mounted', onSidebarInsightsMountedForCommunity));
+      window.addEventListener('ag-sidebar-community-mounted', onSidebarInsightsMountedForCommunity);
+      activeDisposers.add(() => window?.removeEventListener?.('ag-sidebar-community-mounted', onSidebarInsightsMountedForCommunity));
       window.addEventListener('focus', onWindowFocusSidebarHeal);
       activeDisposers.add(() => window?.removeEventListener?.('focus', onWindowFocusSidebarHeal));
       window.addEventListener('ag-context-meter:transport-ready', onHostTransportReady);
@@ -90980,9 +91202,24 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     pluginToggleGate.register('skills-manager-ui', {
       order: 39.95,
       dispose: () => {
+        try { skillsManagerPageCtrl?.destroy?.(); } catch { }
+        skillsManagerPageCtrl = null;
+        try {
+          if (typeof document.querySelectorAll === 'function') {
+            for (const dup of Array.from(document.querySelectorAll('#ag-sidebar-skills-btn, [data-ag-sidebar-skills="true"], [data-ag-sidebar-skills-row="true"]'))) {
+              try { dup?.remove?.(); } catch { }
+            }
+          }
+          document.getElementById('ag-sidebar-skills-btn')?.remove?.();
+          document.getElementById('ag-skills-manager-page')?.remove?.();
+          document.getElementById('ag-skills-manager-modal')?.remove?.();
+          document.getElementById('ag-skills-manager-styles')?.remove?.();
+        } catch { }
         try { globalThis.AGSkillsManagerUI?.dispose?.(); } catch { }
       },
-      mount: () => { }
+      mount: () => {
+        try { syncSkillsManagerSidebarPage(currentPanelLanguage || 'zh-CN'); } catch { }
+      }
     });
     let disposeRsiNavSuiteResources = null;
     let unsubSessionLifecycleDelta = null;
@@ -93102,7 +93339,14 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         hasKnownSession: (sid) => { const h = readHostLiveTrajectoryState(); return !h?.hasHostStore || h.knownIds.size === 0 || h.knownIds.has(normalizeSessionStatusId(sid)); },
         navigateToConversation: (sid) => { try { SIDEBAR_STATUS_MOD?.navigateToConversation?.(document, window, sid); } catch { } },
         onStatusUpdated: () => { try { renderComposerStatusBar?.(); } catch { } },
-        getTurnState: async (sid, opts) => { const r = typeof window.contextMeterAPI?.getTurnState === 'function' ? await window.contextMeterAPI.getTurnState(sid, opts) : await invokeRecoveryBridge('/turn-state', { id: sid, ...(opts || {}) }); return r?.ok !== false ? (r?.data || r) : null; },
+        getTurnState: async (sid, opts) => {
+          const r = typeof window.contextMeterAPI?.getTurnState === 'function'
+            ? await window.contextMeterAPI.getTurnState(sid, opts)
+            : await invokeRecoveryBridge('/turn-state', { id: sid, ...(opts || {}) });
+          const resData = r?.ok !== false ? (r?.data || r) : null;
+          if (resData) recordTurnStateDbContext(sid, resData);
+          return resData;
+        },
         invokeRecoveryAction: (payload) => invokeRecoveryBridge('/session-recovery-action', payload),
         checkLsHealth: async (payload) => {
           const res = await invokeRecoveryBridge('/check-ls-health', payload);

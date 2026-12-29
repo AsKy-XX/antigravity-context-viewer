@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "Eklenti ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer eklenti güncellemesi v{ver} mevcut (Antigravity IDE değil eklenti güncellemesi · güncellemek için tıklayın)",
   "topbarUpdatePill.dismissAria": "Bu sürüm için hatırlatıcıyı kapat",
-  "topbarUpdatePill.aria": "Context Viewer eklenti güncellemesi v{ver} görüntüle"
+  "topbarUpdatePill.aria": "Context Viewer eklenti güncellemesi v{ver} görüntüle",
+  "skillsManager.navLabel": "Yetenekler ve Eklentiler"
 }

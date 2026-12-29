@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "ප්ලගිනය ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer ප්ලගින යාවත්කාලීනය v{ver} ලබා ගත හැක (Antigravity IDE නොව ප්ලගින යාවත්කාලීනයකි · යාවත්කාලීන කිරීමට ක්ලික් කරන්න)",
   "topbarUpdatePill.dismissAria": "මෙම අනුවාදය සඳහා මතක් කිරීම ඉවත් කරන්න",
-  "topbarUpdatePill.aria": "Context Viewer ප්ලගින යාවත්කාලීනය v{ver} බලන්න"
+  "topbarUpdatePill.aria": "Context Viewer ප්ලගින යාවත්කාලීනය v{ver} බලන්න",
+  "skillsManager.navLabel": "කුසලතා සහ ප්ලගින"
 }

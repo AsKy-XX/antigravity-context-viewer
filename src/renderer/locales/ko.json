@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "플러그인 ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer 플러그인 v{ver} 업데이트가 있습니다(클라이언트가 아닌 플러그인 업데이트 · 클릭하여 확인 또는 업데이트)",
   "topbarUpdatePill.dismissAria": "이 버전 알림 닫기",
-  "topbarUpdatePill.aria": "Context Viewer 플러그인 업데이트 v{ver} 보기"
+  "topbarUpdatePill.aria": "Context Viewer 플러그인 업데이트 v{ver} 보기",
+  "skillsManager.navLabel": "스킬 및 플러그인"
 }

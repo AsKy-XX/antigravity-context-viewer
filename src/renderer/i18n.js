@@ -7987,6 +7987,7 @@ const PANEL_I18N = {
   "skillsManager.closeAria": { 'zh-CN': "关闭技能与插件管理", 'zh-TW': "關閉技能與外掛管理", en: "Close Skills & Plugins Manager" },
   "skillsManager.refreshBtn": { 'zh-CN': "刷新", 'zh-TW': "重新整理", en: "Refresh" },
   "skillsManager.statActiveSkills": { 'zh-CN': "已启用技能", 'zh-TW': "已啟用技能", en: "Active Skills" },
+  "skillsManager.navLabel": { 'zh-CN': "技能与插件", 'zh-TW': "技能與外掛", en: "Skills & Plugins" },
   "skillsManager.statActiveTokens": { 'zh-CN': "目录约 ~{catalog} tok · 全文 ~{full} tok", 'zh-TW': "目錄約 ~{catalog} tok · 全文 ~{full} tok", en: "~{catalog} tok catalog · ~{full} tok full" },
   "skillsManager.statVaultedSkills": { 'zh-CN': "已冷藏技能", 'zh-TW': "已冷藏技能", en: "Vaulted Skills" },
   "skillsManager.statSavedTokens": { 'zh-CN': "已省约 ~{catalog} tok 目录上下文", 'zh-TW': "已省約 ~{catalog} tok 目錄上下文", en: "Saved ~{catalog} tok catalog" },

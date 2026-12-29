@@ -9121,5 +9121,6 @@
   "topbarUpdatePill.label": "प्लगइन ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer प्लगइन अपडेट v{ver} उपलब्ध है (प्लगइन अपडेट, Antigravity IDE नहीं · देखने या अपडेट करने के लिए क्लिक करें)",
   "topbarUpdatePill.dismissAria": "इस संस्करण के लिए अनुस्मारक खारिज करें",
-  "topbarUpdatePill.aria": "Context Viewer प्लगइन अपडेट v{ver} देखें"
+  "topbarUpdatePill.aria": "Context Viewer प्लगइन अपडेट v{ver} देखें",
+  "skillsManager.navLabel": "स्किल्स और प्लगइन"
 }
