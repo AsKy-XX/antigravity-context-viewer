@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.24 (2026-12-29)</b> · Added React Fiber host ConnectRPC discovery and cooldown-guarded Redux model picker self-heal in Native Plugin mode (#161); added 12s in-memory LS catalog verification and automatic rebind recovery for coexisting plugins; added Sidecar ensureBound support with default custom-model auto-rebind protection; added ACV proxy ping identification to distinguish third-party wrappers · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.25 (2026-12-29)</b> · Redesigned compact right-pane single-row 22px footer with icon-only Quick Issue/PR triggers; aligned Floating Question Navigation Capsule with 32 languages, host surface theme, and accent fade lock frame; unified bidirectional zero-restart host/plugin language sync; added single-file HTML GitHub Pages staging with 32-language Ctrl+V handoff banner &amp; Sheet A crest art (#652); excluded thinking containers from code collapse &amp; quick actions (#654/#653) · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
