@@ -145,7 +145,12 @@
     'page-container',
     'file-viewer',
     'overview-panel',
-    'sidebar'
+    'sidebar',
+    'thinking-collapsible-content',
+    'thought-collapsible-content',
+    'side-question-followup-thinking',
+    'browser-subagent-thinking',
+    'computer-subagent-thinking'
   ]);
 
   const CODE_BLOCK_EXCLUDED_CLASSES = [
@@ -207,6 +212,9 @@
     '[data-testid="file-viewer"]',
     '[data-testid="overview-panel"]',
     '[data-testid="sidebar"]',
+    '[data-testid="thinking-collapsible-content"]',
+    '[data-testid="thought-collapsible-content"]',
+    '[data-ag-thought-body="true"]',
     'aside',
     '[role="dialog"]'
   ].join(', ');
@@ -2019,6 +2027,112 @@
     return null;
   }
 
+  const CB_OFFICIAL_RESPONSE_TESTIDS = new Set([
+    'planner-response-text',
+    'assistant-response-text',
+    'model-response-text',
+    'final-response',
+    'assistant-markdown',
+    'response-markdown',
+    'progress-update-response-text',
+    'user-message',
+    'user-message-content',
+    'user-input-step'
+  ]);
+
+  const CB_THOUGHT_HEADER_LABEL_RE = /^(?:(?:Thought|Thinking|Reasoned|Reasoning)(?:\s+for\s+[^\r\n]{1,40}|\s+\d[^\r\n]{0,24})?|Chain\s+of\s+thought|\u5df2\u601d\u8003(?:\s*[^\r\n]{1,32})?|\u601d\u8003\u4e86(?:\s*[^\r\n]{1,32})?|\u6b63\u5728\u601d\u8003|\u601d\u8003\u4e2d|\u601d\u8003(?:\u8fc7\u7a0b|\u904e\u7a0b|\u6458\u8981)|\u601d(?:\u7ef4|\u7dad)(?:\u94fe|\u93c8)|\u6b63\u5728\u63a8\u7406|\u63a8\u7406\u4e2d|\u5df2\u63a8\u7406(?:\s*[^\r\n]{1,32})?|\u601d\u8003\u6e08\u307f|\u8003\u3048\u4e2d|생각(?:함| 중)|Nachgedacht(?:\s+[^\r\n]{1,32})?|Denkt\s+nach|Réflexion|Pens[eé](?:\s+[^\r\n]{1,32})?|Pensando|Размышлял(?:\s+[^\r\n]{1,32})?|Думаю)(?:\.{3}|…)?(?:\s*[›>⌄v])?$/i;
+
+  function isInsideThoughtContainerFallback(startEl) {
+    if (!isElementLike(startEl)) return false;
+    let explicitHit = false;
+    let cur = startEl;
+    let guard = 0;
+    while (cur && isElementLike(cur) && guard < 24) {
+      const tidLower = typeof cur.getAttribute === 'function'
+        ? String(cur.getAttribute('data-testid') || '').trim().toLowerCase()
+        : '';
+      if (tidLower && CB_OFFICIAL_RESPONSE_TESTIDS.has(tidLower)) return false;
+      if (!explicitHit) {
+        if (typeof cur.getAttribute === 'function' && cur.getAttribute('data-ag-thought-body') === 'true') {
+          explicitHit = true;
+        } else if (tidLower && !tidLower.includes('trigger') && (
+          tidLower.includes('thinking-collapsible-content')
+          || tidLower.includes('thought-collapsible-content')
+          || tidLower.includes('thought-content')
+          || tidLower.includes('thinking-content')
+          || tidLower.includes('thought-body')
+          || tidLower.includes('thinking-body')
+          || tidLower === 'thought-collapsible'
+          || tidLower === 'thinking-collapsible'
+        )) {
+          explicitHit = true;
+        } else {
+          const clsLower = String(cur.className || '').toLowerCase();
+          if (clsLower && !clsLower.includes('trigger') && (
+            clsLower.includes('thinking-collapsible-content')
+            || clsLower.includes('thought-collapsible-content')
+            || clsLower.includes('thought-collapsible-body')
+            || clsLower.includes('thought-content')
+            || clsLower.includes('thinking-content')
+            || clsLower.includes('thought-body')
+            || clsLower.includes('thinking-body')
+          )) {
+            explicitHit = true;
+          }
+        }
+      }
+      const tag = String(cur.tagName || '').toUpperCase();
+      if (tag === 'MAIN' || tag === 'BODY' || tag === 'HTML') break;
+      cur = cur.parentNode;
+      guard += 1;
+    }
+    if (explicitHit) return true;
+
+    let child = startEl;
+    let depth = 0;
+    while (child && isElementLike(child) && depth < 8) {
+      const parent = child.parentNode;
+      if (!isElementLike(parent)) break;
+      const pTag = String(parent.tagName || '').toUpperCase();
+      if (pTag === 'MAIN' || pTag === 'BODY' || pTag === 'HTML') break;
+      const pTid = typeof parent.getAttribute === 'function'
+        ? String(parent.getAttribute('data-testid') || '').trim().toLowerCase()
+        : '';
+      if (pTid && (CB_OFFICIAL_RESPONSE_TESTIDS.has(pTid) || pTid === 'worked-for-collapsible' || pTid === 'conversation-view' || pTid === 'message-list')) {
+        break;
+      }
+      let prev = null;
+      if (child.previousElementSibling !== undefined) {
+        prev = child.previousElementSibling;
+      } else {
+        const kids = toNodeArray(parent.children);
+        const idx = kids.indexOf(child);
+        if (idx > 0) prev = kids[idx - 1];
+      }
+      if (isElementLike(prev) && typeof prev.getAttribute === 'function') {
+        const prevTid = String(prev.getAttribute('data-testid') || '').trim().toLowerCase();
+        const prevTag = String(prev.tagName || '').toUpperCase();
+        const expandedOpen = prev.getAttribute('aria-expanded') !== 'false' && prev.getAttribute('data-state') !== 'closed';
+        if (expandedOpen && (prevTid === 'thinking-collapsible-trigger' || prevTid === 'thought-collapsible-trigger')) {
+          return true;
+        }
+        if (expandedOpen && prevTag === 'BUTTON' && (prev.getAttribute('aria-expanded') !== null || prev.getAttribute('data-state') !== null)) {
+          const ariaLabel = String(prev.getAttribute('aria-label') || '').trim();
+          const txt = String(prev.textContent || '').trim();
+          if (
+            (ariaLabel && ariaLabel.length <= 96 && CB_THOUGHT_HEADER_LABEL_RE.test(ariaLabel))
+            || (txt && txt.length <= 96 && CB_THOUGHT_HEADER_LABEL_RE.test(txt))
+          ) {
+            return true;
+          }
+        }
+      }
+      child = parent;
+      depth += 1;
+    }
+    return false;
+  }
+
   function isExcludedCodeBlockNode(node) {
     let cur = isElementLike(node) ? node : (node && node.parentNode);
     let guard = 0;
@@ -2042,6 +2156,7 @@
         if (cur.getAttribute('data-ag-dynbg') != null) return true;
         if (cur.getAttribute('data-ag-media-gallery') != null) return true;
         if (cur.getAttribute('data-ag-media-lightbox') != null) return true;
+        if (cur.getAttribute('data-ag-thought-body') === 'true') return true;
         if (cur.getAttribute('contenteditable') === 'true') return true;
         if (String(cur.getAttribute('role') || '').toLowerCase() === 'dialog') return true;
         const testId = String(cur.getAttribute('data-testid') || '');
@@ -2058,10 +2173,18 @@
       guard += 1;
     }
     const el = isElementLike(node) ? node : (node && node.parentNode);
-    if (isElementLike(el) && typeof el.closest === 'function') {
-      try {
-        if (el.closest(CODE_BLOCK_EXCLUDED_SELECTOR)) return true;
-      } catch { }
+    if (isElementLike(el)) {
+      const collapseApi = rootScope && rootScope.AGCodeBlockCollapse;
+      if (collapseApi && typeof collapseApi.isInsideThoughtContainer === 'function') {
+        if (collapseApi.isInsideThoughtContainer(el)) return true;
+      } else if (isInsideThoughtContainerFallback(el)) {
+        return true;
+      }
+      if (typeof el.closest === 'function') {
+        try {
+          if (el.closest(CODE_BLOCK_EXCLUDED_SELECTOR)) return true;
+        } catch { }
+      }
     }
     return false;
   }
@@ -2271,10 +2394,32 @@
       return true;
     }
 
+    function detachPreActions(preEl) {
+      if (!preEl) return;
+      const trackedBar = preBarMap.get(preEl);
+      if (trackedBar) {
+        mountedBars.delete(trackedBar);
+        barOwnerMap.delete(trackedBar);
+        if (trackedBar.parentNode && typeof trackedBar.parentNode.removeChild === 'function') {
+          trackedBar.parentNode.removeChild(trackedBar);
+        }
+        preBarMap.delete(preEl);
+      }
+      if (typeof preEl.removeAttribute === 'function') {
+        preEl.removeAttribute(ENHANCED_PRE_ATTR);
+      }
+      mountedPres.delete(preEl);
+    }
+
     function mountActions(preEl) {
       if (!enabled) return false;
       if (!preEl || typeof preEl.getAttribute !== 'function') return false;
-      if (isInsidePluginRoot(preEl)) return false;
+      if (isInsidePluginRoot(preEl)) {
+        if (preBarMap.has(preEl) || preEl.getAttribute(ENHANCED_PRE_ATTR) === 'true') {
+          detachPreActions(preEl);
+        }
+        return false;
+      }
       if (hasAnyNestedPre(preEl)) return false;
 
       if (preEl.getAttribute(ENHANCED_PRE_ATTR) === 'true') {
