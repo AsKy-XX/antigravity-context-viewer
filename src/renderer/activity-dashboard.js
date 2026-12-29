@@ -2981,13 +2981,13 @@
     const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', '13');
     svg.setAttribute('height', '13');
-    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('aria-hidden', 'true');
     const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M10.5 3.5a2 2 0 1 0 3.4 1.4M5.5 7l5-2.7M5.5 9l5 2.7M10.5 12.5a2 2 0 1 0 3.4-1.4M4 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z');
+    path.setAttribute('d', 'M18 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM6 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM18 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98');
     path.setAttribute('stroke', 'currentColor');
-    path.setAttribute('stroke-width', '1.4');
+    path.setAttribute('stroke-width', '2');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(path);

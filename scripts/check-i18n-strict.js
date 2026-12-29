@@ -26,6 +26,7 @@ const REGISTERED_DICT_CONSTANTS = {
   'src/renderer/sidebar-quick-pin.js': ['QUICK_PIN_COPY'],
   'src/renderer/right-pane-session.js': ['RIGHT_PANE_SESSION_I18N'],
   'src/renderer/session-export.js': ['SESSION_EXPORT_I18N'],
+  'src/renderer/usage-report-studio.js': ['USAGE_REPORT_I18N'],
   'src/renderer/context-menu-hub.js': ['CONTEXT_MENU_I18N'],
   'src/renderer/aux-file-tabs.js': ['AUX_FILE_TABS_I18N'],
   'src/renderer/composer-drafts.js': ['COMPOSER_DRAFTS_I18N'],

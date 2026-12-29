@@ -62,6 +62,22 @@
       refreshData: '刷新数据',
       openSettings: '插件设置',
       openProfileHome: '个人用量主页',
+      shareUsageReport: '分享报告',
+      claimBannerTitle: '发现可恢复的本账号历史记录',
+      claimBannerDesc: '检测到 {calls} 次未归属调用，共 {tokens}，恢复后活跃天数将从 {before} 天增至 {after} 天，净增 +{delta} 天，可随时一键撤销。',
+      claimBannerAction: '查看并恢复',
+      claimBannerDismiss: '暂不提示',
+      claimModalTitle: '确认恢复单账号历史记录',
+      claimModalBody: '将仅针对当前单账号热库账本恢复未归属调用，不会改写不可变冷归档库，也不会删除任何会话或备份。系统将自动生成可逆回滚包。',
+      claimModalStats: '活跃天数：{before} → {after} 天，净增 +{delta} 天 · 调用：{calls} 次 · 备份校验还原：{restored} 次 · 总量：{tokens}',
+      claimModalRange: '日期范围：{range}',
+      claimModalConfirm: '确认恢复',
+      claimModalCancel: '取消',
+      claimSuccessToast: '已成功恢复 {calls} 次历史调用，新增 +{delta} 活跃天',
+      claimUndoBtn: '撤销本次恢复',
+      claimUndoBannerText: '已于近期恢复 {calls} 次历史调用，可随时一键撤销。',
+      claimUndoSuccessToast: '已撤销上次恢复，还原 {calls} 次调用状态',
+      claimErrorGeneric: '恢复操作未能完成，请重试。',
       dateRangeAll: '全部时间',
       dateRange7d: '近 7 天',
       dateRange30d: '近 30 天',
@@ -296,6 +312,22 @@
       refreshData: '重新整理',
       openSettings: '外掛設定',
       openProfileHome: '個人用量主頁',
+      shareUsageReport: '分享報告',
+      claimBannerTitle: '發現可復原的本帳號歷史紀錄',
+      claimBannerDesc: '偵測到 {calls} 次未歸屬呼叫，共 {tokens}，復原後活躍天數將由 {before} 天增至 {after} 天，淨增 +{delta} 天，可隨時一鍵撤銷。',
+      claimBannerAction: '檢視並復原',
+      claimBannerDismiss: '暫不提示',
+      claimModalTitle: '確認復原單帳號歷史紀錄',
+      claimModalBody: '將僅針對目前單帳號熱庫帳本復原未歸屬呼叫，不會改寫不可變冷歸檔庫，也不會刪除任何對話或備份。系統將自動產生可逆回滾包。',
+      claimModalStats: '活躍天數：{before} → {after} 天，淨增 +{delta} 天 · 呼叫：{calls} 次 · 備份校驗還原：{restored} 次 · 總量：{tokens}',
+      claimModalRange: '日期範圍：{range}',
+      claimModalConfirm: '確認復原',
+      claimModalCancel: '取消',
+      claimSuccessToast: '已成功復原 {calls} 次歷史呼叫，新增 +{delta} 活躍天',
+      claimUndoBtn: '撤銷本次復原',
+      claimUndoBannerText: '近期曾復原 {calls} 次歷史呼叫，可隨時一鍵撤銷。',
+      claimUndoSuccessToast: '已撤銷上次復原，還原 {calls} 次呼叫狀態',
+      claimErrorGeneric: '復原操作未能完成，請重試。',
       dateRangeAll: '全部時間',
       dateRange7d: '近 7 天',
       dateRange30d: '近 30 天',
@@ -530,6 +562,22 @@
       refreshData: 'Refresh',
       openSettings: 'Settings',
       openProfileHome: 'Usage Profile',
+      shareUsageReport: 'Share Report',
+      claimBannerTitle: 'Recoverable unattributed history found',
+      claimBannerDesc: 'Found {calls} unattributed calls totaling {tokens}. Recovering expands active days from {before}d to {after}d, +{delta}d net. Reversible in one click.',
+      claimBannerAction: 'Review & Recover',
+      claimBannerDismiss: 'Dismiss',
+      claimModalTitle: 'Confirm Single-Account History Recovery',
+      claimModalBody: 'Applies only to your hot ledger database for this sole account. Immutable cold archives, transcripts, and backups remain untouched, and a reversible rollback delta is created automatically.',
+      claimModalStats: 'Active days: {before} -> {after}d, +{delta}d · Calls: {calls} · Backup-verified: {restored} · Total: {tokens}',
+      claimModalRange: 'Date range: {range}',
+      claimModalConfirm: 'Confirm Recovery',
+      claimModalCancel: 'Cancel',
+      claimSuccessToast: 'Recovered {calls} historical calls, +{delta} active days',
+      claimUndoBtn: 'Undo Recovery',
+      claimUndoBannerText: 'Recently recovered {calls} historical calls. You can undo this change anytime.',
+      claimUndoSuccessToast: 'Undid last recovery and restored {calls} calls',
+      claimErrorGeneric: 'Recovery could not be completed. Please try again.',
       dateRangeAll: 'All Time',
       dateRange7d: 'Last 7 Days',
       dateRange30d: 'Last 30 Days',
@@ -2512,6 +2560,107 @@
     }
     #${PROFILE_HOME_PAGE_ID} .ag-ph-btn:active:not(:disabled) { transform: scale(0.97); }
     #${PROFILE_HOME_PAGE_ID} .ag-ph-share-btn svg { flex: none; }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-btn:focus-visible {
+      outline: 2px solid var(--ag-host-accent);
+      outline-offset: 2px;
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 4px 0 6px;
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--ag-panel-row-bg);
+      border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
+      color: var(--ag-host-fg);
+      font-size: 12px;
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-banner-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1 1 280px;
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-banner-title {
+      font-weight: 500;
+      color: var(--ag-host-fg);
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-banner-sub {
+      color: var(--ag-host-fg-secondary);
+      overflow-wrap: anywhere;
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-btn {
+      min-height: 28px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
+      background: var(--ag-panel-popover-bg);
+      color: var(--ag-host-fg);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-btn-primary {
+      background: var(--ag-host-accent);
+      border-color: var(--ag-host-accent);
+      color: var(--ag-host-accent-fg, var(--ag-host-fg));
+    }
+    #ag-ph-claim-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2147482990;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: color-mix(in srgb, var(--ag-host-bg, #000000) 56%, transparent);
+    }
+    #ag-ph-claim-backdrop .ag-ph-claim-modal {
+      width: min(520px, 100%);
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: var(--ag-panel-popover-bg);
+      color: var(--ag-host-fg);
+      border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #ag-ph-claim-backdrop .ag-ph-claim-alert {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--ag-panel-row-bg);
+      border: 1px solid var(--ag-host-accent);
+      color: var(--ag-host-fg);
+      font-size: 12px;
+    }
+    #${PROFILE_HOME_PAGE_ID} .ag-ph-claim-toast {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--ag-panel-popover-bg);
+      border: 1px solid var(--ag-host-accent);
+      color: var(--ag-host-fg);
+      font-size: 12px;
+    }
     #${PROFILE_HOME_PAGE_ID} .ag-refresh-btn {
       transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease, opacity 140ms ease;
     }
@@ -6266,6 +6415,12 @@
       recentRequestLogs: recentLogs,
       billingRows: rawPayload.billingRows || closureTokenData.billingRows || extRaw.billingRows,
       billingRevision:rawPayload.revision||closureTokenData.revision||'',
+      unattributedSummary: {
+        totalTokens: Number(rawPayload?.unattributedUsage?.totalTokens || closureTokenData?.unattributedUsage?.totalTokens || 0),
+        callCount: Number(rawPayload?.unattributedUsage?.callCount || closureTokenData?.unattributedUsage?.callCount || 0),
+        activeDaysCount: Number(rawPayload?.unattributedUsage?.activeDaysCount || closureTokenData?.unattributedUsage?.activeDaysCount || 0)
+      },
+      lastUiClaimUndo: rawPayload?.lastUiClaimUndo || closureTokenData?.lastUiClaimUndo || null,
       usageBilling: extRaw.usageBilling || closureTokenData.usageBilling || rawPayload.usageBilling || null,
       _snapshotDetailsMeta: extRaw._snapshotDetailsMeta || closureTokenData._snapshotDetailsMeta || rawPayload._snapshotDetailsMeta || null,
 
@@ -7668,6 +7823,9 @@
     let activeProfileShareModal = null;
     let dispatchingInsightsMountedEvent = false;
     let syncProfileQuota = null;
+    let profileClaimDryRunCache = { revision: null, promise: null, result: null };
+    let profileClaimModalHostEl = null;
+    let profileClaimToastState = null;
     let profileCacheRecordsCtrl = null;
     let profilePlanEditorCtrl = null;
     let profileShellState = null;
@@ -9003,8 +9161,13 @@
         'ag-ci-archive-menu',
         'ag-themed-select-menu',
         'ag-sidebar-account-popover-host',
-        'acv-quick-submit-modal'
+        'acv-quick-submit-modal',
+        'ag-usage-report-studio-host',
+        'ag-usage-report-public-confirm-host',
+        'ag-usage-report-export-dock',
+        'ag-usage-report-toast'
       ]);
+      const winCtrlSel = '[data-testid="custom-window-controls"], [data-testid="window-controls"], [data-testid="window-controls-reserve"], [data-testid*="window-control"], [class*="window-controls"]';
       const inertifyLevel = (parentEl, depth) => {
         if (!parentEl || depth > 8) return;
         for (const child of Array.from(parentEl.children || [])) {
@@ -9014,6 +9177,13 @@
           if (cid && skipIds.has(cid)) continue;
           const tag = String(child.tagName || '').toUpperCase();
           if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'TEMPLATE') continue;
+          try {
+            if (typeof child.matches === 'function' && child.matches(winCtrlSel)) continue;
+            if (typeof child.querySelector === 'function' && child.querySelector(winCtrlSel)) {
+              inertifyLevel(child, depth + 1);
+              continue;
+            }
+          } catch { }
           if (boundSidebarContainer && (child === boundSidebarContainer || child.contains?.(boundSidebarContainer))) {
             if (child !== boundSidebarContainer) {
               inertifyLevel(child, depth + 1);
@@ -10178,12 +10348,13 @@
       lastProfileFastPollSig = '';
     }
 
-    function triggerLedgerRefresh(onDone) {
+    function triggerLedgerRefresh(onDone, opts = null) {
+      const forceFetch = Boolean(opts && opts.force === true);
       const tasks = [];
       try {
         if (typeof win?.contextMeterAPI?.getTokenHistory === 'function') {
           tasks.push(
-            Promise.resolve(win.contextMeterAPI.getTokenHistory())
+            Promise.resolve(forceFetch ? win.contextMeterAPI.getTokenHistory(true) : win.contextMeterAPI.getTokenHistory())
               .then((res) => {
                 const payload = res && typeof res === 'object' && res.data && typeof res.data === 'object' ? res.data : res;
                 if (payload && typeof payload === 'object' && (payload.dailyMap || payload.crossSessionInsights || payload.summary)) {
@@ -13501,8 +13672,59 @@
       const shell = doc.createElement('div');
       shell.className = 'ag-ph-shell';
 
+      const refreshProfileHomeData = async (refreshOpts = {}) => {
+        profileClaimDryRunCache = { revision: null, promise: null, result: null };
+        const forceLedger = refreshOpts?.forceLedger !== false;
+        const ledgerTask = new Promise((resolve) => {
+          triggerLedgerRefresh(() => resolve({ ok: true }), { force: forceLedger });
+        });
+        const quotaTasks = [];
+        if (billingMount && typeof billingMount.refresh === 'function') {
+          if (billingMount.hasRefreshHandler) {
+            quotaTasks.push(
+              Promise.resolve().then(() => billingMount.refresh({ spinButton: false })).catch(() => ({ ok: false }))
+            );
+          } else {
+            quotaTasks.push(
+              Promise.resolve()
+                .then(async () => {
+                  if (typeof deps.refreshQuota === 'function') {
+                    await deps.refreshQuota({ manual: true });
+                  } else if (typeof win?.contextMeterAPI?.getQuota === 'function') {
+                    await win.contextMeterAPI.getQuota({ force: true, manual: true });
+                  }
+                  return billingMount.refresh({ spinButton: false });
+                })
+                .catch(() => ({ ok: false }))
+            );
+          }
+        } else {
+          if (typeof deps.refreshQuota === 'function') {
+            quotaTasks.push(
+              Promise.resolve().then(() => deps.refreshQuota({ manual: true })).catch(() => ({ ok: false }))
+            );
+          } else if (typeof win?.contextMeterAPI?.getQuota === 'function') {
+            quotaTasks.push(
+              Promise.resolve().then(() => win.contextMeterAPI.getQuota({ force: true, manual: true })).catch(() => ({ ok: false }))
+            );
+          }
+          if (typeof billingCenter?.refreshQuotaStatus === 'function') {
+            quotaTasks.push(
+              Promise.resolve().then(() => billingCenter.refreshQuotaStatus()).catch(() => ({ ok: false }))
+            );
+          }
+        }
+        await Promise.allSettled([ledgerTask, ...quotaTasks]);
+        profileDataMemo = null;
+        profilePaneSigs = Object.create(null);
+        renderProfileHome();
+        try { syncProfileQuota?.(); } catch { }
+        return { ok: true };
+      };
+
       const topbar = doc.createElement('div');
       topbar.className = 'ag-ph-topbar';
+
       const refreshBtn = doc.createElement('button');
       refreshBtn.type = 'button';
       refreshBtn.className = 'ag-ph-btn ag-refresh-btn';
@@ -13512,57 +13734,10 @@
       refreshLabel.textContent = copy.refreshData;
       refreshBtn.appendChild(refreshLabel);
       refreshBtn.addEventListener('click', () => {
-        const doRefresh = async () => {
-          const ledgerTask = new Promise((resolve) => {
-            triggerLedgerRefresh(() => resolve({ ok: true }));
-          });
-          const quotaTasks = [];
-          if (billingMount && typeof billingMount.refresh === 'function') {
-            if (billingMount.hasRefreshHandler) {
-              quotaTasks.push(
-                Promise.resolve().then(() => billingMount.refresh({ spinButton: false })).catch(() => ({ ok: false }))
-              );
-            } else {
-              quotaTasks.push(
-                Promise.resolve()
-                  .then(async () => {
-                    if (typeof deps.refreshQuota === 'function') {
-                      await deps.refreshQuota({ manual: true });
-                    } else if (typeof win?.contextMeterAPI?.getQuota === 'function') {
-                      await win.contextMeterAPI.getQuota({ force: true, manual: true });
-                    }
-                    return billingMount.refresh({ spinButton: false });
-                  })
-                  .catch(() => ({ ok: false }))
-              );
-            }
-          } else {
-            if (typeof deps.refreshQuota === 'function') {
-              quotaTasks.push(
-                Promise.resolve().then(() => deps.refreshQuota({ manual: true })).catch(() => ({ ok: false }))
-              );
-            } else if (typeof win?.contextMeterAPI?.getQuota === 'function') {
-              quotaTasks.push(
-                Promise.resolve().then(() => win.contextMeterAPI.getQuota({ force: true, manual: true })).catch(() => ({ ok: false }))
-              );
-            }
-            if (typeof billingCenter?.refreshQuotaStatus === 'function') {
-              quotaTasks.push(
-                Promise.resolve().then(() => billingCenter.refreshQuotaStatus()).catch(() => ({ ok: false }))
-              );
-            }
-          }
-          await Promise.allSettled([ledgerTask, ...quotaTasks]);
-          profileDataMemo = null;
-          profilePaneSigs = Object.create(null);
-          renderProfileHome();
-          try { syncProfileQuota?.(); } catch { }
-          return { ok: true };
-        };
         if (typeof runWithFeedback === 'function') {
           const cpCopyRef = typeof globalThis !== 'undefined' ? globalThis.__AGCompactRightPane?.getCopy?.(lang) : null;
           const tLangFb = typeof globalThis !== 'undefined' && typeof globalThis.__AG_T_FOR_LANG__ === 'function' ? globalThis.__AG_T_FOR_LANG__ : null;
-          const fbPromise = runWithFeedback(refreshBtn, doRefresh, {
+          const fbPromise = runWithFeedback(refreshBtn, refreshProfileHomeData, {
             preserveChildren: true,
             loadingText: cpCopyRef?.quotaRefreshing || (tLangFb ? tLangFb(lang, 'insightsDyn.refreshing') : 'Refreshing…'),
             successText: tLangFb ? tLangFb(lang, 'insightsDyn.refreshed') : 'Refreshed'
@@ -13571,7 +13746,7 @@
             globalThis.__agSpinRefreshIcon?.(refreshBtn, fbPromise);
           }
         } else {
-          const plainPromise = doRefresh();
+          const plainPromise = refreshProfileHomeData();
           if (!refreshBtn.__agSpinActive && !isInsightsLiteModeActive(profileEl)) {
             globalThis.__agSpinRefreshIcon?.(refreshBtn, plainPromise);
           }
@@ -13588,15 +13763,15 @@
         : doc.createElement('svg');
       shareIcon.setAttribute('width', '14');
       shareIcon.setAttribute('height', '14');
-      shareIcon.setAttribute('viewBox', '0 0 16 16');
+      shareIcon.setAttribute('viewBox', '0 0 24 24');
       shareIcon.setAttribute('fill', 'none');
       shareIcon.setAttribute('aria-hidden', 'true');
       const sharePath = typeof doc.createElementNS === 'function'
         ? doc.createElementNS(shareSvgNs, 'path')
         : doc.createElement('path');
-      sharePath.setAttribute('d', 'M10.5 3.5a2 2 0 1 0 3.4 1.4M5.5 7l5-2.7M5.5 9l5 2.7M10.5 12.5a2 2 0 1 0 3.4-1.4M4 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z');
+      sharePath.setAttribute('d', 'M18 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM6 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM18 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98');
       sharePath.setAttribute('stroke', 'currentColor');
-      sharePath.setAttribute('stroke-width', '1.4');
+      sharePath.setAttribute('stroke-width', '2');
       sharePath.setAttribute('stroke-linecap', 'round');
       sharePath.setAttribute('stroke-linejoin', 'round');
       shareIcon.appendChild(sharePath);
@@ -13612,6 +13787,19 @@
       shareBtn.appendChild(shareIcon);
       shareBtn.appendChild(shareLabel);
       shareBtn.addEventListener('click', () => {
+        const studioMod = (win && win.AGUsageReportStudio)
+          || (typeof globalThis !== 'undefined' ? globalThis.AGUsageReportStudio : null);
+        if (studioMod && typeof studioMod.open === 'function') {
+          closeProfileShareModal();
+          studioMod.open({
+            accountScope: profileAccountScope,
+            sourceFilter: profileSourceFilter,
+            lang,
+            triggerEl: shareBtn,
+            onBeforeAiHandoff: () => closeProfileHome({ viaNativeNav: false })
+          });
+          return;
+        }
         const activityMod = resolveActivityDashboardMod();
         if (!activityMod) return;
         const ledgerDeps = fetchedTokenHistoryCache && !deps.tokenData
@@ -13767,6 +13955,13 @@
       ctrlBar.appendChild(ctrlRight);
       shell.appendChild(ctrlBar);
 
+      const claimSlot = doc.createElement('div');
+      claimSlot.className = 'ag-ph-claim-slot';
+      claimSlot.setAttribute('data-ag-ws-owned', 'true');
+      claimSlot.setAttribute('data-ag-meter-ui', 'true');
+      claimSlot.setAttribute('data-ag-ph-claim-slot', 'true');
+      shell.appendChild(claimSlot);
+
       const stage = doc.createElement('div');
       stage.className = 'ag-ph-subview-stage';
       stage.setAttribute('data-ag-ph-stage', 'true');
@@ -13809,6 +14004,8 @@
         srcBtns,
         srcSegGlider,
         scopeHost,
+        claimSlot,
+        refreshProfileHomeData,
         stage,
         panes,
         activeSubtab: null,
@@ -14113,6 +14310,311 @@
       }
 
       syncProfileShellChrome(shellState, ledger, ledgerDeps, metrics, copy, groupLabels);
+
+      const formatClaimTpl = (tpl, vars = {}) => String(tpl || '').replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : ''));
+      const invokeClaimApi = async (route, payload) => {
+        const hasHT = typeof globalThis !== 'undefined' && typeof globalThis.hasHostTransport === 'function' && globalThis.hasHostTransport();
+        if (hasHT && typeof globalThis.invokeHostTransport === 'function') {
+          return await globalThis.invokeHostTransport(route, payload);
+        }
+        const api = win?.contextMeterAPI || (typeof globalThis !== 'undefined' ? globalThis.contextMeterAPI : null);
+        if (route === '/ledger-claim-single-account' && typeof api?.claimSingleAccountHistory === 'function') {
+          return await api.claimSingleAccountHistory(payload);
+        }
+        if (route === '/ledger-rollback-last-claim' && typeof api?.rollbackLastClaimHistory === 'function') {
+          return await api.rollbackLastClaimHistory(payload);
+        }
+        return { ok: false, eligible: false };
+      };
+      const closeClaimModal = () => {
+        if (!profileClaimModalHostEl) return;
+        try {
+          if (profileClaimModalHostEl.__escHandler) {
+            doc.removeEventListener?.('keydown', profileClaimModalHostEl.__escHandler, true);
+          }
+          profileClaimModalHostEl.remove?.();
+        } catch { }
+        const ret = profileClaimModalHostEl.__prevFocus;
+        profileClaimModalHostEl = null;
+        try { ret?.focus?.(); } catch { }
+      };
+      const executeClaimRollback = async (btnEl) => {
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.setAttribute('aria-busy', 'true');
+        }
+        try {
+          const rbRes = await invokeClaimApi('/ledger-rollback-last-claim', { confirmed: true });
+          if (rbRes && rbRes.ok) {
+            profileClaimToastState = {
+              message: formatClaimTpl(copy.claimUndoSuccessToast, { calls: Number(rbRes.restoredCount || 0) }),
+              canUndo: false
+            };
+            await shellState.refreshProfileHomeData({ forceLedger: true });
+          } else {
+            profileClaimToastState = {
+              message: rbRes?.error || copy.claimErrorGeneric,
+              canUndo: false
+            };
+            renderClaimSlot(profileClaimDryRunCache.result);
+          }
+        } catch (err) {
+          profileClaimToastState = {
+            message: err?.message || copy.claimErrorGeneric,
+            canUndo: false
+          };
+          renderClaimSlot(profileClaimDryRunCache.result);
+        }
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.setAttribute('aria-busy', 'false');
+        }
+      };
+      const openClaimConfirmModal = (planRes, triggerEl) => {
+        if (!doc || !doc.body || profileClaimModalHostEl) return;
+        const host = doc.createElement('div');
+        host.id = 'ag-ph-claim-backdrop';
+        host.setAttribute('data-ag-ws-owned', 'true');
+        host.setAttribute('data-ag-meter-ui', 'true');
+        const markNodeFn = (typeof markPluginOwnedNode === 'function' ? markPluginOwnedNode : null)
+          || (typeof globalThis !== 'undefined' && typeof globalThis.__AG_MARK_PLUGIN_NODE__ === 'function' ? globalThis.__AG_MARK_PLUGIN_NODE__ : null)
+          || (typeof globalThis !== 'undefined' && typeof globalThis.markPluginOwnedNode === 'function' ? globalThis.markPluginOwnedNode : null);
+        if (markNodeFn) {
+          try { markNodeFn(host); } catch { }
+        }
+        host.__prevFocus = triggerEl || doc.activeElement || null;
+        const modal = doc.createElement('div');
+        modal.className = 'ag-ph-claim-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'ag-ph-claim-modal-title');
+        const h2 = doc.createElement('h2');
+        h2.id = 'ag-ph-claim-modal-title';
+        h2.style.margin = '0';
+        h2.style.fontSize = '15px';
+        h2.textContent = copy.claimModalTitle;
+        const pBody = doc.createElement('p');
+        pBody.style.margin = '0';
+        pBody.style.fontSize = '12px';
+        pBody.textContent = copy.claimModalBody;
+        const pStats = doc.createElement('div');
+        pStats.className = 'ag-ph-claim-banner-sub';
+        pStats.textContent = formatClaimTpl(copy.claimModalStats, {
+          before: Number(planRes.beforeActiveDays || 0),
+          after: Number(planRes.afterActiveDays || 0),
+          delta: Number(planRes.recoveredDaysDelta || 0),
+          calls: Number(planRes.totalClaimableCount || 0),
+          restored: Number(planRes.restoredFromReferenceBackupCount || 0),
+          tokens: formatCompactCount(Number(planRes.totalClaimableTokens || 0))
+        });
+        const pRange = doc.createElement('div');
+        pRange.className = 'ag-ph-claim-banner-sub';
+        pRange.textContent = formatClaimTpl(copy.claimModalRange, {
+          range: `${planRes.earliestClaimableDate || '--'} -> ${planRes.latestClaimableDate || '--'}`
+        });
+        const alertEl = doc.createElement('div');
+        alertEl.className = 'ag-ph-claim-alert';
+        alertEl.setAttribute('role', 'alert');
+        alertEl.hidden = true;
+        const actions = doc.createElement('div');
+        actions.className = 'ag-ph-claim-actions';
+        actions.style.justifyContent = 'flex-end';
+        const cancelBtn = doc.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'ag-ph-claim-btn';
+        cancelBtn.textContent = copy.claimModalCancel;
+        let modalBusy = false;
+        cancelBtn.addEventListener('click', () => {
+          if (!modalBusy) closeClaimModal();
+        });
+        const confirmBtn = doc.createElement('button');
+        confirmBtn.type = 'button';
+        confirmBtn.className = 'ag-ph-claim-btn ag-ph-claim-btn-primary';
+        confirmBtn.setAttribute('data-ag-ph-claim-confirm', 'true');
+        confirmBtn.textContent = copy.claimModalConfirm;
+        confirmBtn.addEventListener('click', async () => {
+          if (modalBusy) return;
+          modalBusy = true;
+          confirmBtn.disabled = true;
+          confirmBtn.setAttribute('aria-busy', 'true');
+          alertEl.hidden = true;
+          try {
+            const commitRes = await invokeClaimApi('/ledger-claim-single-account', {
+              dryRun: false,
+              confirmed: true,
+              planToken: planRes.planToken
+            });
+            if (!commitRes || !commitRes.ok) {
+              alertEl.textContent = commitRes?.error || copy.claimErrorGeneric;
+              alertEl.hidden = false;
+              modalBusy = false;
+              confirmBtn.disabled = false;
+              confirmBtn.setAttribute('aria-busy', 'false');
+              return;
+            }
+            modalBusy = false;
+            closeClaimModal();
+            profileClaimToastState = {
+              message: formatClaimTpl(copy.claimSuccessToast, {
+                calls: Number(commitRes.totalClaimableCount || 0),
+                delta: Number(commitRes.recoveredDaysDelta || 0)
+              }),
+              canUndo: Boolean(commitRes.canUndoLastClaim)
+            };
+            await shellState.refreshProfileHomeData({ forceLedger: true });
+          } catch (err) {
+            alertEl.textContent = err?.message || copy.claimErrorGeneric;
+            alertEl.hidden = false;
+            modalBusy = false;
+            confirmBtn.disabled = false;
+            confirmBtn.setAttribute('aria-busy', 'false');
+          }
+        });
+        actions.appendChild(cancelBtn);
+        actions.appendChild(confirmBtn);
+        modal.appendChild(h2);
+        modal.appendChild(pBody);
+        modal.appendChild(pStats);
+        modal.appendChild(pRange);
+        modal.appendChild(alertEl);
+        modal.appendChild(actions);
+        host.appendChild(modal);
+        const onEsc = (ev) => {
+          if (ev && ev.key === 'Escape' && !modalBusy) {
+            ev.preventDefault?.();
+            ev.stopPropagation?.();
+            closeClaimModal();
+          }
+        };
+        host.__escHandler = onEsc;
+        doc.addEventListener?.('keydown', onEsc, true);
+        doc.body.appendChild(host);
+        profileClaimModalHostEl = host;
+        cancelBtn.focus?.();
+      };
+      const renderClaimSlot = (planRes) => {
+        const slot = shellState.claimSlot;
+        if (!slot) return;
+        while (slot.firstChild) slot.removeChild(slot.firstChild);
+        if (profileClaimToastState && profileClaimToastState.message) {
+          const toast = doc.createElement('div');
+          toast.className = 'ag-ph-claim-toast';
+          toast.setAttribute('aria-live', 'polite');
+          const msgSpan = doc.createElement('span');
+          msgSpan.textContent = profileClaimToastState.message;
+          toast.appendChild(msgSpan);
+          if (profileClaimToastState.canUndo) {
+            const undoBtn = doc.createElement('button');
+            undoBtn.type = 'button';
+            undoBtn.className = 'ag-ph-claim-btn';
+            undoBtn.setAttribute('data-ag-ph-claim-undo', 'true');
+            undoBtn.textContent = copy.claimUndoBtn;
+            undoBtn.addEventListener('click', () => { void executeClaimRollback(undoBtn); });
+            toast.appendChild(undoBtn);
+          }
+          slot.appendChild(toast);
+        }
+        const undoBannerMeta = (planRes && planRes.ok && planRes.canUndoLastClaim && planRes.lastClaimUndoMeta)
+          ? planRes.lastClaimUndoMeta
+          : (ledger.lastUiClaimUndo && ledger.lastUiClaimUndo.available && ledger.lastUiClaimUndo.withinBannerWindow
+            ? ledger.lastUiClaimUndo
+            : null);
+        if (profileSubtab !== 'tokens') return;
+        if (planRes && planRes.ok && planRes.eligible && Number(planRes.totalClaimableCount || 0) > 0) {
+          const dismissKey = `ag_ph_claim_dismissed_${planRes.soleScopeKey || 'sole'}`;
+          let dismissed = false;
+          try { dismissed = win?.sessionStorage?.getItem?.(dismissKey) === '1'; } catch { dismissed = false; }
+          if (dismissed) return;
+          const banner = doc.createElement('div');
+          banner.className = 'ag-ph-claim-banner';
+          banner.setAttribute('data-ag-ph-claim-banner', 'true');
+          const textWrap = doc.createElement('div');
+          textWrap.className = 'ag-ph-claim-banner-text';
+          const titleSpan = doc.createElement('span');
+          titleSpan.className = 'ag-ph-claim-banner-title';
+          titleSpan.textContent = copy.claimBannerTitle;
+          const subSpan = doc.createElement('span');
+          subSpan.className = 'ag-ph-claim-banner-sub';
+          subSpan.textContent = formatClaimTpl(copy.claimBannerDesc, {
+            calls: Number(planRes.totalClaimableCount || 0),
+            tokens: formatCompactCount(Number(planRes.totalClaimableTokens || 0)),
+            before: Number(planRes.beforeActiveDays || 0),
+            after: Number(planRes.afterActiveDays || 0),
+            delta: Number(planRes.recoveredDaysDelta || 0)
+          });
+          textWrap.appendChild(titleSpan);
+          textWrap.appendChild(subSpan);
+          const actWrap = doc.createElement('div');
+          actWrap.className = 'ag-ph-claim-actions';
+          const reviewBtn = doc.createElement('button');
+          reviewBtn.type = 'button';
+          reviewBtn.className = 'ag-ph-claim-btn ag-ph-claim-btn-primary';
+          reviewBtn.setAttribute('data-ag-ph-claim-review', 'true');
+          reviewBtn.textContent = copy.claimBannerAction;
+          reviewBtn.addEventListener('click', () => openClaimConfirmModal(planRes, reviewBtn));
+          const dismissBtn = doc.createElement('button');
+          dismissBtn.type = 'button';
+          dismissBtn.className = 'ag-ph-claim-btn';
+          dismissBtn.setAttribute('data-ag-ph-claim-dismiss', 'true');
+          dismissBtn.textContent = copy.claimBannerDismiss;
+          dismissBtn.addEventListener('click', () => {
+            try { win?.sessionStorage?.setItem?.(dismissKey, '1'); } catch { }
+            banner.remove?.();
+          });
+          actWrap.appendChild(reviewBtn);
+          actWrap.appendChild(dismissBtn);
+          banner.appendChild(textWrap);
+          banner.appendChild(actWrap);
+          slot.appendChild(banner);
+        } else if (undoBannerMeta && !profileClaimToastState?.canUndo) {
+          const banner = doc.createElement('div');
+          banner.className = 'ag-ph-claim-banner';
+          banner.setAttribute('data-ag-ph-claim-undo-banner', 'true');
+          const subSpan = doc.createElement('span');
+          subSpan.className = 'ag-ph-claim-banner-sub';
+          subSpan.textContent = formatClaimTpl(copy.claimUndoBannerText, {
+            calls: Number(undoBannerMeta.claimedCount || 0)
+          });
+          const undoBtn = doc.createElement('button');
+          undoBtn.type = 'button';
+          undoBtn.className = 'ag-ph-claim-btn';
+          undoBtn.setAttribute('data-ag-ph-claim-undo', 'true');
+          undoBtn.textContent = copy.claimUndoBtn;
+          undoBtn.addEventListener('click', () => { void executeClaimRollback(undoBtn); });
+          banner.appendChild(subSpan);
+          banner.appendChild(undoBtn);
+          slot.appendChild(banner);
+        }
+      };
+      const hasUnattrSignals = Boolean(
+        ledger.unattributedSummary
+        && (ledger.unattributedSummary.totalTokens > 0 || ledger.unattributedSummary.callCount > 0)
+      );
+      const hasPersistentUndoBanner = Boolean(
+        ledger.lastUiClaimUndo
+        && ledger.lastUiClaimUndo.available
+        && ledger.lastUiClaimUndo.withinBannerWindow
+      );
+      if (profileSubtab === 'tokens' && (hasUnattrSignals || profileClaimToastState || hasPersistentUndoBanner)) {
+        const revSig = `${ledger.billingRevision || ''}|${ledger.unattributedSummary?.totalTokens || 0}|${ledger.unattributedSummary?.callCount || 0}`;
+        if (profileClaimDryRunCache.revision === revSig && profileClaimDryRunCache.result) {
+          renderClaimSlot(profileClaimDryRunCache.result);
+        } else if (hasUnattrSignals && profileClaimDryRunCache.revision !== revSig) {
+          profileClaimDryRunCache.revision = revSig;
+          profileClaimDryRunCache.promise = invokeClaimApi('/ledger-claim-single-account', { dryRun: true })
+            .then((res) => {
+              if (profileClaimDryRunCache.revision === revSig) {
+                profileClaimDryRunCache.result = res;
+                if (!disposed && profileActive) renderClaimSlot(res);
+              }
+            })
+            .catch(() => { });
+        } else {
+          renderClaimSlot(null);
+        }
+      } else if (shellState.claimSlot) {
+        while (shellState.claimSlot.firstChild) shellState.claimSlot.removeChild(shellState.claimSlot.firstChild);
+      }
 
       const prevIdx = prevSubtab ? shellState.subtabOrder.indexOf(prevSubtab) : -1;
       const nextIdx = shellState.subtabOrder.indexOf(profileSubtab);
@@ -15071,6 +15573,19 @@
           else renderProfileHome();
         }
       });
+      setTimeout(() => {
+        if (disposed || !profileActive || !profileEnabled) return;
+        const studioMod = (win && win.AGUsageReportStudio)
+          || (typeof globalThis !== 'undefined' ? globalThis.AGUsageReportStudio : null);
+        if (studioMod && typeof studioMod.prewarm === 'function') {
+          try {
+            void studioMod.prewarm({
+              accountScope: profileAccountScope,
+              sourceFilter: profileSourceFilter
+            });
+          } catch { }
+        }
+      }, 450);
       deps.onRouteChange?.({ route: 'profile-home', active: true, detail });
       return { active: true, subtab: profileSubtab, heatmapRange: profileHeatmapRange, accountScope: profileAccountScope };
     }
@@ -15079,7 +15594,21 @@
       billingMount?.destroy();
       billingMount = null;
       closeProfileShareModal();
+      const studioMod = (win && win.AGUsageReportStudio)
+        || (typeof globalThis !== 'undefined' ? globalThis.AGUsageReportStudio : null);
+      if (studioMod && typeof studioMod.close === 'function') {
+        try { studioMod.close({ silent: true }); } catch { }
+      }
       destroyProfileCacheRecords();
+      if (profileClaimModalHostEl) {
+        try {
+          if (profileClaimModalHostEl.__escHandler) {
+            doc.removeEventListener?.('keydown', profileClaimModalHostEl.__escHandler, true);
+          }
+          profileClaimModalHostEl.remove?.();
+        } catch { }
+        profileClaimModalHostEl = null;
+      }
       destroyProfilePlanEditor();
       pendingProfileRerender = false;
       profileHeatmapSelectedDate = null;
@@ -15717,7 +16246,7 @@
     function collectAllSidebarInsightsButtons() {
       const nodes = [];
       const seen = new Set();
-      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal';
+      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, #ag-usage-report-studio-host, #ag-usage-report-public-confirm-host, #ag-usage-report-export-dock, #ag-usage-report-toast';
       const pushUnique = (n) => {
         if (!n || seen.has(n)) return;
         if (n.getAttribute?.('data-ag-si-retired') === '1') return;
@@ -16306,6 +16835,7 @@
       releaseFullPageBackgroundInert();
       try { pageCtrl.closePage({ viaNativeNav: true }); } catch { }
       try { closeProfileHome({ viaNativeNav: true }); } catch { }
+      try { (win?.AGUsageReportStudio || (typeof globalThis !== 'undefined' ? globalThis.AGUsageReportStudio : null))?.close?.({ silent: true }); } catch { }
       closeProfileShareModal();
       if (boundSidebarContainer) {
         boundSidebarContainer.removeEventListener?.('click', onSidebarNativeClick, true);
