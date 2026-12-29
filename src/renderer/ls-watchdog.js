@@ -302,9 +302,33 @@ const {
 
   function isHostSummaryWaitingAsync(info) {
     if (!info || typeof info !== 'object') return false;
-    if (info.hasActiveChildren === true || info.has_active_children === true) return true;
-    const bgCount = Number(info.backgroundTaskCount ?? info.background_task_count ?? 0);
-    if (Number.isFinite(bgCount) && bgCount > 0) return true;
+    if (
+      info.hasRunningSubagents === true
+      || info.has_running_subagents === true
+      || info.hasActiveChildren === true
+      || info.has_active_children === true
+    ) {
+      return true;
+    }
+    const activeSubCount = Number(info.activeSubagentCount ?? info.active_subagent_count ?? 0);
+    if (Number.isFinite(activeSubCount) && activeSubCount > 0) return true;
+    return false;
+  }
+
+  function isHostSummarySubagent(info) {
+    if (!info || typeof info !== 'object') return false;
+    const tm = info.trajectoryMetadata && typeof info.trajectoryMetadata === 'object'
+      ? info.trajectoryMetadata
+      : (info.trajectory_metadata && typeof info.trajectory_metadata === 'object' ? info.trajectory_metadata : null);
+    if (tm) {
+      if (tm.parentConversationId || tm.parentCascadeId || tm.parent_conversation_id || tm.parent_cascade_id) return true;
+      const depth = Number(tm.nestingDepth ?? tm.nesting_depth ?? 0);
+      if (Number.isFinite(depth) && depth > 0) return true;
+      if (tm.subagentSpec || tm.subagent_spec) return true;
+    }
+    if (info.parentConversationId || info.parentCascadeId || info.parent_conversation_id || info.parent_cascade_id) return true;
+    const topDepth = Number(info.nestingDepth ?? info.nesting_depth ?? 0);
+    if (Number.isFinite(topDepth) && topDepth > 0) return true;
     return false;
   }
 
@@ -561,6 +585,10 @@ const {
         lastSeenAt: now
       };
       pendingSendSlaByCascade.set(cid, entry);
+      const existingTrack = cascadeTracks.get(cid);
+      if (existingTrack) {
+        existingTrack.parkedBgSummarySig = '';
+      }
       pruneBoundedMap(pendingSendSlaByCascade, cfg.maxPendingSends, cid);
       return entry;
     }
@@ -863,6 +891,7 @@ const {
             cid,
             activeSig: '',
             summarySig,
+            parkedBgSummarySig: '',
             sinceMs: now,
             lastProgressAt: now,
             lastStepCount: stepCount,
@@ -885,6 +914,7 @@ const {
             entry.waitingModelTtft = false;
             entry.requiredThresholdMs = cfg.confirmThresholdMs;
             entry.summarySig = summarySig;
+            entry.parkedBgSummarySig = '';
             entry.alertedKind = null;
             const pendingSend = pendingSendSlaByCascade.get(cid);
             if (pendingSend) {
@@ -1353,6 +1383,7 @@ const {
               cid: activeCid,
               activeSig: progressSig,
               summarySig: buildHostSummarySig(activeRawSummary),
+              parkedBgSummarySig: '',
               sinceMs: now,
               lastProgressAt: now,
               lastStepCount: observedStepCount !== null ? observedStepCount : activeSummarySteps,
@@ -1381,12 +1412,18 @@ const {
               entry.initialProbeDone = false;
               entry.waitingModelTtft = false;
               entry.requiredThresholdMs = cfg.confirmThresholdMs;
+              entry.parkedBgSummarySig = '';
               entry.alertedKind = null;
             } else if (scanHydrated && !entry.activeSig && progressSig) {
               entry.activeSig = progressSig;
             }
             const nextSumSig = buildHostSummarySig(activeRawSummary);
-            if (nextSumSig) entry.summarySig = nextSumSig;
+            if (nextSumSig) {
+              if (entry.summarySig && entry.summarySig !== nextSumSig) {
+                entry.parkedBgSummarySig = '';
+              }
+              entry.summarySig = nextSumSig;
+            }
             if (observedStepCount !== null) {
               entry.lastStepCount = observedStepCount;
             } else if (activeSummarySteps > entry.lastStepCount) {
@@ -1413,7 +1450,13 @@ const {
           const activeCooldownReady = sharedLastProbeAt === 0
             || (now - sharedLastProbeAt) >= cfg.probeCooldownMs
             || crossedConfirmThreshold;
-          if (stalledMs >= cfg.firstProbeMs && !probeInFlight && activeCooldownReady) {
+          const isActiveParkedBg = Boolean(
+            entry.parkedBgSummarySig
+            && entry.summarySig
+            && entry.parkedBgSummarySig === entry.summarySig
+            && !activePending
+          );
+          if (stalledMs >= cfg.firstProbeMs && !probeInFlight && activeCooldownReady && !isActiveParkedBg) {
             const canConfirmSilentStall = entry.initialProbeDone === true && stalledMs >= activeConfirmThreshold;
             const effectiveProbeStalledMs = canConfirmSilentStall
               ? stalledMs
@@ -1434,13 +1477,25 @@ const {
               expectedRunning: true
             }, (res) => {
               const cur = cascadeTracks.get(activeCid);
-              if (res.state === 'progressing' || res.state === 'active_child_process' || res.state === 'waiting_for_user' || res.state === 'waiting_async_task') {
+              if (cur && typeof res.observedStepSignature === 'string' && res.observedStepSignature) {
+                cur.lastStepSignature = res.observedStepSignature;
+              }
+              if (
+                res.state === 'progressing'
+                || res.state === 'active_child_process'
+                || res.state === 'waiting_for_user'
+                || res.state === 'waiting_async_task'
+                || res.state === 'waiting_background_task'
+              ) {
                 if (cur) {
                   cur.sinceMs = nowFn();
                   cur.initialProbeDone = false;
                   cur.lastProbeStalledMs = 0;
                   cur.waitingModelTtft = false;
                   cur.requiredThresholdMs = cfg.confirmThresholdMs;
+                  if (res.state === 'waiting_background_task' && cur.summarySig) {
+                    cur.parkedBgSummarySig = cur.summarySig;
+                  }
                 }
                 return;
               }
@@ -1506,9 +1561,13 @@ const {
       const bgStalled = [];
       for (const [cid, entry] of cascadeTracks.entries()) {
         if (cid === activeCid) continue;
+        if (entry.parkedBgSummarySig && entry.summarySig && entry.parkedBgSummarySig === entry.summarySig) {
+          continue;
+        }
         const bgStalledMs = now - entry.sinceMs;
         if (bgStalledMs >= cfg.fleetBgStallMs) {
-          bgStalled.push({ entry, bgStalledMs });
+          const bgSummary = lookupHostRawSummary(hostLive, cid);
+          bgStalled.push({ entry, bgStalledMs, isSubagent: isHostSummarySubagent(bgSummary) });
         }
       }
       if (
@@ -1517,6 +1576,7 @@ const {
         && (lastFleetProbeAt === 0 || (now - lastFleetProbeAt) >= cfg.fleetBgProbeCooldownMs)
       ) {
         bgStalled.sort((a, b) => {
+          if (a.isSubagent !== b.isSubagent) return a.isSubagent ? 1 : -1;
           const pa = Number(a.entry.lastProbeAt || 0);
           const pb = Number(b.entry.lastProbeAt || 0);
           if (pa !== pb) return pa - pb;
@@ -1538,19 +1598,49 @@ const {
           })),
           expectedRunning: true
         }, (res) => {
+          const observedSigs = res.observedStepSignatures && typeof res.observedStepSignatures === 'object'
+            ? res.observedStepSignatures
+            : null;
+          if (observedSigs) {
+            for (const [rawId, sigVal] of Object.entries(observedSigs)) {
+              if (typeof sigVal !== 'string' || !sigVal) continue;
+              const oCid = normalizeCascadeId(rawId);
+              const oEntry = oCid ? cascadeTracks.get(oCid) : null;
+              if (oEntry) oEntry.lastStepSignature = sigVal;
+            }
+          }
+          const parkedBgSet = new Set(
+            (Array.isArray(res.parkedBackgroundCascadeIds) ? res.parkedBackgroundCascadeIds : [])
+              .map((rawId) => normalizeCascadeId(rawId))
+              .filter(Boolean)
+          );
           const healthyIds = Array.isArray(res.healthyCascadeIds) ? res.healthyCascadeIds : [];
-          if (healthyIds.length > 0) {
+          if (healthyIds.length > 0 || parkedBgSet.size > 0) {
             const resetAt = nowFn();
-            for (const rawId of healthyIds) {
-              const hCid = normalizeCascadeId(rawId);
-              const hEntry = hCid ? cascadeTracks.get(hCid) : null;
+            const mergedIds = new Set(healthyIds.map((rawId) => normalizeCascadeId(rawId)).filter(Boolean));
+            for (const pCid of parkedBgSet) mergedIds.add(pCid);
+            for (const hCid of mergedIds) {
+              const hEntry = cascadeTracks.get(hCid);
               if (hEntry) {
                 hEntry.sinceMs = resetAt;
                 hEntry.initialProbeDone = false;
                 hEntry.lastProbeStalledMs = 0;
                 hEntry.waitingModelTtft = false;
                 hEntry.requiredThresholdMs = cfg.confirmThresholdMs;
+                if (parkedBgSet.has(hCid) && hEntry.summarySig) {
+                  hEntry.parkedBgSummarySig = hEntry.summarySig;
+                }
               }
+            }
+          }
+          if (res.state === 'healthy' && res.waitingModelTtft === true && res.cascadeId) {
+            const wCid = normalizeCascadeId(res.cascadeId);
+            const wEntry = wCid ? cascadeTracks.get(wCid) : null;
+            if (wEntry) {
+              wEntry.waitingModelTtft = true;
+              wEntry.requiredThresholdMs = Number.isFinite(Number(res.requiredThresholdMs))
+                ? Number(res.requiredThresholdMs)
+                : cfg.modelWaitStallThresholdMs;
             }
           }
           if (

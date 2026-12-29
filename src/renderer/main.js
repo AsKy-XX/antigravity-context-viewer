@@ -2725,6 +2725,7 @@
       const asyncWaitingIds = new Set();
       const archivedIds = new Set();
       const knownIds = new Set();
+      const terminalOrIdleIds = new Set();
       const summaries = summariesRef || {};
       for (const [rawId, info] of Object.entries(summaries)) {
         const sid = normalizeSessionStatusId(rawId);
@@ -2747,27 +2748,46 @@
         ) {
           waitingIds.add(sid);
         }
-        const bgTaskCount = Number(info?.backgroundTaskCount ?? info?.background_task_count ?? 0);
-        if (
-          info?.hasActiveChildren === true
+        const activeSubCount = Number(info?.activeSubagentCount ?? info?.active_subagent_count ?? 0);
+        const hasRunningSubagents = Boolean(
+          info?.hasRunningSubagents === true
+          || info?.has_running_subagents === true
+          || info?.hasActiveChildren === true
           || info?.has_active_children === true
-          || (Number.isFinite(bgTaskCount) && bgTaskCount > 0)
-        ) {
-          asyncWaitingIds.add(sid);
-        }
-        if (stVal === 3 || stStr === 'CANCELING' || stStr === 'CASCADE_RUN_STATUS_CANCELING') {
-          cancelingIds.add(sid);
-        } else if (
+          || (Number.isFinite(activeSubCount) && activeSubCount > 0)
+        );
+        const isRunningStatus = Boolean(
           stVal === 2
           || stVal === 4
           || stStr === 'RUNNING'
           || stStr === 'BUSY'
           || stStr === 'CASCADE_RUN_STATUS_RUNNING'
           || stStr === 'CASCADE_RUN_STATUS_BUSY'
-          || info?.hasActiveChildren === true
-          || info?.has_active_children === true
-        ) {
+        );
+        const bgTaskCount = Number(info?.backgroundTaskCount ?? info?.background_task_count ?? 0);
+        if (hasRunningSubagents) {
+          asyncWaitingIds.add(sid);
+        }
+        if (stVal === 3 || stStr === 'CANCELING' || stStr === 'CASCADE_RUN_STATUS_CANCELING') {
+          cancelingIds.add(sid);
+        } else if (isRunningStatus || hasRunningSubagents) {
           runningIds.add(sid);
+        } else if (
+          stVal === 0
+          || stVal === 1
+          || stStr === 'IDLE'
+          || stStr === 'CASCADE_RUN_STATUS_IDLE'
+          || stStr === 'COMPLETED'
+          || stStr === 'DONE'
+          || stStr === 'FINISHED'
+          || stStr === 'ERROR'
+          || stStr === 'FAILED'
+          || stStr === 'CANCELED'
+          || stStr === 'CANCELLED'
+          || stStr === 'STOPPED'
+          || (Number.isFinite(bgTaskCount) && bgTaskCount > 0)
+        ) {
+          terminalOrIdleIds.add(sid);
         }
       }
       if (activeIdxRef) {
@@ -2775,7 +2795,14 @@
           const sid = normalizeSessionStatusId(rawId);
           if (sid && !archivedIds.has(sid)) {
             knownIds.add(sid);
-            if (!cancelingIds.has(sid)) runningIds.add(sid);
+            if (
+              !cancelingIds.has(sid)
+              && !terminalOrIdleIds.has(sid)
+              && !waitingIds.has(sid)
+              && !asyncWaitingIds.has(sid)
+            ) {
+              runningIds.add(sid);
+            }
           }
         }
       }
