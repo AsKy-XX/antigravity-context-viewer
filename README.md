@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.28 (2026-12-30)</b> · Seamless 0px equal-width upward docked sidebar account switcher across 240px/300px+ widths; inset floating 12px-rounded Overview card with clean topbar and untruncated footer; native-palette Bookmark drawer, live Settings nav capsule preview, portal-stacked Skills Manager modal fix &amp; isolated Settings sidebar active highlight · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.29 (2026-12-30)</b> · Root-fixed 100% unattributed context and first-frame switch flash across stepless and tail-lightweight DBs with fast turnState contextFromDb; added left-sidebar peer Skills &amp; Plugins full page across 32 locales with narrow icon rail, Settings jump, and 2.5s dual-mode IPC failover; refined compact overview footer to single-row golden GitHub icon plus serial number with unclipped 7D reset countdown · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
