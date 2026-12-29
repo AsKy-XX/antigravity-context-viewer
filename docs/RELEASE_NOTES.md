@@ -1,54 +1,60 @@
-# v1.2.25
+# v1.2.26
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.25_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.25_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.25_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.25.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.26_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.26_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.26_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.26.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **精简右侧栏底栏单行 `22px` 重构与纯图标快捷 Issue / PR 入口**. 将精简底栏与快捷反馈入口重构为单行 `22px` 对齐结构并提供纯图标按钮, 修复冷启动延迟样式表拆分门控导致的底栏错位与按钮样式丢失.
-- **悬浮提问导航胶囊 32 语种实时同步、宿主配色对齐与平滑锁定框**. 悬浮提问导航胶囊全面接入 32 语种即时切换与宿主客户端表面配色引擎, 跳转定位时呈现跟随客户端强调色的平滑淡入淡出锁定框.
-- **插件 32 语种与 Antigravity 原生 `I18nProvider` 双向免重启语言同步**. 统一插件 32 语种滚动滚轮与宿主原生界面语言状态及运行时 DOM 翻译覆盖层, 切换语言即时双向联动且无需重启客户端.
-- **用量报告工坊单文件 HTML GitHub Pages 托管、新对话预填加固与 Sheet A 勋章精修 (`PR #652`)**. 导出脱敏单文件交互式 HTML 至隔离暂存区并附带 SHA-256 校验与 `Ctrl+V` 持久化粘贴引导横幅（全量 32 语种）, 强化新对话输入框延迟重挂载预填稳定性, 并升级 Sheet A 20 枚 RGBA WebP 荣誉勋章.
-- **思考链路容器免折叠与免快捷操作条排除 (`PR #654`, 关闭 `#653`)**. 在长代码块折叠与代码块快捷操作条中精准识别并排除 Thinking / Thought 思考容器, 保护流式与历史思考内容原样完整展示而不误伤正文代码块, 继续优化.
+- **提问导航悬浮条新增纯图标竖向胶囊样式、毛玻璃模糊度与底色深浅滑块**. 新增带文字标准浮条与 `36px` 纯图标竖向胶囊切换, 重校准默认底色为比聊天画布浅一度并收轻阴影与描边, 同时提供 `0–24px` 毛玻璃模糊度与 `-20` 至 `+25` 底色深浅微调滑块（0ms 实时预览、双击恢复默认、全量 32 语种与轻量模式自动降级）.
+- **无工作区纯对话会话补齐顶栏概览开关与右侧精简概览面板兜底**. 当会话未绑定本地工作区且缺少原生概览按钮与概览面板时, 精简模式下在顶栏自动挂载概览显示/隐藏按钮与右侧 `310px` 精简概览面板外壳, 完整承载上下文拆解与额度看板, 提问导航胶囊同步避让, 原生概览面板恢复或进入设置页时自动让位.
+- **主进程加载器自动优先读取新版 `live-runtime` 运行时包**. `getMeterSource` 与外置打包语言读取器在 Electron / `app.asar` 环境下自动校验并优先选用版本号更新且完整的 `live-runtime` 运行时文件, 消除 Windows 锁盘热更后的版本漂移与残留旧界面问题, 继续优化.
 
 ### 致谢
 
-- 感谢社区贡献者 [@Leon40818](https://github.com/Leon40818) 提交 `PR #652`（用量报告单文件 HTML 托管、新对话预填加固与勋章精修）及 `PR #654`（修复 `#653` 思考容器误折叠问题）.
 - Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1225-en">
+<details id="v1226-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.25_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.25_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.25_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.25.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.26_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.26_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.26_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.26.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Compact Right-Pane Single-Row `22px` Footer & Crisp Icon-Only Quick Issue / PR Buttons**. Redesigned the compact right-pane footer into a single-row `22px` layout with crisp icon-only Quick Issue and PR action triggers, fixing cold-start lazy stylesheet split gating that previously left footer button styles unstyled.
-- **Floating Question Navigation Capsule 32-Language Live Sync, Host Surface Theme Alignment & Fade Lock Frame**. Wired the Floating Question Navigation Capsule to live 32-language switching and host client surface theme tokens, and upgraded jump-target highlighting to a smooth fade-in/fade-out frame synced with the client accent color.
-- **Bidirectional Zero-Restart Host & Plugin Language Sync**. Unified the plugin's 32-language wheel with Antigravity's native `I18nProvider` UI language state and runtime DOM translation overlay so switching languages propagates in both directions immediately without restarting the client.
-- **Usage Report Studio Single-File HTML GitHub Pages Staging, Hardened New-Chat Prefill & Sheet A Crest Art (`PR #652`)**. Stages privacy-sanitized single-file interactive HTML bundles with SHA-256 verification and a persistent 32-language `Ctrl+V` handoff banner, hardens new-chat composer prefill against delayed React remounts, and refines all 20 Sheet A RGBA WebP achievement crests.
-- **Thinking / Thought-Chain Container Exclusion from Code Collapse & Quick-Action Bars (`PR #654`, closes `#653`)**. Accurately excludes thinking and thought-chain containers from long code-block collapsing and quick-action bar injection while keeping official assistant code blocks working normally, with continued optimizations.
+- **Floating Question Navigation Icon-Only Vertical Pill, Frosted-Glass Blur & Subtle Canvas Tone Controls**. Added a `36px` pure-icon vertical pill mode alongside the standard labeled bar, recalibrated the default dark/light surface to sit one subtle step distinct from the chat canvas with softened borders and shadows, and added `0–24px` frosted-glass blur and `-20` to `+25` surface tone sliders with instant preview, double-click reset, 32-language coverage, and lite-mode backdrop-filter bypass.
+- **Workspaceless Conversation Fallback Overview Toggle & Right Pane Shell**. Automatically mounts a compact Overview show/hide toolbar button and a `310px` right-hand fallback Overview shell hosting the Context and Model Quota cards when a detached/workspaceless chat has no native overview toggle or panel, with automatic Question Nav capsule offset and instant yield when native Overview or Settings appears.
+- **Main-Process Newer `live-runtime` Bundle Priority Loader**. `getMeterSource` and packed-locale hydration automatically prefer a valid newer `live-runtime` bundle when running inside Electron / `app.asar`, eliminating stale-UI version drift when `app.asar` is locked during updates, with continued optimizations.
 
 ### Credits
 
-- Thanks to community contributor [@Leon40818](https://github.com/Leon40818) for `PR #652` (Usage Report single-file HTML GitHub Pages staging, hardened composer prefill, and Sheet A crests) and `PR #654` (fixing `#653` thinking-container code collapse exclusion).
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.26 - 2026-12-30
+
+### 简体中文
+- 提问导航悬浮条纯图标胶囊样式、毛玻璃与底色深浅微调. 新增 `36px` 纯图标竖向胶囊模式、`0–24px` 毛玻璃模糊度滑块与 `-20` 至 `+25` 底色深浅微调滑块, 重校准默认底色为比聊天背景浅一度并接入 32 语种与实时同步.
+- 无工作区纯对话会话顶栏概览开关与右侧精简概览面板兜底. 在缺少原生概览按钮与面板的无工作区会话中自动挂载顶栏概览开关与右侧 `310px` 精简概览外壳, 支持开关持久化、提问导航自动避让与原生概览出现时无缝让位.
+- 主进程 `getMeterSource` 优先加载新版 `live-runtime` 运行时包与打包语言. 在 Electron / `app.asar` 场景自动核验并优先读取版本号更新且完整的 `live-runtime` 文件, 避免锁盘更新后的版本漂移, 继续优化.
+
+### English
+- Floating Question Navigation icon-only vertical pill, frosted-glass blur, and subtle canvas tone sliders. Added the `36px` icon-only pill mode, `0–24px` blur slider, and `-20` to `+25` tone slider with a recalibrated one-step-distinct default surface, 32-language localization, and instant live sync.
+- Workspaceless chat fallback Overview toggle and `310px` right-hand compact pane shell. Automatically provides a topbar Overview toggle and right-hand compact shell for detached conversations without a native overview panel, with persistent open/close state, nav-capsule avoidance, and instant yield to native Overview or Settings.
+- Newer `live-runtime` bundle priority in `getMeterSource` and packed-locale loading. Automatically loads valid newer `live-runtime` bundles when running inside Electron / `app.asar` to prevent version drift while `app.asar` is locked, with continued optimizations.
 
 ## v1.2.25 - 2026-12-29
 
