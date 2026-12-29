@@ -24183,6 +24183,7 @@
         state.scanNext = Math.min(Number(state.scanNext || 0), Date.now() + 500);
         lastIdleDomSweepAtMs = 0;
         try { if (typeof tick === 'function') setTimeout(() => { if (!state.disposed) tick(); }, 0); } catch { }
+        try { if (typeof onQuotaWindowFocus === 'function') onQuotaWindowFocus('visibility_resume'); } catch { }
       }
     }
   };
@@ -82884,6 +82885,27 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }
   }
 
+  let lastQuotaRecoveryBypassAtMs = 0;
+
+  function hasPassedUnfullQuotaBucket(snap, nowMs = Date.now()) {
+    if (!snap || typeof snap !== 'object') return false;
+    for (const p of (snap.pools || [])) {
+      for (const b of (p.buckets || [])) {
+        if (!b || typeof b !== 'object') continue;
+        let resetAtMs = Number(b.resetAtMs);
+        if ((!Number.isFinite(resetAtMs) || resetAtMs <= 0) && typeof (b.resetTimeIso || b.resetTime) === 'string') {
+          resetAtMs = Date.parse(b.resetTimeIso || b.resetTime);
+        }
+        if (!Number.isFinite(resetAtMs) || resetAtMs <= 0 || resetAtMs > nowMs - 5000) continue;
+        const frac = Number(b.remainingFraction);
+        if ((Number.isFinite(frac) && frac >= 0 && frac < 1) || b.isExhausted === true) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function scheduleQuotaResetConfirmIfNeeded(view, nowMs = Date.now()) {
     if (state.disposed) return;
     if (quotaResetTimer) { clearTimeout(quotaResetTimer); quotaResetTimer = null; }
@@ -82900,7 +82922,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             soonestFutureMs = b.resetAtMs;
             soonestKey = rKey;
           }
-        } else if (b.remainingFraction === 0) {
+        } else if ((b.remainingFraction !== null && b.remainingFraction !== undefined && Number.isFinite(Number(b.remainingFraction)) && Number(b.remainingFraction) < 1) || b.isExhausted === true) {
           if (quotaState.lastResetRequeryKey !== rKey) {
             passedKey = rKey;
           }
@@ -82912,7 +82934,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       quotaResetTimer = setTimeout(() => {
         quotaResetTimer = null;
         if (!state.disposed) {
-          void syncQuotaFromHost(false, { silent: true, source: 'reset_timer', resetKey: passedKey });
+          void syncQuotaFromHost(false, { silent: true, source: 'reset_timer', resetKey: passedKey, allowRecoveryRefresh: true });
         }
       }, 1500);
       return;
@@ -82922,7 +82944,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       quotaResetTimer = setTimeout(() => {
         quotaResetTimer = null;
         if (!state.disposed) {
-          void syncQuotaFromHost(false, { silent: true, source: 'reset_timer', resetKey: soonestKey || 'reset_future' });
+          void syncQuotaFromHost(false, { silent: true, source: 'reset_timer', resetKey: soonestKey || 'reset_future', allowRecoveryRefresh: true });
         }
       }, waitMs);
     }
@@ -82959,7 +82981,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }, interval);
   }
 
-  function onQuotaWindowFocus() {
+  function onQuotaWindowFocus(triggerSource = 'window_focus') {
     if (state.disposed || !rendererBootCompleted || !quotaStateInitialized) return;
     if (!autoQuotaRefreshEnabled) {
       quotaState.autoPaused = true;
@@ -82967,10 +82989,19 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       return;
     }
     quotaState.autoPaused = false;
+    const nowMs = Date.now();
     const fgMinMs = getAutoQuotaIntervalMs(false);
-    const elapsed = quotaState.lastFetchedAtMs ? (Date.now() - quotaState.lastFetchedAtMs) : Infinity;
-    if (elapsed >= fgMinMs && !quotaState.busy) {
-      void syncQuotaFromHost(false, { silent: true, source: 'window_focus', isBackground: false });
+    const lastRefMs = quotaState.lastSuccessAtMs || quotaState.lastFetchedAtMs;
+    const elapsed = lastRefMs ? (nowMs - lastRefMs) : Infinity;
+    const hasRecoverableState = Boolean(!quotaState.snapshot || quotaState.error || hasPassedUnfullQuotaBucket(quotaState.snapshot, nowMs));
+    const srcName = (typeof triggerSource === 'string' && triggerSource.trim()) ? triggerSource.trim() : 'window_focus';
+    if ((elapsed >= fgMinMs || hasRecoverableState) && !quotaState.busy) {
+      void syncQuotaFromHost(false, {
+        silent: true,
+        source: srcName,
+        isBackground: false,
+        ...(hasRecoverableState ? { allowRecoveryRefresh: true } : {})
+      });
     } else {
       scheduleQuotaAutoRefresh();
     }
@@ -83157,7 +83188,23 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         && autoQuotaRefreshEnabled
         && !quotaState.snapshot
       );
-      if (!allowEmptySwitchRefresh && !allowEmptyColdRetry) {
+      const allowRecoveryRefresh = Boolean(
+        meta.allowRecoveryRefresh === true
+        && autoQuotaRefreshEnabled
+        && (reqSource === 'transport_ready' || reqSource === 'window_focus' || reqSource === 'visibility_resume' || reqSource === 'reset_timer')
+        && (gateNowMs - lastQuotaRecoveryBypassAtMs) >= 60000
+        && (
+          !quotaState.snapshot
+          || Boolean(quotaState.error)
+          || hasPassedUnfullQuotaBucket(quotaState.snapshot, gateNowMs)
+        )
+        && (!quotaState.lastSuccessAtMs || (gateNowMs - quotaState.lastSuccessAtMs) >= 30000)
+      );
+      if (allowRecoveryRefresh) {
+        lastQuotaRecoveryBypassAtMs = gateNowMs;
+        meta = { ...meta, _resolvedAllowRecoveryRefresh: true };
+      }
+      if (!allowEmptySwitchRefresh && !allowEmptyColdRetry && !allowRecoveryRefresh) {
         const gateRes = rendererAutoQuotaGate.checkAndConsume({
           manual: isManual,
           source: reqSource,
@@ -83281,6 +83328,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             source: reqSource,
             ...(expectedAccountScopeKey ? { expectedAccountScopeKey } : {}),
             ...(meta.allowEmptyCacheRetry === true && !quotaState.snapshot ? { allowEmptyCacheRetry: true } : {}),
+            ...(meta._resolvedAllowRecoveryRefresh === true || meta.allowRecoveryRefresh === true ? { allowRecoveryRefresh: true } : {}),
             isGenerating: isGeneratingNow,
             hasUnsavedDraft: hasDraftNow
           };
@@ -88703,7 +88751,14 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       void refreshAccountsOverview({ silent: true, force: true });
     }
     if (typeof syncQuotaFromHost === 'function') {
-      void syncQuotaFromHost(false, { silent: true, source: 'transport_ready' });
+      const trNowMs = Date.now();
+      const needsQuotaRecovery = Boolean(!quotaState.snapshot || quotaState.error || hasPassedUnfullQuotaBucket(quotaState.snapshot, trNowMs));
+      void syncQuotaFromHost(false, {
+        silent: true,
+        source: 'transport_ready',
+        isBackground: false,
+        ...(needsQuotaRecovery ? { allowRecoveryRefresh: true } : {})
+      });
     }
   };
   const onDocVisibilitySettingsRestore = () => {
