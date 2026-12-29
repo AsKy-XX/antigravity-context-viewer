@@ -619,23 +619,42 @@ test('R17-11: right-pane-session 同显式 callId 原地合并消除 stepIndex:n
 
   const leftView = doc.createElement('div');
   leftView.setAttribute('data-testid', 'conversation-view');
-  leftView._rect = { left: 0, top: 0, width: 600, height: 800 };
+  leftView._rect = { left: 0, top: 0, width: 600, height: 800, bottom: 800 };
+  leftView.style.overflowY = 'auto';
+  leftView.clientHeight = 800;
+  leftView.scrollHeight = 2000;
+  leftView.scrollTop = 0;
   const leftMsg = doc.createElement('div');
   leftMsg.setAttribute('data-testid', 'agent-response');
   leftMsg.setAttribute('data-step-index', '15');
   leftMsg.id = 'left-step-15';
+  leftMsg._rect = { left: 0, top: 1100, width: 580, height: 80, bottom: 1180 };
   let scrolledId = null;
-  leftMsg.scrollIntoView = () => { scrolledId = 'left-step-15'; };
+  let nativeScrollCalls = 0;
+  leftView.scrollTo = ({ top }) => {
+    leftView.scrollTop = top;
+    scrolledId = 'left-step-15';
+  };
+  leftMsg.scrollIntoView = () => { nativeScrollCalls += 1; };
   leftView.appendChild(leftMsg);
 
   const rightView = doc.createElement('div');
   rightView.setAttribute('data-testid', 'conversation-view');
-  rightView._rect = { left: 640, top: 0, width: 600, height: 800 };
+  rightView._rect = { left: 640, top: 0, width: 600, height: 800, bottom: 800 };
+  rightView.style.overflowY = 'auto';
+  rightView.clientHeight = 800;
+  rightView.scrollHeight = 2000;
+  rightView.scrollTop = 0;
   const rightMsg = doc.createElement('div');
   rightMsg.setAttribute('data-testid', 'agent-response');
   rightMsg.setAttribute('data-step-index', '15');
   rightMsg.id = 'right-step-15';
-  rightMsg.scrollIntoView = () => { scrolledId = 'right-step-15'; };
+  rightMsg._rect = { left: 640, top: 1100, width: 580, height: 80, bottom: 1180 };
+  rightView.scrollTo = ({ top }) => {
+    rightView.scrollTop = top;
+    scrolledId = 'right-step-15';
+  };
+  rightMsg.scrollIntoView = () => { nativeScrollCalls += 1; };
   rightView.appendChild(rightMsg);
 
   doc.body.appendChild(leftView);
@@ -648,6 +667,9 @@ test('R17-11: right-pane-session 同显式 callId 原地合并消除 stepIndex:n
   assert.equal(jumpRes.ok, true);
   assert.equal(jumpRes.element.id, 'right-step-15');
   assert.equal(scrolledId, 'right-step-15');
+  assert.ok(rightView.scrollTop > 0);
+  assert.equal(leftView.scrollTop, 0);
+  assert.equal(nativeScrollCalls, 0);
 
   RightPane.clearNativeMessageHighlight();
 });

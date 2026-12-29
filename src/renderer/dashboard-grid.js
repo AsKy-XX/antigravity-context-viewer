@@ -2558,7 +2558,7 @@ function revealAndScrollToCockpitWidget(widgetId, { flash = true } = {}) {
     if (body && body.style.display !== 'block') btn?.click?.();
   }
   try {
-    card.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    globalThis.__AGDomUtils?.scrollTargetWithinLocalPaneScroller?.(card, { block: 'nearest', behavior: 'smooth' });
   } catch { }
   if (flash && card.classList) {
     card.classList.remove('is-widget-flash');

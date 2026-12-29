@@ -806,12 +806,22 @@ test('R32-09: Antigravity 2.43.1 /c/_new+<uuidB> 与三栏 /c/_new+<uuidA>+<uuid
   viewOnlyB.id = 'view-only-b';
   viewOnlyB.setAttribute('data-testid', 'conversation-view');
   viewOnlyB._rect = { left: 720, top: 48, width: 520, height: 700, right: 1240, bottom: 748 };
+  viewOnlyB.style.overflowY = 'auto';
+  viewOnlyB.clientHeight = 700;
+  viewOnlyB.scrollHeight = 1800;
+  viewOnlyB.scrollTop = 0;
   const msgStep7 = env2.doc.createElement('div');
   msgStep7.id = 'msg-b-step-7';
   msgStep7.setAttribute('data-testid', 'agent-response');
   msgStep7.setAttribute('data-step-index', '7');
+  msgStep7._rect = { left: 720, top: 1000, width: 500, height: 80, right: 1220, bottom: 1080 };
   let scrolledId = '';
-  msgStep7.scrollIntoView = () => { scrolledId = msgStep7.id; };
+  let nativeScrollCalls = 0;
+  viewOnlyB.scrollTo = ({ top }) => {
+    viewOnlyB.scrollTop = top;
+    scrolledId = msgStep7.id;
+  };
+  msgStep7.scrollIntoView = () => { nativeScrollCalls += 1; };
   viewOnlyB.appendChild(msgStep7);
   env2.doc.body.appendChild(viewOnlyB);
 
@@ -825,6 +835,8 @@ test('R32-09: Antigravity 2.43.1 /c/_new+<uuidB> 与三栏 /c/_new+<uuidA>+<uuid
   assert.equal(jumpRes.ok, true);
   assert.strictEqual(jumpRes.element, msgStep7);
   assert.equal(scrolledId, 'msg-b-step-7');
+  assert.ok(viewOnlyB.scrollTop > 0);
+  assert.equal(nativeScrollCalls, 0);
   assert.strictEqual(AGRightPaneSession.getActiveNativeFlashElement(), msgStep7);
   AGRightPaneSession.clearNativeMessageHighlight();
 
