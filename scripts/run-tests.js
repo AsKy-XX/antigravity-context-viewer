@@ -617,7 +617,8 @@ const TEST_FILES = [
   'tests/meter-storage-truncation-scrollbar-and-sidebar-rescue.test.js',
   'tests/meter-subagent-parent-quota-rollup.test.js',
   'tests/meter-w80-issues-619-620-622-623-625-626.test.js',
-  'tests/meter-perf-storage-renderer-ime.test.js'
+  'tests/meter-perf-storage-renderer-ime.test.js',
+  'tests/meter-issue649-t3code-acp-discovery.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);
