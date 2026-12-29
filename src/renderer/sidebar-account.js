@@ -168,6 +168,8 @@ function createSidebarAccountController(deps = {}) {
   let resizeObserver = null;
   let resizeRaf = null;
   let observedParentEl = null;
+  let observedHostEl = null;
+  let observedSidebarEl = null;
   let sidebarStateObserver = null;
   let sidebarStateRaf = null;
   let observedSidebarToggleEl = null;
@@ -1607,9 +1609,11 @@ function createSidebarAccountController(deps = {}) {
   --sa-hover: rgba(255, 255, 255, 0.08);
   --sa-active: rgba(255, 255, 255, 0.12);
   --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.92)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.92)) 36%);
+  --sa-integrated-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
   --sa-pop-ring: var(--ag-host-border, rgba(255, 255, 255, 0.07));
   --sa-pop-inner-ring: rgba(255, 255, 255, 0.025);
   --sa-pop-shadow: 0 28px 72px -8px rgba(0, 0, 0, 0.68), 0 12px 28px -4px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(0, 0, 0, 0.30);
+  --sa-docked-shadow: 0 -24px 64px -10px rgba(0, 0, 0, 0.56), 0 -10px 26px -6px rgba(0, 0, 0, 0.38), 0 -2px 8px rgba(0, 0, 0, 0.22);
   --sa-pill-bg: rgba(255, 255, 255, 0.08);
   --sa-border: var(--ag-host-border, rgba(255, 255, 255, 0.065));
   --sa-text: #f4f4f6;
@@ -1670,9 +1674,11 @@ function createSidebarAccountController(deps = {}) {
   --sa-hover: rgba(0, 0, 0, 0.05);
   --sa-active: rgba(0, 0, 0, 0.08);
   --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(248, 250, 252, 0.94)) 24%, var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.94)) 76%);
+  --sa-integrated-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
   --sa-pop-ring: var(--ag-host-border, rgba(15, 23, 42, 0.08));
   --sa-pop-inner-ring: rgba(255, 255, 255, 0.45);
   --sa-pop-shadow: 0 24px 60px -8px rgba(15, 23, 42, 0.18), 0 8px 22px -4px rgba(15, 23, 42, 0.09);
+  --sa-docked-shadow: 0 -20px 60px -10px rgba(15, 23, 42, 0.14), 0 -8px 20px -6px rgba(15, 23, 42, 0.08), 0 -2px 6px rgba(15, 23, 42, 0.04);
   --sa-pill-bg: rgba(9, 9, 11, 0.065);
   --sa-border: var(--ag-host-border, rgba(15, 23, 42, 0.075));
   --sa-text: #18181b;
@@ -1723,9 +1729,11 @@ function createSidebarAccountController(deps = {}) {
   --sa-hover: rgba(255, 255, 255, 0.08);
   --sa-active: rgba(255, 255, 255, 0.12);
   --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.94)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.94)) 36%);
+  --sa-integrated-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
   --sa-pop-ring: var(--ag-host-border, rgba(255, 255, 255, 0.07));
   --sa-pop-inner-ring: rgba(255, 255, 255, 0.025);
   --sa-pop-shadow: 0 28px 72px -8px rgba(0, 0, 0, 0.68), 0 12px 28px -4px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(0, 0, 0, 0.30);
+  --sa-docked-shadow: 0 -24px 64px -10px rgba(0, 0, 0, 0.56), 0 -10px 26px -6px rgba(0, 0, 0, 0.38), 0 -2px 8px rgba(0, 0, 0, 0.22);
   --sa-pill-bg: rgba(255, 255, 255, 0.08);
   --sa-border: var(--ag-host-border, rgba(255, 255, 255, 0.065));
   --sa-text: var(--ag-panel-popover-fg, #f4f4f6);
@@ -1812,6 +1820,16 @@ function createSidebarAccountController(deps = {}) {
   background: color-mix(in srgb, var(--ag-host-fg, #ffffff) 4%, transparent);
   border-color: color-mix(in srgb, var(--sa-accent) 20%, var(--sa-border));
   box-shadow: none;
+}
+.sa-anchor.is-open.is-docked .sa-row {
+  position: relative;
+  background: var(--sa-integrated-bg);
+  border-radius: 0 0 12px 12px;
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--sa-border) var(--sa-pop-ring) var(--sa-pop-ring) var(--sa-pop-ring);
+  box-shadow: none;
+  transition: none;
 }
 .sa-avatar-btn {
   appearance: none;
@@ -2535,6 +2553,34 @@ ${sharedTierBadgeCss}
   backdrop-filter: blur(10px) saturate(1.18);
   -webkit-backdrop-filter: blur(10px) saturate(1.18);
 }
+.sa-popover.is-docked {
+  background: var(--sa-integrated-bg);
+  border-radius: 12px 12px 0 0;
+  border-top: 1px solid var(--sa-pop-ring);
+  border-left: 1px solid var(--sa-pop-ring);
+  border-right: 1px solid var(--sa-pop-ring);
+  border-bottom: none;
+  box-shadow: var(--sa-docked-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  clip-path: inset(-120px -120px 0px -120px);
+  transform-origin: bottom center;
+  transform: translate3d(0, 6px, 0) scaleY(0.96);
+}
+.sa-popover.is-docked.is-open {
+  transform: translate3d(0, 0, 0) scaleY(1);
+}
+.sa-popover.is-docked.is-closing {
+  transform: translate3d(0, 6px, 0) scaleY(0.96);
+}
+.sa-popover.is-docked > .sa-pop-ring {
+  display: none;
+}
+:host([data-thinking-active="true"]) .sa-popover.is-docked,
+:host-context(html[data-ag-thinking-active="true"]) .sa-popover.is-docked {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 .sa-pop-ring {
   position: absolute;
   inset: 0;
@@ -2582,7 +2628,7 @@ ${sharedTierBadgeCss}
 #ag-sa-pop-api-val {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 118px;
+  max-width: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3490,9 +3536,11 @@ ${sharedTierBadgeCss}
 :host([data-panel-tone="dark"]):host-context(body[data-ag-lite-mode="true"]),
 :host([data-thinking-active="true"][data-panel-tone="dark"]):host-context(body[data-ag-lite-mode="true"]) {
   --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-integrated-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
   --sa-pop-ring: var(--ag-host-border, rgba(255, 255, 255, 0.08));
   --sa-pop-inner-ring: transparent;
   --sa-pop-shadow: none;
+  --sa-docked-shadow: none;
   --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
   --sa-quota-card-border: var(--sa-pop-ring);
   --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
@@ -3518,9 +3566,11 @@ ${sharedTierBadgeCss}
 :host([data-thinking-active="true"][data-theme="light"]:not([data-panel-tone="dark"])):host-context(body[data-ag-lite-mode="true"]),
 :host([data-thinking-active="true"][data-panel-tone="light"]):host-context(body[data-ag-lite-mode="true"]) {
   --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
+  --sa-integrated-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
   --sa-pop-ring: var(--ag-host-border, rgba(15, 23, 42, 0.09));
   --sa-pop-inner-ring: transparent;
   --sa-pop-shadow: none;
+  --sa-docked-shadow: none;
   --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
   --sa-quota-card-border: var(--sa-pop-ring);
   --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
@@ -3567,6 +3617,17 @@ ${sharedTierBadgeCss}
   -webkit-backdrop-filter: none !important;
   box-shadow: 0 0 0 1px var(--sa-pop-ring) !important;
   transform: none !important;
+}
+:host([data-ag-lite-mode="true"]) .sa-popover.is-docked,
+:host([data-ag-lite-mode="true"]) .sa-popover.is-docked.is-open,
+:host([data-ag-lite-mode="true"]) .sa-popover.is-docked.is-closing,
+:host-context(html[data-ag-lite-mode="true"]) .sa-popover.is-docked,
+:host-context(html[data-ag-lite-mode="true"]) .sa-popover.is-docked.is-open,
+:host-context(html[data-ag-lite-mode="true"]) .sa-popover.is-docked.is-closing,
+:host-context(body[data-ag-lite-mode="true"]) .sa-popover.is-docked,
+:host-context(body[data-ag-lite-mode="true"]) .sa-popover.is-docked.is-open,
+:host-context(body[data-ag-lite-mode="true"]) .sa-popover.is-docked.is-closing {
+  box-shadow: none !important;
 }
 :host([data-ag-lite-mode="true"]) .sa-lw-viewport,
 :host-context(html[data-ag-lite-mode="true"]) .sa-lw-viewport,
@@ -3945,8 +4006,8 @@ ${sharedTierBadgeCss}
     return { vw, vh, minX, maxX, minY, maxY };
   }
 
-  function resolveExpandedLeftSidebarRect() {
-    if (compactMode || !hostEl) return null;
+  function resolveExpandedLeftSidebarElement() {
+    if (!hostEl) return null;
     try {
       const matched = typeof hostEl.closest === 'function'
         ? hostEl.closest('[data-sidebar="sidebar"], [data-testid="sidebar"], [data-testid="left-sidebar"], aside, nav, .agy-sheet')
@@ -3954,7 +4015,7 @@ ${sharedTierBadgeCss}
       if (matched && typeof matched.getBoundingClientRect === 'function') {
         const sr = matched.getBoundingClientRect();
         if (sr && sr.left <= 16 && sr.width >= 180 && sr.width <= 420 && sr.height > 0) {
-          return sr;
+          return matched;
         }
       }
       let cur = hostEl.parentElement;
@@ -3962,7 +4023,7 @@ ${sharedTierBadgeCss}
         if (typeof cur.getBoundingClientRect === 'function') {
           const sr = cur.getBoundingClientRect();
           if (sr && sr.left <= 16 && sr.width >= 180 && sr.width <= 420 && sr.height > 0) {
-            return sr;
+            return cur;
           }
         }
         cur = cur.parentElement;
@@ -3971,18 +4032,146 @@ ${sharedTierBadgeCss}
     return null;
   }
 
+  function resolveExpandedLeftSidebarRect() {
+    if (compactMode || !hostEl) return null;
+    try {
+      const el = resolveExpandedLeftSidebarElement();
+      if (el && typeof el.getBoundingClientRect === 'function') {
+        return el.getBoundingClientRect();
+      }
+    } catch { }
+    return null;
+  }
+
+  function syncDockedState(isDocked) {
+    const docked = Boolean(isDocked);
+    const anchorEl = shadowRoot?.getElementById?.('ag-sa-anchor') || null;
+    const pop = getPopEl('ag-sa-popover');
+    const nodes = [pop, popoverHostEl, anchorEl];
+    for (let i = 0; i < nodes.length; i += 1) {
+      const node = nodes[i];
+      if (!node) continue;
+      node.classList?.toggle?.('is-docked', docked);
+      if (docked) setAttrIfChanged(node, 'data-docked', 'true');
+      else removeAttrIfPresent(node, 'data-docked');
+    }
+  }
+
+  function syncResizeObserverTargets() {
+    if (disposed || !hostEl || !hostEl.parentElement || typeof ResizeObserver !== 'function') return;
+    if (!resizeObserver) {
+      try {
+        resizeObserver = new ResizeObserver(() => {
+          if (disposed) return;
+          if (isDocHidden()) {
+            pendingCompactSync = true;
+            return;
+          }
+          const flushResize = () => {
+            resizeRaf = null;
+            if (disposed || isDocHidden()) return;
+            updateCompactAttr();
+            if (menuOpen) positionPopover();
+            if (quotaCardOpen) positionQuotaCard();
+            if (hoveredQuotaArc) positionQuotaTooltip();
+          };
+          if (typeof requestAnimationFrame === 'function') {
+            if (resizeRaf !== null) return;
+            resizeRaf = requestAnimationFrame(flushResize);
+          } else {
+            flushResize();
+          }
+        });
+      } catch {
+        resizeObserver = null;
+      }
+    }
+    if (!resizeObserver) return;
+    const nextParent = hostEl.parentElement;
+    const nextSidebar = resolveExpandedLeftSidebarElement();
+    if (
+      observedParentEl !== nextParent
+      || observedHostEl !== hostEl
+      || observedSidebarEl !== nextSidebar
+    ) {
+      try {
+        resizeObserver.disconnect();
+        resizeObserver.observe(nextParent);
+        if (hostEl !== nextParent) resizeObserver.observe(hostEl);
+        if (nextSidebar && nextSidebar !== nextParent && nextSidebar !== hostEl) {
+          resizeObserver.observe(nextSidebar);
+        }
+        observedParentEl = nextParent;
+        observedHostEl = hostEl;
+        observedSidebarEl = nextSidebar;
+      } catch { }
+    }
+  }
+
   function positionPopover(explicitAnchor = null) {
     if (!shadowRoot) return;
     const pop = getPopEl('ag-sa-popover');
+    const anchorEl = shadowRoot.getElementById('ag-sa-anchor');
+    const rowEl = shadowRoot.querySelector?.('.sa-row') || anchorEl;
     const activeAnchor = (explicitAnchor && typeof explicitAnchor.getBoundingClientRect === 'function')
       ? explicitAnchor
       : ((menuAnchorOverride && menuAnchorOverride.isConnected !== false && typeof menuAnchorOverride.getBoundingClientRect === 'function')
         ? menuAnchorOverride
-        : (shadowRoot.getElementById('ag-sa-anchor') || shadowRoot.getElementById('ag-sa-trigger')));
+        : (anchorEl || shadowRoot.getElementById('ag-sa-trigger')));
     if (!pop || !activeAnchor || !menuOpen) return;
     try {
       const rect = activeAnchor.getBoundingClientRect?.();
       const bounds = resolveFloatingViewportBounds(activeAnchor);
+      const isSidebarDocked = Boolean(!explicitAnchor && !menuAnchorOverride && !compactMode);
+      const rowRect = isSidebarDocked ? (rowEl?.getBoundingClientRect?.() || rect) : null;
+      const spaceAboveRow = rowRect ? (rowRect.top - bounds.minY) : 0;
+      const dockedUp = Boolean(
+        isSidebarDocked
+        && rowRect
+        && rowRect.width >= 136
+        && spaceAboveRow >= 140
+      );
+
+      syncDockedState(dockedUp);
+
+      if (dockedUp) {
+        const roundPx2 = (n) => Math.round(Number(n) * 100) / 100;
+        const left = Math.max(0, roundPx2(rowRect.left));
+        const rightEdge = Math.min(bounds.vw, roundPx2(rowRect.right));
+        const popW = Math.max(136, roundPx2(rightEdge - left));
+        const rowTop = roundPx2(rowRect.top);
+        const availAbove = Math.max(120, Math.floor(rowTop - bounds.minY));
+
+        pop.style.width = `${popW}px`;
+        pop.style.maxWidth = `${popW}px`;
+        pop.style.maxHeight = `${availAbove}px`;
+        const preRect = pop.getBoundingClientRect?.();
+        const rawH = Number(pop.offsetHeight) > 0
+          ? Number(pop.offsetHeight)
+          : (Number(preRect?.height) > 0 ? Number(preRect.height) : 340);
+        const measuredH = Math.max(100, Math.min(availAbove, Math.round(rawH)));
+        const bottom = roundPx2(bounds.vh - rowTop);
+        const finalTop = Math.max(bounds.minY, roundPx2(rowTop - measuredH));
+
+        pop.style.left = `${left}px`;
+        pop.style.bottom = `${bottom}px`;
+        pop.style.top = 'auto';
+        if (popoverHostEl) {
+          popoverHostEl.hidden = false;
+          popoverHostEl.style.left = `${left}px`;
+          popoverHostEl.style.top = `${finalTop}px`;
+          popoverHostEl.style.bottom = 'auto';
+          popoverHostEl.style.right = 'auto';
+          popoverHostEl.style.width = `${popW}px`;
+          popoverHostEl.style.height = `${measuredH}px`;
+          popoverHostEl.style.pointerEvents = 'auto';
+          popoverHostEl.style.webkitAppRegion = 'no-drag';
+          popoverHostEl.style.appRegion = 'no-drag';
+        }
+        return;
+      }
+
+      pop.style.maxWidth = '';
       const isSidebarAnchored = Boolean(!explicitAnchor && !menuAnchorOverride)
         || Boolean(activeAnchor === hostEl || shadowRoot.contains?.(activeAnchor));
       const sidebarRect = isSidebarAnchored ? resolveExpandedLeftSidebarRect() : null;
@@ -4228,6 +4417,8 @@ ${sharedTierBadgeCss}
       popoverHostEl.style.appRegion = 'no-drag';
     }
     syncTheme();
+    updateCompactAttr();
+    syncResizeObserverTargets();
 
     render(false, { animateOpen: true });
 
@@ -4291,8 +4482,12 @@ ${sharedTierBadgeCss}
       }
       if (!menuOpen && pop) {
         pop.classList.remove('is-open', 'is-closing', 'is-language-mode');
+        pop.style.maxWidth = '';
         pop.inert = true;
         pop.hidden = true;
+      }
+      if (!menuOpen) {
+        syncDockedState(false);
       }
       if (!menuOpen && popoverHostEl) {
         popoverHostEl.hidden = true;
@@ -7190,38 +7385,7 @@ ${sharedTierBadgeCss}
     }
 
     if (mountedOk && typeof ResizeObserver === 'function' && hostEl.parentElement) {
-      if (!resizeObserver) {
-        try {
-          resizeObserver = new ResizeObserver(() => {
-            if (disposed) return;
-            if (isDocHidden()) {
-              pendingCompactSync = true;
-              return;
-            }
-            const flushResize = () => {
-              resizeRaf = null;
-              if (disposed || isDocHidden()) return;
-              updateCompactAttr();
-              if (menuOpen) positionPopover();
-              if (quotaCardOpen) positionQuotaCard();
-              if (hoveredQuotaArc) positionQuotaTooltip();
-            };
-            if (typeof requestAnimationFrame === 'function') {
-              if (resizeRaf !== null) return;
-              resizeRaf = requestAnimationFrame(flushResize);
-            } else {
-              flushResize();
-            }
-          });
-        } catch { }
-      }
-      if (resizeObserver && observedParentEl !== hostEl.parentElement) {
-        try {
-          resizeObserver.disconnect();
-          resizeObserver.observe(hostEl.parentElement);
-          observedParentEl = hostEl.parentElement;
-        } catch { }
-      }
+      syncResizeObserverTargets();
     }
     if (mountedOk && typeof MutationObserver === 'function' && typeof document !== 'undefined') {
       const existingTargetsConnected = Boolean(
@@ -7727,6 +7891,8 @@ ${sharedTierBadgeCss}
     try { resizeObserver?.disconnect?.(); } catch { }
     resizeObserver = null;
     observedParentEl = null;
+    observedHostEl = null;
+    observedSidebarEl = null;
     try { sidebarStateObserver?.disconnect?.(); } catch { }
     sidebarStateObserver = null;
     observedSidebarToggleEl = null;

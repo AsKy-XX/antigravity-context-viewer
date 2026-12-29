@@ -5541,20 +5541,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: nowrap;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 4px;
+      row-gap: 5px;
       min-width: 0;
       margin-top: 8px;
       padding-top: 7px;
       border-top: 1px solid var(--ag-cp-line);
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--ag-cp-faint);
     }
     #${COMPACT_ROOT_ID} .ag-cp-foot-left {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       min-width: 0;
+      max-width: 100%;
       flex: 0 1 auto;
       white-space: nowrap;
     }
@@ -5612,7 +5614,8 @@
       min-inline-size: 0;
       block-size: 22px;
       height: 22px;
-      padding: 0 8px;
+      padding: 0 5px;
+      gap: 3px;
       border-radius: 6px;
       flex: 0 0 auto;
       white-space: nowrap;
@@ -5624,7 +5627,7 @@
       align-items: center;
       justify-content: flex-end;
       flex-wrap: nowrap;
-      gap: 5px;
+      gap: 3px;
       margin-inline-start: auto;
       flex: 0 1 auto;
       min-width: 0;
@@ -5634,23 +5637,33 @@
       margin-left: 0;
       min-width: 0;
       flex: 0 1 auto;
-      max-width: 190px;
+      max-width: 100%;
       overflow: hidden;
     }
     #${COMPACT_ROOT_ID} .ag-cp-star-pill {
       height: 22px;
       min-height: 22px;
       max-height: 22px;
+      padding: 0 3px;
+      gap: 2px;
       border-radius: 6px;
+      font-size: 10px;
+      line-height: 20px;
       flex: 0 1 auto;
       flex-shrink: 1;
       min-width: 0;
       max-width: 100%;
       overflow: hidden;
     }
+    #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-gh-logo {
+      width: 11px;
+      height: 11px;
+    }
     #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-corner-seg-btn {
       min-width: 0;
       max-width: 100%;
+      padding: 0 1px;
+      gap: 2.5px;
       overflow: hidden;
     }
     #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-corner-seg-btn > span {
@@ -5666,7 +5679,7 @@
     #${COMPACT_ROOT_ID} .acv-qp-group.acv-qp-compact {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       flex: 0 0 auto;
       vertical-align: middle;
     }
@@ -7224,17 +7237,17 @@
     html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"]:hover:not(:active):not([data-pressing="true"]){background:rgba(24,24,27,0.10)!important;color:var(--ag-host-fg,#18181b)!important}
     html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"]:active,html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"][data-pressing="true"]{background:rgba(24,24,27,0.14)!important;color:var(--ag-host-fg,#09090b)!important;transform:scale(0.88)!important}
     html body #${FALLBACK_OVERVIEW_TOGGLE_ID} svg{display:block;width:16px;height:16px;flex-shrink:0;color:inherit!important;pointer-events:none}
-    #${FALLBACK_OVERVIEW_SHELL_ID}{position:fixed;right:0;top:var(--ag-fb-ov-top,44px);bottom:0;width:310px;max-width:min(320px,42vw);z-index:48;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;background:var(--ag-host-bg, var(--ag-panel-surface, #18181a));color:var(--ag-host-fg, #e6edf3);border-left:1px solid var(--ag-host-border, rgba(128,128,128,0.18));box-shadow:-4px 0 16px rgba(0,0,0,0.12);font-family:var(--ag-host-font-family,"Google Sans Flex","Google Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif);-webkit-font-smoothing:antialiased}
+    #${FALLBACK_OVERVIEW_SHELL_ID}{position:fixed;right:10px;top:calc(var(--ag-fb-ov-top,44px) + 8px);bottom:auto;width:310px;max-width:min(320px,calc(100vw - 20px));max-height:calc(100vh - var(--ag-fb-ov-top,44px) - 20px);z-index:48;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:12px;border:1px solid var(--ag-host-border, rgba(255,255,255,0.08));background:color-mix(in srgb, var(--ag-host-bg, var(--ag-panel-surface, #18181a)) 72%, var(--ag-panel-popover-bg, #28282c) 28%);color:var(--ag-host-fg, #e6edf3);box-shadow:0 20px 52px -12px rgba(0,0,0,0.58),0 8px 20px -6px rgba(0,0,0,0.36);font-family:var(--ag-host-font-family,"Google Sans Flex","Google Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif);-webkit-font-smoothing:antialiased}
     #${FALLBACK_OVERVIEW_SHELL_ID}[hidden]{display:none!important}
-    #${FALLBACK_OVERVIEW_SHELL_ID}[data-theme="light"]{background:var(--ag-host-bg, var(--ag-panel-surface, #ffffff));color:var(--ag-host-fg, #18181b);border-left-color:var(--ag-host-border, rgba(24,24,27,0.14));box-shadow:-4px 0 16px rgba(0,0,0,0.08)}
-    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-hdr{height:34px;padding:0 10px 0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--ag-host-border, rgba(128,128,128,0.14));flex:0 0 auto;box-sizing:border-box;user-select:none}
+    #${FALLBACK_OVERVIEW_SHELL_ID}[data-theme="light"]{background:color-mix(in srgb, var(--ag-host-bg, var(--ag-panel-surface, #f8fafc)) 20%, var(--ag-panel-popover-bg, #ffffff) 80%);color:var(--ag-host-fg, #18181b);border-color:var(--ag-host-border, rgba(24,24,27,0.10));box-shadow:0 18px 44px -12px rgba(15,23,42,0.16),0 6px 16px -6px rgba(15,23,42,0.08)}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-hdr{height:32px;padding:0 8px 0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid color-mix(in srgb, var(--ag-host-border, rgba(128,128,128,0.14)) 75%, transparent);flex:0 0 auto;box-sizing:border-box;user-select:none}
     #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-title{font-size:12px;font-weight:500;color:var(--ag-host-fg-secondary,rgba(180,186,196,0.88))}
     #${FALLBACK_OVERVIEW_SHELL_ID}[data-theme="light"] .ag-fb-ov-title{color:var(--ag-host-fg-secondary,rgba(63,63,70,0.86))}
     #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-close{appearance:none;width:22px;height:22px;padding:0;border:none;border-radius:5px;background:transparent;color:var(--ag-host-fg-muted,rgba(160,166,178,0.85));font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;outline:none;transition:background-color 110ms ease,color 110ms ease,transform 85ms cubic-bezier(0.2,0,0,1)}
     #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-close:hover{background:rgba(255,255,255,0.09);color:var(--ag-host-fg,#f4f4f5)}
     #${FALLBACK_OVERVIEW_SHELL_ID}[data-theme="light"] .ag-fb-ov-close:hover{background:rgba(24,24,27,0.08);color:var(--ag-host-fg,#18181b)}
     #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-close:active{transform:scale(0.9)}
-    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-scroll{flex:0 1 auto;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden}
     #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-scroll > #${COMPACT_ROOT_ID}{border-bottom:none!important;margin-bottom:0}
     @media (prefers-reduced-motion:reduce){html body #${FALLBACK_OVERVIEW_TOGGLE_ID},#${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-close{transition:none!important}}
   `;
@@ -13093,15 +13106,11 @@
     function shouldMountFallbackWhenNativeTogglePresent(ovBtn, isCompact) {
       if (!enableFallbackOverviewShell || !isCompact || !ovBtn) return false;
       if (findNativeOverviewPanel(doc)) return false;
-      const pressedOrOpen = ovBtn.getAttribute?.('aria-pressed') === 'true'
+      return Boolean(
+        ovBtn.getAttribute?.('aria-pressed') === 'true'
         || ovBtn.getAttribute?.('data-state') === 'open'
-        || ovBtn.getAttribute?.('data-active') === 'true';
-      if (pressedOrOpen) return true;
-      if (typeof doc.querySelector === 'function') {
-        const collapsedHostOrPanel = doc.querySelector('[data-testid="overview-panel-host"], [data-testid="overview-panel"]');
-        if (collapsedHostOrPanel && !isFallbackOverviewShellNode(collapsedHostOrPanel)) return true;
-      }
-      return false;
+        || ovBtn.getAttribute?.('data-active') === 'true'
+      );
     }
 
     function syncFallbackOverviewCompanion(targetParent, isCompact, nextMountMode, lang, copy, theme, ovBtnRef = null) {
