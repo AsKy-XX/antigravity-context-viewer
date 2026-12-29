@@ -2260,7 +2260,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
         const hasSavedOverrides = savedOverrides && typeof savedOverrides === 'object' && !Array.isArray(savedOverrides) && Object.keys(savedOverrides).length > 0;
         bootRestoreTask = cloudCodeProxy.startBootRestore({
           overrides: !savedSettings?.cloudCodeContextProxyEnabled ? {} : hasSavedOverrides ? savedOverrides : { '*': DEFAULT_CONTEXT_OVERRIDE_SPEC },
-          autoRebind: savedSettings?.cloudCodeContextAutoRebind === true,
+          autoRebind: Boolean(savedSettings?.cloudCodeContextAutoRebind || modelsEnabled),
           syncLs: true,
           rpcOptions: buildCloudCodeRpcOptions({ yieldToHostFixedProxy: true }),
           ...(Array.isArray(options.cloudCodeBootRetryDelaysMs) ? { retryDelaysMs: options.cloudCodeBootRetryDelaysMs } : {}),
@@ -2870,7 +2870,33 @@ export async function bootNativeSidecarRuntime(options = {}) {
           : (payload?.save
             ? models.saveConfig(payload.save, options.modelSettingsFile)
             : models.panelConfig(models.readConfig(options.modelSettingsFile)));
-        if (payload?.save || payload?.saveQuickEffort) {
+        if (payload?.ensureBound === true) {
+          const fullConfig = models.readConfig(options.modelSettingsFile);
+          cloudCodeProxy.updateCustomModels?.(fullConfig);
+          modelsEnabled = models.createModels(fullConfig).enabled;
+          if (modelsEnabled) {
+            const current = cloudCodeProxy.getStatus();
+            if (!current.running || !current.proxyActive) {
+              await cloudCodeProxy.applyConfig?.({
+                enabled: true,
+                overrides: current.overrides || {},
+                autoRebind: Boolean(getPluginSettings({ stateDir: effectiveStateDir })?.cloudCodeContextAutoRebind || modelsEnabled),
+                syncLs: true,
+                skipProbe: true,
+                rpcOptions: buildCloudCodeRpcOptions()
+              });
+            }
+            if (typeof cloudCodeProxy.ensureLanguageServerBound === 'function') {
+              await cloudCodeProxy.ensureLanguageServerBound({
+                ...buildCloudCodeRpcOptions(),
+                minIntervalMs: 2500,
+                force: true,
+                refreshModelCatalog: true
+              });
+            }
+          }
+          clearSnapshotSubCache();
+        } else if (payload?.save || payload?.saveQuickEffort) {
           const fullConfig = models.readConfig(options.modelSettingsFile);
           cloudCodeProxy.updateCustomModels?.(fullConfig);
           modelsEnabled = models.createModels(fullConfig).enabled;
@@ -2879,7 +2905,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
             await cloudCodeProxy.applyConfig?.({
               enabled: true,
               overrides: current.overrides || {},
-              autoRebind: Boolean(getPluginSettings({ stateDir: effectiveStateDir })?.cloudCodeContextAutoRebind),
+              autoRebind: Boolean(getPluginSettings({ stateDir: effectiveStateDir })?.cloudCodeContextAutoRebind || modelsEnabled),
               syncLs: true,
               skipProbe: true,
               rpcOptions: buildCloudCodeRpcOptions()
