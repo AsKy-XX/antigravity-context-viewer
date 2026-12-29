@@ -34,7 +34,7 @@
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
 
-<p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/hero.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/hero.webp" width="1040" alt="Live Antigravity desktop three-pane interface with 12-card Full Studio" /></a></p>
+<p align="center"><a href="../assets/feature-compact-en.webp"><img src="../assets/feature-compact-en.webp" width="1040" alt="Real Antigravity desktop capture in Compact Mode showing the embedded right-side Overview Context and Quota panel, dual-row composer status bar, and floating navigation capsule" /></a></p>
 
 <a id="tour"></a>
 
@@ -42,11 +42,11 @@
 
 All screenshots are 1:1 live captures from the desktop client using fictional accounts and workspaces. Open any image for a larger view.
 
-### Compact Mode — Everyday Minimal View
+### Full Studio — 12-Card Customizable Workbench
 
-Prefer a quiet chat window without the 12-card studio? Compact Mode embeds the live **Context** breakdown, auto-compact threshold, and **5H/7D Quota** directly inside the native right-side Overview panel, paired with the dual-row composer status bar and floating navigation capsule.
+Need deep diagnostics? Switch to Full Studio to open all 12 resizable, reorderable telemetry cards — from WizTree context drill-down and request cost ledgers to execution traces and multi-agent collaboration — right alongside your chat.
 
-<p align="center"><a href="../assets/feature-compact-en.webp"><img src="../assets/feature-compact-en.webp" width="960" alt="Real Antigravity desktop capture in Compact Mode showing the embedded right-side Overview Context and Quota panel, dual-row composer status bar, and floating navigation capsule" /></a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/hero.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/hero.webp" width="960" alt="Live Antigravity desktop three-pane interface with 12-card Full Studio" /></a></p>
 
 ### 01　Trace a request to its source
 

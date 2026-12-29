@@ -34,7 +34,7 @@
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
 
-<p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/zh-CN/hero.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/zh-CN/hero.webp" width="1040" alt="Antigravity 真实桌面客户端三栏界面与十二卡工作台" /></a></p>
+<p align="center"><a href="../assets/feature-compact-zh-CN.webp"><img src="../assets/feature-compact-zh-CN.webp" width="1040" alt="Antigravity 真实桌面客户端精简界面实拍，展示右侧原生概览栏中的上下文拆解、自动压缩阈值、5H/7D 额度、输入框双排状态栏与悬浮导航胶囊" /></a></p>
 
 <a id="tour"></a>
 
@@ -42,11 +42,11 @@
 
 全部配图均为真实桌面客户端 1:1 实拍, 演示数据使用虚构账号和工作区. 点击图片可查看大图.
 
-### 精简界面 — 嵌入原生概览栏的日常视图
+### 完整界面 — 十二卡可定制工作台
 
-不想常驻展开十二卡工作台时，可切换至精简模式. 插件会直接嵌入原生右侧「概览」面板，一屏展示上下文占用分类拆解、自动压缩阈值、已修改文件、5H/7D 实时额度与创世铭牌，并保留输入框双排状态栏与右侧悬浮导航胶囊.
+需要深度排查时，可切换至完整模式. 在对话旁并排展开十二张可自由拖拽排序与调宽的监控卡片，覆盖上下文 WizTree 下钻、请求成本台账、执行轨迹与多代理协同.
 
-<p align="center"><a href="../assets/feature-compact-zh-CN.webp"><img src="../assets/feature-compact-zh-CN.webp" width="960" alt="Antigravity 真实桌面客户端精简界面实拍，展示右侧原生概览栏中的上下文拆解、自动压缩阈值、5H/7D 额度、输入框双排状态栏与悬浮导航胶囊" /></a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/zh-CN/hero.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/zh-CN/hero.webp" width="960" alt="Antigravity 真实桌面客户端三栏界面与十二卡工作台" /></a></p>
 
 ### 01　从上下文占用追到原文
 
