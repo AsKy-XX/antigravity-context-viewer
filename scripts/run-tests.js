@@ -92,6 +92,7 @@ const TEST_FILES = [
   'tests/meter-integration-wiring.test.js',
   'tests/meter-insights-and-profile.test.js',
   'tests/meter-usage-report-security.test.js',
+  'tests/meter-usage-report-export-v2.test.js',
   'tests/meter-issue228-unattributed-model.test.js',
   'tests/meter-motion-polish.test.js',
   'tests/meter-theme-switch-browser.test.js',
@@ -707,6 +708,7 @@ const SERIAL_PERF_TESTS = new Set([
   'tests/rsi-r33-host-settings-perf.test.js',
   'tests/meter-splitter-geometry-browser.test.js',
   'tests/meter-ui-feedback-audit.test.js',
+  'tests/meter-usage-report-export-v2.test.js',
   'tests/meter-issue445-dynbg-webgl-loop.test.js'
 ]);
 

@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Dışa aktarıldı: {file}",
   "usageReport.toastPromptCopied": "Temizlenmiş istem panoya kopyalandı; yeni boş bir sohbete yapıştırın",
   "usageReport.toastPromptPrefilled": "Boş yeni sohbete dolduruldu ve odaklandı (asla otomatik gönderilmez). Kontrol edip elle gönderin.",
-  "usageReport.toastRenderBusy": "Başka bir dışa aktarım zaten sürüyor; lütfen bekleyin"
+  "usageReport.toastRenderBusy": "Başka bir dışa aktarım zaten sürüyor; lütfen bekleyin",
+  "usageReport.copySummaryCardBtn": "HD Özet Kartını Kopyala (4:5)",
+  "usageReport.exportStageDialog": "Sistem iletişim kutusundan kayıt konumunu seçin…",
+  "usageReport.exportStagePreparing": "Rapor verileri hazırlanıyor…",
+  "usageReport.exportStageComposing": "Yüksek kaliteli yerleşim oluşturuluyor…",
+  "usageReport.exportStageRendering": "Yüksek çözünürlüklü kareler işleniyor…",
+  "usageReport.exportStageRenderingPage": "Sayfa {cur}/{total} işleniyor…",
+  "usageReport.exportStageWriting": "Dosya güvenli şekilde kaydediliyor…",
+  "usageReport.exportCancelBtn": "Dışa aktarmayı iptal et",
+  "usageReport.exportRevealBtn": "Klasörde göster",
+  "usageReport.toastCopiedSummaryCard": "4:5 HD özet kartı panoya kopyalandı (tam rapor için PNG İndir seçeneğini kullanın)",
+  "usageReport.toastExportLocked": "Hedef dosya başka bir uygulamada açık. Kapatıp tekrar deneyin veya başka bir dosya adı seçin.",
+  "usageReport.toastPrintOpened": "Sistem yazdırma önizlemesi açıldı"
 }

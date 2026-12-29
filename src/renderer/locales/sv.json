@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Exporterad: {file}",
   "usageReport.toastPromptCopied": "Rensad prompt kopierad till urklipp; klistra in i en ny tom chatt",
   "usageReport.toastPromptPrefilled": "Förifylld i en ny tom chatt och fokuserad (skickas aldrig automatiskt). Granska och skicka manuellt.",
-  "usageReport.toastRenderBusy": "En annan export pågår redan; vänligen vänta"
+  "usageReport.toastRenderBusy": "En annan export pågår redan; vänligen vänta",
+  "usageReport.copySummaryCardBtn": "Kopiera HD-sammanfattningskort (4:5)",
+  "usageReport.exportStageDialog": "Välj sparplats i systemdialogen…",
+  "usageReport.exportStagePreparing": "Förbereder rapportdata…",
+  "usageReport.exportStageComposing": "Skapar layout med hög detaljrikedom…",
+  "usageReport.exportStageRendering": "Renderar högupplösta sidor…",
+  "usageReport.exportStageRenderingPage": "Renderar sida {cur}/{total}…",
+  "usageReport.exportStageWriting": "Sparar filen säkert…",
+  "usageReport.exportCancelBtn": "Avbryt export",
+  "usageReport.exportRevealBtn": "Visa i mapp",
+  "usageReport.toastCopiedSummaryCard": "4:5 HD-sammanfattningskort kopierat till urklipp (använd Ladda ned PNG för hela rapporten)",
+  "usageReport.toastExportLocked": "Målfilen är öppen i ett annat program. Stäng den eller välj ett annat filnamn.",
+  "usageReport.toastPrintOpened": "Systemets utskriftsförhandsgranskning öppnades"
 }

@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Экспортталды: {file}",
   "usageReport.toastPromptCopied": "Тазартылған промпт алмасу буферіне көшірілді; оны жаңа бос чатқа қойыңыз",
   "usageReport.toastPromptPrefilled": "Жаңа бос чатқа толтырылып, фокус қойылды (ешқашан автоматты жіберілмейді). Тексеріп, өзіңіз жіберіңіз.",
-  "usageReport.toastRenderBusy": "Басқа экспорт орындалуда; күте тұрыңыз"
+  "usageReport.toastRenderBusy": "Басқа экспорт орындалуда; күте тұрыңыз",
+  "usageReport.copySummaryCardBtn": "Жоғары сапалы қысқаша картаны көшіру (4:5)",
+  "usageReport.exportStageDialog": "Жүйе терезесінде сақтау орнын таңдаңыз…",
+  "usageReport.exportStagePreparing": "Есеп деректері дайындалуда…",
+  "usageReport.exportStageComposing": "Жоғары дәлдікті макет құрастырылуда…",
+  "usageReport.exportStageRendering": "Жоғары ажыратымдылықтағы кадрлар өңделуде…",
+  "usageReport.exportStageRenderingPage": "{cur}/{total} беті өңделуде…",
+  "usageReport.exportStageWriting": "Файл қауіпсіз сақталуда…",
+  "usageReport.exportCancelBtn": "Экспортты болдырмау",
+  "usageReport.exportRevealBtn": "Қалтада көрсету",
+  "usageReport.toastCopiedSummaryCard": "4:5 қысқаша картасы алмасу буферіне көшірілді (толық нұсқа үшін суретті жүктеңіз)",
+  "usageReport.toastExportLocked": "Мақсатты файл басқа бағдарламада ашық тұр. Оны жабыңыз немесе басқа атау таңдаңыз.",
+  "usageReport.toastPrintOpened": "Жүйенің басып шығару алдын ала қарауы ашылды"
 }

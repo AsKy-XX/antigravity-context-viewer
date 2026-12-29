@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Viety: {file}",
   "usageReport.toastPromptCopied": "Puhdistettu kehote kopioitu leikepöydälle; liitä se uuteen tyhjään chattiin",
   "usageReport.toastPromptPrefilled": "Esitäytetty uuteen tyhjään chattiin ja kohdistettu (ei koskaan lähetetä automaattisesti). Tarkista ja lähetä itse.",
-  "usageReport.toastRenderBusy": "Toinen vienti on jo käynnissä; odota hetki"
+  "usageReport.toastRenderBusy": "Toinen vienti on jo käynnissä; odota hetki",
+  "usageReport.copySummaryCardBtn": "Kopioi HD-yhteenvetokortti (4:5)",
+  "usageReport.exportStageDialog": "Valitse tallennussijainti järjestelmän valintaikkunassa…",
+  "usageReport.exportStagePreparing": "Valmistellaan raportin tietoja…",
+  "usageReport.exportStageComposing": "Kootaan tarkkaa ulkoasua…",
+  "usageReport.exportStageRendering": "Renderöidään korkearesoluutioisia sivuja…",
+  "usageReport.exportStageRenderingPage": "Renderöidään sivua {cur}/{total}…",
+  "usageReport.exportStageWriting": "Tallennetaan tiedostoa turvallisesti…",
+  "usageReport.exportCancelBtn": "Peruuta vienti",
+  "usageReport.exportRevealBtn": "Näytä kansiossa",
+  "usageReport.toastCopiedSummaryCard": "4:5 HD-yhteenvetokortti kopioitu leikepöydälle (lataa PNG koko raporttia varten)",
+  "usageReport.toastExportLocked": "Kohdetiedosto on auki toisessa sovelluksessa. Sulje se tai valitse toinen tiedostonimi.",
+  "usageReport.toastPrintOpened": "Järjestelmän tulostuksen esikatselu avattu"
 }

@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Esportato: {file}",
   "usageReport.toastPromptCopied": "Prompt sanificato copiato negli appunti; incollalo in una nuova chat vuota",
   "usageReport.toastPromptPrefilled": "Precompilato in una nuova chat vuota con focus (mai inviato automaticamente). Controlla e invia manualmente.",
-  "usageReport.toastRenderBusy": "Un’altra esportazione è già in corso; attendi"
+  "usageReport.toastRenderBusy": "Un’altra esportazione è già in corso; attendi",
+  "usageReport.copySummaryCardBtn": "Copia scheda riepilogo HD (4:5)",
+  "usageReport.exportStageDialog": "Scegli il percorso di salvataggio nella finestra di sistema…",
+  "usageReport.exportStagePreparing": "Preparazione dei dati del report…",
+  "usageReport.exportStageComposing": "Composizione del layout ad alta fedeltà…",
+  "usageReport.exportStageRendering": "Rendering delle pagine ad alta definizione…",
+  "usageReport.exportStageRenderingPage": "Rendering della pagina {cur}/{total}…",
+  "usageReport.exportStageWriting": "Salvataggio sicuro del file…",
+  "usageReport.exportCancelBtn": "Annulla esportazione",
+  "usageReport.exportRevealBtn": "Mostra nella cartella",
+  "usageReport.toastCopiedSummaryCard": "Scheda riepilogo HD 4:5 copiata negli appunti (usa Scarica PNG per il report completo)",
+  "usageReport.toastExportLocked": "Il file di destinazione è aperto in un’altra applicazione. Chiudilo o scegli un altro nome.",
+  "usageReport.toastPrintOpened": "Anteprima di stampa di sistema aperta"
 }

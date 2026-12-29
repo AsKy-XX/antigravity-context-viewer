@@ -9161,8 +9161,13 @@
         'ag-ci-archive-menu',
         'ag-themed-select-menu',
         'ag-sidebar-account-popover-host',
-        'acv-quick-submit-modal'
+        'acv-quick-submit-modal',
+        'ag-usage-report-studio-host',
+        'ag-usage-report-public-confirm-host',
+        'ag-usage-report-export-dock',
+        'ag-usage-report-toast'
       ]);
+      const winCtrlSel = '[data-testid="custom-window-controls"], [data-testid="window-controls"], [data-testid="window-controls-reserve"], [data-testid*="window-control"], [class*="window-controls"]';
       const inertifyLevel = (parentEl, depth) => {
         if (!parentEl || depth > 8) return;
         for (const child of Array.from(parentEl.children || [])) {
@@ -9172,6 +9177,13 @@
           if (cid && skipIds.has(cid)) continue;
           const tag = String(child.tagName || '').toUpperCase();
           if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'TEMPLATE') continue;
+          try {
+            if (typeof child.matches === 'function' && child.matches(winCtrlSel)) continue;
+            if (typeof child.querySelector === 'function' && child.querySelector(winCtrlSel)) {
+              inertifyLevel(child, depth + 1);
+              continue;
+            }
+          } catch { }
           if (boundSidebarContainer && (child === boundSidebarContainer || child.contains?.(boundSidebarContainer))) {
             if (child !== boundSidebarContainer) {
               inertifyLevel(child, depth + 1);
@@ -16234,7 +16246,7 @@
     function collectAllSidebarInsightsButtons() {
       const nodes = [];
       const seen = new Set();
-      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal';
+      const overlayExcludeSelector = '#ag-context-insights-page, #ag-profile-home-page, #ag-community-lounge-page, #ag-context-meter, #ag-cmdk-nav-root, #ag-storage-cleanup-modal, #ag-usage-report-studio-host, #ag-usage-report-public-confirm-host, #ag-usage-report-export-dock, #ag-usage-report-toast';
       const pushUnique = (n) => {
         if (!n || seen.has(n)) return;
         if (n.getAttribute?.('data-ag-si-retired') === '1') return;

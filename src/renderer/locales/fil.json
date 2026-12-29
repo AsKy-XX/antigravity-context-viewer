@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Na-export: {file}",
   "usageReport.toastPromptCopied": "Nakopya ang nilinis na prompt sa clipboard; i-paste ito sa bagong blangkong chat",
   "usageReport.toastPromptPrefilled": "Nailagay sa bagong blangkong chat at naka-focus (hindi kailanman awtomatikong ipapadala). Suriin at ipadala nang manu-mano.",
-  "usageReport.toastRenderBusy": "May isa pang pag-export na nagpapatuloy; pakihintay"
+  "usageReport.toastRenderBusy": "May isa pang pag-export na nagpapatuloy; pakihintay",
+  "usageReport.copySummaryCardBtn": "Kopyahin ang HD Summary Card (4:5)",
+  "usageReport.exportStageDialog": "Pumili ng lokasyon ng pag-save sa dialog ng sistema…",
+  "usageReport.exportStagePreparing": "Inihahanda ang data ng ulat…",
+  "usageReport.exportStageComposing": "Inaayos ang mataas na kalidad na layout…",
+  "usageReport.exportStageRendering": "Nire-render ang mga larawang mataas ang linaw…",
+  "usageReport.exportStageRenderingPage": "Nire-render ang pahina {cur}/{total}…",
+  "usageReport.exportStageWriting": "Ligtas na isinusulat ang file…",
+  "usageReport.exportCancelBtn": "Kanselahin ang pag-export",
+  "usageReport.exportRevealBtn": "Ipakita sa folder",
+  "usageReport.toastCopiedSummaryCard": "Nakopya ang 4:5 HD summary card sa clipboard (gamitin ang I-download ang PNG para sa buong ulat)",
+  "usageReport.toastExportLocked": "Naka-open sa ibang app ang target na file. Isara muna ito o pumili ng ibang pangalan ng file.",
+  "usageReport.toastPrintOpened": "Nabuksan ang preview ng pag-print ng sistema"
 }

@@ -847,7 +847,8 @@ test('Part 3 Main Sandbox: HTML size cap, private temp dir, webRequest allowlist
     let capturedWindowOpen = null;
     let capturedPartition = '';
     let loadedFilePath = '';
-    let capturedShotParams = null;
+    const capturedViewportOverrides = [];
+    const capturedShots = [];
     class SandboxedProbeWindow {
       constructor(opts) {
         capturedPartition = opts?.webPreferences?.partition || '';
@@ -871,12 +872,47 @@ test('Part 3 Main Sandbox: HTML size cap, private temp dir, webRequest allowlist
             attach: () => {},
             detach: () => {},
             sendCommand: async (method, params) => {
+              if (method === 'Emulation.setDeviceMetricsOverride') {
+                capturedViewportOverrides.push(params);
+                return {};
+              }
               if (method === 'Page.getLayoutMetrics') {
                 return { cssContentSize: { width: 1120, height: 9200 } };
               }
               if (method === 'Page.captureScreenshot') {
-                capturedShotParams = params;
-                return { data: Buffer.from('PNG_OK').toString('base64') };
+                capturedShots.push(params);
+                const tileW = 4;
+                const tileH = Math.max(1, Math.round((params?.clip?.height || 100) / 100));
+                const zlib = require('node:zlib');
+                const crc32 = (buf) => {
+                  let c = 0xffffffff;
+                  for (let i = 0; i < buf.length; i += 1) {
+                    c ^= buf[i];
+                    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+                  }
+                  return (c ^ 0xffffffff) >>> 0;
+                };
+                const mkChunk = (t, d) => {
+                  const tb = Buffer.from(t, 'ascii');
+                  const lb = Buffer.alloc(4);
+                  lb.writeUInt32BE(d.length, 0);
+                  const cb = Buffer.alloc(4);
+                  cb.writeUInt32BE(crc32(Buffer.concat([tb, d])), 0);
+                  return Buffer.concat([lb, tb, d, cb]);
+                };
+                const ihdr = Buffer.alloc(13);
+                ihdr.writeUInt32BE(tileW, 0);
+                ihdr.writeUInt32BE(tileH, 4);
+                ihdr[8] = 8;
+                ihdr[9] = 6;
+                const raw = Buffer.alloc(tileH * (tileW * 4 + 1), 0);
+                const png = Buffer.concat([
+                  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+                  mkChunk('IHDR', ihdr),
+                  mkChunk('IDAT', zlib.deflateSync(raw)),
+                  mkChunk('IEND', Buffer.alloc(0))
+                ]);
+                return { data: png.toString('base64') };
               }
               return {};
             }
@@ -951,12 +987,27 @@ test('Part 3 Main Sandbox: HTML size cap, private temp dir, webRequest allowlist
     const pngBuf = await meterMain.renderPngBufferWithTimeout({
       html: '<html><body>tall</body></html>',
       widthPx: 1120,
+      heightPx: 900,
       BrowserWindowCtor: SandboxedProbeWindow,
       stateDir,
       settleDelayMs: 0
     });
-    assert.equal(pngBuf.toString('utf8'), 'PNG_OK');
-    assert.deepEqual(capturedShotParams.clip, { x: 0, y: 0, width: 1120, height: 6000, scale: 1 });
+    assert.ok(Buffer.isBuffer(pngBuf) && pngBuf.length > 33);
+    assert.equal(pngBuf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.ok(capturedViewportOverrides.length >= 1);
+    for (const ov of capturedViewportOverrides) {
+      assert.equal(ov.width, 1120);
+      assert.equal(ov.height, 900);
+    }
+    assert.equal(capturedShots.length, Math.ceil(9200 / 1800));
+    assert.deepEqual(capturedShots[0].clip, { x: 0, y: 0, width: 1120, height: 1800, scale: 1 });
+    assert.deepEqual(capturedShots[capturedShots.length - 1].clip, {
+      x: 0,
+      y: 9000,
+      width: 1120,
+      height: 200,
+      scale: 1
+    });
 
     let releaseFirstRender = null;
     const firstRender = meterMain.dispatchUsageReportAction(
@@ -2069,29 +2120,48 @@ test('Part 3 Visual & CDP E2E: real Chromium verifies 0 SVG overlap across theme
     const tallFile = path.join(tmpDir, 'tall.html');
     fs.writeFileSync(
       tallFile,
-      '<!DOCTYPE html><html><body style="margin:0;height:8000px;background:#0B0E14"></body></html>',
+      '<!DOCTYPE html><html><body style="margin:0;height:4000px;background:#0B0E14"></body></html>',
       'utf8'
     );
     await cdp.send('Page.navigate', { url: pathToFileURL(tallFile).href });
     await new Promise((r) => setTimeout(r, 250));
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 800,
-      height: 6000,
+      height: 900,
       deviceScaleFactor: 2,
       mobile: false
     });
-    const shot = await cdp.send('Page.captureScreenshot', {
+    const tile1 = await cdp.send('Page.captureScreenshot', {
       format: 'png',
       captureBeyondViewport: true,
       fromSurface: true,
-      clip: { x: 0, y: 0, width: 800, height: 6000, scale: 1 }
+      clip: { x: 0, y: 0, width: 800, height: 1800, scale: 1 }
     });
-    const pngBuf = Buffer.from(shot.data, 'base64');
-    const pixelHeight = pngBuf.readUInt32BE(20);
+    const tile2 = await cdp.send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: true,
+      fromSurface: true,
+      clip: { x: 0, y: 1800, width: 800, height: 1800, scale: 1 }
+    });
+    const tile3 = await cdp.send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: true,
+      fromSurface: true,
+      clip: { x: 0, y: 3600, width: 800, height: 400, scale: 1 }
+    });
+    const stitchedBuf = meterMain.stitchPngBuffersVertically(
+      [
+        Buffer.from(tile1.data, 'base64'),
+        Buffer.from(tile2.data, 'base64'),
+        Buffer.from(tile3.data, 'base64')
+      ],
+      { forcePureNode: true }
+    );
+    assert.equal(stitchedBuf.readUInt32BE(16), 1600, '2x Retina stitched width must be 1600px');
     assert.equal(
-      pixelHeight,
-      12000,
-      '2x Retina PNG height must be strictly capped at 6000 CSS px (12000 device px)'
+      stitchedBuf.readUInt32BE(20),
+      8000,
+      '2x Retina stitched height must equal 4000 CSS px (8000 device px) with fixed 900px viewport'
     );
   } finally {
     await terminateHeadlessBrowserTree(proc, cdp);

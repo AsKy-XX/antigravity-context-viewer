@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "এক্সপোর্ট সম্পন্ন: {file}",
   "usageReport.toastPromptCopied": "পরিশোধিত প্রম্পট ক্লিপবোর্ডে কপি হয়েছে; নতুন খালি চ্যাটে পেস্ট করুন",
   "usageReport.toastPromptPrefilled": "নতুন খালি চ্যাটে পূরণ করে ফোকাস করা হয়েছে (কখনও স্বয়ংক্রিয়ভাবে পাঠানো হয় না)। যাচাই করে নিজে পাঠান।",
-  "usageReport.toastRenderBusy": "অন্য একটি এক্সপোর্ট চলছে; অনুগ্রহ করে অপেক্ষা করুন"
+  "usageReport.toastRenderBusy": "অন্য একটি এক্সপোর্ট চলছে; অনুগ্রহ করে অপেক্ষা করুন",
+  "usageReport.copySummaryCardBtn": "এইচডি সারসংক্ষেপ কার্ড কপি করুন (4:5)",
+  "usageReport.exportStageDialog": "সিস্টেম ডায়ালগে সংরক্ষণের স্থান নির্বাচন করুন…",
+  "usageReport.exportStagePreparing": "রিপোর্টের তথ্য প্রস্তুত করা হচ্ছে…",
+  "usageReport.exportStageComposing": "উচ্চ-মানের স্থির লেআউট সাজানো হচ্ছে…",
+  "usageReport.exportStageRendering": "উচ্চ-রেজোলিউশন ফ্রেম রেন্ডার হচ্ছে…",
+  "usageReport.exportStageRenderingPage": "পৃষ্ঠা {cur}/{total} রেন্ডার হচ্ছে…",
+  "usageReport.exportStageWriting": "ফাইল নিরাপদে সংরক্ষণ করা হচ্ছে…",
+  "usageReport.exportCancelBtn": "বাতিল করুন",
+  "usageReport.exportRevealBtn": "ফোল্ডারে দেখুন",
+  "usageReport.toastCopiedSummaryCard": "4:5 সারসংক্ষেপ কার্ড ক্লিপবোর্ডে কপি হয়েছে (সম্পূর্ণ স্ক্রলের জন্য PNG ডাউনলোড করুন)",
+  "usageReport.toastExportLocked": "লক্ষ্য ফাইলটি অন্য অ্যাপে খোলা আছে। বন্ধ করে পুনরায় চেষ্টা করুন বা নতুন নাম দিন।",
+  "usageReport.toastPrintOpened": "সিস্টেম প্রিন্ট প্রিভিউ খোলা হয়েছে"
 }

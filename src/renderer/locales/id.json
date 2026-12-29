@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Diekspor: {file}",
   "usageReport.toastPromptCopied": "Prompt tersanitasi disalin ke papan klip; tempelkan ke chat baru kosong",
   "usageReport.toastPromptPrefilled": "Diisikan ke chat baru kosong dan difokuskan (tidak pernah dikirim otomatis). Periksa lalu kirim manual.",
-  "usageReport.toastRenderBusy": "Ekspor lain sedang berjalan; harap tunggu"
+  "usageReport.toastRenderBusy": "Ekspor lain sedang berjalan; harap tunggu",
+  "usageReport.copySummaryCardBtn": "Salin Kartu Ringkasan HD (4:5)",
+  "usageReport.exportStageDialog": "Pilih lokasi penyimpanan di dialog sistem…",
+  "usageReport.exportStagePreparing": "Menyiapkan data laporan…",
+  "usageReport.exportStageComposing": "Menyusun tata letak fidelitas tinggi…",
+  "usageReport.exportStageRendering": "Merender tampilan resolusi tinggi…",
+  "usageReport.exportStageRenderingPage": "Merender halaman {cur}/{total}…",
+  "usageReport.exportStageWriting": "Menyimpan berkas dengan aman…",
+  "usageReport.exportCancelBtn": "Batalkan ekspor",
+  "usageReport.exportRevealBtn": "Tampilkan di folder",
+  "usageReport.toastCopiedSummaryCard": "Kartu ringkasan HD 4:5 disalin ke papan klip (gunakan Unduh PNG untuk laporan lengkap)",
+  "usageReport.toastExportLocked": "Berkas tujuan sedang dibuka aplikasi lain. Tutup dulu atau pilih nama berkas lain.",
+  "usageReport.toastPrintOpened": "Pratinjau cetak sistem dibuka"
 }

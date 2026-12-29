@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Eksportert: {file}",
   "usageReport.toastPromptCopied": "Renset prompt kopiert til utklippstavlen; lim inn i en ny tom chat",
   "usageReport.toastPromptPrefilled": "Fylt inn i en ny tom chat med fokus (sendes aldri automatisk). Se over og send manuelt.",
-  "usageReport.toastRenderBusy": "En annen eksport pågår allerede; vennligst vent"
+  "usageReport.toastRenderBusy": "En annen eksport pågår allerede; vennligst vent",
+  "usageReport.copySummaryCardBtn": "Kopier HD-sammendragskort (4:5)",
+  "usageReport.exportStageDialog": "Velg lagringssted i systemdialogen…",
+  "usageReport.exportStagePreparing": "Klargjør rapportdata…",
+  "usageReport.exportStageComposing": "Setter opp utforming med høy gjengivelse…",
+  "usageReport.exportStageRendering": "Gjengir sider i høy oppløsning…",
+  "usageReport.exportStageRenderingPage": "Gjengir side {cur}/{total}…",
+  "usageReport.exportStageWriting": "Lagrer filen trygt…",
+  "usageReport.exportCancelBtn": "Avbryt eksport",
+  "usageReport.exportRevealBtn": "Vis i mappe",
+  "usageReport.toastCopiedSummaryCard": "4:5 HD-sammendragskort kopiert til utklippstavlen (bruk Last ned PNG for hele rapporten)",
+  "usageReport.toastExportLocked": "Målfilen er åpen i et annet program. Lukk den eller velg et annet filnavn.",
+  "usageReport.toastPrintOpened": "Åpnet systemets utskriftsforhåndsvisning"
 }

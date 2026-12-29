@@ -83,6 +83,7 @@
     '#ag-profile-home-page',
     '#ag-usage-report-studio-host',
     '#ag-usage-report-public-confirm-host',
+    '#ag-usage-report-export-dock',
     '#ag-usage-report-toast',
     '#ag-ph-claim-backdrop',
     '#ag-om-session-tabs-host',

@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "ส่งออกแล้ว: {file}",
   "usageReport.toastPromptCopied": "คัดลอกพรอมต์ที่คัดกรองแล้วไปยังคลิปบอร์ด กรุณาวางในแชทใหม่ที่ว่าง",
   "usageReport.toastPromptPrefilled": "กรอกข้อความลงในแชทใหม่ที่ว่างและโฟกัสให้แล้ว (ไม่ส่งอัตโนมัติ) กรุณาตรวจสอบแล้วส่งเอง",
-  "usageReport.toastRenderBusy": "มีงานส่งออกอื่นกำลังทำงานอยู่ กรุณารอสักครู่"
+  "usageReport.toastRenderBusy": "มีงานส่งออกอื่นกำลังทำงานอยู่ กรุณารอสักครู่",
+  "usageReport.copySummaryCardBtn": "คัดลอกการ์ดสรุปความคมชัดสูง (4:5)",
+  "usageReport.exportStageDialog": "เลือกตำแหน่งบันทึกในหน้าต่างระบบ…",
+  "usageReport.exportStagePreparing": "กำลังเตรียมข้อมูลรายงาน…",
+  "usageReport.exportStageComposing": "กำลังจัดวางเลย์เอาต์ความละเอียดสูง…",
+  "usageReport.exportStageRendering": "กำลังเรนเดอร์ภาพความคมชัดสูง…",
+  "usageReport.exportStageRenderingPage": "กำลังเรนเดอร์หน้า {cur}/{total}…",
+  "usageReport.exportStageWriting": "กำลังบันทึกไฟล์อย่างปลอดภัย…",
+  "usageReport.exportCancelBtn": "ยกเลิกการส่งออก",
+  "usageReport.exportRevealBtn": "แสดงในโฟลเดอร์",
+  "usageReport.toastCopiedSummaryCard": "คัดลอกการ์ดสรุป 4:5 ไปยังคลิปบอร์ดแล้ว (หากต้องการรายงานฉบับเต็มให้ดาวน์โหลดภาพ)",
+  "usageReport.toastExportLocked": "ไฟล์ปลายทางเปิดอยู่ในแอปอื่น กรุณาปิดก่อนหรือเลือกชื่อไฟล์ใหม่",
+  "usageReport.toastPrintOpened": "เปิดหน้าต่างแสดงตัวอย่างก่อนพิมพ์ของระบบแล้ว"
 }

@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Exportiert: {file}",
   "usageReport.toastPromptCopied": "Bereinigter Prompt in die Zwischenablage kopiert; in einen neuen leeren Chat einfügen",
   "usageReport.toastPromptPrefilled": "In einen leeren neuen Chat eingefügt und fokussiert (wird niemals automatisch gesendet). Bitte prüfen und selbst senden.",
-  "usageReport.toastRenderBusy": "Ein anderer Export läuft bereits; bitte warten"
+  "usageReport.toastRenderBusy": "Ein anderer Export läuft bereits; bitte warten",
+  "usageReport.copySummaryCardBtn": "HD-Übersichtskarte kopieren (4:5)",
+  "usageReport.exportStageDialog": "Speicherort im Systemdialog auswählen…",
+  "usageReport.exportStagePreparing": "Berichtsdaten werden vorbereitet…",
+  "usageReport.exportStageComposing": "Detailgetreues Layout wird erstellt…",
+  "usageReport.exportStageRendering": "Hochauflösende Ansichten werden gerendert…",
+  "usageReport.exportStageRenderingPage": "Seite {cur}/{total} wird gerendert…",
+  "usageReport.exportStageWriting": "Datei wird sicher gespeichert…",
+  "usageReport.exportCancelBtn": "Export abbrechen",
+  "usageReport.exportRevealBtn": "Im Ordner anzeigen",
+  "usageReport.toastCopiedSummaryCard": "4:5-HD-Übersichtskarte in die Zwischenablage kopiert (für den gesamten Bericht PNG herunterladen)",
+  "usageReport.toastExportLocked": "Die Zieldatei ist in einer anderen Anwendung geöffnet. Schließen Sie sie oder wählen Sie einen anderen Namen.",
+  "usageReport.toastPrintOpened": "System-Druckvorschau wurde geöffnet"
 }

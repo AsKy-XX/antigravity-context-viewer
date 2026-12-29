@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "書き出しました: {file}",
   "usageReport.toastPromptCopied": "脱敏済みの公開指示をクリップボードにコピーしました。新規チャットに貼り付けてください",
   "usageReport.toastPromptPrefilled": "空白の新規チャットに入力しフォーカスしました（自動送信はしません）。内容確認後に送信してください",
-  "usageReport.toastRenderBusy": "別の書き出し処理が実行中です。しばらくお待ちください"
+  "usageReport.toastRenderBusy": "別の書き出し処理が実行中です。しばらくお待ちください",
+  "usageReport.copySummaryCardBtn": "高画質サマリーカードをコピー (4:5)",
+  "usageReport.exportStageDialog": "保存先をシステムダイアログで選択してください…",
+  "usageReport.exportStagePreparing": "レポートデータを準備しています…",
+  "usageReport.exportStageComposing": "高精細レイアウトを構成しています…",
+  "usageReport.exportStageRendering": "高解像度フレームを描画しています…",
+  "usageReport.exportStageRenderingPage": "{cur}/{total} ページを描画しています…",
+  "usageReport.exportStageWriting": "ローカルファイルへ安全に保存しています…",
+  "usageReport.exportCancelBtn": "書き出しを中止",
+  "usageReport.exportRevealBtn": "フォルダで表示",
+  "usageReport.toastCopiedSummaryCard": "4:5 高画質サマリーカードをクリップボードにコピーしました（全編は PNG ダウンロードをご利用ください）",
+  "usageReport.toastExportLocked": "保存先ファイルが別のアプリで開かれています。閉じて再試行するか別のファイル名を指定してください。",
+  "usageReport.toastPrintOpened": "システムの印刷プレビューを開きました"
 }

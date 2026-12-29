@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "내보내기 완료: {file}",
   "usageReport.toastPromptCopied": "익명화된 호스팅 프롬프트를 클립보드에 복사했습니다. 새 채팅에 붙여넣으세요",
   "usageReport.toastPromptPrefilled": "빈 새 채팅에 입력하고 포커스했습니다 (자동 전송 안 함). 확인 후 직접 전송하세요",
-  "usageReport.toastRenderBusy": "다른 내보내기 작업이 진행 중입니다. 잠시만 기다려 주세요"
+  "usageReport.toastRenderBusy": "다른 내보내기 작업이 진행 중입니다. 잠시만 기다려 주세요",
+  "usageReport.copySummaryCardBtn": "고화질 요약 카드 복사 (4:5)",
+  "usageReport.exportStageDialog": "시스템 대화상자에서 저장 위치를 선택하세요…",
+  "usageReport.exportStagePreparing": "리포트 데이터를 준비하고 있습니다…",
+  "usageReport.exportStageComposing": "고화질 정적 레이아웃을 구성하고 있습니다…",
+  "usageReport.exportStageRendering": "고해상도 화면을 렌더링하고 있습니다…",
+  "usageReport.exportStageRenderingPage": "{cur}/{total} 페이지 렌더링 중…",
+  "usageReport.exportStageWriting": "파일을 안전하게 저장하고 있습니다…",
+  "usageReport.exportCancelBtn": "내보내기 취소",
+  "usageReport.exportRevealBtn": "폴더에서 보기",
+  "usageReport.toastCopiedSummaryCard": "4:5 고화질 요약 카드를 클립보드에 복사했습니다 (전체 리포트는 PNG 다운로드를 이용하세요)",
+  "usageReport.toastExportLocked": "대상 파일이 다른 앱에서 열려 있습니다. 닫고 다시 시도하거나 다른 파일 이름을 선택하세요.",
+  "usageReport.toastPrintOpened": "시스템 인쇄 미리보기를 열었습니다"
 }

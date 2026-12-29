@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Dieksport: {file}",
   "usageReport.toastPromptCopied": "Prompt yang dibersihkan disalin ke papan keratan; tampal ke dalam sembang baharu kosong",
   "usageReport.toastPromptPrefilled": "Diisi ke dalam sembang baharu yang kosong dan difokuskan (tidak pernah dihantar automatik). Semak dan hantar sendiri.",
-  "usageReport.toastRenderBusy": "Eksport lain sedang berjalan; sila tunggu"
+  "usageReport.toastRenderBusy": "Eksport lain sedang berjalan; sila tunggu",
+  "usageReport.copySummaryCardBtn": "Salin Kad Ringkasan HD (4:5)",
+  "usageReport.exportStageDialog": "Pilih lokasi simpanan dalam dialog sistem…",
+  "usageReport.exportStagePreparing": "Menyediakan data laporan…",
+  "usageReport.exportStageComposing": "Menyusun reka letak berketepatan tinggi…",
+  "usageReport.exportStageRendering": "Memaparkan bingkai beresolusi tinggi…",
+  "usageReport.exportStageRenderingPage": "Memaparkan halaman {cur}/{total}…",
+  "usageReport.exportStageWriting": "Menyimpan fail dengan selamat…",
+  "usageReport.exportCancelBtn": "Batal eksport",
+  "usageReport.exportRevealBtn": "Tunjukkan dalam folder",
+  "usageReport.toastCopiedSummaryCard": "Kad ringkasan HD 4:5 disalin ke papan keratan (gunakan Muat Turun PNG untuk laporan penuh)",
+  "usageReport.toastExportLocked": "Fail sasaran sedang dibuka dalam aplikasi lain. Tutupnya dahulu atau pilih nama fail berbeza.",
+  "usageReport.toastPrintOpened": "Pratonton cetakan sistem dibuka"
 }

@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Exportováno: {file}",
   "usageReport.toastPromptCopied": "Vyčištěný prompt zkopírován do schránky; vložte jej do nového prázdného chatu",
   "usageReport.toastPromptPrefilled": "Předvyplněno do nového prázdného chatu a zaměřeno (nikdy se neodesílá automaticky). Zkontrolujte a odešlete ručně.",
-  "usageReport.toastRenderBusy": "Probíhá jiný export; prosím počkejte"
+  "usageReport.toastRenderBusy": "Probíhá jiný export; prosím počkejte",
+  "usageReport.copySummaryCardBtn": "Kopírovat HD souhrnnou kartu (4:5)",
+  "usageReport.exportStageDialog": "Vyberte umístění uložení v systémovém dialogu…",
+  "usageReport.exportStagePreparing": "Příprava dat přehledu…",
+  "usageReport.exportStageComposing": "Sestavování rozvržení ve vysoké věrnosti…",
+  "usageReport.exportStageRendering": "Vykreslování snímků ve vysokém rozlišení…",
+  "usageReport.exportStageRenderingPage": "Vykreslování stránky {cur}/{total}…",
+  "usageReport.exportStageWriting": "Bezpečné ukládání souboru…",
+  "usageReport.exportCancelBtn": "Zrušit export",
+  "usageReport.exportRevealBtn": "Zobrazit ve složce",
+  "usageReport.toastCopiedSummaryCard": "HD souhrnná karta 4:5 zkopírována do schránky (pro celý přehled stáhněte PNG)",
+  "usageReport.toastExportLocked": "Cílový soubor je otevřen v jiné aplikaci. Zavřete jej nebo zvolte jiný název.",
+  "usageReport.toastPrintOpened": "Otevřen systémový náhled tisku"
 }

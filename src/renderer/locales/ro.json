@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Exportat: {file}",
   "usageReport.toastPromptCopied": "Promptul curățat a fost copiat în clipboard; lipește-l într-un chat nou gol",
   "usageReport.toastPromptPrefilled": "Precompletat într-un chat nou gol și focalizat (nu se trimite automat). Verifică și trimite manual.",
-  "usageReport.toastRenderBusy": "Un alt export este deja în curs; te rugăm să aștepți"
+  "usageReport.toastRenderBusy": "Un alt export este deja în curs; te rugăm să aștepți",
+  "usageReport.copySummaryCardBtn": "Copiază cardul rezumat HD (4:5)",
+  "usageReport.exportStageDialog": "Alege locația de salvare în dialogul de sistem…",
+  "usageReport.exportStagePreparing": "Se pregătesc datele raportului…",
+  "usageReport.exportStageComposing": "Se compune aspectul de înaltă fidelitate…",
+  "usageReport.exportStageRendering": "Se randează cadrele de înaltă rezoluție…",
+  "usageReport.exportStageRenderingPage": "Se randează pagina {cur}/{total}…",
+  "usageReport.exportStageWriting": "Se salvează fișierul în siguranță…",
+  "usageReport.exportCancelBtn": "Anulează exportul",
+  "usageReport.exportRevealBtn": "Afișează în dosar",
+  "usageReport.toastCopiedSummaryCard": "Cardul rezumat HD 4:5 a fost copiat în clipboard (folosește Descarcă PNG pentru raportul complet)",
+  "usageReport.toastExportLocked": "Fișierul țintă este deschis în altă aplicație. Închide-l sau alege alt nume de fișier.",
+  "usageReport.toastPrintOpened": "Previzualizarea de imprimare a sistemului a fost deschisă"
 }

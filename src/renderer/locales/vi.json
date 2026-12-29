@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Đã xuất: {file}",
   "usageReport.toastPromptCopied": "Đã sao chép prompt đã làm sạch vào bảng tạm; hãy dán vào cuộc trò chuyện trống mới",
   "usageReport.toastPromptPrefilled": "Đã điền sẵn vào cuộc trò chuyện mới trống và đặt tiêu điểm (không bao giờ tự gửi). Hãy kiểm tra rồi tự gửi.",
-  "usageReport.toastRenderBusy": "Một tác vụ xuất khác đang chạy; vui lòng đợi"
+  "usageReport.toastRenderBusy": "Một tác vụ xuất khác đang chạy; vui lòng đợi",
+  "usageReport.copySummaryCardBtn": "Sao chép thẻ tóm tắt HD (4:5)",
+  "usageReport.exportStageDialog": "Chọn vị trí lưu trong hộp thoại hệ thống…",
+  "usageReport.exportStagePreparing": "Đang chuẩn bị dữ liệu báo cáo…",
+  "usageReport.exportStageComposing": "Đang dàn trang độ nét cao…",
+  "usageReport.exportStageRendering": "Đang kết xuất khung hình độ phân giải cao…",
+  "usageReport.exportStageRenderingPage": "Đang kết xuất trang {cur}/{total}…",
+  "usageReport.exportStageWriting": "Đang ghi tệp an toàn…",
+  "usageReport.exportCancelBtn": "Hủy xuất",
+  "usageReport.exportRevealBtn": "Mở thư mục chứa tệp",
+  "usageReport.toastCopiedSummaryCard": "Đã sao chép thẻ tóm tắt HD 4:5 vào khay nhớ tạm (dùng Tải PNG cho toàn bộ báo cáo)",
+  "usageReport.toastExportLocked": "Tệp đích đang được mở bởi ứng dụng khác. Hãy đóng tệp đó hoặc chọn tên tệp khác.",
+  "usageReport.toastPrintOpened": "Đã mở hộp thoại xem trước khi in của hệ thống"
 }

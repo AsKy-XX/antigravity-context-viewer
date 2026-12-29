@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "निर्यात किया गया: {file}",
   "usageReport.toastPromptCopied": "सुरक्षित प्रॉम्प्ट क्लिपबोर्ड पर कॉपी किया गया; इसे नई खाली चैट में पेस्ट करें",
   "usageReport.toastPromptPrefilled": "नई खाली चैट में पहले से भरकर फ़ोकस किया गया (स्वतः नहीं भेजा जाएगा)। जाँच के बाद स्वयं भेजें।",
-  "usageReport.toastRenderBusy": "एक अन्य निर्यात पहले से जारी है; कृपया प्रतीक्षा करें"
+  "usageReport.toastRenderBusy": "एक अन्य निर्यात पहले से जारी है; कृपया प्रतीक्षा करें",
+  "usageReport.copySummaryCardBtn": "एचडी सारांश कार्ड कॉपी करें (4:5)",
+  "usageReport.exportStageDialog": "सिस्टम संवाद में सहेजने का स्थान चुनें…",
+  "usageReport.exportStagePreparing": "रिपोर्ट डेटा तैयार किया जा रहा है…",
+  "usageReport.exportStageComposing": "उच्च-गुणवत्ता वाला लेआउट तैयार हो रहा है…",
+  "usageReport.exportStageRendering": "उच्च-रिज़ॉल्यूशन दृश्य रेंडर हो रहे हैं…",
+  "usageReport.exportStageRenderingPage": "पृष्ठ {cur}/{total} रेंडर हो रहा है…",
+  "usageReport.exportStageWriting": "फ़ाइल सुरक्षित रूप से सहेजी जा रही है…",
+  "usageReport.exportCancelBtn": "निर्यात रद्द करें",
+  "usageReport.exportRevealBtn": "फ़ोल्डर में दिखाएँ",
+  "usageReport.toastCopiedSummaryCard": "4:5 सारांश कार्ड क्लिपबोर्ड पर कॉपी हो गया (संपूर्ण रिपोर्ट के लिए पीएनजी डाउनलोड करें)",
+  "usageReport.toastExportLocked": "लक्ष्य फ़ाइल किसी अन्य ऐप में खुली है। उसे बंद करें या नया फ़ाइल नाम चुनें।",
+  "usageReport.toastPrintOpened": "सिस्टम प्रिंट पूर्वावलोकन खुल गया है"
 }

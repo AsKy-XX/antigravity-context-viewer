@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Експортовано: {file}",
   "usageReport.toastPromptCopied": "Очищений промпт скопійовано до буфера обміну; вставте його в новий порожній чат",
   "usageReport.toastPromptPrefilled": "Вставлено в новий порожній чат із фокусом (без автовідправлення). Перевірте й надішліть вручну.",
-  "usageReport.toastRenderBusy": "Інший експорт уже триває; зачекайте"
+  "usageReport.toastRenderBusy": "Інший експорт уже триває; зачекайте",
+  "usageReport.copySummaryCardBtn": "Копіювати підсумкову картку (4:5)",
+  "usageReport.exportStageDialog": "Виберіть місце збереження у системному вікні…",
+  "usageReport.exportStagePreparing": "Підготовка даних звіту…",
+  "usageReport.exportStageComposing": "Формування макета високої якості…",
+  "usageReport.exportStageRendering": "Відтворення сторінок високої роздільності…",
+  "usageReport.exportStageRenderingPage": "Відтворення сторінки {cur}/{total}…",
+  "usageReport.exportStageWriting": "Безпечне збереження файлу…",
+  "usageReport.exportCancelBtn": "Скасувати експорт",
+  "usageReport.exportRevealBtn": "Показати у папці",
+  "usageReport.toastCopiedSummaryCard": "Підсумкову картку 4:5 скопійовано до буфера обміну (для повного звіту завантажте зображення)",
+  "usageReport.toastExportLocked": "Цільовий файл відкрито в іншій програмі. Закрийте його або виберіть інше ім’я файлу.",
+  "usageReport.toastPrintOpened": "Відкрито системний попередній перегляд друку"
 }

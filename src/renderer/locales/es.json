@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Exportado: {file}",
   "usageReport.toastPromptCopied": "Prompt sanitizado copiado al portapapeles; pégalo en un chat nuevo en blanco",
   "usageReport.toastPromptPrefilled": "Rellenado en un chat nuevo en blanco y enfocado (nunca se envía automáticamente). Revísalo y envíalo manualmente.",
-  "usageReport.toastRenderBusy": "Ya hay otra exportación en curso; espera un momento"
+  "usageReport.toastRenderBusy": "Ya hay otra exportación en curso; espera un momento",
+  "usageReport.copySummaryCardBtn": "Copiar tarjeta resumen HD (4:5)",
+  "usageReport.exportStageDialog": "Selecciona la ubicación de guardado en el diálogo del sistema…",
+  "usageReport.exportStagePreparing": "Preparando los datos del informe…",
+  "usageReport.exportStageComposing": "Componiendo el diseño de alta fidelidad…",
+  "usageReport.exportStageRendering": "Renderizando vistas en alta resolución…",
+  "usageReport.exportStageRenderingPage": "Renderizando página {cur}/{total}…",
+  "usageReport.exportStageWriting": "Guardando el archivo de forma segura…",
+  "usageReport.exportCancelBtn": "Cancelar exportación",
+  "usageReport.exportRevealBtn": "Mostrar en la carpeta",
+  "usageReport.toastCopiedSummaryCard": "Tarjeta resumen HD 4:5 copiada al portapapeles (usa Descargar PNG para el informe completo)",
+  "usageReport.toastExportLocked": "El archivo de destino está abierto en otra aplicación. Ciérralo o elige otro nombre.",
+  "usageReport.toastPrintOpened": "Se ha abierto la vista previa de impresión del sistema"
 }

@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "අපනයනය කෙරිණි: {file}",
   "usageReport.toastPromptCopied": "පිරිසිදු කළ ප්‍රොම්ප්ට් පසුරු පුවරුවට පිටපත් කෙරිණි; නව හිස් සංවාදයක අලවන්න",
   "usageReport.toastPromptPrefilled": "නව හිස් සංවාදයක පුරවා අවධානය යොමු කළේය (කිසිවිටෙක ස්වයංක්‍රීයව නොයවයි). පරීක්ෂා කර අතින් යවන්න.",
-  "usageReport.toastRenderBusy": "වෙනත් අපනයනයක් දැනටමත් ක්‍රියාත්මකයි; කරුණාකර රැඳී සිටින්න"
+  "usageReport.toastRenderBusy": "වෙනත් අපනයනයක් දැනටමත් ක්‍රියාත්මකයි; කරුණාකර රැඳී සිටින්න",
+  "usageReport.copySummaryCardBtn": "සාරාංශ කාඩ්පත පිටපත් කරන්න (4:5)",
+  "usageReport.exportStageDialog": "පද්ධති කවුළුවේ සුරැකීමේ ස්ථානය තෝරන්න…",
+  "usageReport.exportStagePreparing": "වාර්තා දත්ත සූදානම් කරමින්…",
+  "usageReport.exportStageComposing": "ඉහළ නිරවද්‍යතා පිරිසැලසුම සකසමින්…",
+  "usageReport.exportStageRendering": "ඉහළ විභේදන පිටු විදැහුම් කරමින්…",
+  "usageReport.exportStageRenderingPage": "{cur}/{total} පිටුව විදැහුම් කරමින්…",
+  "usageReport.exportStageWriting": "ගොනුව ආරක්ෂිතව සුරකිමින්…",
+  "usageReport.exportCancelBtn": "නිර්යාත අවලංගු කරන්න",
+  "usageReport.exportRevealBtn": "ෆෝල්ඩරයේ පෙන්වන්න",
+  "usageReport.toastCopiedSummaryCard": "4:5 සාරාංශ කාඩ්පත පසුරු පුවරුවට පිටපත් කරන ලදී (සම්පූර්ණ වාර්තාව සඳහා පින්තූරය බාගන්න)",
+  "usageReport.toastExportLocked": "ඉලක්ක ගොනුව වෙනත් යෙදුමක විවෘතව ඇත. එය වසා නැවත උත්සාහ කරන්න හෝ වෙනත් නමක් තෝරන්න.",
+  "usageReport.toastPrintOpened": "පද්ධති මුද්‍රණ පෙරදසුන විවෘත කරන ලදී"
 }

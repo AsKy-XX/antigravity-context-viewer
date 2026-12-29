@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Geëxporteerd: {file}",
   "usageReport.toastPromptCopied": "Geschoonde prompt naar klembord gekopieerd; plak in een nieuwe lege chat",
   "usageReport.toastPromptPrefilled": "Ingevuld in een nieuwe lege chat met focus (wordt nooit automatisch verzonden). Controleer en verzend zelf.",
-  "usageReport.toastRenderBusy": "Er loopt al een andere export; even geduld"
+  "usageReport.toastRenderBusy": "Er loopt al een andere export; even geduld",
+  "usageReport.copySummaryCardBtn": "HD-overzichtskaart kopiëren (4:5)",
+  "usageReport.exportStageDialog": "Kies een opslaglocatie in het systeemvenster…",
+  "usageReport.exportStagePreparing": "Rapportgegevens voorbereiden…",
+  "usageReport.exportStageComposing": "Lay-out met hoge getrouwheid samenstellen…",
+  "usageReport.exportStageRendering": "Beelden in hoge resolutie renderen…",
+  "usageReport.exportStageRenderingPage": "Pagina {cur}/{total} renderen…",
+  "usageReport.exportStageWriting": "Bestand veilig opslaan…",
+  "usageReport.exportCancelBtn": "Exporteren annuleren",
+  "usageReport.exportRevealBtn": "Tonen in map",
+  "usageReport.toastCopiedSummaryCard": "4:5 HD-overzichtskaart gekopieerd naar klembord (gebruik PNG downloaden voor het volledige rapport)",
+  "usageReport.toastExportLocked": "Het doelbestand is geopend in een andere app. Sluit het of kies een andere bestandsnaam.",
+  "usageReport.toastPrintOpened": "Afdrukvoorbeeld van systeem geopend"
 }

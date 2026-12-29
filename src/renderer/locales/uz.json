@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "Eksport qilindi: {file}",
   "usageReport.toastPromptCopied": "Tozalangan prompt buferga nusxalandi; uni yangi bo‘sh chatga joylashtiring",
   "usageReport.toastPromptPrefilled": "Yangi bo‘sh chatga to‘ldirildi va fokus qo‘yildi (hech qachon avtomatik yuborilmaydi). Tekshirib, o‘zingiz yuboring.",
-  "usageReport.toastRenderBusy": "Boshqa eksport allaqachon bajarilmoqda; kuting"
+  "usageReport.toastRenderBusy": "Boshqa eksport allaqachon bajarilmoqda; kuting",
+  "usageReport.copySummaryCardBtn": "HD qisqacha kartani nusxalash (4:5)",
+  "usageReport.exportStageDialog": "Tizim oynasida saqlash joyini tanlang…",
+  "usageReport.exportStagePreparing": "Hisobot maʼlumotlari tayyorlanmoqda…",
+  "usageReport.exportStageComposing": "Yuqori aniqlikdagi maket tuzilmoqda…",
+  "usageReport.exportStageRendering": "Yuqori sifatli sahifalar chizilmoqda…",
+  "usageReport.exportStageRenderingPage": "{cur}/{total}-sahifa chizilmoqda…",
+  "usageReport.exportStageWriting": "Fayl xavfsiz saqlanmoqda…",
+  "usageReport.exportCancelBtn": "Eksportni bekor qilish",
+  "usageReport.exportRevealBtn": "Jildda koʻrsatish",
+  "usageReport.toastCopiedSummaryCard": "4:5 HD qisqacha kartasi buferga nusxalandi (toʻliq hisobot uchun PNG yuklab oling)",
+  "usageReport.toastExportLocked": "Maqsadli fayl boshqa ilovada ochiq. Uni yoping yoki boshqa fayl nomini tanlang.",
+  "usageReport.toastPrintOpened": "Tizimning chop etish oldindan koʻrish oynasi ochildi"
 }

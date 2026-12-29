@@ -8995,5 +8995,17 @@
   "usageReport.toastExportSaved": "تم التصدير: {file}",
   "usageReport.toastPromptCopied": "تم نسخ الأمر المنقح إلى الحافظة؛ الصقه في محادثة جديدة فارغة",
   "usageReport.toastPromptPrefilled": "تمت التعبئة في محادثة جديدة فارغة مع التركيز (لن يُرسل تلقائيًا). راجع النص وأرسله يدويًا.",
-  "usageReport.toastRenderBusy": "هناك عملية تصدير أخرى قيد التنفيذ؛ يرجى الانتظار"
+  "usageReport.toastRenderBusy": "هناك عملية تصدير أخرى قيد التنفيذ؛ يرجى الانتظار",
+  "usageReport.copySummaryCardBtn": "نسخ بطاقة الملخص عالية الدقة (4:5)",
+  "usageReport.exportStageDialog": "اختر موقع الحفظ في مربع حوار النظام…",
+  "usageReport.exportStagePreparing": "جارٍ تجهيز بيانات التقرير…",
+  "usageReport.exportStageComposing": "جارٍ تنسيق التخطيط عالي الدقة…",
+  "usageReport.exportStageRendering": "جارٍ تصيير اللقطات عالية الدقة…",
+  "usageReport.exportStageRenderingPage": "جارٍ تصيير الصفحة {cur}/{total}…",
+  "usageReport.exportStageWriting": "جارٍ حفظ الملف محليًا بأمان…",
+  "usageReport.exportCancelBtn": "إلغاء التصدير",
+  "usageReport.exportRevealBtn": "إظهار في المجلد",
+  "usageReport.toastCopiedSummaryCard": "تم نسخ بطاقة الملخص 4:5 إلى الحافظة (للقصة الكاملة استخدم تنزيل PNG)",
+  "usageReport.toastExportLocked": "الملف المستهدف مفتوح في تطبيق آخر. أغلقه أو اختر اسمًا آخر.",
+  "usageReport.toastPrintOpened": "تم فتح معاينة الطباعة في النظام"
 }
