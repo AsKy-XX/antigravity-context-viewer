@@ -538,7 +538,9 @@ test(
       const fbCs = getComputedStyle(fbShell);
       const foot = fbShell.querySelector('.ag-cp-foot');
       const statusEl = foot.querySelector('[data-testid="ag-compact-quota-status"]');
-      const starTextEl = foot.querySelector('[data-testid="ag-compact-star-badge-btn"] > span');
+      const starBtnEl = foot.querySelector('[data-testid="ag-compact-star-badge-btn"]');
+      const starTextEl = starBtnEl ? starBtnEl.querySelector(':scope > span') : null;
+      const starGhLogo = starBtnEl ? starBtnEl.querySelector('.ag-star-gh-logo') : null;
 
       const floatingCardSnap = {
         viewportWidth: window.innerWidth,
@@ -563,11 +565,69 @@ test(
         statusScrollW: statusEl ? statusEl.scrollWidth : -1,
         statusClientW: statusEl ? statusEl.clientWidth : -1,
         starText: starTextEl ? starTextEl.textContent : '',
+        starTitle: starBtnEl ? starBtnEl.title : '',
+        starAriaLabel: starBtnEl ? (starBtnEl.getAttribute('aria-label') || '') : '',
+        starLogoColor: starGhLogo ? getComputedStyle(starGhLogo).color : '',
         starScrollW: starTextEl ? starTextEl.scrollWidth : -1,
         starClientW: starTextEl ? starTextEl.clientWidth : -1,
+        footSepCount: foot.querySelectorAll('.ag-cp-foot-sep').length,
         footScrollW: foot.scrollWidth,
         footClientW: foot.clientWidth,
         footHeight: Number(foot.getBoundingClientRect().height.toFixed(2))
+      };
+
+      const staleQModel = cp.buildCompactQuotaModel({
+        lang: 'zh-CN',
+        accountEmail: 'w88@example.com',
+        nowMs: now,
+        quotaView: {
+          syncState: 'stale',
+          fetchedAtMs: now - 14 * 60000,
+          planTierName: 'ULTRA',
+          activePool: {
+            key: 'gemini',
+            title: 'Gemini Models',
+            buckets: [
+              { windowKey: '5h', remainingFraction: 0.98, resetAtMs: now + (4 * 3600 + 20 * 60) * 1000 },
+              { windowKey: 'weekly', remainingFraction: 0.97, resetAtMs: now + (4 * 86400 + 8 * 3600) * 1000 }
+            ]
+          }
+        }
+      });
+      paneCtrl.render(ctxModel, staleQModel, { force: true });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const staleFoot = fbShell.querySelector('.ag-cp-foot');
+      const staleFootRect = staleFoot.getBoundingClientRect();
+      const staleStatusEl = staleFoot.querySelector('[data-testid="ag-compact-quota-status"]');
+      const staleRefBtn = staleFoot.querySelector('[data-testid="ag-compact-quota-refresh"]');
+      const staleStarPill = staleFoot.querySelector('.ag-cp-star-pill');
+      const staleStarSpan = staleFoot.querySelector('[data-testid="ag-compact-star-badge-btn"] > span');
+      const staleIssueBtn = staleFoot.querySelector('[data-testid="acv-quick-issue-btn"]');
+      const stalePrBtn = staleFoot.querySelector('[data-testid="acv-quick-pr-btn"]');
+      const weeklySubText = fbShell.querySelector('[data-testid="ag-compact-quota-weekly"] .ag-cp-q-sub-text');
+      const weeklySubRect = weeklySubText ? weeklySubText.getBoundingClientRect() : null;
+      const rectTop = (el) => (el ? Number(el.getBoundingClientRect().top.toFixed(2)) : -1);
+      const staleSnap = {
+        statusText: staleStatusEl ? staleStatusEl.textContent : '',
+        statusTitle: staleStatusEl ? staleStatusEl.title : '',
+        footSepCount: staleFoot.querySelectorAll('.ag-cp-foot-sep').length,
+        footHeight: Number(staleFootRect.height.toFixed(2)),
+        footTop: Number(staleFootRect.top.toFixed(2)),
+        footScrollW: staleFoot.scrollWidth,
+        footClientW: staleFoot.clientWidth,
+        starText: staleStarSpan ? staleStarSpan.textContent : '',
+        starScrollW: staleStarSpan ? staleStarSpan.scrollWidth : -1,
+        starClientW: staleStarSpan ? staleStarSpan.clientWidth : -1,
+        refTop: rectTop(staleRefBtn),
+        starTop: rectTop(staleStarPill),
+        issueTop: rectTop(staleIssueBtn),
+        prTop: rectTop(stalePrBtn),
+        weeklySubText: weeklySubText ? weeklySubText.textContent : '',
+        weeklySubBottom: weeklySubRect ? Number(weeklySubRect.bottom.toFixed(2)) : -1,
+        weeklySubHeight: weeklySubRect ? Number(weeklySubRect.height.toFixed(2)) : -1,
+        weeklySubScrollH: weeklySubText ? weeklySubText.scrollHeight : -1,
+        weeklySubClientH: weeklySubText ? weeklySubText.clientHeight : -1
       };
 
       const innerRow = document.getElementById('inner-btn-row');
@@ -598,7 +658,7 @@ test(
 
       ovCtrl.dispose();
       paneCtrl.dispose();
-      return { floatingCardSnap, unpressedNativeSnap, stuckNativeSnap };
+      return { floatingCardSnap, staleSnap, unpressedNativeSnap, stuckNativeSnap };
     })()`);
 
     const card = report.floatingCardSnap;
@@ -630,7 +690,17 @@ test(
       card.statusScrollW <= card.statusClientW + 1,
       `Compact quota timestamp must not truncate: scrollW=${card.statusScrollW}, clientW=${card.statusClientW}`
     );
-    assert.equal(card.starText, '✦ 创世铭牌 NO.3278');
+    assert.equal(card.starText, 'NO.3278');
+    assert.ok(
+      card.starTitle.includes('创世铭牌') && card.starAriaLabel.includes('NO.3278'),
+      `Tooltip and aria-label must preserve full badge info: title=${card.starTitle}, aria=${card.starAriaLabel}`
+    );
+    assert.equal(
+      card.starLogoColor,
+      'rgb(245, 196, 81)',
+      `Founder badge GitHub icon must be golden #f5c451, got ${card.starLogoColor}`
+    );
+    assert.equal(card.footSepCount, 0, 'Footer must not render a stray middot before refresh');
     assert.ok(
       card.starScrollW <= card.starClientW + 1,
       `Founder badge NO.3278 must not truncate: scrollW=${card.starScrollW}, clientW=${card.starClientW}`
@@ -638,6 +708,53 @@ test(
     assert.ok(
       card.footScrollW <= card.footClientW + 1,
       `Footer must not overflow horizontally: scrollW=${card.footScrollW}, clientW=${card.footClientW}`
+    );
+
+    const stale = report.staleSnap;
+    assert.equal(
+      stale.footSepCount,
+      0,
+      'Stale footer must have zero middot separators before refresh'
+    );
+    assert.equal(stale.starText, 'NO.3278');
+    assert.ok(
+      stale.statusText.includes('数据陈旧') && stale.statusTitle === stale.statusText,
+      `Stale status text and title must match: text=${stale.statusText}, title=${stale.statusTitle}`
+    );
+    assert.ok(
+      stale.footHeight <= 36,
+      `Stale footer must stay strictly on one row (<=36px), got ${stale.footHeight}`
+    );
+    assert.ok(
+      stale.footScrollW <= stale.footClientW + 1,
+      `Stale footer must not overflow horizontally: scrollW=${stale.footScrollW}, clientW=${stale.footClientW}`
+    );
+    assert.ok(
+      stale.starScrollW <= stale.starClientW + 1,
+      `Stale footer NO.3278 badge must not truncate: scrollW=${stale.starScrollW}, clientW=${stale.starClientW}`
+    );
+    assert.ok(
+      Math.abs(stale.refTop - stale.starTop) <= 2 &&
+        Math.abs(stale.starTop - stale.issueTop) <= 2 &&
+        Math.abs(stale.issueTop - stale.prTop) <= 2,
+      `All stale footer controls must stay vertically aligned on one row: ${JSON.stringify({
+        refTop: stale.refTop,
+        starTop: stale.starTop,
+        issueTop: stale.issueTop,
+        prTop: stale.prTop
+      })}`
+    );
+    assert.ok(
+      stale.weeklySubText.includes('重置') && stale.weeklySubHeight >= 13,
+      `7D reset text must render unclipped height >=13px: ${JSON.stringify(stale)}`
+    );
+    assert.ok(
+      stale.weeklySubScrollH <= stale.weeklySubClientH + 1,
+      `7D reset text must not clip vertically: scrollH=${stale.weeklySubScrollH}, clientH=${stale.weeklySubClientH}`
+    );
+    assert.ok(
+      stale.weeklySubBottom <= stale.footTop - 1,
+      `7D reset text must sit cleanly above footer divider: subBottom=${stale.weeklySubBottom}, footTop=${stale.footTop}`
     );
 
     assert.equal(report.unpressedNativeSnap.syncMounted, true);

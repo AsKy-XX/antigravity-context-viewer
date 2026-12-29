@@ -1004,6 +1004,11 @@
   overflow: hidden;
 }
 
+.ag-cp-star-wrap.is-claimed {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
 .ag-cp-star-pill {
   height: 22px;
   min-height: 22px;
@@ -1016,6 +1021,17 @@
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
+}
+
+.ag-cp-star-pill.is-founder,
+.ag-cp-star-pill.is-early {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+.ag-cp-star-pill.is-founder .ag-star-gh-logo {
+  color: #f5c451;
+  fill: currentColor;
 }
 
 .ag-cp-star-pill .ag-star-corner-seg-btn {
@@ -1157,6 +1173,16 @@
   background: linear-gradient(135deg, #FBF3DC 0%, #F5E4B8 100%);
   color: #6B4300;
   box-shadow: 0 0 0 1px rgba(183, 121, 15, 0.16) inset;
+}
+
+:host([data-theme="light"]:not([data-panel-tone="dark"])) .ag-cp-star-pill.is-founder .ag-star-gh-logo,
+:host([data-panel-tone="light"]) .ag-cp-star-pill.is-founder .ag-star-gh-logo,
+[data-theme="light"]:not([data-panel-tone="dark"]) .ag-cp-star-pill.is-founder .ag-star-gh-logo,
+[data-panel-tone="light"] .ag-cp-star-pill.is-founder .ag-star-gh-logo,
+[data-ag-theme="light"] .ag-cp-star-pill.is-founder .ag-star-gh-logo,
+[data-ag-page-theme="light"] .ag-cp-star-pill.is-founder .ag-star-gh-logo {
+  color: #B7790F;
+  fill: currentColor;
 }
 
 :host([data-theme="light"]:not([data-panel-tone="dark"])) .ag-star-corner-pill.is-founder::after,
@@ -2894,7 +2920,7 @@
     });
 
     const wrap = doc.createElement('span');
-    wrap.className = 'ag-cp-star-wrap';
+    wrap.className = vm.mode === 'claimed' ? 'ag-cp-star-wrap is-claimed' : 'ag-cp-star-wrap';
     wrap.setAttribute('data-testid', 'ag-compact-star-badge');
 
     const pill = doc.createElement('span');
@@ -2907,10 +2933,15 @@
       btn.setAttribute('data-testid', 'ag-compact-star-badge-btn');
       const ghIcon = createGithubOctocatSvgEl(doc, 14);
       if (ghIcon) btn.appendChild(ghIcon);
+      const shortSerial = vm.formattedBadgeNumber ? `NO.${vm.formattedBadgeNumber}` : vm.badgeLabel;
       const textSpan = doc.createElement('span');
-      textSpan.textContent = vm.badgeLabel;
+      textSpan.textContent = shortSerial;
       btn.appendChild(textSpan);
-      btn.title = vm.unlockedText;
+      const fullTip = vm.badgeLabel && vm.unlockedText && !String(vm.unlockedText).includes(vm.badgeLabel)
+        ? `${vm.badgeLabel} · ${vm.unlockedText}`
+        : (vm.unlockedText || vm.badgeLabel);
+      btn.title = fullTip;
+      btn.setAttribute('aria-label', vm.badgeLabel || shortSerial);
       btn.addEventListener('click', (e) => {
         e.stopPropagation?.();
         opts.onOpenStarSettings?.();

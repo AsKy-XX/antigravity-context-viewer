@@ -632,7 +632,9 @@ const TEST_FILES = [
   'tests/meter-w87-sidebar-popover-soft-border-and-tone.test.js',
   'tests/meter-w88-integrated-account-and-overview-card.test.js',
   'tests/meter-w88-bookmark-theme-nav-preview-skills-modal.test.js',
-  'tests/meter-w88-settings-sidebar-active-isolation.test.js'
+  'tests/meter-w88-settings-sidebar-active-isolation.test.js',
+  'tests/meter-w89-unattributed-db-context-and-loading.test.js',
+  'tests/meter-w89-sidebar-skills-page-and-dualmode-ipc.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);

@@ -5399,7 +5399,8 @@
     #${COMPACT_ROOT_ID} .ag-cp-q-list {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
+      padding-bottom: 4px;
       overflow: visible;
     }
     #${COMPACT_ROOT_ID} .ag-cp-q {
@@ -5408,8 +5409,9 @@
       flex-direction: column;
       gap: 5px;
       margin: 0 -6px;
-      padding: 5px 6px;
+      padding: 5px 6px 6px;
       border-radius: 8px;
+      overflow: visible;
       font-variant-numeric: tabular-nums;
       outline: none;
       transition: background-color 120ms ease, box-shadow 120ms ease;
@@ -5523,14 +5525,19 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 2px 6px;
-      font-size: 10.2px;
+      font-size: 10.5px;
       color: var(--ag-cp-faint);
-      line-height: 1.3;
-      padding-left: 1px;
+      line-height: 1.48;
+      padding: 1px 0 2px 1px;
       min-width: 0;
+      overflow: visible;
     }
     #${COMPACT_ROOT_ID} .ag-cp-q-sub-text {
+      display: inline-block;
       min-width: 0;
+      max-width: 100%;
+      line-height: 1.48;
+      padding-bottom: 1px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -5648,23 +5655,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 4px;
-      row-gap: 5px;
+      flex-wrap: nowrap;
+      gap: 6px;
       min-width: 0;
       margin-top: 8px;
-      padding-top: 7px;
+      padding-top: 8px;
       border-top: 1px solid var(--ag-cp-line);
       font-size: 10.5px;
       color: var(--ag-cp-faint);
     }
     #${COMPACT_ROOT_ID} .ag-cp-foot-left {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 3px;
+      gap: 6px;
       min-width: 0;
       max-width: 100%;
-      flex: 0 1 auto;
+      flex: 1 1 auto;
+      overflow: hidden;
       white-space: nowrap;
     }
     #${COMPACT_ROOT_ID} .ag-cp-foot-status {
@@ -5673,9 +5680,6 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-    #${COMPACT_ROOT_ID} .ag-cp-foot-sep {
-      flex: 0 0 auto;
     }
     #${COMPACT_ROOT_ID} .ag-cp-foot-status.is-warn { color: var(--ag-cp-warn); }
     #${COMPACT_ROOT_ID} .ag-cp-foot-status.is-bad { color: var(--ag-cp-bad); }
@@ -5735,10 +5739,13 @@
       justify-content: flex-end;
       flex-wrap: nowrap;
       gap: 3px;
-      margin-inline-start: auto;
+      margin-inline-start: 0;
       flex: 0 1 auto;
       min-width: 0;
       max-width: 100%;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-community-strip:has(.ag-cp-star-wrap.is-claimed) {
+      flex: 0 0 auto;
     }
     #${COMPACT_ROOT_ID} .ag-cp-star-wrap {
       margin-left: 0;
@@ -5747,14 +5754,18 @@
       max-width: 100%;
       overflow: hidden;
     }
+    #${COMPACT_ROOT_ID} .ag-cp-star-wrap.is-claimed {
+      flex: 0 0 auto;
+      overflow: visible;
+    }
     #${COMPACT_ROOT_ID} .ag-cp-star-pill {
       height: 22px;
       min-height: 22px;
       max-height: 22px;
-      padding: 0 3px;
-      gap: 2px;
+      padding: 0 6px;
+      gap: 3px;
       border-radius: 6px;
-      font-size: 10px;
+      font-size: 10.5px;
       line-height: 20px;
       flex: 0 1 auto;
       flex-shrink: 1;
@@ -5762,15 +5773,28 @@
       max-width: 100%;
       overflow: hidden;
     }
+    #${COMPACT_ROOT_ID} .ag-cp-star-pill.is-founder,
+    #${COMPACT_ROOT_ID} .ag-cp-star-pill.is-early {
+      flex: 0 0 auto;
+      flex-shrink: 0;
+    }
     #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-gh-logo {
-      width: 11px;
-      height: 11px;
+      width: 12px;
+      height: 12px;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-star-pill.is-founder .ag-star-gh-logo {
+      color: #f5c451;
+      fill: currentColor;
+    }
+    #${COMPACT_ROOT_ID}[data-theme="light"] .ag-cp-star-pill.is-founder .ag-star-gh-logo {
+      color: #b7790f;
+      fill: currentColor;
     }
     #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-corner-seg-btn {
       min-width: 0;
       max-width: 100%;
-      padding: 0 1px;
-      gap: 2.5px;
+      padding: 0;
+      gap: 4px;
       overflow: hidden;
     }
     #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-corner-seg-btn > span {
@@ -11773,8 +11797,12 @@
           if (statusSpan) {
             const nextStCls = `ag-cp-foot-status is-${qModel?.statusTone || 'normal'}`;
             if (statusSpan.className !== nextStCls) statusSpan.className = nextStCls;
-            setTextIfChanged(statusSpan, qModel?.statusText || copy.unknown);
+            const nextStText = qModel?.statusText || copy.unknown;
+            setTextIfChanged(statusSpan, nextStText);
+            statusSpan.title = nextStText;
           }
+          const straySep = existingFoot.querySelector?.('.ag-cp-foot-sep');
+          if (straySep) straySep.remove?.();
           const refBtn = syncQuotaRefreshBtnInPlace();
           const footLeft = existingFoot.querySelector?.('.ag-cp-foot-left');
           if (footLeft && refBtn.parentElement !== footLeft) {
@@ -11820,10 +11848,11 @@
 
         const foot = mk('div', 'ag-cp-foot');
         const footLeft = mk('span', 'ag-cp-foot-left');
-        const statusSpan = mk('span', `ag-cp-foot-status is-${qModel?.statusTone || 'normal'}`, qModel?.statusText || copy.unknown);
+        const initialStatusText = qModel?.statusText || copy.unknown;
+        const statusSpan = mk('span', `ag-cp-foot-status is-${qModel?.statusTone || 'normal'}`, initialStatusText);
         statusSpan.setAttribute('data-testid', 'ag-compact-quota-status');
+        statusSpan.title = initialStatusText;
         footLeft.appendChild(statusSpan);
-        footLeft.appendChild(mk('span', 'ag-cp-foot-sep', '·'));
 
         const refBtn = syncQuotaRefreshBtnInPlace();
         footLeft.appendChild(refBtn);
