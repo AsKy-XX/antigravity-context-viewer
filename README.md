@@ -42,6 +42,12 @@
 
 All screenshots are 1:1 live captures from the desktop client using fictional accounts and workspaces. Open any image for a larger view.
 
+### Compact Mode — Everyday Minimal View
+
+Prefer a quiet chat window without the 12-card studio? Compact Mode keeps only the live topbar telemetry capsule (`1.1 MB`, 5H/7D rings, context %, streaming `tok/s`), dual-row composer status bar, floating context orb, and navigation capsule.
+
+<p align="center"><a href="docs/assets/feature-compact-en.webp"><img src="docs/assets/feature-compact-en.webp" width="960" alt="Real Antigravity desktop capture in Compact Mode showing live telemetry capsule, dual-row composer status bar, and floating navigation capsule" /></a></p>
+
 ### 01　Trace a request to its source
 
 Check the five-minute cache timer, titlebar live telemetry capsule (context %, TTFT, streaming t/s, 5H/7D rings), and headroom below the 97% mark. Rearrange and resize cards freely in the 12-card Full Studio, drill down into skills, rules, MCP schemas, and source files via the WizTree Context Inspector treemap, inspect request steps or ranges in Request Ledger, track multi-agent work in the Astro squad view, and copy a local handoff prompt for your next chat.
