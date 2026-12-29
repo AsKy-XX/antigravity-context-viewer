@@ -17,6 +17,10 @@
   const OVERVIEW_MODE_TOGGLE_ID = 'ag-overview-mode-toggle-btn';
   const OVERVIEW_MODE_TOGGLE_STYLE_ID = 'ag-overview-mode-toggle-style';
   const OVERVIEW_MODE_TOGGLE_TOOLTIP_ID = 'ag-overview-mode-toggle-tooltip';
+  const FALLBACK_OVERVIEW_SHELL_ID = 'ag-compact-fallback-overview-shell';
+  const FALLBACK_OVERVIEW_TOGGLE_ID = 'ag-compact-fallback-overview-toggle-btn';
+  const FALLBACK_OVERVIEW_STYLE_ID = 'ag-compact-fallback-overview-style';
+  const FALLBACK_OVERVIEW_OPEN_STORAGE_KEY = 'ag_compact_fallback_overview_open';
   const MODE_TOGGLE_GUIDE_ID = 'ag-mode-toggle-onboarding-guide';
   const MODE_TOGGLE_GUIDE_STYLE_ID = 'ag-mode-toggle-onboarding-guide-style';
   const DUAL_MODE_SHOWCASE_ID = 'ag-dual-mode-showcase-overlay';
@@ -296,6 +300,9 @@
       overviewSwitchLabel: '精简',
       overviewSwitchToCompactTip: '开启右侧概览精简模式',
       overviewSwitchToFullTip: '当前为精简模式，点击切回完整模式',
+      fallbackOverviewTitle: '概览',
+      fallbackOverviewToggleTip: '显示/隐藏概览面板',
+      fallbackOverviewCloseAria: '关闭',
       autoCompactLabel: '自动压缩阈值',
       autoCompactAuto: '自动',
       autoCompactOff: '自动',
@@ -495,6 +502,9 @@
       overviewSwitchLabel: '精簡',
       overviewSwitchToCompactTip: '開啟右側概覽精簡模式',
       overviewSwitchToFullTip: '目前為精簡模式，點擊切回完整模式',
+      fallbackOverviewTitle: '概覽',
+      fallbackOverviewToggleTip: '顯示/隱藏概覽面板',
+      fallbackOverviewCloseAria: '關閉',
       autoCompactLabel: '自動壓縮閾值',
       autoCompactAuto: '自動',
       autoCompactOff: '自動',
@@ -694,6 +704,9 @@
       overviewSwitchLabel: 'Compact',
       overviewSwitchToCompactTip: 'Switch to compact Overview mode',
       overviewSwitchToFullTip: 'Compact mode active, click to restore full mode',
+      fallbackOverviewTitle: 'Overview',
+      fallbackOverviewToggleTip: 'Show/Hide Overview Panel',
+      fallbackOverviewCloseAria: 'Close',
       autoCompactLabel: 'Auto-compact threshold',
       autoCompactAuto: 'Auto',
       autoCompactOff: 'Auto',
@@ -3661,12 +3674,224 @@
     return visiblePanels[0];
   }
 
+  const _fallbackOverviewOpenByDoc = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  function resolveFallbackOverviewStorage(doc) {
+    try {
+      const ls = doc?.defaultView?.localStorage || (typeof localStorage !== 'undefined' ? localStorage : null);
+      return (ls && typeof ls.getItem === 'function' && typeof ls.setItem === 'function') ? ls : null;
+    } catch { return null; }
+  }
+
+  function isFallbackOverviewOpen(doc) {
+    const ls = resolveFallbackOverviewStorage(doc);
+    if (ls) {
+      try {
+        const raw = ls.getItem(FALLBACK_OVERVIEW_OPEN_STORAGE_KEY);
+        if (raw === 'false' || raw === '0') return false;
+        if (raw === 'true' || raw === '1') return true;
+      } catch { }
+    }
+    return (doc && _fallbackOverviewOpenByDoc?.has(doc)) ? Boolean(_fallbackOverviewOpenByDoc.get(doc)) : true;
+  }
+
+  function setFallbackOverviewOpen(doc, open) {
+    const next = Boolean(open);
+    if (doc && _fallbackOverviewOpenByDoc) _fallbackOverviewOpenByDoc.set(doc, next);
+    const ls = resolveFallbackOverviewStorage(doc);
+    if (ls) {
+      try { ls.setItem(FALLBACK_OVERVIEW_OPEN_STORAGE_KEY, next ? 'true' : 'false'); } catch { }
+    }
+    return next;
+  }
+
+  function isFallbackOverviewShellNode(node) {
+    return Boolean(node && typeof node === 'object' && (node.id === FALLBACK_OVERVIEW_SHELL_ID || node.getAttribute?.('data-ag-fallback-overview-shell') === 'true'));
+  }
+
+  function findNativeOverviewPanel(doc) {
+    if (!doc || typeof doc.querySelectorAll !== 'function') return null;
+    const panels = Array.from(doc.querySelectorAll('[data-testid="overview-panel"]')).filter((el) => el && el.isConnected !== false && !isFallbackOverviewShellNode(el));
+    if (!panels.length) return null;
+    return selectPreferredOverviewPanel(doc, panels.filter(isVisibleElement)) || panels[0] || null;
+  }
+
+  function isFallbackNodeVisiblyActive(el) {
+    if (!el || el.isConnected === false || el.hidden || el.getAttribute?.('hidden') !== null) return false;
+    if (el.getAttribute?.('aria-hidden') === 'true') return false;
+    if (el.style && (el.style.display === 'none' || el.style.visibility === 'hidden')) return false;
+    return isVisibleElement(el);
+  }
+
+  function isConversationSurfaceActiveForFallbackOverview(doc) {
+    if (!doc) return false;
+    const docEl = doc.documentElement;
+    if (docEl?.getAttribute?.('data-om-fullpage-active') === 'true' || docEl?.getAttribute?.('data-ag-community-fullpage') === 'true') return false;
+    if (Array.from(doc.querySelectorAll?.('[data-testid="settings-sidebar"]') || []).some(isFallbackNodeVisiblyActive)) return false;
+    for (const pid of ['ag-context-insights-page', 'ag-profile-home-page', 'ag-community-lounge-page']) {
+      if (isFallbackNodeVisiblyActive(doc.getElementById?.(pid) || doc.querySelector?.(`#${pid}`))) return false;
+    }
+    for (const sel of ['[data-testid="conversation-view"]', '[data-testid="conversation-header"]', '.conv-header']) {
+      if (Array.from(doc.querySelectorAll?.(sel) || []).some(isFallbackNodeVisiblyActive)) return true;
+    }
+    for (const tb of Array.from(doc.querySelectorAll?.('[data-testid="pane-titlebar-toolbar"]') || [])) {
+      if (isFallbackNodeVisiblyActive(tb) && !isExcludedToolbarAncestor(tb) && !tb.closest?.('[data-testid="settings-sidebar"], [data-testid="settings-page"], .settings-modal-container')) return true;
+    }
+    return false;
+  }
+
+  function unmountFallbackOverviewShell(doc) {
+    if (!doc) return false;
+    let removed = false;
+    const byId = doc.getElementById?.(FALLBACK_OVERVIEW_SHELL_ID);
+    if (byId) { try { byId.remove(); removed = true; } catch { } }
+    if (typeof doc.querySelectorAll === 'function') {
+      for (const n of Array.from(doc.querySelectorAll(`[data-ag-fallback-overview-shell="true"], #${FALLBACK_OVERVIEW_SHELL_ID}`))) {
+        try { n.remove(); removed = true; } catch { }
+      }
+    }
+    return removed;
+  }
+
+  function ensureFallbackOverviewStyle(doc) {
+    if (!doc || !doc.head) return;
+    const list = typeof doc.querySelectorAll === 'function' ? Array.from(doc.querySelectorAll(`#${FALLBACK_OVERVIEW_STYLE_ID}`)) : [];
+    let st = list[0] || doc.getElementById?.(FALLBACK_OVERVIEW_STYLE_ID);
+    for (let i = 1; i < list.length; i += 1) { try { list[i].remove?.(); } catch { } }
+    if (st) {
+      if (st.textContent !== FALLBACK_OVERVIEW_CSS) st.textContent = FALLBACK_OVERVIEW_CSS;
+      return;
+    }
+    st = doc.createElement('style');
+    st.id = FALLBACK_OVERVIEW_STYLE_ID;
+    st.setAttribute('data-ag-ws-owned', 'true');
+    st.textContent = FALLBACK_OVERVIEW_CSS;
+    doc.head.appendChild(st);
+  }
+
+  function measureFallbackOverviewTopPx(doc) {
+    if (!doc || typeof doc.querySelector !== 'function') return 44;
+    for (const sel of ['[data-testid="conversation-header"]', '.conv-header', '[data-testid="pane-titlebar-toolbar"]']) {
+      const el = doc.querySelector(sel);
+      if (!el || !isVisibleElement(el) || typeof el.getBoundingClientRect !== 'function') continue;
+      const bottom = Number(el.getBoundingClientRect()?.bottom);
+      if (Number.isFinite(bottom) && bottom > 0) return Math.max(36, Math.min(84, Math.round(bottom)));
+    }
+    return 44;
+  }
+
+  function dispatchFallbackOverviewToggleEvent(doc, open) {
+    const target = doc?.defaultView || (typeof window !== 'undefined' ? window : null) || doc;
+    if (!target || typeof target.dispatchEvent !== 'function') return;
+    const detail = { open: Boolean(open) };
+    try {
+      const isNativeET = typeof EventTarget === 'function' && target instanceof EventTarget;
+      const CE = target.CustomEvent || (typeof CustomEvent === 'function' ? CustomEvent : null);
+      target.dispatchEvent((isNativeET && typeof CE === 'function')
+        ? new CE('ag:compact-fallback-overview-toggle', { detail })
+        : { type: 'ag:compact-fallback-overview-toggle', detail });
+    } catch {
+      try { target.dispatchEvent({ type: 'ag:compact-fallback-overview-toggle', detail }); } catch { }
+    }
+  }
+
+  function syncFallbackOverviewShell(doc, opts = {}) {
+    if (!doc || !doc.body) return { mounted: false, open: false, shell: null, scrollContainer: null };
+    const open = opts.open !== undefined ? Boolean(opts.open) : isFallbackOverviewOpen(doc);
+    if (!open || findNativeOverviewPanel(doc)) {
+      unmountFallbackOverviewShell(doc);
+      return { mounted: false, open: false, shell: null, scrollContainer: null };
+    }
+    ensureFallbackOverviewStyle(doc);
+    const lang = resolveLang(opts.lang || 'zh-CN');
+    const copy = getCopy(lang);
+    const theme = opts.theme === 'light' ? 'light' : 'dark';
+    const titleText = copy.fallbackOverviewTitle || (lang === 'en' ? 'Overview' : (lang === 'zh-TW' ? '概覽' : '概览'));
+    const closeAria = copy.fallbackOverviewCloseAria || (lang === 'en' ? 'Close' : (lang === 'zh-TW' ? '關閉' : '关闭'));
+
+    let shell = doc.getElementById?.(FALLBACK_OVERVIEW_SHELL_ID) || doc.querySelector?.('[data-ag-fallback-overview-shell="true"]') || null;
+    if (!shell) {
+      shell = doc.createElement('aside');
+      shell.id = FALLBACK_OVERVIEW_SHELL_ID;
+      shell.setAttribute('data-ag-ws-owned', 'true');
+      shell.setAttribute('data-ag-fallback-overview-shell', 'true');
+      shell.setAttribute('data-ag-cs-overview-shell', '1');
+      shell.setAttribute('data-testid', 'ag-compact-fallback-overview-shell');
+
+      const hdr = doc.createElement('div');
+      hdr.className = 'ag-fb-ov-hdr';
+      hdr.setAttribute('data-testid', 'ag-compact-fallback-overview-hdr');
+      const titleEl = doc.createElement('span');
+      titleEl.className = 'ag-fb-ov-title';
+      titleEl.setAttribute('data-testid', 'ag-compact-fallback-overview-title');
+      const closeBtn = doc.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'ag-fb-ov-close';
+      closeBtn.setAttribute('data-testid', 'ag-compact-fallback-overview-close');
+      closeBtn.textContent = '×';
+      closeBtn.addEventListener('click', (ev) => {
+        ev?.stopPropagation?.();
+        if (typeof shell.__agFbOnClose === 'function') shell.__agFbOnClose();
+        else {
+          setFallbackOverviewOpen(doc, false);
+          unmountFallbackOverviewShell(doc);
+          dispatchFallbackOverviewToggleEvent(doc, false);
+        }
+      });
+      hdr.appendChild(titleEl);
+      hdr.appendChild(closeBtn);
+
+      const scrollBody = doc.createElement('div');
+      scrollBody.className = 'ag-fb-ov-scroll overflow-y-auto';
+      scrollBody.setAttribute('data-ag-overview-scroll-container', 'true');
+      scrollBody.setAttribute('data-testid', 'ag-compact-fallback-overview-scroll');
+
+      shell.appendChild(hdr);
+      shell.appendChild(scrollBody);
+    }
+
+    shell.__agFbOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
+    shell.hidden = false;
+    shell.setAttribute('data-theme', theme);
+    shell.setAttribute('data-ag-cs-overview-shell', '1');
+    const topPx = measureFallbackOverviewTopPx(doc);
+    if (shell.style) {
+      if (typeof shell.style.setProperty === 'function') shell.style.setProperty('--ag-fb-ov-top', `${topPx}px`);
+      else shell.style['--ag-fb-ov-top'] = `${topPx}px`;
+    }
+    const titleNode = shell.querySelector?.('[data-testid="ag-compact-fallback-overview-title"]');
+    if (titleNode && titleNode.textContent !== titleText) titleNode.textContent = titleText;
+    const closeNode = shell.querySelector?.('[data-testid="ag-compact-fallback-overview-close"]');
+    if (closeNode && closeNode.getAttribute?.('aria-label') !== closeAria) closeNode.setAttribute('aria-label', closeAria);
+
+    if (typeof doc.querySelectorAll === 'function') {
+      for (const dup of Array.from(doc.querySelectorAll(`[data-ag-fallback-overview-shell="true"], #${FALLBACK_OVERVIEW_SHELL_ID}`))) {
+        if (dup && dup !== shell) { try { dup.remove(); } catch { } }
+      }
+    }
+    if (shell.parentElement !== doc.body) doc.body.appendChild(shell);
+    return { mounted: true, open: true, shell, scrollContainer: shell.querySelector?.('[data-ag-overview-scroll-container="true"]') || shell };
+  }
+
   function findOverviewMountTarget(doc) {
     if (!doc || typeof doc.querySelectorAll !== 'function') return null;
-    const panels = Array.from(doc.querySelectorAll('[data-testid="overview-panel"]'));
-    const visiblePanels = panels.filter(isVisibleElement);
-    const visiblePanel = selectPreferredOverviewPanel(doc, visiblePanels) || panels[0] || null;
-    if (!visiblePanel) return null;
+    const visiblePanel = findNativeOverviewPanel(doc);
+    if (!visiblePanel) {
+      const fbShell = doc.getElementById?.(FALLBACK_OVERVIEW_SHELL_ID)
+        || doc.querySelector?.('[data-ag-fallback-overview-shell="true"]')
+        || null;
+      if (fbShell && fbShell.isConnected !== false && !fbShell.hidden && isVisibleElement(fbShell)) {
+        return {
+          overviewPanel: fbShell,
+          scrollContainer: fbShell.querySelector?.('[data-ag-overview-scroll-container="true"]') || fbShell,
+          isCardLayout: false,
+          isFallbackShell: true
+        };
+      }
+      return null;
+    }
+
+    unmountFallbackOverviewShell(doc);
 
     const overviewCard = visiblePanel.querySelector?.('[data-testid="overview-panel-overview-card"]') || null;
     const isCardLayout = Boolean(overviewCard || visiblePanel.getAttribute?.('data-layout') === 'cards');
@@ -6975,6 +7200,31 @@
     }
   `;
 
+  const FALLBACK_OVERVIEW_CSS = `
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID},html body #${FALLBACK_OVERVIEW_TOGGLE_ID}:focus,html body #${FALLBACK_OVERVIEW_TOGGLE_ID}:focus-visible{appearance:none!important;position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin-right:4px;border-radius:6px!important;border:none!important;background:transparent!important;color:var(--ag-host-fg-secondary,rgba(196,198,206,0.88))!important;opacity:1!important;cursor:pointer;flex:0 0 auto;flex-shrink:0;box-sizing:border-box;outline:none!important;box-shadow:none!important;-webkit-app-region:no-drag;app-region:no-drag;user-select:none;transform:scale(1)!important;transition:transform 85ms cubic-bezier(0.2,0,0,1),background-color 120ms ease,color 120ms ease!important}
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-open="true"]{background:rgba(255,255,255,0.09)!important;color:var(--ag-host-fg,#f4f4f5)!important}
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID}:hover:not(:active):not([data-pressing="true"]){background:rgba(255,255,255,0.12)!important;color:var(--ag-host-fg,#f4f4f5)!important}
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID}:active,html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-pressing="true"]{background:rgba(255,255,255,0.16)!important;color:var(--ag-host-fg,#ffffff)!important;transform:scale(0.88)!important}
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"],html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"]:focus,html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"]:focus-visible{background:transparent!important;color:var(--ag-host-fg-secondary,rgba(63,63,70,0.86))!important}
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"][data-open="true"]{background:rgba(24,24,27,0.08)!important;color:var(--ag-host-fg,#18181b)!important}
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"]:hover:not(:active):not([data-pressing="true"]){background:rgba(24,24,27,0.10)!important;color:var(--ag-host-fg,#18181b)!important}
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"]:active,html body #${FALLBACK_OVERVIEW_TOGGLE_ID}[data-theme="light"][data-pressing="true"]{background:rgba(24,24,27,0.14)!important;color:var(--ag-host-fg,#09090b)!important;transform:scale(0.88)!important}
+    html body #${FALLBACK_OVERVIEW_TOGGLE_ID} svg{display:block;width:16px;height:16px;flex-shrink:0;color:inherit!important;pointer-events:none}
+    #${FALLBACK_OVERVIEW_SHELL_ID}{position:fixed;right:0;top:var(--ag-fb-ov-top,44px);bottom:0;width:310px;max-width:min(320px,42vw);z-index:48;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;background:var(--ag-host-bg, var(--ag-panel-surface, #18181a));color:var(--ag-host-fg, #e6edf3);border-left:1px solid var(--ag-host-border, rgba(128,128,128,0.18));box-shadow:-4px 0 16px rgba(0,0,0,0.12);font-family:var(--ag-host-font-family,"Google Sans Flex","Google Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif);-webkit-font-smoothing:antialiased}
+    #${FALLBACK_OVERVIEW_SHELL_ID}[hidden]{display:none!important}
+    #${FALLBACK_OVERVIEW_SHELL_ID}[data-theme="light"]{background:var(--ag-host-bg, var(--ag-panel-surface, #ffffff));color:var(--ag-host-fg, #18181b);border-left-color:var(--ag-host-border, rgba(24,24,27,0.14));box-shadow:-4px 0 16px rgba(0,0,0,0.08)}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-hdr{height:34px;padding:0 10px 0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--ag-host-border, rgba(128,128,128,0.14));flex:0 0 auto;box-sizing:border-box;user-select:none}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-title{font-size:12px;font-weight:500;color:var(--ag-host-fg-secondary,rgba(180,186,196,0.88))}
+    #${FALLBACK_OVERVIEW_SHELL_ID}[data-theme="light"] .ag-fb-ov-title{color:var(--ag-host-fg-secondary,rgba(63,63,70,0.86))}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-close{appearance:none;width:22px;height:22px;padding:0;border:none;border-radius:5px;background:transparent;color:var(--ag-host-fg-muted,rgba(160,166,178,0.85));font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;outline:none;transition:background-color 110ms ease,color 110ms ease,transform 85ms cubic-bezier(0.2,0,0,1)}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-close:hover{background:rgba(255,255,255,0.09);color:var(--ag-host-fg,#f4f4f5)}
+    #${FALLBACK_OVERVIEW_SHELL_ID}[data-theme="light"] .ag-fb-ov-close:hover{background:rgba(24,24,27,0.08);color:var(--ag-host-fg,#18181b)}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-close:active{transform:scale(0.9)}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+    #${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-scroll > #${COMPACT_ROOT_ID}{border-bottom:none!important;margin-bottom:0}
+    @media (prefers-reduced-motion:reduce){html body #${FALLBACK_OVERVIEW_TOGGLE_ID},#${FALLBACK_OVERVIEW_SHELL_ID} .ag-fb-ov-close{transition:none!important}}
+  `;
+
   function markOwned(node) {
     if (!node) return node;
     if (typeof markPluginOwnedNode === 'function') return markPluginOwnedNode(node);
@@ -7956,7 +8206,9 @@
     }
 
     function isPotentialOverviewWakeNode(node) {
-      if (!node || node.nodeType !== 1 || isCompactPluginOwnedNode(node)) return false;
+      if (!node || node.nodeType !== 1) return false;
+      if (isFallbackOverviewShellNode(node)) return true;
+      if (isCompactPluginOwnedNode(node)) return false;
       if (node.getAttribute?.('data-testid') === 'overview-panel') return true;
       if (node.hasAttribute?.('data-side-panel-open') || node.hasAttribute?.('data-aux-pane-open')) return true;
       if (node.childElementCount > 0 && typeof node.querySelector === 'function') {
@@ -7975,7 +8227,9 @@
         const tgt = rec.target;
         if (tgt && tgt.nodeType === 1 && tgt.closest?.('[data-testid="conversation-view"]')) continue;
         if (rec.type === 'attributes') {
-          if (!tgt || tgt.nodeType !== 1 || isCompactPluginOwnedNode(tgt)) continue;
+          if (!tgt || tgt.nodeType !== 1) continue;
+          if (isFallbackOverviewShellNode(tgt)) return true;
+          if (isCompactPluginOwnedNode(tgt)) continue;
           if (
             tgt.getAttribute?.('data-testid') === 'overview-panel'
             || tgt.hasAttribute?.('data-side-panel-open')
@@ -8398,6 +8652,30 @@
       scheduleStep(0);
     }
 
+    function onFallbackOverviewToggleEvent(ev) {
+      if (disposed || !activeDesired) return;
+      const open = ev?.detail?.open;
+      if (open === false) {
+        clearRemountBurstTimer();
+        stopRemountWatch();
+        if (mountedOverviewEl && isFallbackOverviewShellNode(mountedOverviewEl)) {
+          if (rootEl && rootEl.isConnected) {
+            try { rootEl.remove(); } catch { }
+          }
+          disconnectObserver();
+          mountedScrollEl = null;
+          mountedOverviewEl = null;
+        }
+        return;
+      }
+      if (explicitHidden || isHiddenNow()) {
+        remountWatchDeferred = true;
+        pendingHiddenSync = true;
+        return;
+      }
+      wakeRemountWatch();
+    }
+
     function ensureGlobalListeners() {
       if (!doc || activeListeners.size > 0) return;
       addTrackedListener(doc, 'pointerdown', onDocPointerDown, true);
@@ -8405,10 +8683,12 @@
       addTrackedListener(doc, 'keydown', onDocKeyDown, true);
       addTrackedListener(doc, 'visibilitychange', onDocVisibilityChange, false);
       addTrackedListener(doc, 'ag-lite-mode-change', onLiteModeChange, false);
+      addTrackedListener(doc, 'ag:compact-fallback-overview-toggle', onFallbackOverviewToggleEvent, false);
       if (win && typeof win.addEventListener === 'function') {
         addTrackedListener(win, 'focus', onDocVisibilityChange, false);
         addTrackedListener(win, 'resize', onWinResize, { passive: true });
         addTrackedListener(win, 'ag-lite-mode-change', onLiteModeChange, false);
+        addTrackedListener(win, 'ag:compact-fallback-overview-toggle', onFallbackOverviewToggleEvent, false);
       }
     }
 
@@ -8852,7 +9132,13 @@
         btn.getAttribute?.('data-testid') || '',
         btn.hasAttribute?.('data-overview-panel-toggle') ? 'data-overview-panel-toggle' : ''
       ].join(' ');
+      const isFallbackOverviewToggle = Boolean(
+        btn.id === FALLBACK_OVERVIEW_TOGGLE_ID
+        || btn.hasAttribute?.('data-ag-fallback-overview-toggle')
+        || btn.getAttribute?.('data-testid') === 'ag-compact-fallback-overview-toggle'
+      );
       const isNativeOverviewToggle = btn.id !== OVERVIEW_MODE_TOGGLE_ID
+        && !isFallbackOverviewToggle
         && !btn.closest?.('#ag-compact-right-pane-root')
         && /切换概览面板|切換概覽面板|toggle overview|overview panel|overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle/i.test(meta);
       const isOverviewInnerClose = Boolean(
@@ -8870,7 +9156,16 @@
       } else if (isOverviewInnerClose) {
         markSessionManuallyClosed(getAutoOpenSessionKey());
       }
-      if (/切换概览面板|切換概覽面板|toggle overview|overview panel|overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle|概览|概覽|ag-overview-mode-toggle/i.test(meta)) {
+      const isFallbackToggleOpening = Boolean(
+        isFallbackOverviewToggle && btn.getAttribute?.('data-open') !== 'true'
+      );
+      if (
+        isFallbackToggleOpening
+        || (
+          !isFallbackOverviewToggle
+          && /切换概览面板|切換概覽面板|toggle overview|overview panel|overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle|概览|概覽|ag-overview-mode-toggle/i.test(meta)
+        )
+      ) {
         scheduleFastRemountBurst();
       }
     }
@@ -12176,7 +12471,13 @@
       const _cached = _overviewToggleBtnCache.get(doc);
       if (_cached && _cached.btn && (_ovNow - _cached.at) < 1500) {
         const _cb = _cached.btn;
-        if (_cb.isConnected !== false && !_cb.hidden && _cb.getAttribute?.('aria-hidden') !== 'true') {
+        if (
+          _cb.isConnected !== false
+          && !_cb.hidden
+          && _cb.getAttribute?.('aria-hidden') !== 'true'
+          && _cb.id !== FALLBACK_OVERVIEW_TOGGLE_ID
+          && !_cb.hasAttribute?.('data-ag-fallback-overview-toggle')
+        ) {
           return _cb;
         }
       }
@@ -12187,7 +12488,12 @@
     }
     const visibleButtons = [];
     for (const btn of candidates) {
-      if (!btn || btn.id === OVERVIEW_MODE_TOGGLE_ID) continue;
+      if (
+        !btn
+        || btn.id === OVERVIEW_MODE_TOGGLE_ID
+        || btn.id === FALLBACK_OVERVIEW_TOGGLE_ID
+        || btn.hasAttribute?.('data-ag-fallback-overview-toggle')
+      ) continue;
       if (btn.closest?.('[data-ag-ws-owned], #ag-context-meter, #ag-compact-right-pane-root, #ag-compact-topbar-strip-host')) continue;
       const meta = [
         btn.getAttribute?.('aria-label') || '',
@@ -12424,7 +12730,12 @@
     const resolveBeforeWindowControl = (container) => {
       if (!container) return null;
       for (const ch of Array.from(container.children || [])) {
-        if (!ch || ch.id === OVERVIEW_MODE_TOGGLE_ID) continue;
+        if (
+          !ch
+          || ch.id === OVERVIEW_MODE_TOGGLE_ID
+          || ch.id === FALLBACK_OVERVIEW_TOGGLE_ID
+          || ch.hasAttribute?.('data-ag-fallback-overview-toggle')
+        ) continue;
         if (isWindowControlNode(ch)) return ch;
       }
       return null;
@@ -12457,7 +12768,12 @@
       const btns = Array.from(hdr.querySelectorAll('button, [role="button"]'));
       const hdrButtons = [];
       for (const btn of btns) {
-        if (!btn || btn.id === OVERVIEW_MODE_TOGGLE_ID) continue;
+        if (
+          !btn
+          || btn.id === OVERVIEW_MODE_TOGGLE_ID
+          || btn.id === FALLBACK_OVERVIEW_TOGGLE_ID
+          || btn.hasAttribute?.('data-ag-fallback-overview-toggle')
+        ) continue;
         if (isExcludedToolbarAncestor(btn) || isWindowControlNode(btn)) continue;
         const meta = [
           btn.getAttribute?.('aria-label') || '',
@@ -12497,17 +12813,23 @@
 
   function createOverviewModeToggleController(opts = {}) {
     const doc = opts.document || (typeof document !== 'undefined' ? document : null);
+    const enableFallbackOverviewShell = opts.enableFallbackOverviewShell !== false;
     let btnEl = null;
+    let fbToggleBtn = null;
     let tooltipEl = null;
+    let tooltipAnchorEl = null;
     let attrObserver = null;
     let disposed = false;
     let lastSig = '';
     let mountMode = '';
     let mountedRefBtn = null;
     let currentTipText = '';
+    let currentFbTipText = '';
+    let currentLang = 'zh-CN';
     let currentTheme = 'dark';
     let tooltipVisible = false;
     const activeListeners = new Set();
+    const fbToggleListeners = new Set();
 
     function purgeHostToggleAttrs(node) {
       if (!node) return;
@@ -12537,6 +12859,14 @@
       } catch { }
     }
 
+    function setFbPressingState(pressing) {
+      if (!fbToggleBtn) return;
+      try {
+        if (pressing) fbToggleBtn.setAttribute('data-pressing', 'true');
+        else fbToggleBtn.removeAttribute('data-pressing');
+      } catch { }
+    }
+
     function ensureTooltipEl() {
       if (!doc || !doc.body) return null;
       const stale = Array.from(doc.querySelectorAll?.(`[data-ag-overview-mode-tooltip="true"], #${OVERVIEW_MODE_TOGGLE_TOOLTIP_ID}`) || []);
@@ -12560,17 +12890,19 @@
       return tooltipEl;
     }
 
-    function positionTooltip() {
-      if (!btnEl || !tooltipEl || !doc) return;
-      const rect = typeof btnEl.getBoundingClientRect === 'function'
-        ? btnEl.getBoundingClientRect()
+    function positionTooltip(anchorOverride = null, tipOverride = null) {
+      const anchorNode = anchorOverride || tooltipAnchorEl || btnEl;
+      const tipText = tipOverride !== null ? tipOverride : (anchorNode === fbToggleBtn ? currentFbTipText : currentTipText);
+      if (!anchorNode || !tooltipEl || !doc) return;
+      const rect = typeof anchorNode.getBoundingClientRect === 'function'
+        ? anchorNode.getBoundingClientRect()
         : { left: 0, top: 0, right: 28, bottom: 28, width: 28, height: 28 };
       const tipRect = typeof tooltipEl.getBoundingClientRect === 'function'
         ? tooltipEl.getBoundingClientRect()
         : { width: 0, height: 0 };
       const winRef = opts.window || doc.defaultView || (typeof window !== 'undefined' ? window : null);
       const vw = Number(winRef?.innerWidth || doc.documentElement?.clientWidth || 1280);
-      const estimatedW = Math.min(280, Math.max(72, String(currentTipText || '').length * 12 + 22));
+      const estimatedW = Math.min(280, Math.max(72, String(tipText || '').length * 12 + 22));
       const tipW = Number(tipRect?.width || 0) > 0 ? Number(tipRect.width) : estimatedW;
       const btnW = Number(rect?.width || 0) > 0 ? Number(rect.width) : 28;
       const btnCenterX = Number(rect?.left || 0) + (btnW / 2);
@@ -12587,19 +12919,23 @@
       }
     }
 
-    function showTooltip() {
-      if (disposed || !btnEl || !btnEl.isConnected || !currentTipText) return;
+    function showTooltip(anchorOverride = null, tipOverride = null) {
+      const anchorNode = anchorOverride || btnEl;
+      const tipText = tipOverride !== null ? tipOverride : (anchorNode === fbToggleBtn ? currentFbTipText : currentTipText);
+      if (disposed || !anchorNode || !anchorNode.isConnected || !tipText) return;
       const tipNode = ensureTooltipEl();
       if (!tipNode) return;
-      tipNode.textContent = currentTipText;
+      tooltipAnchorEl = anchorNode;
+      tipNode.textContent = tipText;
       tipNode.setAttribute('data-theme', currentTheme);
-      positionTooltip();
+      positionTooltip(anchorNode, tipText);
       tipNode.setAttribute('data-visible', 'true');
       tooltipVisible = true;
     }
 
     function hideTooltip() {
       tooltipVisible = false;
+      tooltipAnchorEl = null;
       if (tooltipEl) {
         try { tooltipEl.setAttribute('data-visible', 'false'); } catch { }
       }
@@ -12607,6 +12943,7 @@
 
     function removeTooltip() {
       tooltipVisible = false;
+      tooltipAnchorEl = null;
       if (tooltipEl) {
         try { tooltipEl.remove(); } catch { }
         tooltipEl = null;
@@ -12616,6 +12953,131 @@
           try { n.remove(); } catch { }
         }
       }
+    }
+
+    function clearFbToggleListeners() {
+      for (const rec of Array.from(fbToggleListeners)) {
+        try { rec.target.removeEventListener(rec.type, rec.fn, rec.options); } catch { }
+      }
+      fbToggleListeners.clear();
+    }
+
+    function updateFallbackToggleVisualState(open) {
+      if (!fbToggleBtn) return;
+      const v = open ? 'true' : 'false';
+      fbToggleBtn.setAttribute('data-open', v);
+      fbToggleBtn.setAttribute('aria-pressed', v);
+    }
+
+    function buildFallbackOverviewIconSvg() {
+      if (typeof doc.createElementNS !== 'function') {
+        const sp = doc.createElement('span');
+        sp.textContent = '◨';
+        return sp;
+      }
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = doc.createElementNS(ns, 'svg');
+      for (const [k, v] of [['width', '16'], ['height', '16'], ['viewBox', '0 0 16 16'], ['fill', 'none'], ['aria-hidden', 'true']]) svg.setAttribute(k, v);
+      const r = doc.createElementNS(ns, 'rect');
+      for (const [k, v] of [['x', '1.75'], ['y', '2.5'], ['width', '12.5'], ['height', '11'], ['rx', '2.25'], ['stroke', 'currentColor'], ['stroke-width', '1.35']]) r.setAttribute(k, v);
+      const p = doc.createElementNS(ns, 'path');
+      for (const [k, v] of [['d', 'M10.2 2.85V13.15'], ['stroke', 'currentColor'], ['stroke-width', '1.35']]) p.setAttribute(k, v);
+      svg.appendChild(r);
+      svg.appendChild(p);
+      return svg;
+    }
+
+    function handleFallbackShellClose() {
+      const nextOpen = setFallbackOverviewOpen(doc, false);
+      updateFallbackToggleVisualState(nextOpen);
+      unmountFallbackOverviewShell(doc);
+      dispatchFallbackOverviewToggleEvent(doc, nextOpen);
+      try { opts.onFallbackOverviewToggle?.(nextOpen); } catch { }
+    }
+
+    function unmountFallbackOverview() {
+      if (tooltipAnchorEl && tooltipAnchorEl === fbToggleBtn) hideTooltip();
+      clearFbToggleListeners();
+      currentFbTipText = '';
+      if (fbToggleBtn) { try { fbToggleBtn.remove(); } catch { } fbToggleBtn = null; }
+      if (typeof doc.querySelectorAll === 'function') {
+        for (const n of Array.from(doc.querySelectorAll(`[data-ag-fallback-overview-toggle="true"], #${FALLBACK_OVERVIEW_TOGGLE_ID}`))) {
+          try { n.remove(); } catch { }
+        }
+      }
+      unmountFallbackOverviewShell(doc);
+    }
+
+    function syncFallbackOverviewCompanion(targetParent, isCompact, nextMountMode, lang, copy, theme) {
+      const shouldShow = Boolean(
+        enableFallbackOverviewShell && isCompact && nextMountMode === 'fallback'
+        && targetParent && btnEl && btnEl.parentElement === targetParent
+        && !findNativeOverviewPanel(doc) && isConversationSurfaceActiveForFallbackOverview(doc)
+      );
+      if (!shouldShow) { unmountFallbackOverview(); return { mounted: false, open: false }; }
+      ensureFallbackOverviewStyle(doc);
+      if (!fbToggleBtn) {
+        fbToggleBtn = doc.createElement('button');
+        fbToggleBtn.id = FALLBACK_OVERVIEW_TOGGLE_ID;
+        fbToggleBtn.type = 'button';
+        fbToggleBtn.setAttribute('data-ag-ws-owned', 'true');
+        fbToggleBtn.setAttribute('data-ag-fallback-overview-toggle', 'true');
+        fbToggleBtn.setAttribute('data-testid', 'ag-compact-fallback-overview-toggle');
+        const onRel = () => setFbPressingState(false);
+        const onIn = () => showTooltip(fbToggleBtn, currentFbTipText);
+        const onOut = () => { setFbPressingState(false); hideTooltip(); };
+        const onClk = (ev) => {
+          ev?.stopPropagation?.();
+          setFbPressingState(false);
+          hideTooltip();
+          try { fbToggleBtn?.blur?.(); } catch { }
+          const nextOpen = setFallbackOverviewOpen(doc, !isFallbackOverviewOpen(doc));
+          updateFallbackToggleVisualState(nextOpen);
+          syncFallbackOverviewShell(doc, { open: nextOpen, lang: currentLang, theme: currentTheme, onClose: handleFallbackShellClose });
+          dispatchFallbackOverviewToggleEvent(doc, nextOpen);
+          try { opts.onFallbackOverviewToggle?.(nextOpen); } catch { }
+        };
+        for (const [evType, fn] of [
+          ['pointerdown', () => { setFbPressingState(true); hideTooltip(); }],
+          ['mousedown', (ev) => { ev?.preventDefault?.(); }],
+          ['pointerup', onRel], ['pointercancel', onRel], ['blur', onRel],
+          ['pointerenter', onIn], ['mouseenter', onIn],
+          ['pointerleave', onOut], ['mouseleave', onOut],
+          ['click', onClk]
+        ]) {
+          fbToggleBtn.addEventListener(evType, fn);
+          fbToggleListeners.add({ target: fbToggleBtn, type: evType, fn });
+        }
+        const iconNode = buildFallbackOverviewIconSvg();
+        if (typeof fbToggleBtn.replaceChildren === 'function') fbToggleBtn.replaceChildren(iconNode);
+        else { fbToggleBtn.innerHTML = ''; fbToggleBtn.appendChild(iconNode); }
+      }
+      if (typeof doc.querySelectorAll === 'function') {
+        for (const dup of Array.from(doc.querySelectorAll(`[data-ag-fallback-overview-toggle="true"], #${FALLBACK_OVERVIEW_TOGGLE_ID}`))) {
+          if (dup && dup !== fbToggleBtn) { try { dup.remove(); } catch { } }
+        }
+      }
+      if (fbToggleBtn.parentElement !== targetParent || btnEl.nextSibling !== fbToggleBtn) {
+        try { targetParent.insertBefore(fbToggleBtn, btnEl.nextSibling || null); }
+        catch { try { targetParent.appendChild(fbToggleBtn); } catch { } }
+      }
+      const open = isFallbackOverviewOpen(doc);
+      const fbTip = copy.fallbackOverviewToggleTip || (lang === 'en' ? 'Show/Hide Overview Panel' : (lang === 'zh-TW' ? '顯示/隱藏概覽面板' : '显示/隐藏概览面板'));
+      currentFbTipText = fbTip;
+      fbToggleBtn.setAttribute('data-theme', theme);
+      fbToggleBtn.setAttribute('aria-label', fbTip);
+      fbToggleBtn.removeAttribute?.('title');
+      fbToggleBtn.title = '';
+      updateFallbackToggleVisualState(open);
+      if (tooltipEl && tooltipAnchorEl === fbToggleBtn) {
+        tooltipEl.textContent = fbTip;
+        tooltipEl.setAttribute('data-theme', theme);
+        if (tooltipVisible) positionTooltip(fbToggleBtn, fbTip);
+      }
+      const shellWasConnected = Boolean(doc.getElementById?.(FALLBACK_OVERVIEW_SHELL_ID)?.isConnected);
+      const shellRes = syncFallbackOverviewShell(doc, { open, lang, theme, onClose: handleFallbackShellClose });
+      if (open && shellRes.mounted && !shellWasConnected) dispatchFallbackOverviewToggleEvent(doc, true);
+      return { mounted: true, open };
     }
 
     function disconnectAttrObserver() {
@@ -12681,6 +13143,8 @@
       const lang = resolveLang(params.lang || 'zh-CN');
       const copy = getCopy(lang);
       const theme = params.theme === 'light' ? 'light' : 'dark';
+      currentLang = lang;
+      currentTheme = theme;
       const sig = `${mode}|${lang}|${theme}`;
 
       const nowMs = Date.now();
@@ -12697,6 +13161,7 @@
         && btnEl.nextSibling === mountedRefBtn
         && sig === lastSig && btnEl.childElementCount > 0
       ) {
+        unmountFallbackOverview();
         purgeHostToggleAttrs(btnEl);
         return { mounted: true, skipped: true };
       }
@@ -12726,6 +13191,10 @@
       lastMissAt = 0;
       ensureStyle();
 
+      if (nextMountMode !== 'fallback') {
+        unmountFallbackOverview();
+      }
+
       if (!btnEl) {
         btnEl = doc.createElement('button');
         btnEl.id = OVERVIEW_MODE_TOGGLE_ID;
@@ -12746,7 +13215,7 @@
           setPressingState(false);
         };
         const onHoverEnter = () => {
-          showTooltip();
+          showTooltip(btnEl, currentTipText);
         };
         const onHoverLeave = () => {
           setPressingState(false);
@@ -12786,8 +13255,20 @@
         }
       }
 
+      const nextSibAfterBtn = btnEl.nextSibling;
       const alreadyInPlace = targetBefore
-        ? (btnEl.parentElement === targetParent && btnEl.nextSibling === targetBefore)
+        ? (
+          btnEl.parentElement === targetParent
+          && (
+            nextSibAfterBtn === targetBefore
+            || (
+              nextMountMode === 'fallback'
+              && nextSibAfterBtn
+              && (nextSibAfterBtn.id === FALLBACK_OVERVIEW_TOGGLE_ID || nextSibAfterBtn.hasAttribute?.('data-ag-fallback-overview-toggle'))
+              && nextSibAfterBtn.nextSibling === targetBefore
+            )
+          )
+        )
         : (btnEl.parentElement === targetParent && btnEl.isConnected);
       if (!alreadyInPlace) {
         try {
@@ -12804,9 +13285,17 @@
       mountedRefBtn = nextMountMode === 'overview' ? ovBtn : null;
       btnEl.setAttribute('data-ag-mount-kind', nextMountMode);
 
+      const fbRes = syncFallbackOverviewCompanion(targetParent, isCompact, nextMountMode, lang, copy, theme);
+
       purgeHostToggleAttrs(btnEl);
       if (sig === lastSig && btnEl.childElementCount > 0) {
-        return { mounted: true, skipped: true, fallback: nextMountMode === 'fallback' };
+        return {
+          mounted: true,
+          skipped: true,
+          fallback: nextMountMode === 'fallback',
+          fallbackOverviewMounted: fbRes.mounted,
+          fallbackOverviewOpen: fbRes.open
+        };
       }
       lastSig = sig;
       currentTheme = theme;
@@ -12818,10 +13307,10 @@
       btnEl.title = '';
       btnEl.setAttribute('aria-label', tip);
       btnEl.setAttribute('data-mode-icon', isCompact ? 'compact' : 'full');
-      if (tooltipEl) {
+      if (tooltipEl && (!tooltipAnchorEl || tooltipAnchorEl === btnEl)) {
         tooltipEl.textContent = tip;
         tooltipEl.setAttribute('data-theme', theme);
-        if (tooltipVisible) positionTooltip();
+        if (tooltipVisible) positionTooltip(btnEl, tip);
       }
 
       const buildModeIconSvg = (compactActive) => {
@@ -12893,10 +13382,18 @@
       if (typeof btnEl.replaceChildren === 'function') btnEl.replaceChildren(iconNode);
       else { btnEl.innerHTML = ''; btnEl.appendChild(iconNode); }
 
-      return { mounted: true, rendered: true, displayMode: mode, fallback: nextMountMode === 'fallback' };
+      return {
+        mounted: true,
+        rendered: true,
+        displayMode: mode,
+        fallback: nextMountMode === 'fallback',
+        fallbackOverviewMounted: fbRes.mounted,
+        fallbackOverviewOpen: fbRes.open
+      };
     }
 
     function unmount() {
+      unmountFallbackOverview();
       clearListeners();
       disconnectAttrObserver();
       removeTooltip();
@@ -12925,10 +13422,15 @@
       unmount,
       dispose,
       getButtonEl: () => (btnEl && btnEl.isConnected ? btnEl : null),
+      getFallbackToggleEl: () => (fbToggleBtn && fbToggleBtn.isConnected ? fbToggleBtn : null),
+      getFallbackShellEl: () => {
+        const el = doc?.getElementById?.(FALLBACK_OVERVIEW_SHELL_ID);
+        return (el && el.isConnected) ? el : null;
+      },
       getMountedOverviewToggleEl: () => (mountMode === 'overview' && mountedRefBtn && mountedRefBtn.isConnected ? mountedRefBtn : null),
       getListenerStats() {
         return {
-          listenerCount: activeListeners.size,
+          listenerCount: activeListeners.size + fbToggleListeners.size,
           mounted: Boolean(btnEl && btnEl.isConnected)
         };
       }
@@ -15060,6 +15562,9 @@
     COMPACT_ROOT_ID,
     COMPACT_TOPBAR_HOST_ID,
     OVERVIEW_MODE_TOGGLE_ID,
+    FALLBACK_OVERVIEW_SHELL_ID,
+    FALLBACK_OVERVIEW_TOGGLE_ID,
+    FALLBACK_OVERVIEW_OPEN_STORAGE_KEY,
     MODE_TOGGLE_GUIDE_ID,
     DUAL_MODE_SHOWCASE_ID,
     COMPACTION_OBS_STORAGE_KEY,
@@ -15105,6 +15610,12 @@
     resolveCompactQuotaPool,
     createContextFileViewerController,
     renderContextFileViewerDom,
+    findNativeOverviewPanel,
+    isConversationSurfaceActiveForFallbackOverview,
+    isFallbackOverviewOpen,
+    setFallbackOverviewOpen,
+    syncFallbackOverviewShell,
+    unmountFallbackOverviewShell,
     findOverviewMountTarget,
     findOverviewToggleButton,
     findFallbackToolbarAnchor,
