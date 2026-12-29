@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.27 (2026-12-30)</b> · Smooth 13-category Settings rail, slim update card &amp; host-accent boolean switches; Antigravity 2.43.1 Overview panel &amp; topbar toggle fix with top-right ACV update reminder pill; 20px minimal media triggers, soft-shadow modals &amp; 226px clamped sidebar account popover · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.28 (2026-12-30)</b> · Seamless 0px equal-width upward docked sidebar account switcher across 240px/300px+ widths; inset floating 12px-rounded Overview card with clean topbar and untruncated footer; native-palette Bookmark drawer, live Settings nav capsule preview, portal-stacked Skills Manager modal fix &amp; isolated Settings sidebar active highlight · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
