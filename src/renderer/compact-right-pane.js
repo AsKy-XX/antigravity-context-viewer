@@ -1497,6 +1497,13 @@
     return tlSid === cleanSid;
   }
 
+  const MAX_COMPACT_DB_CONTEXT_CACHE = 48;
+  const _lastRichDbContextBySession = new Map();
+
+  function clearCompactDbContextCacheForTest() {
+    _lastRichDbContextBySession.clear();
+  }
+
   function resolveUnifiedSessionContext(input = {}) {
     const sessionId = String(input.sessionId || input.rpDetail?.sessionId || '').trim() || null;
     const rpDetail = input.rpDetail || null;
@@ -1507,9 +1514,28 @@
     const timelineMatched = rawTimeline ? isTimelineForSession(rawTimeline, sessionId) : false;
     const matchedTimeline = timelineMatched ? rawTimeline : null;
 
-    const rawDbContext = input.dbContext !== undefined
-      ? input.dbContext
-      : (matchedTimeline?.contextFromDb || matchedTimeline?.dbContext || null);
+    let rawDbContext = null;
+    if (input.dbContext !== undefined) {
+      rawDbContext = input.dbContext;
+    } else {
+      const dbCandidates = [
+        matchedTimeline?.contextFromDb,
+        matchedTimeline?.dbContext,
+        input.turnStateDbContext,
+        latest?.contextFromDb,
+        rpDetail?.contextFromDb
+      ];
+      let firstPresent = null;
+      for (const cand of dbCandidates) {
+        if (!cand) continue;
+        if (!firstPresent) firstPresent = cand;
+        if (Array.isArray(cand.groups) && cand.groups.length > 0) {
+          rawDbContext = cand;
+          break;
+        }
+      }
+      if (!rawDbContext) rawDbContext = firstPresent;
+    }
     const envInventory = input.envInventory !== undefined
       ? input.envInventory
       : (matchedTimeline?.contextEnvInventory || null);
@@ -1519,9 +1545,9 @@
       || (latest?.compacted && toFiniteNonNeg(latest?.actual) === null && toFiniteNonNeg(latest?.postCompactEstimate) !== null)
     );
 
-    const rawDbGroups = Array.isArray(rawDbContext?.groups) ? rawDbContext.groups : [];
-    const dbReportedTotal = toFiniteNonNeg(rawDbContext?.usedTokens)
-      ?? rawDbGroups.reduce((s, g) => s + (toFiniteNonNeg(g?.tokens) ?? 0), 0);
+    const initialRawDbGroups = Array.isArray(rawDbContext?.groups) ? rawDbContext.groups : [];
+    const initialDbReportedTotal = toFiniteNonNeg(rawDbContext?.usedTokens)
+      ?? initialRawDbGroups.reduce((s, g) => s + (toFiniteNonNeg(g?.tokens) ?? 0), 0);
 
     let usedTokens = null;
     let usedSource = 'unavailable';
@@ -1550,6 +1576,49 @@
       usedTokens = toFiniteNonNeg(tokenUsage.used);
       usedSource = 'reported';
     }
+
+    const sidKey = sessionId ? sessionId.toLowerCase() : '';
+    const rawHasGroups = initialRawDbGroups.length > 0;
+    const rawDbContextIsStalePreCompact = Boolean(
+      isPostCompactEstimate
+      && usedTokens !== null
+      && initialDbReportedTotal > Math.max(usedTokens * 1.2, usedTokens + 15000)
+    );
+
+    if (sidKey && rawHasGroups && !rawDbContextIsStalePreCompact) {
+      if (_lastRichDbContextBySession.has(sidKey)) {
+        _lastRichDbContextBySession.delete(sidKey);
+      }
+      _lastRichDbContextBySession.set(sidKey, rawDbContext);
+      while (_lastRichDbContextBySession.size > MAX_COMPACT_DB_CONTEXT_CACHE) {
+        const oldestKey = _lastRichDbContextBySession.keys().next().value;
+        if (oldestKey === undefined) break;
+        _lastRichDbContextBySession.delete(oldestKey);
+      }
+    } else if (!isPostCompactEstimate && sidKey && !rawHasGroups && _lastRichDbContextBySession.has(sidKey)) {
+      const cachedDb = _lastRichDbContextBySession.get(sidKey);
+      const cachedSum = toFiniteNonNeg(cachedDb?.usedTokens)
+        ?? (Array.isArray(cachedDb?.groups)
+          ? cachedDb.groups.reduce((s, g) => s + (toFiniteNonNeg(g?.tokens) ?? 0), 0)
+          : 0);
+      if (usedTokens === null || cachedSum <= 0 || usedTokens >= cachedSum * 0.65) {
+        rawDbContext = {
+          ...cachedDb,
+          ...(rawDbContext ? {
+            usedTokens: rawDbContext.usedTokens ?? cachedDb.usedTokens,
+            maxTokens: rawDbContext.maxTokens ?? cachedDb.maxTokens
+          } : {})
+        };
+        if (usedTokens === null && toFiniteNonNeg(rawDbContext?.usedTokens) !== null) {
+          usedTokens = toFiniteNonNeg(rawDbContext.usedTokens);
+          usedSource = 'reported';
+        }
+      }
+    }
+
+    const rawDbGroups = Array.isArray(rawDbContext?.groups) ? rawDbContext.groups : [];
+    const dbReportedTotal = toFiniteNonNeg(rawDbContext?.usedTokens)
+      ?? rawDbGroups.reduce((s, g) => s + (toFiniteNonNeg(g?.tokens) ?? 0), 0);
 
     const dbContextIsStalePreCompact = Boolean(
       isPostCompactEstimate
@@ -1988,7 +2057,7 @@
         buckets.systemTools.hasData = false;
         buckets.systemTools.children = [];
       }
-    } else if (input.breakdown && Array.isArray(input.breakdown.items)) {
+    } else if (input.breakdown && Array.isArray(input.breakdown.items) && input.breakdown.items.length > 0) {
       breakdownSourceKind = input.breakdown.source === 'host_db' ? 'host_db' : 'estimated';
 
       const rawItems = input.breakdown.items;
@@ -2030,6 +2099,36 @@
           buckets[nk].hasData = true;
           buckets[nk].source = breakdownSourceKind;
         }
+      }
+    } else if (
+      unified.matchedTimeline?.compositionFromSteps?.groups
+      && typeof unified.matchedTimeline.compositionFromSteps.groups === 'object'
+      && !Array.isArray(unified.matchedTimeline.compositionFromSteps.groups)
+    ) {
+      const compGroups = unified.matchedTimeline.compositionFromSteps.groups;
+      const compMap = [
+        ['user', 'user'],
+        ['assistant', 'assistant'],
+        ['thinking', 'assistant'],
+        ['tools', 'toolResults'],
+        ['summaries', 'injection']
+      ];
+      let populatedAny = false;
+      for (const [srcKey, dstBucket] of compMap) {
+        if (!Object.hasOwn(compGroups, srcKey)) continue;
+        const g = compGroups[srcKey];
+        if (!g || typeof g !== 'object') continue;
+        const mid = Math.round(((Number(g.low) || 0) + (Number(g.high) || 0)) / 2);
+        if (mid > 0) {
+          buckets[dstBucket].tokens += mid;
+          buckets[dstBucket].count += Math.max(1, Number(g.count) || 1);
+          buckets[dstBucket].hasData = true;
+          buckets[dstBucket].source = 'estimated';
+          populatedAny = true;
+        }
+      }
+      if (populatedAny) {
+        breakdownSourceKind = 'estimated';
       }
     }
 
@@ -2297,14 +2396,21 @@
     }
 
     const classifiedSum = rawRows.reduce((s, r) => s + r.rawTokens, 0);
+    const isBreakdownPending = Boolean(
+      classifiedSum === 0
+      && breakdownSourceKind === 'unavailable'
+      && input.breakdownPending === true
+    );
     const estimateExceedsReported = Boolean(
       (usedSource === 'reported' || isPostCompactEstimate)
       && usedTokens !== null
       && classifiedSum > usedTokens
     );
-    const unaccountedTokens = ((usedSource === 'reported' || isPostCompactEstimate) && usedTokens !== null && usedTokens > classifiedSum)
-      ? Math.round(usedTokens - classifiedSum)
-      : 0;
+    const unaccountedTokens = isBreakdownPending
+      ? 0
+      : (((usedSource === 'reported' || isPostCompactEstimate) && usedTokens !== null && usedTokens > classifiedSum)
+        ? Math.round(usedTokens - classifiedSum)
+        : 0);
 
     if (unaccountedTokens > 0) {
       rawRows.push({
@@ -2518,6 +2624,7 @@
       estimateExceedsReported,
       classifiedSum,
       unaccountedTokens,
+      breakdownPending: isBreakdownPending,
       hasReliableToolSourceSplit,
       breakdownSourceKind,
       rows,
@@ -15711,6 +15818,7 @@
     createCompactionLineStore,
     computeCompactionForecast,
     isTimelineForSession,
+    clearCompactDbContextCacheForTest,
     resolveUnifiedSessionContext,
     buildConversationDetailsContextFromModel,
     buildCompactContextModel,
