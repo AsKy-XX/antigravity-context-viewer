@@ -1682,7 +1682,7 @@ function createHostSettingsController(deps = {}) {
       #${NAV_MODELS_ID}[data-active="false"] > .ag-hs-nav-icon,
       #${NAV_USAGE_BILLING_ID}[data-active="false"] > .ag-hs-nav-icon,
       #${NAV_GLOW_ID}[data-active="false"] > .ag-hs-nav-icon {
-        color: var(--muted-foreground, var(--secondary-foreground, currentColor)) !important;
+        color: var(--ag-hs-inactive-icon-color, var(--muted-foreground, var(--ag-hs-inactive-color, currentColor))) !important;
       }
       #${NAV_ID}[data-active="false"]:hover > .ag-hs-nav-icon,
       #${NAV_COMPACT_ID}[data-active="false"]:hover > .ag-hs-nav-icon,
@@ -1696,7 +1696,7 @@ function createHostSettingsController(deps = {}) {
       #${NAV_MODELS_ID}[data-active="true"] > .ag-hs-nav-icon,
       #${NAV_USAGE_BILLING_ID}[data-active="true"] > .ag-hs-nav-icon,
       #${NAV_GLOW_ID}[data-active="true"] > .ag-hs-nav-icon {
-        color: var(--foreground, var(--ag-hs-active-color, currentColor)) !important;
+        color: var(--ag-hs-active-icon-color, var(--ag-hs-active-color, var(--foreground, currentColor))) !important;
       }
       #${NAV_ID} > .ag-hs-nav-label,
       #${NAV_COMPACT_ID} > .ag-hs-nav-label,
@@ -1720,6 +1720,17 @@ function createHostSettingsController(deps = {}) {
       #${NAV_GLOW_ID}[data-active="false"] {
         background: transparent !important;
         background-color: transparent !important;
+        color: var(--ag-hs-inactive-color, var(--muted-foreground, var(--secondary-foreground, inherit))) !important;
+        opacity: var(--ag-hs-inactive-opacity, 1) !important;
+      }
+      #${NAV_ID}[data-active="false"]:hover,
+      #${NAV_COMPACT_ID}[data-active="false"]:hover,
+      #${NAV_ACCOUNTS_ID}[data-active="false"]:hover,
+      #${NAV_MODELS_ID}[data-active="false"]:hover,
+      #${NAV_USAGE_BILLING_ID}[data-active="false"]:hover,
+      #${NAV_GLOW_ID}[data-active="false"]:hover {
+        background: var(--sidebar-muted, rgba(128, 128, 128, 0.10)) !important;
+        color: var(--ag-hs-active-color, var(--foreground, inherit)) !important;
       }
       #${NAV_ID}[data-active="true"],
       #${NAV_COMPACT_ID}[data-active="true"],
@@ -1727,8 +1738,8 @@ function createHostSettingsController(deps = {}) {
       #${NAV_MODELS_ID}[data-active="true"],
       #${NAV_USAGE_BILLING_ID}[data-active="true"],
       #${NAV_GLOW_ID}[data-active="true"] {
-        background: var(--sidebar-secondary, var(--ag-hs-active-bg, var(--vscode-list-activeSelectionBackground, color-mix(in srgb, var(--primary, var(--ag-host-accent, #3274f6)) 16%, transparent)))) !important;
-        color: var(--foreground, var(--ag-hs-active-color, var(--vscode-list-activeSelectionForeground, inherit))) !important;
+        background: var(--ag-hs-active-bg, var(--sidebar-secondary, var(--vscode-list-activeSelectionBackground, color-mix(in srgb, var(--primary, var(--ag-host-accent, #3274f6)) 16%, transparent)))) !important;
+        color: var(--ag-hs-active-color, var(--foreground, var(--vscode-list-activeSelectionForeground, inherit))) !important;
         opacity: 1 !important;
       }
       @media (prefers-reduced-motion: reduce) {
@@ -1765,35 +1776,63 @@ function createHostSettingsController(deps = {}) {
       .ag-personal-instructions textarea:focus-visible { outline: 2px solid var(--ag-host-accent, #3b82f6) !important; outline-offset: -1px !important; box-shadow: none !important; }
       .ag-instructions-actions { justify-content: end; margin-top: .35rem; }
       .ag-personal-instructions [hidden] { display: none !important; }
-      [data-ag-hs-custom-active="true"] button[id^="settings-nav-item-"],
-      [data-ag-hs-custom-active="true"] button[data-testid^="settings-nav-item-"],
-      [data-ag-hs-custom-active="true"] [role="tab"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}),
-      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"] {
+      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:not(:hover),
+      [data-ag-hs-custom-active="true"] button[aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover),
+      [data-ag-hs-custom-active="true"] [role="tab"][aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover),
+      [data-ag-hs-custom-active="true"] button[data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover),
+      [data-ag-hs-custom-active="true"] [role="tab"][data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover),
+      [data-ag-hs-custom-active="true"] button[data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover),
+      [data-ag-hs-custom-active="true"] [role="tab"][data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) {
         background: transparent !important;
         background-color: transparent !important;
         box-shadow: none !important;
-      }
-      [data-ag-hs-custom-active="true"] button[id^="settings-nav-item-"]:not(:hover),
-      [data-ag-hs-custom-active="true"] button[data-testid^="settings-nav-item-"]:not(:hover),
-      [data-ag-hs-custom-active="true"] [role="tab"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover),
-      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:not(:hover),
-      [data-ag-hs-custom-active="true"] button[id^="settings-nav-item-"]:not(:hover) *,
-      [data-ag-hs-custom-active="true"] button[data-testid^="settings-nav-item-"]:not(:hover) *,
-      [data-ag-hs-custom-active="true"] [role="tab"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) *,
-      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:not(:hover) * {
-        color: var(--secondary-foreground, var(--ag-hs-inactive-color, inherit)) !important;
+        color: var(--ag-hs-inactive-color, var(--muted-foreground, inherit)) !important;
         font-weight: var(--ag-hs-inactive-weight, inherit) !important;
       }
-      [data-ag-hs-custom-active="true"] button[id^="settings-nav-item-"]:hover,
-      [data-ag-hs-custom-active="true"] button[data-testid^="settings-nav-item-"]:hover,
-      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:hover {
-        background: var(--sidebar-muted, rgba(128, 128, 128, 0.10)) !important;
-        color: var(--foreground, var(--ag-hs-active-color, inherit)) !important;
+      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:not(:hover) *,
+      [data-ag-hs-custom-active="true"] button[aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) *,
+      [data-ag-hs-custom-active="true"] [role="tab"][aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) *,
+      [data-ag-hs-custom-active="true"] button[data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) *,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) *,
+      [data-ag-hs-custom-active="true"] button[data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) *,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) * {
+        color: var(--ag-hs-inactive-color, var(--muted-foreground, inherit)) !important;
+        font-weight: var(--ag-hs-inactive-weight, inherit) !important;
       }
-      [data-ag-hs-custom-active="true"] button[id^="settings-nav-item-"]:hover *,
-      [data-ag-hs-custom-active="true"] button[data-testid^="settings-nav-item-"]:hover *,
-      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:hover * {
-        color: var(--foreground, var(--ag-hs-active-color, inherit)) !important;
+      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:not(:hover) svg,
+      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:not(:hover) svg *,
+      [data-ag-hs-custom-active="true"] button[aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg,
+      [data-ag-hs-custom-active="true"] button[aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg *,
+      [data-ag-hs-custom-active="true"] [role="tab"][aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg,
+      [data-ag-hs-custom-active="true"] [role="tab"][aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg *,
+      [data-ag-hs-custom-active="true"] button[data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg,
+      [data-ag-hs-custom-active="true"] button[data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg *,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg *,
+      [data-ag-hs-custom-active="true"] button[data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg,
+      [data-ag-hs-custom-active="true"] button[data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg *,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):not(:hover) svg * {
+        color: var(--ag-hs-inactive-icon-color, var(--muted-foreground, var(--ag-hs-inactive-color, currentColor))) !important;
+      }
+      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:hover,
+      [data-ag-hs-custom-active="true"] button[aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover,
+      [data-ag-hs-custom-active="true"] [role="tab"][aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover,
+      [data-ag-hs-custom-active="true"] button[data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover,
+      [data-ag-hs-custom-active="true"] button[data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover {
+        background: var(--sidebar-muted, rgba(128, 128, 128, 0.10)) !important;
+        color: var(--ag-hs-active-color, var(--foreground, inherit)) !important;
+      }
+      [data-ag-hs-custom-active="true"] [data-ag-hs-muted="true"]:hover *,
+      [data-ag-hs-custom-active="true"] button[aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover *,
+      [data-ag-hs-custom-active="true"] [role="tab"][aria-selected="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover *,
+      [data-ag-hs-custom-active="true"] button[data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover *,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-active="true"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover *,
+      [data-ag-hs-custom-active="true"] button[data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover *,
+      [data-ag-hs-custom-active="true"] [role="tab"][data-state="active"]:not(#${NAV_ID}):not(#${NAV_COMPACT_ID}):not(#${NAV_ACCOUNTS_ID}):not(#${NAV_MODELS_ID}):not(#${NAV_GLOW_ID}):not(#${NAV_USAGE_BILLING_ID}):hover * {
+        color: var(--ag-hs-active-color, var(--foreground, inherit)) !important;
       }
       [data-ag-cm-host-open="true"] {
         --ag-hs-surface: var(--ag-custom-panel-bg, var(--ag-host-bg, #181818));
@@ -3302,6 +3341,18 @@ function createHostSettingsController(deps = {}) {
       .trim();
   }
 
+  function isNativeNavBtnSelectedLocal(btn) {
+    if (typeof window?.AGHostSettingsNavAlign?.isNativeNavBtnSelected === 'function') {
+      return window.AGHostSettingsNavAlign.isNativeNavBtnSelected(btn);
+    }
+    if (!btn) return false;
+    if (btn.getAttribute?.('aria-selected') === 'true') return true;
+    if (btn.getAttribute?.('data-active') === 'true') return true;
+    if (btn.getAttribute?.('data-state') === 'active') return true;
+    const cls = String(btn.className || '');
+    return /\b(active|is-active|selected|bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-ide-input-background)\b/.test(cls);
+  }
+
   function syncPluginNavTypography(preferredAnchorBtn = null) {
     try {
       const navAlign = typeof window !== 'undefined' ? window.AGHostSettingsNavAlign : null;
@@ -3312,37 +3363,55 @@ function createHostSettingsController(deps = {}) {
         .filter((btn) => Boolean(btn) && btn !== navGroupHeaderEl);
       if (!pluginBtns.length) return;
       if (typeof navAlign?.alignHostSettingsNavTypography === 'function') {
+        const navScope = activeSidebar || activeModal || activeNavList;
+        const isCustomActiveNow = navScope?.getAttribute?.('data-ag-hs-custom-active') === 'true';
+        const isMutedNative = (b) => Boolean(
+          b && (b.getAttribute?.('data-ag-hs-muted') === 'true' || b.getAttribute?.('data-ag-hs-prev-selected') === 'true')
+        );
+        const candidateNativeBtns = isCustomActiveNow
+          ? (() => {
+            const untouched = nativeBtns.filter((b) => !isMutedNative(b));
+            return untouched.length > 0 ? untouched : nativeBtns;
+          })()
+          : nativeBtns;
+        const safeAnchor = (isCustomActiveNow && isMutedNative(anchor))
+          ? (candidateNativeBtns[0] || null)
+          : anchor;
         const picked = typeof navAlign.pickUnselectedNativeNavRef === 'function'
-          ? navAlign.pickUnselectedNativeNavRef(nativeBtns, anchor)
-          : { unselectedRef: anchor, activeRef: null };
+          ? navAlign.pickUnselectedNativeNavRef(candidateNativeBtns, safeAnchor)
+          : { unselectedRef: safeAnchor, activeRef: null };
         if (picked.unselectedRef) {
-          const navScope = activeSidebar || activeModal || activeNavList;
-          const isCustomActiveNow = navScope?.getAttribute?.('data-ag-hs-custom-active') === 'true';
           const res = navAlign.alignHostSettingsNavTypography(picked.unselectedRef, pluginBtns, typeof window !== 'undefined' ? window : null, {
             activeNativeRefBtn: isCustomActiveNow ? null : picked.activeRef
           });
           if (navScope?.style?.setProperty && res?.metrics) {
             try {
-              const rootCs = typeof window?.getComputedStyle === 'function' && document?.documentElement
-                ? window.getComputedStyle(document.documentElement)
-                : null;
-              const hasLiveHostThemeVars = Boolean(
-                rootCs &&
-                typeof rootCs.getPropertyValue === 'function' &&
-                String(rootCs.getPropertyValue('--foreground') || '').trim() &&
-                String(rootCs.getPropertyValue('--secondary-foreground') || '').trim()
-              );
+              const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+              const curThemeSig = [
+                String(docEl?.getAttribute?.('data-theme') || ''),
+                String(docEl?.getAttribute?.('data-color-mode') || ''),
+                String(docEl?.className || ''),
+                String(docEl?.style?.getPropertyValue?.('--foreground') || ''),
+                String(docEl?.style?.getPropertyValue?.('--background') || '')
+              ].join('|');
+              if (res.metrics.color) navScope.style.setProperty('--ag-hs-inactive-color', res.metrics.color);
+              const inactiveIconCol = res.metrics.iconColor || res.metrics.color;
+              if (inactiveIconCol) navScope.style.setProperty('--ag-hs-inactive-icon-color', inactiveIconCol);
               if (res.metrics.fontWeight) navScope.style.setProperty('--ag-hs-inactive-weight', res.metrics.fontWeight);
-              if (hasLiveHostThemeVars) {
-                navScope.style.removeProperty?.('--ag-hs-inactive-color');
+              if (!isCustomActiveNow && picked.activeRef && typeof window?.getComputedStyle === 'function') {
+                const actCs = window.getComputedStyle(picked.activeRef);
+                const actInner = picked.activeRef.querySelector?.('span, div, p') || picked.activeRef;
+                const actCol = window.getComputedStyle(actInner)?.color || actCs?.color || '';
+                const actBg = actCs?.backgroundColor && actCs.backgroundColor !== 'rgba(0, 0, 0, 0)' && actCs.backgroundColor !== 'transparent'
+                  ? actCs.backgroundColor
+                  : '';
+                if (actCol) navScope.style.setProperty('--ag-hs-active-color', actCol);
+                if (actBg) navScope.style.setProperty('--ag-hs-active-bg', actBg);
+                navScope.__agHsActiveThemeSig = curThemeSig;
+              } else if (isCustomActiveNow && navScope.__agHsActiveThemeSig && navScope.__agHsActiveThemeSig !== curThemeSig) {
                 navScope.style.removeProperty?.('--ag-hs-active-color');
-              } else {
-                if (res.metrics.color) navScope.style.setProperty('--ag-hs-inactive-color', res.metrics.color);
-                if (!isCustomActiveNow && picked.activeRef && typeof window?.getComputedStyle === 'function') {
-                  const actInner = picked.activeRef.querySelector?.('span, div, p') || picked.activeRef;
-                  const actCol = window.getComputedStyle(actInner)?.color || window.getComputedStyle(picked.activeRef)?.color || '';
-                  if (actCol) navScope.style.setProperty('--ag-hs-active-color', actCol);
-                }
+                navScope.style.removeProperty?.('--ag-hs-active-bg');
+                delete navScope.__agHsActiveThemeSig;
               }
             } catch { }
           }
@@ -3422,23 +3491,24 @@ function createHostSettingsController(deps = {}) {
     for (const btn of getNavButtons(navScope)) {
       if (!btn || btn === navButtonEl || btn === compactNavButtonEl || btn === accountsNavButtonEl || btn === modelsNavButtonEl || btn === billingNav || btn === glowNavButtonEl) continue;
       if (active) {
-        setAttrIfChanged(btn, 'data-ag-hs-muted', 'true');
-        const wasSel = btn.getAttribute?.('aria-selected') === 'true'
-          || btn.getAttribute?.('data-active') === 'true'
-          || btn.classList?.contains?.('active')
-          || btn.classList?.contains?.('bg-accent')
-          || btn.classList?.contains?.('bg-sidebar-secondary');
-        if (wasSel) {
-          setAttrIfChanged(btn, 'data-ag-hs-prev-selected', 'true');
-          setAttrIfChanged(btn, 'aria-selected', 'false');
-          if (btn.hasAttribute?.('data-active')) setAttrIfChanged(btn, 'data-active', 'false');
+        const wasSel = isNativeNavBtnSelectedLocal(btn);
+        const wasPrevSel = btn.getAttribute?.('data-ag-hs-prev-selected') === 'true';
+        if (wasSel || wasPrevSel) {
+          setAttrIfChanged(btn, 'data-ag-hs-muted', 'true');
+          if (wasSel) {
+            setAttrIfChanged(btn, 'data-ag-hs-prev-selected', 'true');
+            setAttrIfChanged(btn, 'aria-selected', 'false');
+            if (btn.hasAttribute?.('data-active')) setAttrIfChanged(btn, 'data-active', 'false');
+          }
+        } else if (btn.hasAttribute?.('data-ag-hs-muted')) {
+          btn.removeAttribute?.('data-ag-hs-muted');
         }
       } else {
         if (btn.hasAttribute?.('data-ag-hs-muted')) btn.removeAttribute?.('data-ag-hs-muted');
         const hadPrev = btn.getAttribute?.('data-ag-hs-prev-selected') === 'true';
         if (hadPrev) {
           btn.removeAttribute('data-ag-hs-prev-selected');
-          if (!clickedNativeBtn) {
+          if (!clickedNativeBtn || clickedNativeBtn === btn) {
             setAttrIfChanged(btn, 'aria-selected', 'true');
             if (btn.hasAttribute?.('data-active')) setAttrIfChanged(btn, 'data-active', 'true');
           }
