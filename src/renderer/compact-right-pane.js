@@ -5302,22 +5302,32 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px 8px;
+      flex-wrap: nowrap;
+      gap: 6px;
+      min-width: 0;
       margin-top: 8px;
       padding-top: 7px;
       border-top: 1px solid var(--ag-cp-line);
-      font-size: 10.5px;
+      font-size: 11px;
       color: var(--ag-cp-faint);
     }
     #${COMPACT_ROOT_ID} .ag-cp-foot-left {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       min-width: 0;
+      flex: 0 1 auto;
+      white-space: nowrap;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-foot-status {
+      min-width: 0;
+      flex: 0 1 auto;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-foot-sep {
+      flex: 0 0 auto;
     }
     #${COMPACT_ROOT_ID} .ag-cp-foot-status.is-warn { color: var(--ag-cp-warn); }
     #${COMPACT_ROOT_ID} .ag-cp-foot-status.is-bad { color: var(--ag-cp-bad); }
@@ -5360,9 +5370,125 @@
       text-decoration: none;
     }
     #${COMPACT_ROOT_ID} [data-testid="ag-compact-quota-refresh"] {
-      min-inline-size: 8em;
+      min-inline-size: 0;
+      block-size: 22px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 6px;
+      flex: 0 0 auto;
+      white-space: nowrap;
       justify-content: center;
       font-variant-numeric: tabular-nums;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-community-strip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
+      gap: 5px;
+      margin-inline-start: auto;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-star-wrap {
+      margin-left: 0;
+      min-width: 0;
+      flex: 0 1 auto;
+      max-width: 190px;
+      overflow: hidden;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-star-pill {
+      height: 22px;
+      min-height: 22px;
+      max-height: 22px;
+      border-radius: 6px;
+      flex: 0 1 auto;
+      flex-shrink: 1;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-corner-seg-btn {
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-corner-seg-btn > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #${COMPACT_ROOT_ID} .ag-cp-star-pill .ag-star-corner-dismiss-btn > span {
+      flex-shrink: 0;
+      overflow: visible;
+    }
+    #${COMPACT_ROOT_ID} .acv-qp-group.acv-qp-compact {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+      vertical-align: middle;
+    }
+    #${COMPACT_ROOT_ID} .acv-qp-compact .acv-qp-pill {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      inline-size: 22px;
+      block-size: 22px;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      min-height: 22px;
+      max-height: 22px;
+      padding: 0;
+      margin: 0;
+      border-radius: 6px;
+      border: 1px solid var(--ag-host-control-border, var(--ag-cp-line, rgba(128, 128, 128, 0.22)));
+      background: var(--ag-panel-row-bg, var(--ag-cp-hover, rgba(128, 128, 128, 0.06)));
+      color: var(--ag-host-fg-secondary, var(--ag-cp-sub, rgba(160, 168, 182, 0.88)));
+      flex: 0 0 auto;
+      cursor: pointer;
+      user-select: none;
+      -webkit-app-region: no-drag;
+      app-region: no-drag;
+      outline: none;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+    }
+    #${COMPACT_ROOT_ID} .acv-qp-compact .acv-qp-pill:hover {
+      background: var(--ag-host-list-hover-bg, var(--ag-panel-elevated, var(--ag-cp-hover, rgba(128, 128, 128, 0.14))));
+      color: var(--ag-host-fg, var(--ag-cp-text, #e6edf3));
+      border-color: var(--ag-host-accent-border, var(--ag-cp-line, rgba(128, 128, 128, 0.36)));
+    }
+    #${COMPACT_ROOT_ID} .acv-qp-compact .acv-qp-pill.acv-qp-issue:hover {
+      border-color: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-cp-accent, #60a5fa)) 58%, var(--ag-host-control-border, var(--ag-cp-line, rgba(128, 128, 128, 0.28))));
+      background: var(--ag-host-accent-soft-bg, color-mix(in srgb, var(--ag-cp-accent, #60a5fa) 14%, var(--ag-panel-elevated, transparent)));
+      color: var(--ag-host-accent-on-soft, var(--ag-host-fg, var(--ag-cp-text)));
+    }
+    #${COMPACT_ROOT_ID} .acv-qp-compact .acv-qp-pill.acv-qp-pr:hover {
+      border-color: color-mix(in srgb, var(--ag-status-ok, var(--ag-cp-ok, #3fb950)) 48%, var(--ag-host-control-border, var(--ag-cp-line, rgba(128, 128, 128, 0.28))));
+      background: color-mix(in srgb, var(--ag-status-ok, var(--ag-cp-ok, #3fb950)) 13%, var(--ag-panel-elevated, transparent));
+      color: var(--ag-host-fg, var(--ag-cp-text));
+    }
+    #${COMPACT_ROOT_ID} .acv-qp-compact .acv-qp-pill:active {
+      transform: scale(0.95);
+    }
+    #${COMPACT_ROOT_ID} .acv-qp-compact .acv-qp-pill:focus-visible {
+      outline: 2px solid var(--ag-host-focus-border, var(--ag-host-accent-border, var(--ag-cp-accent, #58a6ff)));
+      outline-offset: 1px;
+      color: var(--ag-host-fg, var(--ag-cp-text));
+    }
+    #${COMPACT_ROOT_ID} .acv-qp-compact .acv-qp-icon {
+      display: block;
+      inline-size: 13px;
+      block-size: 13px;
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      opacity: 1;
     }
     #${COMPACT_ROOT_ID} .ag-cp-refresh-icon {
       display: inline-flex;
@@ -11268,7 +11394,7 @@
         const statusSpan = mk('span', `ag-cp-foot-status is-${qModel?.statusTone || 'normal'}`, qModel?.statusText || copy.unknown);
         statusSpan.setAttribute('data-testid', 'ag-compact-quota-status');
         footLeft.appendChild(statusSpan);
-        footLeft.appendChild(mk('span', '', '·'));
+        footLeft.appendChild(mk('span', 'ag-cp-foot-sep', '·'));
 
         const refBtn = syncQuotaRefreshBtnInPlace();
         footLeft.appendChild(refBtn);

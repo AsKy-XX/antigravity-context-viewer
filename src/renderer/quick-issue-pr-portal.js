@@ -471,13 +471,13 @@
     return false;
   }
 
-  function buildIconSvgHtml(kind, size = 12) {
-    const px = Number.isFinite(Number(size)) && Number(size) > 0 ? Math.round(Number(size)) : 12;
+  function buildIconSvgHtml(kind, size = 13) {
+    const px = Number.isFinite(Number(size)) && Number(size) > 0 ? Math.round(Number(size)) : 13;
     if (kind === 'issue') {
-      return `<svg class="acv-qp-icon" viewBox="0 0 16 16" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v6.2a1 1 0 0 1-1 1H6.6L3.5 14v-2.3H2.5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M8 6.1v2.2"/><circle cx="8" cy="10" r="0.55" fill="currentColor" stroke="none"/></svg>`;
+      return `<svg class="acv-qp-icon" viewBox="0 0 16 16" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.65"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>`;
     }
     if (kind === 'pr') {
-      return `<svg class="acv-qp-icon" viewBox="0 0 16 16" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="3.8" r="1.6"/><circle cx="4.5" cy="12.2" r="1.6"/><circle cx="11.5" cy="12.2" r="1.6"/><path d="M4.5 5.4v5.2"/><path d="M9.4 4.2h1.1a1.2 1.2 0 0 1 1.2 1.2v5.2"/><path d="M10.4 2.8 9 4.2l1.4 1.4"/></svg>`;
+      return `<svg class="acv-qp-icon" viewBox="0 0 16 16" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.4" cy="3.8" r="1.65"/><circle cx="4.4" cy="12.2" r="1.65"/><circle cx="11.6" cy="12.2" r="1.65"/><path d="M4.4 5.45v5.1"/><path d="M8.6 3.8h1.65a1.35 1.35 0 0 1 1.35 1.35v5.4"/><path d="M10.1 2.25 8.45 3.8l1.65 1.55"/></svg>`;
     }
     if (kind === 'guestbook') {
       return `<svg class="acv-qp-icon" viewBox="0 0 16 16" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h8.2a1 1 0 0 1 1 1v4.4a1 1 0 0 1-1 1H5.6L3 11.8V9.9h-.5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M11.7 6.6h1.8a1 1 0 0 1 1 1v3.8a1 1 0 0 1-1 1H13v1.6l-2.1-1.6H7.2"/></svg>`;
@@ -508,24 +508,23 @@
 
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.45');
+    svg.setAttribute('stroke-width', (kind === 'issue' || kind === 'pr') ? '1.65' : '1.45');
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
 
     if (kind === 'issue') {
-      const p1 = mkSvg('path');
-      p1.setAttribute('d', 'M2.5 3.5h11a1 1 0 0 1 1 1v6.2a1 1 0 0 1-1 1H6.6L3.5 14v-2.3H2.5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z');
-      const p2 = mkSvg('path');
-      p2.setAttribute('d', 'M8 6.1v2.2');
-      const c1 = mkSvg('circle');
-      c1.setAttribute('cx', '8');
-      c1.setAttribute('cy', '10');
-      c1.setAttribute('r', '0.55');
-      c1.setAttribute('fill', 'currentColor');
-      c1.setAttribute('stroke', 'none');
-      svg.appendChild(p1);
-      svg.appendChild(p2);
-      svg.appendChild(c1);
+      const outer = mkSvg('circle');
+      outer.setAttribute('cx', '8');
+      outer.setAttribute('cy', '8');
+      outer.setAttribute('r', '5.65');
+      const dot = mkSvg('circle');
+      dot.setAttribute('cx', '8');
+      dot.setAttribute('cy', '8');
+      dot.setAttribute('r', '1.5');
+      dot.setAttribute('fill', 'currentColor');
+      dot.setAttribute('stroke', 'none');
+      svg.appendChild(outer);
+      svg.appendChild(dot);
       return svg;
     }
     if (kind === 'key') {
@@ -576,23 +575,23 @@
       return svg;
     }
     const c1 = mkSvg('circle');
-    c1.setAttribute('cx', '4.5');
+    c1.setAttribute('cx', '4.4');
     c1.setAttribute('cy', '3.8');
-    c1.setAttribute('r', '1.6');
+    c1.setAttribute('r', '1.65');
     const c2 = mkSvg('circle');
-    c2.setAttribute('cx', '4.5');
+    c2.setAttribute('cx', '4.4');
     c2.setAttribute('cy', '12.2');
-    c2.setAttribute('r', '1.6');
+    c2.setAttribute('r', '1.65');
     const c3 = mkSvg('circle');
-    c3.setAttribute('cx', '11.5');
+    c3.setAttribute('cx', '11.6');
     c3.setAttribute('cy', '12.2');
-    c3.setAttribute('r', '1.6');
+    c3.setAttribute('r', '1.65');
     const p1 = mkSvg('path');
-    p1.setAttribute('d', 'M4.5 5.4v5.2');
+    p1.setAttribute('d', 'M4.4 5.45v5.1');
     const p2 = mkSvg('path');
-    p2.setAttribute('d', 'M9.4 4.2h1.1a1.2 1.2 0 0 1 1.2 1.2v5.2');
+    p2.setAttribute('d', 'M8.6 3.8h1.65a1.35 1.35 0 0 1 1.35 1.35v5.4');
     const p3 = mkSvg('path');
-    p3.setAttribute('d', 'M10.4 2.8 9 4.2l1.4 1.4');
+    p3.setAttribute('d', 'M10.1 2.25 8.45 3.8l1.65 1.55');
     svg.appendChild(c1);
     svg.appendChild(c2);
     svg.appendChild(c3);
@@ -608,8 +607,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: 0 0 auto;
   flex-shrink: 0;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 .acv-qp-pill {
@@ -617,125 +618,100 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  width: 24px;
   height: 24px;
+  min-width: 24px;
   min-height: 24px;
   max-height: 24px;
-  padding: 0 7px;
+  padding: 0;
   margin: 0;
   border-radius: 6px;
-  border: 1px solid var(--ag-border-subtle, rgba(255, 255, 255, 0.13));
-  background: var(--ag-surface-hover, rgba(255, 255, 255, 0.045));
-  color: var(--ag-text-secondary, #d4d4d8);
+  border: 1px solid var(--ag-host-control-border, var(--ag-cp-line, var(--ag-host-border, rgba(128, 128, 128, 0.24))));
+  background: var(--ag-panel-row-bg, var(--ag-cp-hover, var(--ag-host-surface, rgba(128, 128, 128, 0.08))));
+  color: var(--ag-host-fg-secondary, var(--ag-cp-sub, var(--ag-text-secondary, #d4d4d8)));
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 22px;
-  white-space: nowrap;
+  line-height: 1;
+  flex: 0 0 auto;
   flex-shrink: 0;
-  box-sizing: border-box;
   cursor: pointer;
+  user-select: none;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
   outline: none;
-  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
 }
 
-.acv-qp-pill:hover,
+.acv-qp-pill:hover {
+  background: var(--ag-host-list-hover-bg, var(--ag-panel-elevated, var(--ag-host-surface-elevated, var(--ag-cp-hover, rgba(128, 128, 128, 0.16)))));
+  color: var(--ag-host-fg, var(--ag-cp-text, var(--ag-text-primary, #f4f4f5)));
+  border-color: var(--ag-host-accent-border, var(--ag-host-control-border, var(--ag-cp-line, rgba(128, 128, 128, 0.40))));
+}
+
+.acv-qp-pill.acv-qp-issue:hover {
+  border-color: color-mix(in srgb, var(--ag-host-accent-border, var(--ag-cp-accent, #60a5fa)) 58%, var(--ag-host-control-border, rgba(128, 128, 128, 0.30)));
+  background: var(--ag-host-accent-soft-bg, color-mix(in srgb, var(--ag-cp-accent, #60a5fa) 14%, var(--ag-panel-elevated, transparent)));
+  color: var(--ag-host-accent-on-soft, var(--ag-host-fg, #f4f4f5));
+}
+
+.acv-qp-pill.acv-qp-pr:hover {
+  border-color: color-mix(in srgb, var(--ag-status-ok, var(--ag-cp-ok, #3fb950)) 48%, var(--ag-host-control-border, rgba(128, 128, 128, 0.28)));
+  background: color-mix(in srgb, var(--ag-status-ok, var(--ag-cp-ok, #3fb950)) 13%, var(--ag-panel-elevated, transparent));
+  color: var(--ag-host-fg, var(--ag-cp-text, #f4f4f5));
+}
+
+.acv-qp-pill:active {
+  transform: scale(0.95);
+}
+
 .acv-qp-pill:focus-visible {
-  color: var(--ag-text-primary, #f4f4f5);
-}
-
-.acv-qp-pill.acv-qp-issue:hover,
-.acv-qp-pill.acv-qp-issue:focus-visible {
-  border-color: rgba(96, 165, 250, 0.52);
-  background: rgba(59, 130, 246, 0.14);
-}
-
-.acv-qp-pill.acv-qp-pr:hover,
-.acv-qp-pill.acv-qp-pr:focus-visible {
-  border-color: rgba(52, 211, 153, 0.50);
-  background: rgba(16, 185, 129, 0.13);
+  outline: 2px solid var(--ag-host-focus-border, var(--ag-host-accent-border, var(--ag-cp-accent, #58a6ff)));
+  outline-offset: 1px;
+  color: var(--ag-host-fg, var(--ag-cp-text, #f4f4f5));
 }
 
 .acv-qp-icon {
-  display: inline-block;
+  display: block;
+  inline-size: 13px;
+  block-size: 13px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
-  vertical-align: middle;
-  opacity: 0.88;
+  opacity: 1;
 }
 
-.acv-qp-label-short {
-  display: none;
-}
-
-.acv-qp-group[data-qp-narrow="true"] .acv-qp-label-full {
-  display: none;
-}
-
-.acv-qp-group[data-qp-narrow="true"] .acv-qp-label-short {
-  display: inline;
-}
-
-.acv-qp-group[data-qp-narrow="true"] .acv-qp-pill {
-  padding: 0 6px;
-}
-
-#dock-aux-context-bar[data-aux-bar-density="compact"] .acv-qp-label-full,
-#dock-aux-context-bar[data-aux-bar-density="tight"] .acv-qp-label-full {
-  display: none !important;
-}
-#dock-aux-context-bar[data-aux-bar-density="compact"] .acv-qp-label-short,
-#dock-aux-context-bar[data-aux-bar-density="tight"] .acv-qp-label-short {
-  display: inline !important;
-}
-#dock-aux-context-bar[data-aux-bar-density="compact"] .acv-qp-pill {
-  padding: 0 6px;
-}
+#dock-aux-context-bar[data-aux-bar-density="compact"] .acv-qp-pill,
 #dock-aux-context-bar[data-aux-bar-density="tight"] .acv-qp-pill {
-  padding: 0 5px;
-  gap: 3px;
-}
-#dock-aux-context-bar[data-aux-bar-density="tight"] .acv-qp-icon {
-  width: 11px;
-  height: 11px;
-}
-
-@media (max-width: 420px) {
-  .acv-qp-group .acv-qp-label-full {
-    display: none;
-  }
-  .acv-qp-group .acv-qp-label-short {
-    display: inline;
-  }
-  .acv-qp-group .acv-qp-pill {
-    padding: 0 7px;
-  }
-}
-
-@container (max-width: 420px) {
-  .acv-qp-group .acv-qp-label-full {
-    display: none;
-  }
-  .acv-qp-group .acv-qp-label-short {
-    display: inline;
-  }
-  .acv-qp-group .acv-qp-pill {
-    padding: 0 7px;
-  }
+  inline-size: 24px;
+  block-size: 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
 }
 
 .acv-qp-compact .acv-qp-pill {
+  inline-size: 22px;
+  block-size: 22px;
+  width: 22px;
   height: 22px;
-  padding: 0 7px;
-  font-size: 10.5px;
+  min-width: 22px;
+  min-height: 22px;
+  max-height: 22px;
+  padding: 0;
+  border-radius: 6px;
 }
 
 .ag-cp-community-strip {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 5px;
-  margin-left: auto;
+  margin-inline-start: auto;
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -1869,9 +1845,9 @@
 :root[data-ag-theme="light"]:not([data-ag-popover-tone="dark"]) .acv-qp-topbar .acv-qp-pill,
 :root[data-theme="light"] .acv-qp-compact .acv-qp-pill,
 :root[data-ag-theme="light"] .acv-qp-compact .acv-qp-pill {
-  border-color: rgba(15, 23, 42, 0.14);
-  background: rgba(15, 23, 42, 0.04);
-  color: #3f3f46;
+  border-color: var(--ag-host-control-border, var(--ag-cp-line, rgba(15, 23, 42, 0.16)));
+  background: var(--ag-panel-row-bg, var(--ag-cp-hover, rgba(15, 23, 42, 0.045)));
+  color: var(--ag-host-fg-secondary, var(--ag-cp-sub, #3f3f46));
 }
 
 :host([data-theme="light"]:not([data-panel-tone="dark"])) .acv-qp-pill:hover,
@@ -1881,7 +1857,8 @@
 :root[data-ag-theme="light"]:not([data-ag-popover-tone="dark"]) .acv-qp-topbar .acv-qp-pill:hover,
 :root[data-theme="light"] .acv-qp-compact .acv-qp-pill:hover,
 :root[data-ag-theme="light"] .acv-qp-compact .acv-qp-pill:hover {
-  color: #18181b;
+  background: var(--ag-host-list-hover-bg, var(--ag-panel-elevated, var(--ag-host-surface-elevated, rgba(15, 23, 42, 0.08))));
+  color: var(--ag-host-fg, var(--ag-cp-text, #18181b));
 }
 
 :host([data-theme="light"]:not([data-panel-tone="dark"])) .acv-qp-pill.acv-qp-issue:hover,
@@ -1891,9 +1868,9 @@
 :root[data-ag-theme="light"]:not([data-ag-popover-tone="dark"]) .acv-qp-topbar .acv-qp-pill.acv-qp-issue:hover,
 :root[data-theme="light"] .acv-qp-compact .acv-qp-pill.acv-qp-issue:hover,
 :root[data-ag-theme="light"] .acv-qp-compact .acv-qp-pill.acv-qp-issue:hover {
-  border-color: rgba(37, 99, 235, 0.42);
-  background: rgba(37, 99, 235, 0.10);
-  color: #1d4ed8;
+  border-color: var(--ag-host-accent-border, rgba(37, 99, 235, 0.42));
+  background: var(--ag-host-accent-soft-bg, rgba(37, 99, 235, 0.10));
+  color: var(--ag-host-accent-on-soft, #1d4ed8);
 }
 
 :host([data-theme="light"]:not([data-panel-tone="dark"])) .acv-qp-pill.acv-qp-pr:hover,
@@ -1903,9 +1880,9 @@
 :root[data-ag-theme="light"]:not([data-ag-popover-tone="dark"]) .acv-qp-topbar .acv-qp-pill.acv-qp-pr:hover,
 :root[data-theme="light"] .acv-qp-compact .acv-qp-pill.acv-qp-pr:hover,
 :root[data-ag-theme="light"] .acv-qp-compact .acv-qp-pill.acv-qp-pr:hover {
-  border-color: rgba(5, 150, 105, 0.42);
-  background: rgba(5, 150, 105, 0.10);
-  color: #047857;
+  border-color: color-mix(in srgb, var(--ag-status-ok, var(--ag-cp-ok, #15703a)) 45%, var(--ag-host-control-border, rgba(15, 23, 42, 0.22)));
+  background: color-mix(in srgb, var(--ag-status-ok, var(--ag-cp-ok, #15703a)) 11%, var(--ag-panel-elevated, transparent));
+  color: var(--ag-host-fg, var(--ag-cp-text, #18181b));
 }
 
 :host([data-theme="light"]:not([data-panel-tone="dark"])) .acv-qp-settings-bar,
@@ -3998,6 +3975,13 @@
     };
   }
 
+  function buildQuickPillTooltip(tFn, kind) {
+    const label = tr(tFn, kind === 'pr' ? 'quickPortal.prPill' : 'quickPortal.issuePill');
+    const tip = tr(tFn, kind === 'pr' ? 'quickPortal.prTooltip' : 'quickPortal.issueTooltip');
+    if (label && tip && !tip.includes(label)) return `${label} — ${tip}`;
+    return tip || label;
+  }
+
   function createQuickPillPair(doc, opts = {}) {
     const resolveT = () => (typeof opts.getT === 'function' ? opts.getT() : opts.t);
     const tFn = resolveT();
@@ -4015,19 +3999,8 @@
     issueBtn.type = 'button';
     issueBtn.className = 'acv-qp-pill acv-qp-issue';
     issueBtn.setAttribute('data-testid', 'acv-quick-issue-btn');
-    const issueTip = tr(tFn, 'quickPortal.issueTooltip');
-    issueBtn.title = issueTip;
-    issueBtn.setAttribute('aria-label', issueTip);
-    const issueIcon = createIconSvgEl(doc, 'issue', 12);
+    const issueIcon = createIconSvgEl(doc, 'issue', 13);
     if (issueIcon) issueBtn.appendChild(issueIcon);
-    const issueFull = doc.createElement('span');
-    issueFull.className = 'acv-qp-label-full';
-    issueFull.textContent = tr(tFn, 'quickPortal.issuePill');
-    const issueShort = doc.createElement('span');
-    issueShort.className = 'acv-qp-label-short';
-    issueShort.textContent = tr(tFn, 'quickPortal.issueShort');
-    issueBtn.appendChild(issueFull);
-    issueBtn.appendChild(issueShort);
     issueBtn.addEventListener('click', (e) => {
       e?.stopPropagation?.();
       const targetUrl = buildQuickIssueUrl(getMeta(), { t: resolveT() });
@@ -4044,19 +4017,8 @@
     prBtn.type = 'button';
     prBtn.className = 'acv-qp-pill acv-qp-pr';
     prBtn.setAttribute('data-testid', 'acv-quick-pr-btn');
-    const prTip = tr(tFn, 'quickPortal.prTooltip');
-    prBtn.title = prTip;
-    prBtn.setAttribute('aria-label', prTip);
-    const prIcon = createIconSvgEl(doc, 'pr', 12);
+    const prIcon = createIconSvgEl(doc, 'pr', 13);
     if (prIcon) prBtn.appendChild(prIcon);
-    const prFull = doc.createElement('span');
-    prFull.className = 'acv-qp-label-full';
-    prFull.textContent = tr(tFn, 'quickPortal.prPill');
-    const prShort = doc.createElement('span');
-    prShort.className = 'acv-qp-label-short';
-    prShort.textContent = tr(tFn, 'quickPortal.prShort');
-    prBtn.appendChild(prFull);
-    prBtn.appendChild(prShort);
     prBtn.addEventListener('click', (e) => {
       e?.stopPropagation?.();
       const targetUrl = buildQuickPrUrl('contributing');
@@ -4068,6 +4030,20 @@
         void openExternalUrlSafe(targetUrl, opts);
       }
     });
+
+    const updateCopy = (nextT) => {
+      const activeT = typeof nextT === 'function'
+        ? nextT
+        : (nextT && typeof nextT.t === 'function' ? nextT.t : resolveT());
+      const issueTip = buildQuickPillTooltip(activeT, 'issue');
+      issueBtn.title = issueTip;
+      issueBtn.setAttribute('aria-label', issueTip);
+      const prTip = buildQuickPillTooltip(activeT, 'pr');
+      prBtn.title = prTip;
+      prBtn.setAttribute('aria-label', prTip);
+    };
+    updateCopy(tFn);
+    group.updateCopy = updateCopy;
 
     group.appendChild(issueBtn);
     group.appendChild(prBtn);
@@ -4121,25 +4097,21 @@
       if (groupEl && groupEl.parentElement === actions) {
         if (isNarrow) groupEl.setAttribute('data-qp-narrow', 'true');
         else groupEl.removeAttribute('data-qp-narrow');
-        const issueBtn = groupEl.querySelector?.('[data-testid="acv-quick-issue-btn"]');
-        if (issueBtn) {
-          const issueTip = tr(latestT, 'quickPortal.issueTooltip');
-          issueBtn.title = issueTip;
-          issueBtn.setAttribute('aria-label', issueTip);
-          const fullEl = issueBtn.querySelector?.('.acv-qp-label-full');
-          if (fullEl) fullEl.textContent = tr(latestT, 'quickPortal.issuePill');
-          const shortEl = issueBtn.querySelector?.('.acv-qp-label-short');
-          if (shortEl) shortEl.textContent = tr(latestT, 'quickPortal.issueShort');
-        }
-        const prBtn = groupEl.querySelector?.('[data-testid="acv-quick-pr-btn"]');
-        if (prBtn) {
-          const prTip = tr(latestT, 'quickPortal.prTooltip');
-          prBtn.title = prTip;
-          prBtn.setAttribute('aria-label', prTip);
-          const fullEl = prBtn.querySelector?.('.acv-qp-label-full');
-          if (fullEl) fullEl.textContent = tr(latestT, 'quickPortal.prPill');
-          const shortEl = prBtn.querySelector?.('.acv-qp-label-short');
-          if (shortEl) shortEl.textContent = tr(latestT, 'quickPortal.prShort');
+        if (typeof groupEl.updateCopy === 'function') {
+          groupEl.updateCopy(latestT);
+        } else {
+          const issueBtn = groupEl.querySelector?.('[data-testid="acv-quick-issue-btn"]');
+          if (issueBtn) {
+            const issueTip = buildQuickPillTooltip(latestT, 'issue');
+            issueBtn.title = issueTip;
+            issueBtn.setAttribute('aria-label', issueTip);
+          }
+          const prBtn = groupEl.querySelector?.('[data-testid="acv-quick-pr-btn"]');
+          if (prBtn) {
+            const prTip = buildQuickPillTooltip(latestT, 'pr');
+            prBtn.title = prTip;
+            prBtn.setAttribute('aria-label', prTip);
+          }
         }
         return true;
       }

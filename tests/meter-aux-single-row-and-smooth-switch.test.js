@@ -389,8 +389,10 @@ test('2. 右侧 aux 顶栏彻底单排合一：580px / 460px / 360px 三档宽�
   const sCompact = samples.find((x) => x.width === 460);
   const sTight = samples.find((x) => x.width === 360);
   assert.ok(sCompact.items.find((x) => x.id === 'ag-star-corner-pill').visibleText.includes('NO.3278'), `460px compact 档创世铭牌应精简为 ✦ NO.3278: ${JSON.stringify(sCompact.items)}`);
-  assert.equal(sCompact.items.find((x) => x.id === 'acv-quick-issue-btn').visibleText, 'Issue');
-  assert.equal(sCompact.items.find((x) => x.id === 'acv-quick-pr-btn').visibleText, 'PR');
+  assert.equal(sCompact.items.find((x) => x.id === 'acv-quick-issue-btn').visibleText, '');
+  assert.equal(sCompact.items.find((x) => x.id === 'acv-quick-pr-btn').visibleText, '');
+  assert.ok(Math.abs(sCompact.items.find((x) => x.id === 'acv-quick-issue-btn').width - 24) <= 0.6);
+  assert.ok(Math.abs(sCompact.items.find((x) => x.id === 'acv-quick-pr-btn').width - 24) <= 0.6);
   assert.ok(sTight.items.find((x) => x.id === 'ag-star-corner-pill').visibleText.includes('#3278'), `360px tight 档创世铭牌应精简为 ✦#3278: ${JSON.stringify(sTight.items)}`);
   assert.equal(sTight.items.find((x) => x.id === 'btn-panel-switch-compact').visibleText, '⇄');
   assert.ok(sTight.items.find((x) => x.id === 'btn-panel-switch-compact').width <= 26, '360px tight 档精简按钮应仅占双箭头图标宽度');

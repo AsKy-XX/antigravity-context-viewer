@@ -357,15 +357,29 @@ test('1. 完整工作台顶栏、精简右栏与设置页三处均正确渲染 a
   const topIssueBtn = panel.querySelector('[data-testid="acv-quick-issue-btn"]');
   const topPrBtn = panel.querySelector('[data-testid="acv-quick-pr-btn"]');
   assert.ok(topIssueBtn && topPrBtn);
-  assert.ok(topIssueBtn.textContent.includes('提意见 Issue'));
-  assert.ok(topPrBtn.textContent.includes('加功能 PR'));
+  assert.equal(topIssueBtn.textContent.trim(), '', '顶栏快速 Issue 按钮应为纯图标无文本');
+  assert.equal(topPrBtn.textContent.trim(), '', '顶栏快速 PR 按钮应为纯图标无文本');
+  assert.ok(
+    topIssueBtn.children.some((c) => c.tagName === 'SVG' && c.getAttribute('class') === 'acv-qp-icon'),
+    '顶栏快速 Issue 按钮应渲染 SVG 图标'
+  );
+  assert.ok(
+    topPrBtn.children.some((c) => c.tagName === 'SVG' && c.getAttribute('class') === 'acv-qp-icon'),
+    '顶栏快速 PR 按钮应渲染 SVG 图标'
+  );
+  assert.ok(topIssueBtn.title.includes('提意见 Issue'));
+  assert.ok(topIssueBtn.getAttribute('aria-label').includes('提意见 Issue'));
+  assert.ok(topPrBtn.title.includes('加功能 PR'));
+  assert.ok(topPrBtn.getAttribute('aria-label').includes('加功能 PR'));
 
   panel._rect = { left: 0, top: 0, width: 380, height: 540 };
   topCtrl.render();
   const narrowTopGroup = panel.querySelector('[data-testid="acv-quick-portal-topbar"]');
   assert.equal(narrowTopGroup.getAttribute('data-qp-narrow'), 'true');
-  assert.equal(narrowTopGroup.querySelector('.acv-qp-issue .acv-qp-label-short').textContent, 'Issue');
-  assert.equal(narrowTopGroup.querySelector('.acv-qp-pr .acv-qp-label-short').textContent, 'PR');
+  assert.equal(narrowTopGroup.querySelector('.acv-qp-label-full'), null);
+  assert.equal(narrowTopGroup.querySelector('.acv-qp-label-short'), null);
+  assert.equal(narrowTopGroup.querySelector('[data-testid="acv-quick-issue-btn"]').textContent.trim(), '');
+  assert.equal(narrowTopGroup.querySelector('[data-testid="acv-quick-pr-btn"]').textContent.trim(), '');
   topCtrl.dispose();
 
   const prevGlobalPortal = globalThis.AGQuickIssuePrPortal;
@@ -589,12 +603,24 @@ test('4. 32 国语言 100% 完整覆盖，zh-CN / en / ja / ar 切换在三处�
   for (const s of samples) {
     const tFn = i18n.makeT(s.lang);
     topCtrl.render({ t: tFn });
-    assert.equal(panel.querySelector('.acv-qp-issue .acv-qp-label-full').textContent, s.issuePill);
-    assert.equal(panel.querySelector('.acv-qp-pr .acv-qp-label-full').textContent, s.prPill);
+    const topIssue = panel.querySelector('[data-testid="acv-quick-issue-btn"]');
+    const topPr = panel.querySelector('[data-testid="acv-quick-pr-btn"]');
+    assert.equal(topIssue.textContent.trim(), '');
+    assert.equal(topPr.textContent.trim(), '');
+    assert.ok(topIssue.title.includes(s.issuePill));
+    assert.ok(topIssue.getAttribute('aria-label').includes(s.issuePill));
+    assert.ok(topPr.title.includes(s.prPill));
+    assert.ok(topPr.getAttribute('aria-label').includes(s.prPill));
 
     const cpEl = portalMod.buildCompactQuickPortalEl(doc, { t: tFn });
-    assert.equal(cpEl.querySelector('.acv-qp-issue .acv-qp-label-full').textContent, s.issuePill);
-    assert.equal(cpEl.querySelector('.acv-qp-pr .acv-qp-label-full').textContent, s.prPill);
+    const cpIssue = cpEl.querySelector('[data-testid="acv-quick-issue-btn"]');
+    const cpPr = cpEl.querySelector('[data-testid="acv-quick-pr-btn"]');
+    assert.equal(cpIssue.textContent.trim(), '');
+    assert.equal(cpPr.textContent.trim(), '');
+    assert.ok(cpIssue.title.includes(s.issuePill));
+    assert.ok(cpIssue.getAttribute('aria-label').includes(s.issuePill));
+    assert.ok(cpPr.title.includes(s.prPill));
+    assert.ok(cpPr.getAttribute('aria-label').includes(s.prPill));
 
     portalMod.renderQuickPortalSettings(settingsTree.root, { t: tFn });
     assert.equal(settingsTree.title.textContent, s.settingsTitle);

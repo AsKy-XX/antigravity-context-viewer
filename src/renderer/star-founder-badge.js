@@ -997,15 +997,45 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  margin-left: auto;
-  max-width: 100%;
+  margin-left: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
 }
 
 .ag-cp-star-pill {
   height: 22px;
-  padding: 0 7px;
+  min-height: 22px;
+  max-height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
   font-size: 10.5px;
-  max-width: 245px;
+  flex: 0 1 auto;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.ag-cp-star-pill .ag-star-corner-seg-btn {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 2px;
+  gap: 4px;
+}
+
+.ag-cp-star-pill .ag-star-corner-seg-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-cp-star-pill .ag-star-corner-dismiss-btn > span {
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 :host([data-founder-gold-theme="true"]),
