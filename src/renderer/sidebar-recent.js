@@ -5686,10 +5686,10 @@
         overflow-y: auto;
         padding: 6px;
         border-radius: 10px;
-        border: 1px solid var(--ag-sbr-native-popover-border, var(--ag-host-control-border, var(--ag-host-border, var(--border, rgba(255, 255, 255, 0.14)))));
+        border: 1px solid var(--ag-sbr-native-popover-border, var(--ag-host-border, rgba(255, 255, 255, 0.08)));
         background: var(--ag-sbr-native-popover-bg, var(--ag-panel-popover-bg, var(--ag-panel-elevated, var(--ag-host-surface-elevated, var(--ag-host-card, #1e1f22)))));
         color: var(--ag-sbr-native-popover-fg, var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f5)));
-        box-shadow: var(--ag-sbr-native-popover-shadow, 0 10px 30px rgba(0, 0, 0, 0.38), 0 1px 2px rgba(0, 0, 0, 0.22));
+        box-shadow: var(--ag-sbr-native-popover-shadow, 0 24px 60px -8px rgba(0, 0, 0, 0.62), 0 10px 24px -4px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(0, 0, 0, 0.28));
         font-family: inherit;
         font-size: 12.5px;
         line-height: 1.35;
@@ -5697,10 +5697,10 @@
         box-sizing: border-box;
       }
       .ag-sbr-submenu[data-theme="light"] {
-        border-color: var(--ag-sbr-native-popover-border, var(--ag-host-control-border, var(--ag-host-border, var(--border, rgba(15, 23, 42, 0.14)))));
+        border-color: var(--ag-sbr-native-popover-border, var(--ag-host-border, rgba(15, 23, 42, 0.09)));
         background: var(--ag-sbr-native-popover-bg, var(--ag-panel-popover-bg, var(--ag-panel-elevated, var(--ag-host-surface-elevated, var(--ag-host-card, #ffffff)))));
         color: var(--ag-sbr-native-popover-fg, var(--ag-panel-popover-fg, var(--ag-host-fg, #18181b)));
-        box-shadow: var(--ag-sbr-native-popover-shadow, 0 10px 28px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.08));
+        box-shadow: var(--ag-sbr-native-popover-shadow, 0 22px 52px -8px rgba(15, 23, 42, 0.18), 0 8px 20px -4px rgba(15, 23, 42, 0.09));
       }
       .ag-sbr-submenu[hidden] {
         display: none !important;
@@ -5734,7 +5734,7 @@
         width: 30px;
         height: 17px;
         padding: 0;
-        border: 1px solid var(--ag-host-control-border, var(--ag-host-border, rgba(161, 161, 170, 0.24)));
+        border: 1px solid var(--ag-host-border, rgba(161, 161, 170, 0.22));
         border-radius: 999px;
         background: var(--ag-panel-inset, var(--ag-host-surface-inset, rgba(161, 161, 170, 0.34)));
         cursor: pointer;
@@ -5797,7 +5797,7 @@
         flex: 1 1 0%;
         height: 24px;
         padding: 0 4px;
-        border: 1px solid var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.14)));
+        border: 1px solid var(--ag-host-border, rgba(255, 255, 255, 0.10));
         border-radius: 6px;
         background: var(--ag-panel-row-bg, var(--ag-host-surface, rgba(255, 255, 255, 0.04)));
         color: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, inherit));
@@ -5808,7 +5808,7 @@
         transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
       }
       .ag-sbr-submenu[data-theme="light"] .ag-sbr-preset-btn {
-        border-color: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.14)));
+        border-color: var(--ag-host-border, rgba(15, 23, 42, 0.11));
         background: var(--ag-panel-row-bg, var(--ag-host-surface, rgba(15, 23, 42, 0.03)));
       }
       .ag-sbr-preset-btn:hover {
@@ -5840,11 +5840,11 @@
         height: 26px;
         padding: 2px;
         border-radius: 6px;
-        border: 1px solid var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.14)));
+        border: 1px solid var(--ag-host-border, rgba(255, 255, 255, 0.10));
         background: var(--ag-panel-inset, var(--ag-panel-row-bg, rgba(255, 255, 255, 0.03)));
       }
       .ag-sbr-submenu[data-theme="light"] .ag-sbr-stepper {
-        border-color: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.14)));
+        border-color: var(--ag-host-border, rgba(15, 23, 42, 0.11));
         background: var(--ag-panel-inset, var(--ag-panel-row-bg, rgba(15, 23, 42, 0.02)));
       }
       .ag-sbr-step-btn {

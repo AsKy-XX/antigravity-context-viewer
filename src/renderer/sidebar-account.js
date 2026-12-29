@@ -1606,12 +1606,12 @@ function createSidebarAccountController(deps = {}) {
   --sa-bg: transparent;
   --sa-hover: rgba(255, 255, 255, 0.08);
   --sa-active: rgba(255, 255, 255, 0.12);
-  --sa-pop-glass: var(--ag-panel-popover-bg, rgba(24, 24, 27, 0.92));
-  --sa-pop-ring: var(--ag-host-control-border, rgba(255, 255, 255, 0.14));
-  --sa-pop-inner-ring: rgba(255, 255, 255, 0.09);
-  --sa-pop-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.44), 0 4px 12px -2px rgba(0, 0, 0, 0.24);
-  --sa-pill-bg: rgba(255, 255, 255, 0.10);
-  --sa-border: rgba(255, 255, 255, 0.12);
+  --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.92)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.92)) 36%);
+  --sa-pop-ring: var(--ag-host-border, rgba(255, 255, 255, 0.07));
+  --sa-pop-inner-ring: rgba(255, 255, 255, 0.025);
+  --sa-pop-shadow: 0 28px 72px -8px rgba(0, 0, 0, 0.68), 0 12px 28px -4px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(0, 0, 0, 0.30);
+  --sa-pill-bg: rgba(255, 255, 255, 0.08);
+  --sa-border: var(--ag-host-border, rgba(255, 255, 255, 0.065));
   --sa-text: #f4f4f6;
   --sa-text-sec: #c8cad2;
   --sa-text-muted: #b8bcc6;
@@ -1640,15 +1640,15 @@ function createSidebarAccountController(deps = {}) {
   --sa-quota-diamond-active: rgba(255, 255, 255, 0.68);
   --sa-quota-ring-hover-bg: rgba(255, 255, 255, 0.10);
   --sa-quota-ring-open-bg: rgba(255, 255, 255, 0.14);
-  --sa-quota-card-bg: var(--ag-panel-popover-bg, rgba(28, 28, 31, 0.96));
-  --sa-quota-card-border: var(--ag-host-control-border, rgba(255, 255, 255, 0.14));
+  --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.94)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.94)) 36%);
+  --sa-quota-card-border: var(--sa-pop-ring);
   --sa-quota-card-hover: rgba(255, 255, 255, 0.085);
-  --sa-quota-tip-bg: var(--ag-panel-popover-bg, rgba(34, 34, 38, 0.96));
-  --sa-lw-bg: var(--ag-panel-popover-bg, #16181e);
-  --sa-lw-fade: var(--ag-panel-popover-bg, #16181e);
-  --sa-lw-pill-bg: var(--ag-panel-row-bg, #1e212b);
+  --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.95)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.95)) 36%);
+  --sa-lw-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-lw-fade: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-lw-pill-bg: color-mix(in srgb, var(--ag-host-fg, #ffffff) 6%, transparent);
   --sa-lw-focus-band: rgba(255, 255, 255, 0.065);
-  --sa-lw-input-bg: var(--ag-panel-row-bg, #1e212b);
+  --sa-lw-input-bg: color-mix(in srgb, var(--ag-host-fg, #ffffff) 6%, transparent);
   --ag-flag-rim: rgba(255, 255, 255, 0.22);
   --sa-ring-border: #18181b;
   --sa-motion-open: 280ms;
@@ -1669,12 +1669,12 @@ function createSidebarAccountController(deps = {}) {
 :host([data-panel-tone="light"]) {
   --sa-hover: rgba(0, 0, 0, 0.05);
   --sa-active: rgba(0, 0, 0, 0.08);
-  --sa-pop-glass: var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.94));
-  --sa-pop-ring: var(--ag-host-control-border, rgba(9, 9, 11, 0.14));
-  --sa-pop-inner-ring: rgba(255, 255, 255, 0.62);
-  --sa-pop-shadow: 0 14px 36px -8px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
-  --sa-pill-bg: rgba(9, 9, 11, 0.075);
-  --sa-border: rgba(0, 0, 0, 0.11);
+  --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(248, 250, 252, 0.94)) 24%, var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.94)) 76%);
+  --sa-pop-ring: var(--ag-host-border, rgba(15, 23, 42, 0.08));
+  --sa-pop-inner-ring: rgba(255, 255, 255, 0.45);
+  --sa-pop-shadow: 0 24px 60px -8px rgba(15, 23, 42, 0.18), 0 8px 22px -4px rgba(15, 23, 42, 0.09);
+  --sa-pill-bg: rgba(9, 9, 11, 0.065);
+  --sa-border: var(--ag-host-border, rgba(15, 23, 42, 0.075));
   --sa-text: #18181b;
   --sa-text-sec: #3f3f46;
   --sa-text-muted: #52525b;
@@ -1698,15 +1698,15 @@ function createSidebarAccountController(deps = {}) {
   --sa-quota-diamond-active: rgba(24, 24, 27, 0.58);
   --sa-quota-ring-hover-bg: rgba(0, 0, 0, 0.065);
   --sa-quota-ring-open-bg: rgba(0, 0, 0, 0.10);
-  --sa-quota-card-bg: var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.97));
-  --sa-quota-card-border: var(--ag-host-control-border, rgba(9, 9, 11, 0.14));
+  --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, rgba(248, 250, 252, 0.96)) 24%, var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.96)) 76%);
+  --sa-quota-card-border: var(--sa-pop-ring);
   --sa-quota-card-hover: rgba(9, 9, 11, 0.06);
-  --sa-quota-tip-bg: var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.98));
-  --sa-lw-bg: var(--ag-panel-popover-bg, #ffffff);
-  --sa-lw-fade: var(--ag-panel-popover-bg, #ffffff);
-  --sa-lw-pill-bg: var(--ag-panel-row-bg, #f4f5f8);
+  --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, rgba(248, 250, 252, 0.97)) 24%, var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.97)) 76%);
+  --sa-lw-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
+  --sa-lw-fade: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
+  --sa-lw-pill-bg: color-mix(in srgb, var(--ag-host-fg, #0f172a) 5%, transparent);
   --sa-lw-focus-band: rgba(15, 23, 42, 0.055);
-  --sa-lw-input-bg: var(--ag-panel-row-bg, #f1f5f9);
+  --sa-lw-input-bg: color-mix(in srgb, var(--ag-host-fg, #0f172a) 5%, transparent);
   --ag-flag-rim: rgba(15, 23, 42, 0.22);
   --sa-ring-border: #ffffff;
 }
@@ -1722,12 +1722,12 @@ function createSidebarAccountController(deps = {}) {
 :host([data-theme="light"][data-panel-tone="dark"]) {
   --sa-hover: rgba(255, 255, 255, 0.08);
   --sa-active: rgba(255, 255, 255, 0.12);
-  --sa-pop-glass: var(--ag-panel-popover-bg, rgba(24, 24, 27, 0.94));
-  --sa-pop-ring: var(--ag-host-control-border, rgba(255, 255, 255, 0.14));
-  --sa-pop-inner-ring: rgba(255, 255, 255, 0.09);
-  --sa-pop-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.44), 0 4px 12px -2px rgba(0, 0, 0, 0.24);
-  --sa-pill-bg: rgba(255, 255, 255, 0.10);
-  --sa-border: rgba(255, 255, 255, 0.12);
+  --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.94)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.94)) 36%);
+  --sa-pop-ring: var(--ag-host-border, rgba(255, 255, 255, 0.07));
+  --sa-pop-inner-ring: rgba(255, 255, 255, 0.025);
+  --sa-pop-shadow: 0 28px 72px -8px rgba(0, 0, 0, 0.68), 0 12px 28px -4px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(0, 0, 0, 0.30);
+  --sa-pill-bg: rgba(255, 255, 255, 0.08);
+  --sa-border: var(--ag-host-border, rgba(255, 255, 255, 0.065));
   --sa-text: var(--ag-panel-popover-fg, #f4f4f6);
   --sa-text-sec: var(--ag-panel-popover-fg-secondary, #c8cad2);
   --sa-text-muted: color-mix(in srgb, var(--ag-panel-popover-fg-muted, #b8bcc6) 70%, #ffffff);
@@ -1751,42 +1751,42 @@ function createSidebarAccountController(deps = {}) {
   --sa-quota-diamond-active: rgba(255, 255, 255, 0.68);
   --sa-quota-ring-hover-bg: rgba(255, 255, 255, 0.10);
   --sa-quota-ring-open-bg: rgba(255, 255, 255, 0.14);
-  --sa-quota-card-bg: var(--ag-panel-popover-bg, rgba(28, 28, 31, 0.96));
-  --sa-quota-card-border: var(--ag-host-control-border, rgba(255, 255, 255, 0.14));
+  --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.94)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.94)) 36%);
+  --sa-quota-card-border: var(--sa-pop-ring);
   --sa-quota-card-hover: rgba(255, 255, 255, 0.085);
-  --sa-quota-tip-bg: var(--ag-panel-popover-bg, rgba(34, 34, 38, 0.96));
-  --sa-lw-bg: var(--ag-panel-popover-bg, #16181e);
-  --sa-lw-fade: var(--ag-panel-popover-bg, #16181e);
-  --sa-lw-pill-bg: var(--ag-panel-row-bg, #1e212b);
+  --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.95)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.95)) 36%);
+  --sa-lw-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-lw-fade: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-lw-pill-bg: color-mix(in srgb, var(--ag-host-fg, #ffffff) 6%, transparent);
   --sa-lw-focus-band: rgba(255, 255, 255, 0.065);
-  --sa-lw-input-bg: var(--ag-panel-row-bg, #1e212b);
+  --sa-lw-input-bg: color-mix(in srgb, var(--ag-host-fg, #ffffff) 6%, transparent);
   --ag-flag-rim: rgba(255, 255, 255, 0.22);
   --sa-ring-border: #18181b;
 }
 :host([data-thinking-active="true"]) {
-  --sa-pop-glass: var(--ag-panel-popover-bg, rgba(24, 24, 28, 0.98));
-  --sa-pop-ring: var(--ag-host-control-border, rgba(255, 255, 255, 0.17));
-  --sa-pop-inner-ring: rgba(255, 255, 255, 0.11);
-  --sa-quota-card-bg: var(--ag-panel-popover-bg, rgba(26, 26, 30, 0.99));
-  --sa-quota-card-border: var(--ag-host-control-border, rgba(255, 255, 255, 0.16));
-  --sa-quota-tip-bg: var(--ag-panel-popover-bg, rgba(30, 30, 35, 0.99));
+  --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.98)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.98)) 36%);
+  --sa-pop-ring: var(--ag-host-border, rgba(255, 255, 255, 0.07));
+  --sa-pop-inner-ring: rgba(255, 255, 255, 0.025);
+  --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.99)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.99)) 36%);
+  --sa-quota-card-border: var(--sa-pop-ring);
+  --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.99)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.99)) 36%);
 }
 :host([data-thinking-active="true"][data-theme="light"]),
 :host([data-thinking-active="true"][data-panel-tone="light"]) {
-  --sa-pop-glass: var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.99));
-  --sa-pop-ring: var(--ag-host-control-border, rgba(9, 9, 11, 0.15));
-  --sa-pop-inner-ring: rgba(255, 255, 255, 0.78);
-  --sa-quota-card-bg: var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.99));
-  --sa-quota-card-border: var(--ag-host-control-border, rgba(9, 9, 11, 0.15));
-  --sa-quota-tip-bg: var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.99));
+  --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(248, 250, 252, 0.99)) 24%, var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.99)) 76%);
+  --sa-pop-ring: var(--ag-host-border, rgba(15, 23, 42, 0.08));
+  --sa-pop-inner-ring: rgba(255, 255, 255, 0.45);
+  --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, rgba(248, 250, 252, 0.99)) 24%, var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.99)) 76%);
+  --sa-quota-card-border: var(--sa-pop-ring);
+  --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, rgba(248, 250, 252, 0.99)) 24%, var(--ag-panel-popover-bg, rgba(255, 255, 255, 0.99)) 76%);
 }
 :host([data-thinking-active="true"][data-panel-tone="dark"]) {
-  --sa-pop-glass: var(--ag-panel-popover-bg, rgba(24, 24, 28, 0.98));
-  --sa-pop-ring: var(--ag-host-control-border, rgba(255, 255, 255, 0.17));
-  --sa-pop-inner-ring: rgba(255, 255, 255, 0.11);
-  --sa-quota-card-bg: var(--ag-panel-popover-bg, rgba(26, 26, 30, 0.99));
-  --sa-quota-card-border: var(--ag-host-control-border, rgba(255, 255, 255, 0.16));
-  --sa-quota-tip-bg: var(--ag-panel-popover-bg, rgba(30, 30, 35, 0.99));
+  --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.98)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.98)) 36%);
+  --sa-pop-ring: var(--ag-host-border, rgba(255, 255, 255, 0.07));
+  --sa-pop-inner-ring: rgba(255, 255, 255, 0.025);
+  --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.99)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.99)) 36%);
+  --sa-quota-card-border: var(--sa-pop-ring);
+  --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, rgba(24, 24, 24, 0.99)) 64%, var(--ag-panel-popover-bg, rgba(40, 40, 43, 0.99)) 36%);
 }
 *, *::before, *::after { box-sizing: border-box; }
 :host([hidden]) { display: none !important; }
@@ -1809,9 +1809,9 @@ function createSidebarAccountController(deps = {}) {
     box-shadow 180ms ease;
 }
 .sa-anchor.is-open .sa-row {
-  background: var(--sa-hover);
-  border-color: color-mix(in srgb, var(--sa-accent) 55%, var(--sa-border));
-  box-shadow: 0 0 0 3px var(--sa-ring-alpha);
+  background: color-mix(in srgb, var(--ag-host-fg, #ffffff) 4%, transparent);
+  border-color: color-mix(in srgb, var(--sa-accent) 20%, var(--sa-border));
+  box-shadow: none;
 }
 .sa-avatar-btn {
   appearance: none;
@@ -2264,13 +2264,13 @@ ${sharedTierBadgeCss}
   z-index: ${POPOVER_Z_INDEX};
   -webkit-app-region: no-drag;
   app-region: no-drag;
-  width: 248px;
+  width: 226px;
   max-width: calc(100vw - 16px);
   padding: 6px;
   border-radius: 12px;
   background: var(--sa-quota-card-bg);
   border: 1px solid var(--sa-quota-card-border);
-  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--sa-pop-shadow);
   color: var(--sa-text);
   pointer-events: none;
   user-select: none;
@@ -2336,8 +2336,8 @@ ${sharedTierBadgeCss}
   border-radius: 999px;
   white-space: nowrap;
   color: var(--sa-text-muted);
-  background: color-mix(in srgb, var(--sa-text-muted) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--sa-text-muted) 26%, transparent);
+  background: color-mix(in srgb, var(--sa-text-muted) 10%, transparent);
+  border: 1px solid var(--sa-border);
 }
 .sa-quota-card-status[data-tone="warn"] {
   color: var(--sa-warn);
@@ -2481,7 +2481,7 @@ ${sharedTierBadgeCss}
 
 .sa-popover {
   position: fixed;
-  width: 274px;
+  width: 226px;
   max-width: calc(100vw - 16px);
   -webkit-app-region: no-drag;
   app-region: no-drag;
@@ -2547,30 +2547,45 @@ ${sharedTierBadgeCss}
 .sa-pop-header {
   position: relative;
   z-index: 10;
-  padding: 10px 12px 7px;
+  padding: 8px 10px 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
 }
 .sa-pop-title {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 450;
   color: var(--sa-text-sec);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .sa-pop-head-right {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-end;
+  min-width: 0;
+  flex: 0 1 auto;
+  gap: 4px;
 }
 .sa-pop-count {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--sa-text-muted);
   background: var(--sa-surface);
   border: 1px solid var(--sa-border);
-  padding: 1px 7px;
+  padding: 1px 6px;
   border-radius: 999px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#ag-sa-pop-api-val {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sa-pop-count.is-partial-history {
   border-color: color-mix(in srgb, var(--sa-warn) 55%, var(--sa-border));
@@ -2596,7 +2611,7 @@ ${sharedTierBadgeCss}
 .sa-list {
   position: relative;
   z-index: 10;
-  padding: 2px 6px 6px;
+  padding: 2px 5px 5px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2644,18 +2659,24 @@ ${sharedTierBadgeCss}
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
-  padding: 7px 8px;
-  border-radius: 8px;
+  padding: 5.5px 7px;
+  border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--sa-text);
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   cursor: pointer;
   text-align: left;
   outline: none;
   transition: color 140ms ease, transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+.sa-opt .sa-avatar {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  font-size: 11px;
 }
 .sa-opt-row.has-reauth .sa-opt {
   padding-right: 4px;
@@ -2667,7 +2688,8 @@ ${sharedTierBadgeCss}
 .sa-opt:active { transform: scale(0.98); }
 .sa-opt:focus-visible { outline: 2px solid var(--sa-accent-border); outline-offset: -2px; }
 .sa-opt.is-active {
-  border-color: color-mix(in srgb, var(--sa-accent-border) 34%, var(--sa-border));
+  background: color-mix(in srgb, var(--sa-accent) 9%, var(--sa-surface));
+  border-color: color-mix(in srgb, var(--sa-accent) 20%, var(--sa-border));
 }
 .sa-opt.is-switching {
   border-color: var(--sa-accent-border);
@@ -2695,7 +2717,7 @@ ${sharedTierBadgeCss}
   min-width: 0;
 }
 .sa-opt-name {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 450;
   color: var(--sa-text);
   overflow: hidden;
@@ -2703,7 +2725,7 @@ ${sharedTierBadgeCss}
   white-space: nowrap;
 }
 .sa-opt-email {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--sa-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2712,11 +2734,11 @@ ${sharedTierBadgeCss}
 .sa-opt-quota {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   margin-top: 1px;
 }
 .sa-opt-bar {
-  width: 44px;
+  width: 36px;
   height: 4px;
   border-radius: 999px;
   background: var(--sa-track);
@@ -2732,7 +2754,7 @@ ${sharedTierBadgeCss}
 .sa-opt-fill[data-tone="warn"] { background: var(--sa-warn); }
 .sa-opt-fill[data-tone="danger"] { background: var(--sa-danger); }
 .sa-opt-qtext {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--sa-text-sec);
   font-variant-numeric: tabular-nums;
   min-width: 0;
@@ -2795,9 +2817,9 @@ ${sharedTierBadgeCss}
   gap: 6px;
 }
 .sa-opt-check {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2861,10 +2883,10 @@ ${sharedTierBadgeCss}
 .sa-footer {
   position: relative;
   z-index: 10;
-  padding: 4px 6px 6px;
+  padding: 4px 5px 5px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 .sa-action-lang-preview,
 #ag-sa-lang-preview,
@@ -2931,12 +2953,12 @@ ${sharedTierBadgeCss}
 .sa-lw-top {
   flex: 0 0 auto;
   height: 40px;
-  padding: 4px 6px;
+  padding: 4px 5px;
   border-bottom: 1px solid var(--sa-border);
   background: var(--sa-lw-bg);
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 .sa-lw-back {
   display: inline-flex;
@@ -3126,13 +3148,13 @@ ${sharedTierBadgeCss}
 }
 .sa-lw-item {
   position: absolute;
-  left: 34px;
-  right: 12px;
+  left: 30px;
+  right: 10px;
   top: 50%;
   height: 42px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   padding: 0 6px 0 2px;
   border: 0;
   border-radius: 9px;
@@ -3147,8 +3169,8 @@ ${sharedTierBadgeCss}
   overflow: hidden;
 }
 .sa-language-wheel[dir="rtl"] .sa-lw-item {
-  left: 12px;
-  right: 34px;
+  left: 10px;
+  right: 30px;
   padding: 0 2px 0 6px;
   transform-origin: right center;
 }
@@ -3228,7 +3250,7 @@ ${sharedTierBadgeCss}
 }
 .sa-lw-footer {
   flex: 0 0 auto;
-  padding: 6px 8px;
+  padding: 5px 6px;
   border-top: 1px solid var(--sa-border);
   background: var(--sa-lw-bg);
   display: flex;
@@ -3236,15 +3258,16 @@ ${sharedTierBadgeCss}
 }
 .sa-lw-float-pill {
   width: 100%;
+  min-width: 0;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 9px;
   border-radius: 999px;
   background: var(--sa-lw-pill-bg);
   border: 1px solid var(--sa-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   color: var(--sa-text);
   font: inherit;
   cursor: pointer;
@@ -3306,14 +3329,14 @@ ${sharedTierBadgeCss}
   position: relative;
   z-index: 10;
   width: 100%;
-  height: 32px;
-  padding: 0 8px;
+  min-height: 29px;
+  padding: 4.5px 9px;
   border: none;
   background: transparent;
   color: var(--sa-text);
   font-size: 12px;
   font-weight: 400;
-  border-radius: 7px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3331,6 +3354,12 @@ ${sharedTierBadgeCss}
   align-items: center;
   gap: 8px;
   min-width: 0;
+  overflow: hidden;
+}
+.sa-action-left > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sa-action-left svg { color: var(--sa-text-sec); flex-shrink: 0; }
 .sa-action-left .sa-ico-done { display: none; color: var(--sa-ok, #34d399); }
@@ -3451,45 +3480,58 @@ ${sharedTierBadgeCss}
   }
 }
 :host([data-ag-lite-mode="true"]),
+:host([data-ag-lite-mode="true"][data-panel-tone="dark"]),
+:host([data-ag-lite-mode="true"][data-thinking-active="true"]),
+:host([data-ag-lite-mode="true"][data-thinking-active="true"][data-panel-tone="dark"]),
 :host-context(html[data-ag-lite-mode="true"]),
-:host-context(body[data-ag-lite-mode="true"]) {
-  --sa-pop-glass: var(--ag-panel-popover-bg, #1b1c22);
-  --sa-pop-ring: var(--ag-host-control-border, rgba(255, 255, 255, 0.22));
+:host([data-panel-tone="dark"]):host-context(html[data-ag-lite-mode="true"]),
+:host([data-thinking-active="true"][data-panel-tone="dark"]):host-context(html[data-ag-lite-mode="true"]),
+:host-context(body[data-ag-lite-mode="true"]),
+:host([data-panel-tone="dark"]):host-context(body[data-ag-lite-mode="true"]),
+:host([data-thinking-active="true"][data-panel-tone="dark"]):host-context(body[data-ag-lite-mode="true"]) {
+  --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-pop-ring: var(--ag-host-border, rgba(255, 255, 255, 0.08));
   --sa-pop-inner-ring: transparent;
   --sa-pop-shadow: none;
-  --sa-quota-card-bg: var(--ag-panel-popover-bg, #1b1c22);
-  --sa-quota-card-border: var(--ag-host-control-border, rgba(255, 255, 255, 0.22));
-  --sa-quota-tip-bg: var(--ag-panel-popover-bg, #20222a);
-  --sa-lw-bg: var(--ag-panel-popover-bg, #1b1c22);
-  --sa-lw-fade: var(--ag-panel-popover-bg, #1b1c22);
+  --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-quota-card-border: var(--sa-pop-ring);
+  --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-lw-bg: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+  --sa-lw-fade: color-mix(in srgb, var(--ag-host-bg, #181818) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
   --sa-lw-pill-bg: var(--ag-panel-row-bg, #252833);
   --sa-lw-input-bg: var(--ag-panel-row-bg, #252833);
   --sa-text: #f4f4f7;
   --sa-text-sec: #c8cbd4;
   --sa-text-muted: #b8bcc6;
-  --sa-border: rgba(255, 255, 255, 0.16);
+  --sa-border: var(--ag-host-border, rgba(255, 255, 255, 0.08));
 }
 :host([data-ag-lite-mode="true"][data-theme="light"]:not([data-panel-tone="dark"])),
 :host([data-ag-lite-mode="true"][data-panel-tone="light"]),
+:host([data-ag-lite-mode="true"][data-thinking-active="true"][data-theme="light"]:not([data-panel-tone="dark"])),
+:host([data-ag-lite-mode="true"][data-thinking-active="true"][data-panel-tone="light"]),
 :host([data-theme="light"]:not([data-panel-tone="dark"])):host-context(html[data-ag-lite-mode="true"]),
 :host([data-panel-tone="light"]):host-context(html[data-ag-lite-mode="true"]),
+:host([data-thinking-active="true"][data-theme="light"]:not([data-panel-tone="dark"])):host-context(html[data-ag-lite-mode="true"]),
+:host([data-thinking-active="true"][data-panel-tone="light"]):host-context(html[data-ag-lite-mode="true"]),
 :host([data-theme="light"]:not([data-panel-tone="dark"])):host-context(body[data-ag-lite-mode="true"]),
-:host([data-panel-tone="light"]):host-context(body[data-ag-lite-mode="true"]) {
-  --sa-pop-glass: var(--ag-panel-popover-bg, #ffffff);
-  --sa-pop-ring: var(--ag-host-control-border, rgba(15, 23, 42, 0.22));
+:host([data-panel-tone="light"]):host-context(body[data-ag-lite-mode="true"]),
+:host([data-thinking-active="true"][data-theme="light"]:not([data-panel-tone="dark"])):host-context(body[data-ag-lite-mode="true"]),
+:host([data-thinking-active="true"][data-panel-tone="light"]):host-context(body[data-ag-lite-mode="true"]) {
+  --sa-pop-glass: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
+  --sa-pop-ring: var(--ag-host-border, rgba(15, 23, 42, 0.09));
   --sa-pop-inner-ring: transparent;
   --sa-pop-shadow: none;
-  --sa-quota-card-bg: var(--ag-panel-popover-bg, #ffffff);
-  --sa-quota-card-border: var(--ag-host-control-border, rgba(15, 23, 42, 0.22));
-  --sa-quota-tip-bg: var(--ag-panel-popover-bg, #ffffff);
-  --sa-lw-bg: var(--ag-panel-popover-bg, #ffffff);
-  --sa-lw-fade: var(--ag-panel-popover-bg, #ffffff);
+  --sa-quota-card-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
+  --sa-quota-card-border: var(--sa-pop-ring);
+  --sa-quota-tip-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
+  --sa-lw-bg: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
+  --sa-lw-fade: color-mix(in srgb, var(--ag-host-bg, #f8fafc) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
   --sa-lw-pill-bg: var(--ag-panel-row-bg, #f1f5f9);
   --sa-lw-input-bg: var(--ag-panel-row-bg, #f1f5f9);
   --sa-text: #111827;
   --sa-text-sec: #374151;
   --sa-text-muted: #52525b;
-  --sa-border: rgba(15, 23, 42, 0.16);
+  --sa-border: var(--ag-host-border, rgba(15, 23, 42, 0.09));
 }
 :host([data-ag-lite-mode="true"]) .sa-popover,
 :host([data-ag-lite-mode="true"]) .sa-popover.is-open,
@@ -3694,7 +3736,7 @@ ${sharedTierBadgeCss}
   </div>
   <div id="ag-sa-pop-partial-warn" class="sa-pop-partial-warn" data-partial-history="false" role="status" hidden></div>
   <div id="ag-sa-surface" class="sa-menu-surface">
-    <div id="ag-sa-top-actions" class="sa-top-actions" style="padding:4px 6px 2px;">
+    <div id="ag-sa-top-actions" class="sa-top-actions" style="padding:4px 5px 2px;">
       <button id="ag-sa-act-profile" class="sa-action" type="button" role="menuitem" data-om-profile-entry="sidebar-menu">
         <span class="sa-action-left">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.2c.6-2.4 2.4-3.7 5-3.7s4.4 1.3 5 3.7"/></svg>
@@ -3903,6 +3945,32 @@ ${sharedTierBadgeCss}
     return { vw, vh, minX, maxX, minY, maxY };
   }
 
+  function resolveExpandedLeftSidebarRect() {
+    if (compactMode || !hostEl) return null;
+    try {
+      const matched = typeof hostEl.closest === 'function'
+        ? hostEl.closest('[data-sidebar="sidebar"], [data-testid="sidebar"], [data-testid="left-sidebar"], aside, nav, .agy-sheet')
+        : null;
+      if (matched && typeof matched.getBoundingClientRect === 'function') {
+        const sr = matched.getBoundingClientRect();
+        if (sr && sr.left <= 16 && sr.width >= 180 && sr.width <= 420 && sr.height > 0) {
+          return sr;
+        }
+      }
+      let cur = hostEl.parentElement;
+      for (let hops = 0; hops < 8 && cur; hops += 1) {
+        if (typeof cur.getBoundingClientRect === 'function') {
+          const sr = cur.getBoundingClientRect();
+          if (sr && sr.left <= 16 && sr.width >= 180 && sr.width <= 420 && sr.height > 0) {
+            return sr;
+          }
+        }
+        cur = cur.parentElement;
+      }
+    } catch { }
+    return null;
+  }
+
   function positionPopover(explicitAnchor = null) {
     if (!shadowRoot) return;
     const pop = getPopEl('ag-sa-popover');
@@ -3915,28 +3983,59 @@ ${sharedTierBadgeCss}
     try {
       const rect = activeAnchor.getBoundingClientRect?.();
       const bounds = resolveFloatingViewportBounds(activeAnchor);
-      const availW = Math.max(120, bounds.maxX - bounds.minX);
+      const isSidebarAnchored = Boolean(!explicitAnchor && !menuAnchorOverride)
+        || Boolean(activeAnchor === hostEl || shadowRoot.contains?.(activeAnchor));
+      const sidebarRect = isSidebarAnchored ? resolveExpandedLeftSidebarRect() : null;
+      let effMinX = bounds.minX;
+      let effMaxX = bounds.maxX;
+      let hasSidebarClamp = false;
+      if (sidebarRect) {
+        const sidebarInnerLeft = Math.max(bounds.minX, Math.round(sidebarRect.left) + 8);
+        const sidebarInnerRight = Math.min(bounds.maxX, Math.round(sidebarRect.right) - 8);
+        if (sidebarInnerRight - sidebarInnerLeft >= 160) {
+          effMinX = sidebarInnerLeft;
+          effMaxX = sidebarInnerRight;
+          hasSidebarClamp = true;
+        }
+      }
+      const effAvailW = Math.max(120, effMaxX - effMinX);
       const availH = Math.max(120, bounds.maxY - bounds.minY);
-      const baseW = 274;
-      const targetW = Math.min(baseW, availW);
+      const DEFAULT_POP_W = 226;
+      const hasAnchorRect = Boolean(rect && (rect.width > 0 || rect.height > 0 || rect.left !== 0 || rect.top !== 0));
+      let left = hasAnchorRect ? Math.round(rect.left) : effMinX;
+      if (hasSidebarClamp) {
+        left = Math.max(effMinX, left);
+      }
+      let targetW;
+      if (hasSidebarClamp) {
+        const fitFromLeft = Math.max(160, effMaxX - left);
+        if (rect && rect.width >= 176 && rect.width <= 360) {
+          const capW = Math.min(236, fitFromLeft);
+          targetW = Math.min(capW, Math.max(Math.min(192, capW), Math.round(rect.width)));
+        } else {
+          targetW = Math.min(DEFAULT_POP_W, effAvailW);
+        }
+      } else {
+        targetW = Math.min(DEFAULT_POP_W, effAvailW);
+      }
       pop.style.width = `${targetW}px`;
       pop.style.maxHeight = `${availH}px`;
       const preRect = pop.getBoundingClientRect?.();
       const rawW = Number(pop.offsetWidth) > 0
         ? Number(pop.offsetWidth)
         : (Number(preRect?.width) > 0 ? Number(preRect.width) : targetW);
-      const popW = Math.max(120, Math.min(availW, Math.round(rawW)));
+      const popW = Math.max(120, Math.min(effAvailW, Math.round(rawW)));
       if (popW !== targetW && !(Number(pop.offsetWidth) > 0)) {
+        pop.style.width = `${popW}px`;
+      } else if (hasSidebarClamp && popW < rawW) {
         pop.style.width = `${popW}px`;
       }
       const rawH = Number(pop.offsetHeight) > 0
         ? Number(pop.offsetHeight)
         : (Number(preRect?.height) > 0 ? Number(preRect.height) : 340);
       const measuredH = Math.max(100, Math.min(availH, Math.round(rawH)));
-      const hasAnchorRect = Boolean(rect && (rect.width > 0 || rect.height > 0 || rect.left !== 0 || rect.top !== 0));
-      let left = hasAnchorRect ? Math.round(rect.left) : bounds.minX;
-      if (left + popW > bounds.maxX) left = Math.max(bounds.minX, bounds.maxX - popW);
-      if (left < bounds.minX) left = bounds.minX;
+      if (left + popW > effMaxX) left = Math.max(effMinX, effMaxX - popW);
+      if (left < effMinX) left = effMinX;
 
       const gap = explicitAnchor || menuAnchorOverride ? 8 : 6;
       let bottom;
@@ -4649,9 +4748,20 @@ ${sharedTierBadgeCss}
       const r = ringBtn.getBoundingClientRect?.();
       const hostR = hostEl?.getBoundingClientRect?.();
       const bounds = resolveFloatingViewportBounds(ringBtn);
-      const availW = Math.max(120, bounds.maxX - bounds.minX);
+      const sidebarRect = !compactMode ? resolveExpandedLeftSidebarRect() : null;
+      let effMinX = bounds.minX;
+      let effMaxX = bounds.maxX;
+      if (sidebarRect) {
+        const sidebarInnerLeft = Math.max(bounds.minX, Math.round(sidebarRect.left) + 8);
+        const sidebarInnerRight = Math.min(bounds.maxX, Math.round(sidebarRect.right) - 8);
+        if (sidebarInnerRight - sidebarInnerLeft >= 160) {
+          effMinX = sidebarInnerLeft;
+          effMaxX = sidebarInnerRight;
+        }
+      }
+      const availW = Math.max(120, effMaxX - effMinX);
       const availH = Math.max(100, bounds.maxY - bounds.minY);
-      const cardW = Math.min(248, availW);
+      const cardW = Math.min(226, availW);
       card.style.width = `${cardW}px`;
       card.style.maxHeight = `${availH}px`;
       const rawCardH = card.offsetHeight > 0 ? card.offsetHeight : (Number(card.getBoundingClientRect?.()?.height) || 186);
@@ -4663,12 +4773,12 @@ ${sharedTierBadgeCss}
         left = r && r.width > 0 ? Math.round(r.right + 10) : 56;
         bottom = r && r.height > 0 ? Math.round(bounds.vh - r.bottom) : 12;
       } else {
-        const anchorLeft = hostR && hostR.width > 0 ? Math.round(hostR.left) : (r ? Math.round(r.left) : bounds.minX);
+        const anchorLeft = hostR && hostR.width > 0 ? Math.round(hostR.left) : (r ? Math.round(r.left) : effMinX);
         left = anchorLeft;
         bottom = r && r.height > 0 ? Math.round(bounds.vh - r.top + 8) : 56;
       }
-      if (left + cardW > bounds.maxX) left = Math.max(bounds.minX, bounds.maxX - cardW);
-      if (left < bounds.minX) left = bounds.minX;
+      if (left + cardW > effMaxX) left = Math.max(effMinX, effMaxX - cardW);
+      if (left < effMinX) left = effMinX;
       const minBottom = Math.max(8, bounds.vh - bounds.maxY);
       const maxBottom = Math.max(minBottom, bounds.vh - bounds.minY - cardH);
       bottom = Math.max(minBottom, Math.min(maxBottom, bottom));

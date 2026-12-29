@@ -2446,7 +2446,7 @@
         --ag-pt-bg-elev: var(--ag-panel-surface, var(--ag-panel-card, rgba(255, 255, 255, 0.03)));
         --ag-pt-bg-input: var(--ag-panel-row-bg, var(--ag-panel-inset, rgba(255, 255, 255, 0.06)));
         --ag-pt-border: var(--ag-host-border, rgba(255, 255, 255, 0.10));
-        --ag-pt-border-strong: var(--ag-host-control-border, var(--ag-host-border, rgba(255, 255, 255, 0.16)));
+        --ag-pt-border-strong: color-mix(in srgb, var(--ag-host-fg, #ffffff) 12%, var(--ag-host-border, transparent));
         --ag-pt-text-1: var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f6));
         --ag-pt-text-2: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, #b4b6be));
         --ag-pt-text-3: var(--ag-panel-popover-fg-muted, var(--ag-host-fg-muted, #b1b1b4));
@@ -2471,7 +2471,7 @@
         --ag-pt-bg-elev: var(--ag-panel-surface, var(--ag-panel-card, rgba(15, 23, 42, 0.03)));
         --ag-pt-bg-input: var(--ag-panel-row-bg, var(--ag-panel-inset, rgba(15, 23, 42, 0.05)));
         --ag-pt-border: var(--ag-host-border, rgba(15, 23, 42, 0.11));
-        --ag-pt-border-strong: var(--ag-host-control-border, var(--ag-host-border, rgba(15, 23, 42, 0.17)));
+        --ag-pt-border-strong: color-mix(in srgb, var(--ag-host-fg, #0f172a) 12%, var(--ag-host-border, transparent));
         --ag-pt-text-1: var(--ag-panel-popover-fg, var(--ag-host-fg, #0f172a));
         --ag-pt-text-2: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, #475569));
         --ag-pt-text-3: var(--ag-panel-popover-fg-muted, var(--ag-host-fg-muted, #59595b));

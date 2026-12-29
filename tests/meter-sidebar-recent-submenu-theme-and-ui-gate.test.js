@@ -327,7 +327,7 @@ test('1. sidebar-recent submenu CSS consumes colors.js theme-engine tokens and h
   assert.doesNotMatch(src, /(?:background|color|border)[^;\n]*:\s*var\(--popover(?:-foreground)?\b/);
   assert.match(src, /\.ag-sbr-submenu\s*\{[\s\S]*?var\(--ag-sbr-native-popover-bg,\s*var\(--ag-panel-popover-bg/);
   assert.match(src, /\.ag-sbr-submenu\s*\{[\s\S]*?var\(--ag-sbr-native-popover-fg,\s*var\(--ag-panel-popover-fg,\s*var\(--ag-host-fg/);
-  assert.match(src, /\.ag-sbr-submenu\s*\{[\s\S]*?var\(--ag-sbr-native-popover-border,\s*var\(--ag-host-control-border/);
+  assert.match(src, /\.ag-sbr-submenu\s*\{[\s\S]*?var\(--ag-sbr-native-popover-border,\s*var\(--ag-host-border/);
   assert.match(src, /\.ag-sbr-sub-switch\[aria-checked="true"\][\s\S]*?var\(--ag-host-accent/);
   assert.match(src, /\.ag-sbr-preset-btn\[aria-pressed="true"\][\s\S]*?var\(--ag-host-accent-soft-bg/);
   assert.match(src, /\.ag-sbr-sub-switch:focus-visible[\s\S]*?outline:\s*2px solid var\(--ag-host-accent-border/);
