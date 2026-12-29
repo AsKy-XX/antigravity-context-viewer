@@ -10285,7 +10285,7 @@
             render(lastContextModel, lastQuotaModel, { force: true, _userAction: true });
             try {
               const inp = rootEl?.querySelector?.('[data-testid="ag-compact-autocompact-input"]');
-              inp?.focus?.();
+              try { inp?.focus?.({ preventScroll: true }); } catch { try { inp?.focus?.(); } catch { } }
               inp?.select?.();
             } catch { }
           });
@@ -11339,11 +11339,11 @@
         }
         if (restoreInfo.triggerItemId) {
           const targetEl = rootEl.querySelector?.(`[data-cp-item-id="${String(restoreInfo.triggerItemId).replace(/"/g, '')}"]`);
-          try { targetEl?.focus?.(); } catch { }
+          try { targetEl?.focus?.({ preventScroll: true }); } catch { try { targetEl?.focus?.(); } catch { } }
         }
       } else if (renderOpts._restoreFocusItemId) {
         const targetEl = rootEl.querySelector?.(`[data-cp-item-id="${String(renderOpts._restoreFocusItemId).replace(/"/g, '')}"]`);
-        try { targetEl?.focus?.(); } catch { }
+        try { targetEl?.focus?.({ preventScroll: true }); } catch { try { targetEl?.focus?.(); } catch { } }
       }
       if (pinnedKey && !(ctxModel.rows || []).some(r => r.key === pinnedKey)) {
         pinnedKey = null;
@@ -13886,11 +13886,11 @@
             if (ev.shiftKey) {
               if (cur === first || !scope?.contains?.(cur)) {
                 ev.preventDefault?.();
-                try { last.focus(); } catch { }
+                try { last.focus({ preventScroll: true }); } catch { try { last.focus(); } catch { } }
               }
             } else if (cur === last || !scope?.contains?.(cur)) {
               ev.preventDefault?.();
-              try { first.focus(); } catch { }
+              try { first.focus({ preventScroll: true }); } catch { try { first.focus(); } catch { } }
             }
           }
         };

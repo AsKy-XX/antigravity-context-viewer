@@ -1096,12 +1096,22 @@
       el.classList?.add?.('ag-rp-native-msg-flash');
     } catch { }
     try {
-      if (typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      let localScroll = globalThis?.__AGDomUtils?.scrollTargetWithinLocalPaneScroller;
+      let hostHeal = globalThis?.__AGDomUtils?.resetHostWorkbenchOverflowHiddenScroll;
+      if (typeof localScroll !== 'function' && typeof require === 'function') {
+        try {
+          const domMod = require('./dom.js');
+          localScroll = domMod?.scrollTargetWithinLocalPaneScroller;
+          hostHeal = domMod?.resetHostWorkbenchOverflowHiddenScroll;
+        } catch { }
       }
-    } catch {
-      try { el.scrollIntoView(); } catch { }
-    }
+      if (typeof localScroll === 'function') {
+        localScroll(el, { behavior: 'smooth', block: 'center' });
+      }
+      if (typeof hostHeal === 'function') {
+        hostHeal(doc, el);
+      }
+    } catch { }
     activeFlashTimer = setTimeout(() => {
       try {
         el.classList?.remove?.('ag-rp-native-msg-flash');

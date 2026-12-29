@@ -407,6 +407,17 @@ test('原生消息可靠跳转：通过 React Fiber 与展开旧消息定位并�
   const view = doc.createElement('div');
   view.setAttribute('data-testid', 'conversation-view');
   view.setAttribute('data-cascade-id', 'sess-A');
+  view.style.overflowY = 'auto';
+  view.clientHeight = 400;
+  view.scrollHeight = 1600;
+  view.scrollTop = 0;
+  view.getBoundingClientRect = () => ({ top: 0, bottom: 400, height: 400, left: 0, width: 600 });
+  const scrollEvents = [];
+  view.scrollTo = (opts) => {
+    const next = typeof opts === 'object' ? Number(opts.top) : Number(opts);
+    view.scrollTop = Number.isFinite(next) ? next : 0;
+    scrollEvents.push(view.scrollTop);
+  };
   doc.body.appendChild(view);
 
   const olderBtn = doc.createElement('button');
@@ -417,6 +428,7 @@ test('原生消息可靠跳转：通过 React Fiber 与展开旧消息定位并�
   const resp95 = doc.createElement('div');
   resp95.setAttribute('data-testid', 'agent-response');
   resp95.id = 'resp-95';
+  resp95.getBoundingClientRect = () => ({ top: 900 - view.scrollTop, bottom: 960 - view.scrollTop, height: 60, left: 0, width: 600 });
   const tb95 = doc.createElement('div');
   tb95.setAttribute('data-testid', 'cascade-system-message-toolbar');
   tb95.id = 'tb-95';
@@ -424,8 +436,8 @@ test('原生消息可靠跳转：通过 React Fiber 与展开旧消息定位并�
   turnWrap.appendChild(tb95);
   view.appendChild(turnWrap);
 
-  let scrolledTarget = null;
-  resp95.scrollIntoView = function () { scrolledTarget = this.id; };
+  let nativeScrollIntoViewCalls = 0;
+  resp95.scrollIntoView = function () { nativeScrollIntoViewCalls += 1; };
   tb95.__reactFiber$test = {
     memoizedProps: {},
     return: {
@@ -443,7 +455,8 @@ test('原生消息可靠跳转：通过 React Fiber 与展开旧消息定位并�
     const olderResp = doc.createElement('div');
     olderResp.setAttribute('data-testid', 'agent-response');
     olderResp.id = 'resp-40';
-    olderResp.scrollIntoView = function () { scrolledTarget = this.id; };
+    olderResp.getBoundingClientRect = () => ({ top: 120 - view.scrollTop, bottom: 180 - view.scrollTop, height: 60, left: 0, width: 600 });
+    olderResp.scrollIntoView = function () { nativeScrollIntoViewCalls += 1; };
     olderResp.__reactFiber$test = {
       memoizedProps: { stepIndex: 40, conversationId: 'sess-A' }
     };
@@ -456,7 +469,9 @@ test('原生消息可靠跳转：通过 React Fiber 与展开旧消息定位并�
   );
   assert.equal(hit95.ok, true);
   assert.equal(hit95.element.id, 'resp-95');
-  assert.equal(scrolledTarget, 'resp-95');
+  assert.equal(view.scrollTop, 730);
+  assert.equal(scrollEvents.length, 1);
+  assert.equal(nativeScrollIntoViewCalls, 0);
   assert.equal(resp95.classList.contains('ag-rp-native-msg-flash'), true);
 
   const hit40 = await mod.locateAndJumpToNativeMessage(
@@ -466,7 +481,9 @@ test('原生消息可靠跳转：通过 React Fiber 与展开旧消息定位并�
   assert.equal(hit40.ok, true);
   assert.equal(hit40.element.id, 'resp-40');
   assert.equal(hit40.loadOlderAttempts, 1);
-  assert.equal(scrolledTarget, 'resp-40');
+  assert.equal(view.scrollTop, 0);
+  assert.equal(scrollEvents.length, 2);
+  assert.equal(nativeScrollIntoViewCalls, 0);
 
   const missStep = await mod.locateAndJumpToNativeMessage(
     { cascadeId: 'sess-A', stepIndex: null },
