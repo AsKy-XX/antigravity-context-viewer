@@ -320,7 +320,8 @@
       handoffCloseBtn: __AG_TR__('关闭', '關閉', 'Dismiss'),
       handoffUrlHint: __AG_TR__('预计公开网址：{url}', '預計公開網址：{url}', 'Target URL: {url}'),
       handoffRetrySuccess: __AG_TR__('已成功填入新对话输入框（不会自动发送），核对后即可发送。', '已成功填入新對話輸入框（不會自動發送），核對後即可發送。', 'Prefilled into the chat input (never auto-sent). Review and send when ready.'),
-      handoffRetryFailed: __AG_TR__('仍未能自动填入，请直接点击下方聊天输入框并按 {shortcut} 手动粘贴。', '仍未能自動填入，請直接點擊下方聊天輸入框並按 {shortcut} 手動貼上。', 'Still could not auto-fill. Click the chat input below and press {shortcut} to paste manually.')
+      handoffRetryFailed: __AG_TR__('仍未能自动填入，请直接点击下方聊天输入框并按 {shortcut} 手动粘贴。', '仍未能自動填入，請直接點擊下方聊天輸入框並按 {shortcut} 手動貼上。', 'Still could not auto-fill. Click the chat input below and press {shortcut} to paste manually.'),
+      confirmLockedFloorSummary: __AG_TR__('本机路径、会话标题、项目名称与 API 费用已默认锁定隐藏（不写入公开 HTML）', '本機路徑、工作階段標題、專案名稱與 API 費用已預設鎖定隱藏（不寫入公開 HTML）', 'Local paths, session titles, project names & API costs are always hidden in the public HTML')
     };
   }
 
@@ -3646,6 +3647,7 @@
       if (!doc || !doc.body || confirmHostEl) return;
       confirmTriggerEl = triggerEl || doc.activeElement;
       const copy = getUsageReportCopy(state.lang);
+      const extra = getStudioExtraCopy(state.lang);
 
       const publicPrivacy = {
         hideLocalPaths: true,
@@ -3683,7 +3685,7 @@
 
       const lockRow = doc.createElement('div');
       lockRow.className = 'ag-urs-lock-badge';
-      lockRow.textContent = copy.pathsLockedBadge;
+      lockRow.textContent = extra.confirmLockedFloorSummary || copy.pathsLockedBadge;
       dlg.appendChild(lockRow);
 
       const warnBox = doc.createElement('div');
@@ -3691,20 +3693,16 @@
       const syncWarn = () => {
         const exposed = [];
         if (!publicPrivacy.hideEmail) exposed.push(copy.exposed_email);
-        if (!publicPrivacy.hideProjectNames) exposed.push(copy.exposed_projectNames);
-        if (!publicPrivacy.hideCosts) exposed.push(copy.exposed_costs);
-        if (!publicPrivacy.hideSessionTitles) exposed.push(copy.exposed_sessionTitles);
         if (!publicPrivacy.hideExactTimestamps) exposed.push(copy.exposed_exactTimestamps);
         warnBox.textContent = exposed.length > 0
           ? fmtTpl(copy.confirmExposedWarn, { items: exposed.join(', ') })
           : copy.confirmAllSafe;
       };
 
+      // Only surface the two toggles that visibly affect the exported public report;
+      // local paths, session titles, project names and API costs stay locked hidden by default.
       const checkDefs = [
         ['hideEmail', copy.hideEmail],
-        ['hideProjectNames', copy.hideProjects],
-        ['hideCosts', copy.hideCosts],
-        ['hideSessionTitles', copy.hideTitles],
         ['hideExactTimestamps', copy.hideTimestamps]
       ];
       for (const [k, labelText] of checkDefs) {
