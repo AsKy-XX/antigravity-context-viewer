@@ -658,7 +658,10 @@ const TEST_FILES = [
   'tests/meter-issue659-quota-countdown-tooltip-no-flicker.test.js',
   'tests/meter-issue660-remote-control-media-preview.test.js',
   'tests/meter-issue661-windows-proxy-lock-and-draft-state.test.js',
-  'tests/meter-issue667-smooth-blur-slider-and-settings-search.test.js'
+  'tests/meter-issue667-smooth-blur-slider-and-settings-search.test.js',
+  'tests/meter-issue668-compact-footer-lightbox-edges-archive-box.test.js',
+  'tests/meter-issue668-fsp-inline-expand-and-light-backdrop.test.js',
+  'tests/meter-issue668-aux-new-tab-full-width-alignment.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);
