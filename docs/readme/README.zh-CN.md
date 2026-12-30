@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.34 (2026-12-31)</b> · Watchdog 二期救援升级（/compact 宽限、/boost L2 子代理定点中止、合并卡死救援菜单与后台系统通知）；桌面侧栏项目文件夹与指针拖拽归类及 9 项会话右键菜单；毛玻璃模糊度 0.1 亚像素顺滑滑块、宿主搜索一键引导与 15 维度硬件自适应测试运行器 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.35 (2026-12-31)</b> · 精简概览底栏刷新按钮去重与归档箱中文字体防顶部裁切；全量会话面板请求行单击优先行内展开（↑ 上一条 / 下一条 ↓ / 详情 ↗）与浅色 8% 柔光抽屉遮罩；右侧辅助栏新建标签页 0px 全宽居左与多图灯箱左右边缘 44px 悬浮切图箭头 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
