@@ -638,7 +638,10 @@ const TEST_FILES = [
   'tests/meter-w90-skills-tab-instant-switch.test.js',
   'tests/meter-w90-unified-native-overview-pane.test.js',
   'tests/meter-issue656-ledger-delta-and-cost-memo.test.js',
-  'tests/meter-issue657-custom-provider-delete-and-key-purge.test.js'
+  'tests/meter-issue657-custom-provider-delete-and-key-purge.test.js',
+  'tests/meter-issue659-quota-countdown-tooltip-no-flicker.test.js',
+  'tests/meter-issue660-remote-control-media-preview.test.js',
+  'tests/meter-issue661-windows-proxy-lock-and-draft-state.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);
