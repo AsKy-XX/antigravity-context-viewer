@@ -22582,13 +22582,12 @@
       const dec = userEl.querySelector('[data-slash-command], [data-command]');
       if (dec) {
         const cmd = String(dec.getAttribute?.('data-slash-command') || dec.getAttribute?.('data-command') || '').trim().toLowerCase();
-        const extra = String(userEl.textContent || '').replace(/\/?compact/ig, '').trim();
-        if ((cmd === 'compact' || cmd === '/compact') && !extra) return true;
+        if (cmd === 'compact' || cmd === '/compact') return true;
       }
     }
     const txt = String(userEl.textContent || '').replace(/[\u200b-\u200d\ufeff]/g, '').trim();
     if (!txt) return false;
-    return /^\/compact$/i.test(txt) || isSlashCompactTextString(txt);
+    return /^\/compact(?:\s|$)/i.test(txt) || isSlashCompactTextString(txt);
   }
 
   function hasDomPostCompactAdvanceAfterToolbar(tb, scopeOverride = null) {
@@ -37282,6 +37281,9 @@
   let autoCompactEnabled = false;
   let autoRetryOnTransientError = false;
   let lsHealthWatchdogEnabled = true;
+  let lsWatchdogDesktopNotifyMode = 'background_only';
+  let lsWatchdogAutoAbortStartingSubagent = false;
+  let triggerLsHotRestartRef = null;
   let sessionErrorRecoveryCtrl = null;
   let autoCompactThreshold = 85;
   let autoCompactIdleMinutes = AUTO_COMPACT_DEFAULT_IDLE_MINUTES;
@@ -38861,17 +38863,27 @@
     return clean === 'compact' || clean === '/compact';
   }
 
-  function isSlashCompactTextString(str) {
-    if (typeof str !== 'string') return false;
+  function parseSlashCompactTextInfo(str) {
+    if (typeof str !== 'string') return { matched: false, hasAppendedPrompt: false };
     const trimmed = str.trim();
-    return Boolean(
-      trimmed && (
-        /^\/compact(?:\s|$)/i.test(trimmed) ||
-        /^\[\/?compact\]\(slashCommand;compact\)(?:\s|$)/i.test(trimmed) ||
-        /^\[\/?compact\]\(slash_command:\/\/compact\)(?:\s|$)/i.test(trimmed) ||
-        trimmed.toLowerCase() === 'slash_command://compact'
-      )
-    );
+    if (!trimmed) return { matched: false, hasAppendedPrompt: false };
+    const patterns = [
+      /^\/compact(?:\s+([\s\S]*))?$/i,
+      /^\[\/?compact\]\(slashCommand;compact\)(?:\s+([\s\S]*))?$/i,
+      /^\[\/?compact\]\(slash_command:\/\/compact\)(?:\s+([\s\S]*))?$/i
+    ];
+    for (const re of patterns) {
+      const m = re.exec(trimmed);
+      if (m) return { matched: true, hasAppendedPrompt: Boolean(m[1] && m[1].trim()) };
+    }
+    if (trimmed.toLowerCase() === 'slash_command://compact') {
+      return { matched: true, hasAppendedPrompt: false };
+    }
+    return { matched: false, hasAppendedPrompt: false };
+  }
+
+  function isSlashCompactTextString(str) {
+    return parseSlashCompactTextInfo(str).matched;
   }
 
   function hasNestedCompactSlashScopeItem(node, depth = 0) {
@@ -38894,27 +38906,56 @@
   function extractSlashCompactFromObject(payload) {
     if (!payload || typeof payload !== 'object') return null;
     const cascadeId = payload.cascadeId || payload.cascade_id || state.route || null;
-    if (hasNestedCompactSlashScopeItem(payload, 0)) return { isCompact: true, cascadeId };
+    let isCompact = hasNestedCompactSlashScopeItem(payload, 0);
+    let hasAppendedPrompt = false;
     const parts = [];
-    for (const k of ['userResponse', 'user_response', 'messageText', 'message_text', 'text']) {
+    for (const k of ['query', 'userResponse', 'user_response', 'messageText', 'message_text', 'text']) {
       if (typeof payload[k] === 'string' && payload[k].trim()) {
-        if (isSlashCompactTextString(payload[k])) return { isCompact: true, cascadeId };
-        parts.push(payload[k]);
+        const hit = parseSlashCompactTextInfo(payload[k]);
+        if (hit.matched) {
+          isCompact = true;
+          if (hit.hasAppendedPrompt) hasAppendedPrompt = true;
+        } else {
+          parts.push(payload[k]);
+        }
       }
     }
     if (Array.isArray(payload.items)) {
+      let sawNonCompactText = false;
       for (const it of payload.items) {
         if (!it || typeof it !== 'object') continue;
-        if (hasNestedCompactSlashScopeItem(it, 0)) return { isCompact: true, cascadeId };
+        if (hasNestedCompactSlashScopeItem(it, 0)) {
+          isCompact = true;
+          continue;
+        }
         const txt = typeof it.text === 'string'
           ? it.text
           : (typeof it.chunk?.text === 'string'
             ? it.chunk.text
             : (it.chunk?.case === 'text' && typeof it.chunk.value === 'string' ? it.chunk.value : it.item?.text));
-        if (typeof txt === 'string') parts.push(txt);
+        if (typeof txt === 'string' && txt.trim()) {
+          const hit = parseSlashCompactTextInfo(txt);
+          if (hit.matched) {
+            isCompact = true;
+            if (hit.hasAppendedPrompt) hasAppendedPrompt = true;
+          } else {
+            sawNonCompactText = true;
+            parts.push(txt);
+          }
+        }
       }
+      if (isCompact && sawNonCompactText) hasAppendedPrompt = true;
     }
-    return isSlashCompactTextString(parts.join('\n')) ? { isCompact: true, cascadeId } : null;
+    if (!isCompact) {
+      const joinedHit = parseSlashCompactTextInfo(parts.join('\n'));
+      if (joinedHit.matched) {
+        isCompact = true;
+        if (joinedHit.hasAppendedPrompt) hasAppendedPrompt = true;
+      }
+    } else if (!hasAppendedPrompt && parts.some((p) => String(p || '').trim().length > 0)) {
+      hasAppendedPrompt = true;
+    }
+    return isCompact ? { isCompact: true, hasAppendedPrompt, cascadeId } : null;
   }
 
   function containsAsciiCompactWord(bytes) {
@@ -38931,23 +38972,86 @@
   }
 
   function hasProtoCompactPayload(bytes, decoder, depth = 0) {
-    if (!bytes || !bytes.length || depth > 5 || typeof budgetEngine.parseProtoFields !== 'function') return false;
+    if (!bytes || !bytes.length || depth > 6 || typeof budgetEngine.parseProtoFields !== 'function') return false;
     try {
       for (const f of budgetEngine.parseProtoFields(bytes)) {
         if (f.wireType !== 2 || !f.bytesValue?.length) continue;
         if (depth === 0) {
-          if (f.fieldNumber === 2 && isSlashCompactTextString(decoder.decode(f.bytesValue))) return true;
-          if (f.fieldNumber === 3 && containsAsciiCompactWord(f.bytesValue) && hasProtoCompactPayload(f.bytesValue, decoder, 1)) return true;
+          if (f.fieldNumber === 2) {
+            if (isSlashCompactTextString(decoder.decode(f.bytesValue))) return true;
+            if (containsAsciiCompactWord(f.bytesValue) && hasProtoCompactPayload(f.bytesValue, decoder, 1)) return true;
+          } else if ((f.fieldNumber === 3 || f.fieldNumber === 4) && containsAsciiCompactWord(f.bytesValue) && hasProtoCompactPayload(f.bytesValue, decoder, 1)) {
+            return true;
+          }
         } else {
-          if (f.fieldNumber === 1) {
+          if (f.fieldNumber === 1 || f.fieldNumber === 6) {
             const s = decoder.decode(f.bytesValue).trim();
-            if (depth === 1 ? isSlashCompactTextString(s) : (f.bytesValue.length <= 16 && isCompactCommandName(s))) return true;
+            if (isSlashCompactTextString(s) || (depth >= 2 && f.bytesValue.length <= 24 && isCompactCommandName(s))) return true;
           }
           if (containsAsciiCompactWord(f.bytesValue) && hasProtoCompactPayload(f.bytesValue, decoder, depth + 1)) return true;
         }
       }
     } catch { }
     return false;
+  }
+
+  function detectProtoCompactInfo(bytes, decoder) {
+    if (!hasProtoCompactPayload(bytes, decoder, 0)) return null;
+    let hasAppendedPrompt = false;
+    try {
+      let extraUserTextCount = 0;
+      const checkTextChunk = (rawBytes) => {
+        if (!rawBytes || !rawBytes.length) return;
+        for (let i = 0; i < Math.min(rawBytes.length, 4); i += 1) {
+          const b = rawBytes[i];
+          if (b < 0x20 && b !== 0x09 && b !== 0x0a && b !== 0x0d) return;
+        }
+        const txt = decoder.decode(rawBytes).trim();
+        const lc = txt.toLowerCase();
+        if (!txt || lc === 'compact' || lc === '/compact') return;
+        const hit = parseSlashCompactTextInfo(txt);
+        if (hit.matched) {
+          if (hit.hasAppendedPrompt) hasAppendedPrompt = true;
+          return;
+        }
+        extraUserTextCount += 1;
+      };
+      const inspectTextOrScopeItem = (itemBytes) => {
+        if (!itemBytes || !itemBytes.length) return;
+        let subFields = [];
+        try { subFields = budgetEngine.parseProtoFields(itemBytes); } catch { subFields = []; }
+        if (!subFields.length) {
+          checkTextChunk(itemBytes);
+          return;
+        }
+        for (const sf of subFields) {
+          if (sf.wireType !== 2 || !sf.bytesValue?.length) continue;
+          if (sf.fieldNumber === 1 || sf.fieldNumber === 6) {
+            checkTextChunk(sf.bytesValue);
+          }
+        }
+      };
+      for (const f of budgetEngine.parseProtoFields(bytes)) {
+        if (f.wireType !== 2 || !f.bytesValue?.length) continue;
+        if (f.fieldNumber === 2 || f.fieldNumber === 4) {
+          const topText = decoder.decode(f.bytesValue);
+          const topHit = parseSlashCompactTextInfo(topText);
+          if (topHit.matched) {
+            if (topHit.hasAppendedPrompt) hasAppendedPrompt = true;
+            continue;
+          }
+          inspectTextOrScopeItem(f.bytesValue);
+        } else if (f.fieldNumber === 3) {
+          const topText3 = decoder.decode(f.bytesValue);
+          const topHit3 = parseSlashCompactTextInfo(topText3);
+          if (topHit3.matched && topHit3.hasAppendedPrompt) {
+            hasAppendedPrompt = true;
+          }
+        }
+      }
+      if (extraUserTextCount > 0) hasAppendedPrompt = true;
+    } catch { }
+    return { isCompact: true, hasAppendedPrompt };
   }
 
   function detectOutgoingCompactCommand(rawInput, channel = 'http', urlOrProcedure = '', contentType = '') {
@@ -38972,8 +39076,13 @@
       if ((unpacked.format === 'connect_proto_envelope' || unpacked.format === 'raw_binary_proto') && typeof TextDecoder === 'function') {
         const protoBytes = unpacked.format === 'connect_proto_envelope' ? unpacked.rawInner : unpacked.rawBytes;
         const decoder = new TextDecoder('utf-8', { fatal: false });
-        if (hasProtoCompactPayload(protoBytes, decoder, 0)) {
-          return { isCompact: true, cascadeId: unpacked.protoMeta?.cascadeId || state.route || null };
+        const protoCompact = detectProtoCompactInfo(protoBytes, decoder);
+        if (protoCompact?.isCompact) {
+          return {
+            isCompact: true,
+            hasAppendedPrompt: Boolean(protoCompact.hasAppendedPrompt),
+            cascadeId: unpacked.protoMeta?.cascadeId || state.route || null
+          };
         }
       }
     } catch { }
@@ -38983,13 +39092,20 @@
   function registerCompactDispatch(compactInfo) {
     const cid = compactInfo?.cascadeId || state.route || null;
     beginCompactingTransition(cid);
+    if (cid) {
+      try {
+        lsWatchdogCtrl?.noteCompactingBegin?.(cid, {
+          hasAppendedPrompt: Boolean(compactInfo?.hasAppendedPrompt)
+        });
+      } catch { }
+    }
     const dispatchId = `compact_${++compactDispatchSeq}`;
     compactDispatches.set(dispatchId, { cascadeId: cid, at: Date.now() });
     if (compactDispatches.size > 32) {
       const firstKey = compactDispatches.keys().next().value;
       if (firstKey) compactDispatches.delete(firstKey);
     }
-    return { dispatchId, isCompact: true, cascadeId: cid };
+    return { dispatchId, isCompact: true, hasAppendedPrompt: Boolean(compactInfo?.hasAppendedPrompt), cascadeId: cid };
   }
 
   let lastPassiveWsCheckpointScanAt = 0;
@@ -39672,20 +39788,31 @@
     globalThis.__AG_METER_ON_SEND_MESSAGE__ = function (req, channel = 'client_object') {
       try {
         const reqSid = (req && typeof req === 'object') ? String(req.cascadeId || req.cascade_id || req.conversationId || state.route || '') : String(state.route || '');
+        const compactCmdEarly = (req && typeof req === 'object')
+          ? detectOutgoingCompactCommand(req, 'client_object', 'SendUserCascadeMessage')
+          : null;
         if (reqSid) {
           try { sessionErrorRecoveryCtrl?.onUserSentMessage?.(reqSid); } catch { }
-          try {
-            const curStage = (state.livePendingRequest && state.livePendingRequest.cascadeId === reqSid && state.livePendingRequest.stage === 'queued')
-              || isPriorTurnActivelyGenerating(reqSid)
-              ? 'queued'
-              : 'dispatched';
-            lsWatchdogCtrl?.noteSendBegin?.({
-              cascadeId: reqSid,
-              stage: curStage,
-              rpcInFlight: true,
-              baselineStepCount: resolveSendBaselineStepCount(reqSid)
-            });
-          } catch { }
+          if (compactCmdEarly?.isCompact) {
+            try {
+              lsWatchdogCtrl?.noteCompactingBegin?.(compactCmdEarly.cascadeId || reqSid, {
+                hasAppendedPrompt: Boolean(compactCmdEarly.hasAppendedPrompt)
+              });
+            } catch { }
+          } else {
+            try {
+              const curStage = (state.livePendingRequest && state.livePendingRequest.cascadeId === reqSid && state.livePendingRequest.stage === 'queued')
+                || isPriorTurnActivelyGenerating(reqSid)
+                ? 'queued'
+                : 'dispatched';
+              lsWatchdogCtrl?.noteSendBegin?.({
+                cascadeId: reqSid,
+                stage: curStage,
+                rpcInFlight: true,
+                baselineStepCount: resolveSendBaselineStepCount(reqSid)
+              });
+            } catch { }
+          }
         } else {
           try {
             lsWatchdogCtrl?.noteStartCascadeBegin?.({
@@ -39710,7 +39837,7 @@
         if (!req || typeof req !== 'object' || typeof budgetEngine.transformOutgoingSendRequest !== 'function') {
           return mintFallbackDispatch();
         }
-        const compactCmd = detectOutgoingCompactCommand(req, 'client_object', 'SendUserCascadeMessage');
+        const compactCmd = compactCmdEarly || detectOutgoingCompactCommand(req, 'client_object', 'SendUserCascadeMessage');
         if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggestion(true);
         const tx = budgetEngine.transformOutgoingSendRequest(req, buildInterceptorContext(channel, 'SendUserCascadeMessage'));
         if (compactCmd?.isCompact) {
@@ -39887,6 +40014,7 @@
         }
         cancelOrEditQueuedPendingRequest('rpc_cancel');
       }
+      const compactCmd = detectOutgoingCompactCommand(rawBody, channel, urlOrProc, contentType);
       if (channel === 'ws_frame' && wsFrameType !== 'cancel') {
         const hasTrackedWsStream = Boolean(wsStreamId);
         if (effectiveProc && /StartCascade/i.test(effectiveProc)) {
@@ -39911,29 +40039,37 @@
           try {
             const isMultiPane = Array.isArray(state.layout?.panes) && state.layout.panes.length > 1;
             const sendSid = wsFrameCascadeId || extractCancelCascadeIdFromBody(rawBody) || (isMultiPane ? '' : (state.route || ''));
-            const stage = resolveSendStageForTransport(sendSid);
-            if (hasTrackedWsStream && sendSid) {
-              lsWatchdogCtrl?.noteWsStreamStart?.({
-                streamId: wsStreamId,
-                kind: 'send_message',
-                cascadeId: sendSid,
-                socketTag: wsSocketRef
-              });
-            }
-            if (sendSid) {
-              lsWatchdogCtrl?.noteSendBegin?.({
-                cascadeId: sendSid,
-                stage,
-                rpcInFlight: hasTrackedWsStream,
-                baselineStepCount: resolveSendBaselineStepCount(sendSid),
-                workspacePath: state.scan?.workspacePath || ''
-              });
-              wsWatchdogMeta = { kind: 'send_message', streamId: wsStreamId, cascadeId: sendSid };
+            if (compactCmd?.isCompact) {
+              const targetCompactSid = compactCmd.cascadeId || sendSid;
+              if (targetCompactSid) {
+                lsWatchdogCtrl?.noteCompactingBegin?.(targetCompactSid, {
+                  hasAppendedPrompt: Boolean(compactCmd.hasAppendedPrompt)
+                });
+              }
+            } else {
+              const stage = resolveSendStageForTransport(sendSid);
+              if (hasTrackedWsStream && sendSid) {
+                lsWatchdogCtrl?.noteWsStreamStart?.({
+                  streamId: wsStreamId,
+                  kind: 'send_message',
+                  cascadeId: sendSid,
+                  socketTag: wsSocketRef
+                });
+              }
+              if (sendSid) {
+                lsWatchdogCtrl?.noteSendBegin?.({
+                  cascadeId: sendSid,
+                  stage,
+                  rpcInFlight: hasTrackedWsStream,
+                  baselineStepCount: resolveSendBaselineStepCount(sendSid),
+                  workspacePath: state.scan?.workspacePath || ''
+                });
+                wsWatchdogMeta = { kind: 'send_message', streamId: wsStreamId, cascadeId: sendSid };
+              }
             }
           } catch { }
         }
       }
-      const compactCmd = detectOutgoingCompactCommand(rawBody, channel, urlOrProc, contentType);
       const tx = typeof budgetEngine.transformOutgoingSendRequest === 'function'
         ? budgetEngine.transformOutgoingSendRequest(rawBody, buildInterceptorContext(channel, urlOrProc, contentType))
         : null;
@@ -40075,6 +40211,13 @@
             const onCompactDetected = (cmd) => {
               const targetCid = cmd.cascadeId || state.route;
               try { Object.defineProperty(reqObj, '__agCompactCmd', { value: cmd, configurable: true }); } catch { }
+              if (targetCid) {
+                try {
+                  lsWatchdogCtrl?.noteCompactingBegin?.(targetCid, {
+                    hasAppendedPrompt: Boolean(cmd.hasAppendedPrompt)
+                  });
+                } catch { }
+              }
               if (!state.compacting) beginCompactingTransition(targetCid);
               if (reqSignal && typeof reqSignal.addEventListener === 'function') {
                 const onAbort = () => {
@@ -40157,8 +40300,27 @@
             } catch { }
           }
           if (urlStr && /SendUserCascadeMessage/i.test(urlStr)) {
-            trackedSendCascadeId = extractFetchCid() || (isMultiPane ? '' : (state.route || ''));
-            if (trackedSendCascadeId) {
+            const headersObjEarly = init?.headers || resource?.headers;
+            const ctEarly = headersObjEarly
+              ? (typeof headersObjEarly.get === 'function'
+                ? (headersObjEarly.get('content-type') || headersObjEarly.get('Content-Type') || '')
+                : (headersObjEarly['content-type'] || headersObjEarly['Content-Type'] || ''))
+              : '';
+            const fetchCompactEarly = resource?.__agCompactCmd?.isCompact
+              ? resource.__agCompactCmd
+              : (init?.body ? detectOutgoingCompactCommand(init.body, 'fetch', urlStr, ctEarly) : null);
+            const candidateSendCid = extractFetchCid() || (isMultiPane ? '' : (state.route || ''));
+            if (fetchCompactEarly?.isCompact) {
+              const compactTargetCid = fetchCompactEarly.cascadeId || candidateSendCid;
+              if (compactTargetCid) {
+                try {
+                  lsWatchdogCtrl?.noteCompactingBegin?.(compactTargetCid, {
+                    hasAppendedPrompt: Boolean(fetchCompactEarly.hasAppendedPrompt)
+                  });
+                } catch { }
+              }
+            } else if (candidateSendCid) {
+              trackedSendCascadeId = candidateSendCid;
               try {
                 const stage = resolveSendStageForTransport(trackedSendCascadeId);
                 lsWatchdogCtrl?.noteSendBegin?.({
@@ -40307,8 +40469,21 @@
           }
           if (urlStr && /SendUserCascadeMessage/i.test(urlStr)) {
             const isMultiPaneXhr = Array.isArray(state.layout?.panes) && state.layout.panes.length > 1;
-            trackedXhrSendCid = extractCancelCascadeIdFromBody(body) || (isMultiPaneXhr ? '' : (state.route || ''));
-            if (trackedXhrSendCid) {
+            const xhrCompactEarly = body
+              ? detectOutgoingCompactCommand(body, 'xhr', urlStr, this.__agRequestHeaders?.['content-type'] || '')
+              : null;
+            const candidateXhrCid = extractCancelCascadeIdFromBody(body) || (isMultiPaneXhr ? '' : (state.route || ''));
+            if (xhrCompactEarly?.isCompact) {
+              const compactTargetCid = xhrCompactEarly.cascadeId || candidateXhrCid;
+              if (compactTargetCid) {
+                try {
+                  lsWatchdogCtrl?.noteCompactingBegin?.(compactTargetCid, {
+                    hasAppendedPrompt: Boolean(xhrCompactEarly.hasAppendedPrompt)
+                  });
+                } catch { }
+              }
+            } else if (candidateXhrCid) {
+              trackedXhrSendCid = candidateXhrCid;
               try {
                 const stage = resolveSendStageForTransport(trackedXhrSendCid);
                 lsWatchdogCtrl?.noteSendBegin?.({
@@ -49532,7 +49707,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     renderClientStatusBar?.();
     try {
       await yieldForSettingsPaint();
-      const res = await invokeEnhanceApi('restart-ls', { includeCli: false });
+      const res = typeof triggerLsHotRestartRef === 'function'
+        ? await triggerLsHotRestartRef()
+        : await invokeEnhanceApi('restart-ls', { includeCli: false });
       if (!res || !res.ok) {
         const errPayload = res;
         const resolveErr = () => t('enhance.result.lsRestartFail', { err: resolveSettingsErrorText(errPayload, 'msg.unknownErr') });
@@ -52899,6 +53076,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           autoCompactEnabled = p.autoCompactEnabled === true;
           autoRetryOnTransientError = (p.autoRetryOnTransientError ?? settingsRes.autoRetryOnTransientError) === true;
           lsHealthWatchdogEnabled = (p.lsHealthWatchdogEnabled ?? settingsRes.lsHealthWatchdogEnabled) !== false;
+          const savedWdNotifyMode = String(p.lsWatchdogDesktopNotifyMode ?? settingsRes.lsWatchdogDesktopNotifyMode ?? '').trim().toLowerCase();
+          if (savedWdNotifyMode === 'background_only' || savedWdNotifyMode === 'always' || savedWdNotifyMode === 'off') {
+            lsWatchdogDesktopNotifyMode = savedWdNotifyMode;
+          }
+          lsWatchdogAutoAbortStartingSubagent = (p.lsWatchdogAutoAbortStartingSubagent ?? settingsRes.lsWatchdogAutoAbortStartingSubagent) === true;
           if (!lsHealthWatchdogEnabled) {
             try { lsWatchdogCtrl?.resetAll?.(); } catch { }
             try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
@@ -58063,6 +58245,25 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         await rescueConversationPanels();
         return { kind: panelRescueState };
       },
+      canRestartLanguageServer: () => Boolean(
+        typeof window?.contextMeterAPI?.restartLanguageServers === 'function'
+        || (typeof hasLiveHttpBridge === 'function' && hasLiveHttpBridge())
+        || (typeof hasHostTransport === 'function' && hasHostTransport())
+      ),
+      getActiveRunningSessionCount: () => {
+        try {
+          const hl = typeof readHostLiveTrajectoryState === 'function' ? readHostLiveTrajectoryState() : null;
+          return hl?.runningIds instanceof Set ? hl.runningIds.size : 0;
+        } catch {
+          return 0;
+        }
+      },
+      onHotRestartLanguageServer: async () => {
+        if (typeof triggerLsHotRestartRef === 'function') {
+          return await triggerLsHotRestartRef();
+        }
+        return { ok: false, error: 'restart_bridge_unavailable' };
+      },
       onOpenInAuxTab: async (rawUri, meta) => {
         if (auxFileTabsEnabled && typeof auxFileTabsCtrl?.openFile === 'function') {
           return await auxFileTabsCtrl.openFile(rawUri, meta || {});
@@ -58164,6 +58365,27 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       getTheme: () => (typeof resolveTheme === 'function' ? resolveTheme() : 'dark'),
       syncThemeTarget: (targetNode) => syncHostSettingsThemeAttrs(targetNode),
       isProgrammaticSubmitActive: () => Boolean(compactSubmitInFlight),
+      getBaselineStepCount: (scopeKey) => {
+        const normTarget = normalizeSessionStatusId(scopeKey || '');
+        const normRoute = normalizeSessionStatusId(state.route || '');
+        if (
+          normTarget
+          && normTarget === normRoute
+          && state.scan
+          && (!state.scan.conversation || normalizeSessionStatusId(state.scan.conversation) === normTarget)
+        ) {
+          if (Number.isFinite(Number(state.scan.session?.steps))) return Number(state.scan.session.steps);
+          if (Number.isFinite(Number(state.count))) return Number(state.count);
+        }
+        if (normTarget) {
+          try {
+            const hl = typeof readHostLiveTrajectoryState === 'function' ? readHostLiveTrajectoryState() : null;
+            const sumSteps = hl?.rawSummaries?.[normTarget]?.stepCount;
+            if (Number.isFinite(Number(sumSteps))) return Number(sumSteps);
+          } catch { }
+        }
+        return null;
+      },
       onBeforeRestore: () => {
         try { if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggestion(true); } catch { }
         try {
@@ -61901,6 +62123,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             autoCompactEnabled: Boolean(autoCompactEnabled),
             autoRetryOnTransientError: autoRetryOnTransientError === true,
             lsHealthWatchdogEnabled: lsHealthWatchdogEnabled !== false,
+            lsWatchdogDesktopNotifyMode,
+            lsWatchdogAutoAbortStartingSubagent: lsWatchdogAutoAbortStartingSubagent === true,
             antiSilenceNudgeEnabled: Boolean(ndEnabled),
             visualExplainEnabled: currentVisualExplain?.enabled === true,
             visualExplainMode: currentVisualExplain?.mode || 'lite',
@@ -62042,6 +62266,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
               },
               autoRetryOnTransientError: buildSwFb('autoRetryOnTransientError', autoRetryOnTransientError),
               lsHealthWatchdogEnabled: buildSwFb('lsHealthWatchdogEnabled', lsHealthWatchdogEnabled !== false),
+              lsWatchdogAutoAbortStartingSubagent: buildSwFb('lsWatchdogAutoAbortStartingSubagent', lsWatchdogAutoAbortStartingSubagent === true),
               proxyEnabled: {
                 busy: Boolean(proxySlowBusy),
                 tone: proxySlowBusy ? 'busy' : 'idle',
@@ -62428,6 +62653,25 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             try { if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document); } catch { }
           }
           void saveSettingsPayloadBridge?.({ uiPreferences: { lsHealthWatchdogEnabled } });
+          syncHostSettingsUi();
+          return;
+        }
+        if (key === 'lsWatchdogDesktopNotifyMode') {
+          const nextMode = String(value || '').trim().toLowerCase();
+          lsWatchdogDesktopNotifyMode = (nextMode === 'always' || nextMode === 'off') ? nextMode : 'background_only';
+          void saveSettingsPayloadBridge?.({
+            lsWatchdogDesktopNotifyMode,
+            uiPreferences: { lsWatchdogDesktopNotifyMode }
+          });
+          syncHostSettingsUi();
+          return;
+        }
+        if (key === 'lsWatchdogAutoAbortStartingSubagent') {
+          lsWatchdogAutoAbortStartingSubagent = Boolean(value);
+          void saveSettingsPayloadBridge?.({
+            lsWatchdogAutoAbortStartingSubagent,
+            uiPreferences: { lsWatchdogAutoAbortStartingSubagent }
+          });
           syncHostSettingsUi();
           return;
         }
@@ -75371,12 +75615,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       callCustomModelsApi: callCustomModelsBackend,
       onRestartLanguageServer: async () => {
         try {
-          const api = typeof window !== 'undefined' ? window.contextMeterAPI : null;
-          await callBackendWithPriority({
-            ipcCall: typeof api?.restartLanguageServers === 'function' ? () => api.restartLanguageServers() : null,
-            liveRoute: '/restart-language-servers',
-            liveBody: {}
-          });
+          if (typeof triggerLsHotRestartRef === 'function') {
+            await triggerLsHotRestartRef();
+          } else {
+            const api = typeof window !== 'undefined' ? window.contextMeterAPI : null;
+            await callBackendWithPriority({
+              ipcCall: typeof api?.restartLanguageServers === 'function' ? () => api.restartLanguageServers() : null,
+              liveRoute: '/restart-language-servers',
+              liveBody: {}
+            });
+          }
           setTimeout(() => { void externalModelsCtrl?.load?.(true); }, 1500);
         } catch { }
       },
@@ -76932,6 +77180,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   };
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    const hasComposerCompactChip = (edEl, compEl) => {
+      const sel = '[data-slash-command="compact"], [data-command="compact"], [data-command="/compact"]';
+      try {
+        if (edEl?.querySelector?.(sel) || compEl?.querySelector?.(sel)) return true;
+      } catch { }
+      return false;
+    };
     const onComposerQueueKeydown = (e) => {
       if (state.disposed) return;
       if (e.key === 'Escape' && state.livePendingRequest?.stage === 'queued') {
@@ -76949,7 +77204,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       if (isNativeComposerCompletionMenuOpen(editorEl, composer)) return;
       const draftText = readComposerEditorText(editorEl);
       const hasDecorators = hasComposerEditorDecorators(editorEl);
-      if ((!draftText && !hasDecorators) || /^\/compact(?:\s|$)/i.test(draftText)) return;
+      if ((!draftText && !hasDecorators) || /^\/compact(?:\s|$)/i.test(draftText) || hasComposerCompactChip(editorEl, composer)) return;
       if (!state.route || !UUID_STRICT_RE.test(state.route)) {
         scheduleDomNewChatStartVerify(editorEl, composer);
         return;
@@ -76979,7 +77234,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (!isNativeComposerCompletionMenuOpen(editorEl, composer)) {
           const draftText = readComposerEditorText(editorEl);
           const hasDecorators = hasComposerEditorDecorators(editorEl);
-          if ((draftText || hasDecorators) && !/^\/compact(?:\s|$)/i.test(draftText)) {
+          if ((draftText || hasDecorators) && !/^\/compact(?:\s|$)/i.test(draftText) && !hasComposerCompactChip(editorEl, composer)) {
             if (!state.route || !UUID_STRICT_RE.test(state.route)) {
               scheduleDomNewChatStartVerify(editorEl, composer);
               return;
@@ -87564,7 +87819,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (nextLayout) state.lastLayoutKey = nextLayout.layoutKey;
     const paneCountChanged = Boolean(prevLayout && nextLayout && prevLayout.panes.length !== nextLayout.panes.length);
     if (isTypingBurstActive && id === prevRoute && !layoutChanged && !paneCountChanged) {
-      try { maybeCheckSilentHangInTick?.(id); } catch { }
       return;
     }
     if (id !== prevRoute || layoutChanged || paneCountChanged) {
@@ -92836,6 +93090,12 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
                 } catch { }
               })();
             },
+            onRescueHotRestartLs: () => {
+              try { contextMenuHubCtrl?.openRescueConfirmDialog?.('hot_restart'); } catch { }
+            },
+            onRescueResetSidePanels: () => {
+              try { contextMenuHubCtrl?.openRescueConfirmDialog?.('reset_panels'); } catch { }
+            },
             onCopyCurrentHandoff: async () => {
               const curId = String(state.route || '').trim();
               if (!curId) return { ok: false, error: 'NO_ACTIVE_SESSION' };
@@ -93032,6 +93292,10 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         titleBackgroundStalled: typeof t === 'function' ? t('lsWatchdog.titleBackgroundStalled') : 'A background chat appears stalled',
         titleFleetStalled: typeof t === 'function' ? t('lsWatchdog.titleFleetStalled') : '{count} concurrent chats appear stalled',
         titleTrajectoryLoadStalled: typeof t === 'function' ? t('lsWatchdog.titleTrajectoryLoadStalled') : 'Chat history failed to load (language server stalled)',
+        titleSubagentStalled: typeof t === 'function' ? t('lsWatchdog.titleSubagentStalled') : 'Background subagent stuck in Starting',
+        titleSubagentPreSpawn: typeof t === 'function' ? t('lsWatchdog.titleSubagentPreSpawn') : 'Subagent failed to spawn',
+        titleSubagentAbortFailed: typeof t === 'function' ? t('lsWatchdog.titleSubagentAbortFailed') : 'Targeted subagent abort did not unblock parent',
+        titleEndedWithoutReply: typeof t === 'function' ? t('lsWatchdog.titleEndedWithoutReply') : 'Chat stopped without producing a reply',
         descStartTimeout: typeof t === 'function' ? t('lsWatchdog.descStartTimeout') : 'New chat or subagent startup timed out. Auto-restart was skipped to protect active chats; click to hot-restart the language server without closing the app.',
         descExecutorStalled: typeof t === 'function' ? t('lsWatchdog.descExecutorStalled') : 'Executor did not process the previous input; this chat may be stalled. Click to hot-restart the language server without closing the app.',
         descRpcUnresponsive: typeof t === 'function' ? t('lsWatchdog.descRpcUnresponsive') : 'Language server did not respond to consecutive health probes. Click to hot-restart the language server without closing the app.',
@@ -93039,13 +93303,27 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         descBackgroundStalled: typeof t === 'function' ? t('lsWatchdog.descBackgroundStalled') : 'A background chat has made no progress with no active child command running and may be silently stalled. Click to hot-restart the language server without closing the app.',
         descFleetStalled: typeof t === 'function' ? t('lsWatchdog.descFleetStalled') : '{count} running chats have made no progress and the language server executor may be blocked or deadlocked. Click to hot-restart the language server without closing the app.',
         descTrajectoryLoadStalled: typeof t === 'function' ? t('lsWatchdog.descTrajectoryLoadStalled') : 'Opening this conversation timed out while the language server trajectory loader is unresponsive. Click to hot-restart the language server without closing the app; drafts and pending sends are protected.',
+        descSubagentStalled: typeof t === 'function' ? t('lsWatchdog.descSubagentStalled') : 'A child subagent stayed at 0 steps in Starting while its parent awaits it. Abort only this stuck subagent without restarting the host, or hot-restart the language server.',
+        descSubagentPreSpawn: typeof t === 'function' ? t('lsWatchdog.descSubagentPreSpawn') : 'The invoke_subagent step timed out before creating a child trajectory. You can cancel the waiting step or hot-restart the language server (recommended).',
+        descSubagentAbortFailed: typeof t === 'function' ? t('lsWatchdog.descSubagentAbortFailed') : 'Targeted abort did not unblock the parent workflow within 15s. Hot-restarting the language server is recommended.',
+        descEndedWithoutReply: typeof t === 'function' ? t('lsWatchdog.descEndedWithoutReply') : 'The stalled turn transitioned to idle without generating a valid response. Check output, retry sending, or hot-restart the language server.',
         btnRestart: typeof t === 'function' ? t('lsWatchdog.btnRestart') : 'Hot Restart Server',
+        btnRestartRecommended: typeof t === 'function' ? t('lsWatchdog.btnRestartRecommended') : 'Hot Restart Server (Recommended)',
+        btnAbortSubagent: typeof t === 'function' ? t('lsWatchdog.btnAbortSubagent') : 'Abort Stuck Subagent',
+        btnCancelWaitStep: typeof t === 'function' ? t('lsWatchdog.btnCancelWaitStep') : 'Cancel Waiting Step',
+        abortingSubagent: typeof t === 'function' ? t('lsWatchdog.abortingSubagent') : 'Aborting...',
+        abortSubagentOk: typeof t === 'function' ? t('lsWatchdog.abortSubagentOk') : 'Targeted subagent abort sent. Verifying parent recovery...',
+        abortSubagentFail: typeof t === 'function' ? t('lsWatchdog.abortSubagentFail') : 'Failed to abort stuck subagent. You can hot-restart the language server.',
+        cancelStepsUnsupported: typeof t === 'function' ? t('lsWatchdog.cancelStepsUnsupported') : 'This host version does not support canceling a pending step; please use Hot Restart Server.',
+        btnLocateSession: typeof t === 'function' ? t('lsWatchdog.btnLocateSession') : 'Locate Chat',
         restarting: typeof t === 'function' ? t('lsWatchdog.restarting') : 'Restarting...',
         restartOk: typeof t === 'function' ? t('lsWatchdog.restartOk') : 'Language server restarted. Retry sending or start a new chat.',
         restartFail: typeof t === 'function' ? t('lsWatchdog.restartFail') : 'Failed to hot-restart language server. Retry or restart the app manually.',
         btnDismiss: typeof t === 'function' ? t('lsWatchdog.btnDismiss') : 'Dismiss',
         btnMute: typeof t === 'function' ? t('lsWatchdog.btnMute') : 'Mute',
-        mutedToast: typeof t === 'function' ? t('lsWatchdog.mutedToast') : 'Language server stall alerts muted (re-enable anytime in Settings).'
+        mutedToast: typeof t === 'function' ? t('lsWatchdog.mutedToast') : 'Language server stall alerts muted (re-enable anytime in Settings).',
+        autoRecoveredToast: typeof t === 'function' ? t('lsWatchdog.autoRecoveredToast') : 'Response resumed; stall alert automatically cleared.',
+        jumpAlreadyRecoveredToast: typeof t === 'function' ? t('lsWatchdog.jumpAlreadyRecoveredToast') : 'This conversation has already recovered.'
       });
       const isWatchdogSuppressed = () => Boolean(
         state.disposed
@@ -93097,6 +93375,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         return null;
       };
       let lastHandledLsRestartKey = '';
+      let lsHotRestartInFlight = null;
       const dispatchLsRestartCompleteOnce = (key, result) => {
         if (key && lastHandledLsRestartKey === key) return;
         if (key) lastHandledLsRestartKey = key;
@@ -93111,24 +93390,80 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         } catch { }
       };
       const triggerLsHotRestart = async () => {
-        await flushComposerDraftsBeforeLsRestart(1500);
-        const res = await invokeLsBridgeEndpoint('restartLanguageServers', '/restart-language-servers', { includeCli: false });
-        if (!res || typeof res !== 'object') {
-          return { ok: false, error: 'restart_bridge_unavailable' };
-        }
-        if (res.ok !== false && res.lsReady !== false) {
-          dispatchLsRestartCompleteOnce(`local:${res.newPid || ''}:${Math.floor(Date.now() / 3000)}`, res);
-        }
-        return res;
+        if (lsHotRestartInFlight) return lsHotRestartInFlight;
+        const p = (async () => {
+          await flushComposerDraftsBeforeLsRestart(1500);
+          const res = await invokeLsBridgeEndpoint('restartLanguageServers', '/restart-language-servers', { includeCli: false });
+          if (!res || typeof res !== 'object') {
+            return { ok: false, error: 'restart_bridge_unavailable' };
+          }
+          if (res.ok !== false && res.lsReady !== false) {
+            dispatchLsRestartCompleteOnce(`local:${res.newPid || ''}:${Math.floor(Date.now() / 3000)}`, res);
+          }
+          return res;
+        })().finally(() => {
+          if (lsHotRestartInFlight === p) lsHotRestartInFlight = null;
+        });
+        lsHotRestartInFlight = p;
+        return p;
       };
+      triggerLsHotRestartRef = triggerLsHotRestart;
+      const AUTO_RECOVERY_REASONS = new Set([
+        'recovered',
+        'progress_resumed',
+        'completed_with_output',
+        'fleet_recovered',
+        'user_canceled',
+        'subagent_started',
+        'subagent_aborted_and_parent_unblocked',
+        'parent_unblocked',
+        'new_session_created',
+        'trajectory_load_recovered',
+        'compacting',
+        'waiting_for_user',
+        'waiting_async_task'
+      ]);
       const handleLsAlertEvent = (alertPayload) => {
         if (!alertPayload || typeof alertPayload !== 'object') return;
         if (alertPayload.phase === 'ls_restart_before' || alertPayload.reason === 'ls_restart_before') {
           void flushComposerDraftsBeforeLsRestart(250).catch(() => { });
           return;
         }
+        if (alertPayload.phase === 'ls_alert_focus_jump') {
+          const jumpCid = String(alertPayload.jumpCascadeId || alertPayload.alert?.jumpCascadeId || alertPayload.alert?.cascadeId || '').trim();
+          if (jumpCid) {
+            try { SIDEBAR_STATUS_MOD?.navigateToConversation?.(document, window, jumpCid); } catch { }
+          }
+          if (alertPayload.recovered === true) {
+            const copy = buildLsWatchdogCopy();
+            if (copy.jumpAlreadyRecoveredToast && typeof showFeedbackToast === 'function') {
+              showFeedbackToast(copy.jumpAlreadyRecoveredToast, { tone: 'ok', document, durationMs: 2500 });
+            }
+          } else if (alertPayload.alert && alertPayload.alert.cleared !== true) {
+            handleLsAlertEvent(alertPayload.alert);
+          }
+          return;
+        }
         if (alertPayload.cleared === true) {
-          if (typeof dismissLsHealthAlertBanner === 'function') dismissLsHealthAlertBanner(document);
+          try { lsWatchdogCtrl?.noteAlertExternalCleared?.(alertPayload); } catch { }
+          const wasMatched = typeof matchesDisplayedLsHealthAlert === 'function'
+            ? matchesDisplayedLsHealthAlert(alertPayload, document)
+            : true;
+          if (wasMatched && typeof dismissLsHealthAlertBanner === 'function') {
+            const didDismiss = dismissLsHealthAlertBanner(document);
+            const reasonStr = String(alertPayload.reason || '');
+            const isForegroundFocused = Boolean(
+              typeof document !== 'undefined'
+              && !document.hidden
+              && (typeof document.hasFocus !== 'function' || document.hasFocus())
+            );
+            if (didDismiss && AUTO_RECOVERY_REASONS.has(reasonStr) && isForegroundFocused && typeof showFeedbackToast === 'function') {
+              const copy = buildLsWatchdogCopy();
+              if (copy.autoRecoveredToast) {
+                showFeedbackToast(copy.autoRecoveredToast, { tone: 'ok', document, durationMs: 2500 });
+              }
+            }
+          }
           if (alertPayload.reason === 'ls_restarted') {
             const key = alertPayload.restartId || `bcast:${alertPayload.newPid || ''}:${Math.floor(Number(alertPayload.restartedAt || Date.now()) / 3000)}`;
             dispatchLsRestartCompleteOnce(key, alertPayload);
@@ -93137,13 +93472,48 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         }
         if (isWatchdogSuppressed()) return;
         if (lsWatchdogCtrl?.isAlertDismissed?.(alertPayload)) return;
+        try { lsWatchdogCtrl?.trackActiveAlert?.(alertPayload); } catch { }
+        const jumpTarget = String(
+          alertPayload.jumpCascadeId || alertPayload.rootCascadeId || alertPayload.parentCascadeId || alertPayload.cascadeId || ''
+        ).trim();
+        const showLocateSession = Boolean(jumpTarget && !sameRouteId(jumpTarget, state.route || ''));
         if (typeof showLsHealthAlertBanner === 'function') {
           showLsHealthAlertBanner(alertPayload, {
             document,
             copy: buildLsWatchdogCopy(),
             onRestart: triggerLsHotRestart,
+            onAbortSubagent: async (targetAlert) => {
+              const ap = targetAlert || alertPayload;
+              const res = await invokeLsBridgeEndpoint('abortStalledSubagent', '/abort-stalled-subagent', {
+                childCascadeId: ap.abortableChildCascadeId || '',
+                parentCascadeId: ap.parentCascadeId || '',
+                stuckPhase: ap.stuckPhase || '',
+                invokeStepIndex: ap.invokeStepIndex,
+                auto: false
+              });
+              if (res && res.ok === true) {
+                try { lsWatchdogCtrl?.trackSubagentAbortReverify?.(ap); } catch { }
+              }
+              return res || { ok: false, error: 'abort_bridge_unavailable' };
+            },
+            onLocateSession: (targetAlert) => {
+              const ap = targetAlert || alertPayload;
+              const cidToJump = String(ap.jumpCascadeId || ap.rootCascadeId || ap.parentCascadeId || ap.cascadeId || '').trim();
+              if (cidToJump) {
+                try { SIDEBAR_STATUS_MOD?.navigateToConversation?.(document, window, cidToJump); } catch { }
+              }
+            },
+            showLocateSession,
             onDismiss: (dismissedPayload) => {
-              try { lsWatchdogCtrl?.noteAlertDismissed?.(dismissedPayload || alertPayload); } catch { }
+              const dp = dismissedPayload || alertPayload;
+              try { lsWatchdogCtrl?.noteAlertDismissed?.(dp); } catch { }
+              void invokeLsBridgeEndpoint('lsHealthAlertAction', '/ls-health-alert-action', {
+                action: 'dismiss',
+                alertId: dp?.id,
+                anchorKey: dp?.anchorKey,
+                kind: dp?.kind,
+                cascadeId: dp?.cascadeId
+              }).catch(() => { });
             },
             onMute: () => {
               lsHealthWatchdogEnabled = false;
@@ -93159,8 +93529,16 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         if (isWatchdogSuppressed()) return;
         try {
           const res = await invokeLsBridgeEndpoint('getLsHealthAlert', '/ls-health-alert-state', {});
-          if (res && res.ok !== false && res.alert && res.alert.cleared !== true) {
-            handleLsAlertEvent(res.alert);
+          if (res && res.ok !== false) {
+            const list = Array.isArray(res.alerts) && res.alerts.length > 0
+              ? res.alerts.filter((a) => a && a.cleared !== true)
+              : (res.alert && res.alert.cleared !== true ? [res.alert] : []);
+            for (const a of list) {
+              try { lsWatchdogCtrl?.trackActiveAlert?.(a); } catch { }
+            }
+            if (list.length > 0) {
+              handleLsAlertEvent(list[0]);
+            }
           }
         } catch { }
       };
@@ -93209,13 +93587,59 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       };
 
       if (typeof createLsWatchdogController === 'function') {
+        const hasMainAlertPushChannel = Boolean(
+          typeof window !== 'undefined' && typeof window.contextMeterAPI?.onLsHealthAlert === 'function'
+        );
         lsWatchdogCtrl = createLsWatchdogController({
           isSuppressed: isWatchdogSuppressed,
           monoNow: readMonoNowMs,
-          checkLsHealth: (probePayload) => invokeLsBridgeEndpoint('checkLsHealth', '/check-ls-health', probePayload),
+          hasMainAlertPushChannel,
+          checkLsHealth: (probePayload) => invokeLsBridgeEndpoint('checkLsHealth', '/check-ls-health', {
+            ...(probePayload && typeof probePayload === 'object' ? probePayload : {}),
+            documentHidden: Boolean(typeof document !== 'undefined' && document.hidden)
+          }),
           onAlert: handleLsAlertEvent,
           onProgressConfirmed: (cid) => {
             try { composerDraftsCtrl?.confirmPendingSendPersisted?.(cid); } catch { }
+          },
+          isAutoAbortSubagentEnabled: () => lsWatchdogAutoAbortStartingSubagent === true,
+          onAutoAbortSubagent: (ap) => invokeLsBridgeEndpoint('abortStalledSubagent', '/abort-stalled-subagent', {
+            childCascadeId: ap?.abortableChildCascadeId || '',
+            parentCascadeId: ap?.parentCascadeId || '',
+            stuckPhase: ap?.stuckPhase || 'child_zero_step',
+            invokeStepIndex: ap?.invokeStepIndex,
+            auto: true
+          }),
+          onAlertEscalated: (escAlert) => {
+            void invokeLsBridgeEndpoint('lsHealthAlertAction', '/ls-health-alert-action', {
+              action: 'escalate_subagent_alert',
+              cascadeId: escAlert?.cascadeId || '',
+              abortableChildCascadeId: escAlert?.abortableChildCascadeId || '',
+              parentCascadeId: escAlert?.parentCascadeId || '',
+              rootCascadeId: escAlert?.rootCascadeId || '',
+              stuckPhase: escAlert?.stuckPhase || '',
+              abortReverifyFailed: escAlert?.abortReverifyFailed === true,
+              stalledMs: escAlert?.stalledMs,
+              documentHidden: Boolean(typeof document !== 'undefined' && document.hidden)
+            }).catch(() => { });
+          },
+          onAlertRecovered: (clearPayload) => {
+            void invokeLsBridgeEndpoint('lsHealthAlertAction', '/ls-health-alert-action', {
+              action: 'clear_recovered',
+              alertId: clearPayload?.alertId,
+              anchorKey: clearPayload?.anchorKey,
+              kind: clearPayload?.kind,
+              cascadeId: clearPayload?.cascadeId,
+              reason: clearPayload?.reason
+            }).catch(() => { });
+          },
+          onAlertDiagnosticDowngrade: (diagAlert) => {
+            void invokeLsBridgeEndpoint('lsHealthAlertAction', '/ls-health-alert-action', {
+              action: 'downgrade_diagnostic',
+              alertId: diagAlert?.id,
+              anchorKey: diagAlert?.anchorKey,
+              cascadeId: diagAlert?.cascadeId
+            }).catch(() => { });
           },
           config: {
             firstProbeMs: SILENT_HANG_THRESHOLD_MS,
@@ -93232,6 +93656,15 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
 
       maybeCheckSilentHangInTick = (activeRouteId) => {
         if (isWatchdogSuppressed() || !lsWatchdogCtrl) return;
+        const nowPerfGuard = (typeof performance !== 'undefined' && typeof performance.now === 'function') ? performance.now() : Date.now();
+        const lastTypeGuard = Number(globalThis.__AG_METER_LAST_TYPING_AT__ || 0);
+        const imeCompGuard = Number(globalThis.__AG_METER_IME_COMPOSITION_AT__ || 0);
+        if (
+          (globalThis.__AG_METER_IME_COMPOSING__ === true && imeCompGuard > 0 && (nowPerfGuard - imeCompGuard) >= 0 && (nowPerfGuard - imeCompGuard) < 10000)
+          || (lastTypeGuard > 0 && (nowPerfGuard - lastTypeGuard) >= 0 && (nowPerfGuard - lastTypeGuard) < 900)
+        ) {
+          return;
+        }
         const cid = typeof activeRouteId === 'string' ? activeRouteId.trim() : '';
         const normCid = cid ? normalizeSessionStatusId(cid) : '';
         const hostLive = typeof readHostLiveTrajectoryState === 'function' ? readHostLiveTrajectoryState() : null;
@@ -93383,6 +93816,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       activeDisposers.add(() => {
         maybeCheckSilentHangInTick = null;
         flushComposerDraftsBeforeLsRestartRef = null;
+        triggerLsHotRestartRef = null;
         try { lsWatchdogCtrl?.resetAll?.(); } catch { }
         lsWatchdogCtrl = null;
         try { unsubLsAlert?.(); } catch { }

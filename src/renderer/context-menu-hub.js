@@ -75,11 +75,36 @@
       treeCopiedClip: '已复制，可在目录或空白处右键粘贴',
       treeCutClip: '已剪切，可在目标目录或空白处右键粘贴',
       treeDoneHint: '操作已完成',
-      rescueDockBtn: '侧栏救援',
-      rescueDockTitle: '一键清除卡死的侧栏面板状态',
-      rescueConfirmTitle: '清除所有会话的侧栏状态？',
+      rescueDockBtn: '卡死救援',
+      rescueDockTitle: '卡死救援：热重启语言服务或清理侧栏面板记忆',
+      rescueMenuHotRestartTitle: '热重启语言服务 · 宿主后端',
+      rescueMenuHotRestartSub: '对话卡住、发不出消息、子代理卡死、历史转圈时选此项',
+      rescueMenuHotRestartUnavailable: '当前环境不支持热重启语言服务，请手动重启客户端',
+      rescueMenuSidePanelsTitle: '仅清理侧栏面板记忆',
+      rescueMenuSidePanelsSub: '仅侧栏/右侧预览卡白、错位或打不开单个会话时选此项',
+      rescueSectionScope: '✓ 适用范围 · 何时选这项',
+      rescueSectionAvoid: '✕ 请勿用于',
+      rescueSectionImpact: '! 可能带来的影响',
+      rescueHotRestartConfirmTitle: '确认热重启语言服务？',
+      rescueHotRestartScope1: '对话长时间无进展、无思维链输出，或发送消息一直转圈无响应；',
+      rescueHotRestartScope2: '新建对话卡死、历史记录一直加载转圈，或 /boost 子代理死锁且中止无效。',
+      rescueHotRestartAvoid: '仅因超长 HTML / 右侧预览面板导致侧栏卡死、错位或单个界面打不开 —— 重启语言服务无法清理侧栏布局缓存，还会无谓打断正常对话，请改选「仅清理侧栏面板记忆」。',
+      rescueHotRestartRunningWarn: '当前有 {count} 个对话/子代理正在运行，热重启会立即中断它们，恢复后需手动继续或重试；',
+      rescueHotRestartImpact1: '仅重启后台 language_server，约 3–8 秒恢复，不关闭软件窗口，历史对话完整保留；',
+      rescueHotRestartImpact2: '重启前会自动将所有未发送草稿与在途待发消息落盘保护，恢复后可找回；',
+      rescueHotRestartImpact3: '正在运行的长终端命令或外部工具可能需要重新执行。',
+      rescueHotRestartApply: '确认热重启',
+      rescueHotRestartOkToast: '语言服务已热重启，请重试发送或继续对话',
+      rescueHotRestartFailToast: '语言服务热重启失败，请重试或手动重启客户端',
+      rescueSidePanelsConfirmTitle: '确认仅清理侧栏面板记忆？',
+      rescueSidePanelsScope1: '某个会话因自动重开超长 HTML / 右侧预览 / 侧栏布局异常而界面卡死、空白或按钮错位，建议先切到正常会话再点击。',
+      rescueSidePanelsAvoid: 'AI 不再回复、消息发不出去、后台子代理卡死在 Starting 或历史列表持续加载转圈 —— 清理侧栏无法解除语言服务死锁，请改选「热重启语言服务」。',
+      rescueSidePanelsImpact1: '仅清除所有会话记住的侧栏打开/折叠状态与预览页签记忆，正在运行的 Computer Use 视图、侧栏对话窗口与其他已打开的右侧预览将被关闭并恢复默认布局；',
+      rescueSidePanelsImpact2: '完全不会中断正在运行的 AI 对话与后台子代理，聊天记录、草稿与代码文件均不受影响。',
+      rescueSidePanelsApply: '确认清理侧栏',
+      rescueConfirmTitle: '确认仅清理侧栏面板记忆？',
       rescueConfirmBody: '将清除所有会话记住的侧栏标签与打开状态以解除超长 HTML 卡死，聊天记录、草稿与原文件保留。确定继续吗？',
-      rescueConfirmApply: '确认清除',
+      rescueConfirmApply: '确认清理侧栏',
       rescueDoneToast: '已清除侧栏状态，请重新打开受影响会话',
       rescueRestartToast: '已清理保存的侧栏状态，请重启客户端生效',
       rescueFailToast: '侧栏救援未能完整完成，请检查设置页或重启客户端'
@@ -157,11 +182,36 @@
       treeCopiedClip: '已複製，可在目錄或空白處右鍵貼上',
       treeCutClip: '已剪下，可在目標目錄或空白處右鍵貼上',
       treeDoneHint: '操作已完成',
-      rescueDockBtn: '側欄救援',
-      rescueDockTitle: '一鍵清除卡死的側欄面板狀態',
-      rescueConfirmTitle: '清除所有對話的側欄狀態？',
+      rescueDockBtn: '卡死救援',
+      rescueDockTitle: '卡死救援：熱重啟語言服務或清理側欄面板記憶',
+      rescueMenuHotRestartTitle: '熱重啟語言服務 · 宿主後端',
+      rescueMenuHotRestartSub: '對話卡住、發不出訊息、子代理卡死、歷史轉圈時選此項',
+      rescueMenuHotRestartUnavailable: '目前環境不支援熱重啟語言服務，請手動重啟用戶端',
+      rescueMenuSidePanelsTitle: '僅清理側欄面板記憶',
+      rescueMenuSidePanelsSub: '僅側欄/右側預覽卡白、錯位或打不開單個對話時選此項',
+      rescueSectionScope: '✓ 適用範圍 · 何時選這項',
+      rescueSectionAvoid: '✕ 請勿用於',
+      rescueSectionImpact: '! 可能帶來的影響',
+      rescueHotRestartConfirmTitle: '確認熱重啟語言服務？',
+      rescueHotRestartScope1: '對話長時間無進展、無思維鏈輸出，或發送訊息一直轉圈無回應；',
+      rescueHotRestartScope2: '新建對話卡死、歷史記錄一直載入轉圈，或 /boost 子代理死鎖且中止無效。',
+      rescueHotRestartAvoid: '僅因超長 HTML / 右側預覽面板導致側欄卡死、錯位或單個介面打不開 —— 重啟語言服務無法清理側欄版面快取，還會無謂打斷正常對話，請改選「僅清理側欄面板記憶」。',
+      rescueHotRestartRunningWarn: '目前有 {count} 個對話/子代理正在執行，熱重啟會立即中斷它們，恢復後需手動繼續或重試；',
+      rescueHotRestartImpact1: '僅重啟背景 language_server，約 3–8 秒恢復，不關閉軟體視窗，歷史對話完整保留；',
+      rescueHotRestartImpact2: '重啟前會自動將所有未發送草稿與在途待發訊息落盤保護，恢復後可找回；',
+      rescueHotRestartImpact3: '正在執行的長終端機命令或外部工具可能需要重新執行。',
+      rescueHotRestartApply: '確認熱重啟',
+      rescueHotRestartOkToast: '語言服務已熱重啟，請重試發送或繼續對話',
+      rescueHotRestartFailToast: '語言服務熱重啟失敗，請重試或手動重啟用戶端',
+      rescueSidePanelsConfirmTitle: '確認僅清理側欄面板記憶？',
+      rescueSidePanelsScope1: '某個對話因自動重開超長 HTML / 右側預覽 / 側欄版面異常而介面卡死、空白或按鈕錯位，建議先切到正常對話再點擊。',
+      rescueSidePanelsAvoid: 'AI 不再回覆、訊息發不出去、背景子代理卡死在 Starting 或歷史清單持續載入轉圈 —— 清理側欄無法解除語言服務死鎖，請改選「熱重啟語言服務」。',
+      rescueSidePanelsImpact1: '僅清除所有對話記住的側欄開啟/摺疊狀態與預覽分頁記憶，執行中的 Computer Use 檢視、側欄對話視窗與其他已開啟的右側預覽會被關閉並恢復預設版面；',
+      rescueSidePanelsImpact2: '完全不會中斷正在執行的 AI 對話與背景子代理，聊天記錄、草稿與程式碼檔案均不受影響。',
+      rescueSidePanelsApply: '確認清理側欄',
+      rescueConfirmTitle: '確認僅清理側欄面板記憶？',
       rescueConfirmBody: '將清除所有對話記住的側欄分頁與開啟狀態以解除超長 HTML 卡死，聊天記錄、草稿與原檔保留。確定繼續嗎？',
-      rescueConfirmApply: '確認清除',
+      rescueConfirmApply: '確認清理側欄',
       rescueDoneToast: '已清除側欄狀態，請重新開啟受影響對話',
       rescueRestartToast: '已清理儲存的側欄狀態，請重啟用戶端生效',
       rescueFailToast: '側欄救援未能完整完成，請檢查設定頁或重啟用戶端'
@@ -239,11 +289,36 @@
       treeCopiedClip: 'Copied; right-click a folder or blank area to paste',
       treeCutClip: 'Cut; right-click a destination folder or blank area to paste',
       treeDoneHint: 'Done',
-      rescueDockBtn: 'Reset panels',
-      rescueDockTitle: 'Reset frozen side panel state',
-      rescueConfirmTitle: 'Reset side panels for all conversations?',
+      rescueDockBtn: 'Stall Rescue',
+      rescueDockTitle: 'Stall Rescue: Hot-restart language server or reset side panel memory',
+      rescueMenuHotRestartTitle: 'Hot-restart language server · host backend',
+      rescueMenuHotRestartSub: 'Choose when replies stall, sends spin, subagents freeze, or history fails to load',
+      rescueMenuHotRestartUnavailable: 'Hot-restart bridge is unavailable here; restart the app manually',
+      rescueMenuSidePanelsTitle: 'Reset side panel memory only',
+      rescueMenuSidePanelsSub: 'Choose only when sidebar/right preview blanks, misaligns, or freezes one chat',
+      rescueSectionScope: '✓ Use when',
+      rescueSectionAvoid: '✕ Do not use when',
+      rescueSectionImpact: '! Potential impact',
+      rescueHotRestartConfirmTitle: 'Confirm hot-restarting the language server?',
+      rescueHotRestartScope1: 'Replies stop progressing, thinking output freezes, or sending messages spins indefinitely;',
+      rescueHotRestartScope2: 'New chat creation hangs, history keeps spinning, or a /boost subagent deadlock persists after abort.',
+      rescueHotRestartAvoid: 'Only the sidebar or right preview pane froze/blanked due to a huge HTML file — restarting the language server will NOT clear panel layout cache and interrupts healthy chats; choose "Reset side panel memory only" instead.',
+      rescueHotRestartRunningWarn: '{count} active chats or subagents are currently running and will be interrupted immediately; resume or retry after recovery;',
+      rescueHotRestartImpact1: 'Restarts only the background language_server with ~3–8s recovery without closing the app window; chat history is preserved;',
+      rescueHotRestartImpact2: 'All unsent drafts across split panes and in-flight sends are flushed safely to disk before restart;',
+      rescueHotRestartImpact3: 'Long-running terminal commands or external tools may need to be re-run.',
+      rescueHotRestartApply: 'Confirm Hot Restart',
+      rescueHotRestartOkToast: 'Language server hot-restarted. Retry sending or continue chatting.',
+      rescueHotRestartFailToast: 'Failed to hot-restart language server. Retry or restart the app manually.',
+      rescueSidePanelsConfirmTitle: 'Confirm resetting side panel memory only?',
+      rescueSidePanelsScope1: 'A conversation freezes, blanks, or misaligns because a huge HTML preview or side panel state reopens automatically; switch to a working chat first if possible.',
+      rescueSidePanelsAvoid: 'AI stops replying, messages cannot be sent, background subagents stay stuck in Starting, or chat history spins — resetting side panels cannot unblock a stalled language server; choose "Hot-restart language server" instead.',
+      rescueSidePanelsImpact1: 'Clears remembered side panel open/collapsed states and preview tabs for all chats; running Computer Use views, sidebar conversations, and other open side panels will close back to default layout;',
+      rescueSidePanelsImpact2: 'Does NOT interrupt running AI chats or background subagents; chat history, drafts, and workspace files remain untouched.',
+      rescueSidePanelsApply: 'Confirm Reset Panels',
+      rescueConfirmTitle: 'Confirm resetting side panel memory only?',
       rescueConfirmBody: 'Clears remembered side panel tabs and open states so frozen HTML previews stop reopening. Chat history, drafts and files are kept.',
-      rescueConfirmApply: 'Reset panels',
+      rescueConfirmApply: 'Confirm Reset Panels',
       rescueDoneToast: 'Side panels reset. Reopen the affected conversation.',
       rescueRestartToast: 'Saved panel state cleared. Restart the app to take effect.',
       rescueFailToast: 'Could not fully reset side panels. Try from Settings or restart.'
@@ -1350,6 +1425,7 @@
         transition: background-color 110ms ease, color 110ms ease;
       }
       .ag-cm-item:focus-visible { outline: 2px solid var(--ag-host-accent-border, var(--ag-host-fg)); outline-offset: -2px; }
+      .ag-cm-item:active:not(:disabled) { transform: scale(0.985); }
       .ag-cm-item:hover, .ag-cm-item.is-active,
       :host([data-panel-tone="light"]) .ag-cm-item:hover,
       :host([data-panel-tone="light"]) .ag-cm-item.is-active,
@@ -1368,6 +1444,12 @@
         color: var(--ag-host-fg-secondary, currentColor);
       }
       .ag-cm-item-label { flex: 1; white-space: nowrap; }
+      .ag-cm-menu-rescue { min-width: 280px; max-width: 344px; padding: 6px; }
+      .ag-cm-item-rich { align-items: flex-start; padding: 8px 10px; gap: 10px; }
+      .ag-cm-item-rich .ag-cm-item-icon { margin-top: 2px; }
+      .ag-cm-item-content { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+      .ag-cm-item-title { font-size: 12.5px; font-weight: 500; line-height: 1.35; color: var(--ag-panel-popover-fg, var(--ag-host-fg, inherit)); overflow-wrap: anywhere; }
+      .ag-cm-item-sub { font-size: 11.5px; line-height: 1.4; color: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, currentColor)); white-space: normal; overflow-wrap: anywhere; }
       .ag-cm-item-arrow { color: var(--ag-host-fg-muted, currentColor); font-size: 11px; margin-left: 8px; }
       .ag-cm-check { width: 14px; height: 14px; opacity: 0; color: var(--ag-host-accent-on-soft, var(--ag-host-accent-text, #60a5fa)); flex-shrink: 0; }
       :host([data-panel-tone="light"]) .ag-cm-check,
@@ -2820,7 +2902,7 @@
       return osCode && !base.includes(osCode) ? `${base} (${osCode})` : base;
     }
 
-    function showShadowDialog({ title, body = '', defaultValue = null, okLabel, cancelLabel, danger = false, onSubmit, returnFocusEl = null }) {
+    function showShadowDialog({ title, body = '', sections = null, defaultValue = null, okLabel, cancelLabel, danger = false, onSubmit, returnFocusEl = null }) {
       const existingReturn = modalHost ? modalReturnFocusEl : null;
       const activeNow = getDeepActiveElement(doc);
       const activeOutside = (
@@ -2836,6 +2918,7 @@
       const host = doc.createElement('div');
       host.id = 'ag-cm-dialog-host';
       host.setAttribute('data-ag-ws-owned', 'true');
+      host.setAttribute('data-ag-meter-ui', 'true');
       host.setAttribute('data-ag-plugin-i18n', 'true');
       host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:auto;';
       const sr = host.attachShadow({ mode: 'open' });
@@ -2855,6 +2938,7 @@
           color: var(--ag-host-fg, #f4f4f6);
           border: 1px solid var(--ag-host-control-border, rgba(255,255,255,0.18));
           box-shadow: 0 20px 48px rgba(0,0,0,0.45); }
+        .card.is-wide { width: min(468px, 92vw); max-height: 85vh; overflow-y: auto; }
         :host([data-panel-tone="light"]) .card, :host([data-theme="light"]:not([data-panel-tone="dark"])) .card {
           background: var(--ag-panel-popover-bg, #ffffff); color: var(--ag-host-fg, #18181b);
           border-color: var(--ag-host-control-border, rgba(15,23,42,0.18)); }
@@ -2864,10 +2948,22 @@
         :host([data-theme="light"][data-panel-tone="dark"]) .card {
           background: var(--ag-panel-popover-bg, var(--ag-custom-panel-bg, #1d1e23)); color: var(--ag-panel-popover-fg, #f4f4f6);
           border-color: var(--ag-host-control-border, rgba(255,255,255,0.18)); }
-        h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+        h3 { margin: 0 0 10px; font-size: 14.5px; font-weight: 500; }
         p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--ag-host-fg-secondary, inherit); overflow-wrap: anywhere; }
         :host([data-theme="dark"][data-panel-tone="light"]) p { color: var(--ag-panel-popover-fg-secondary, #3f3f46); }
         :host([data-theme="light"][data-panel-tone="dark"]) p { color: var(--ag-panel-popover-fg-secondary, #d4d4d8); }
+        .dialog-sections { display: flex; flex-direction: column; gap: 9px; margin: 0 0 12px; }
+        .dialog-section { padding: 9px 11px; border-radius: 9px; background: var(--ag-panel-row-bg, transparent); border: 1px solid var(--ag-host-border, var(--ag-host-control-border, currentColor)); }
+        .dialog-section[data-tone="good"] { border-color: color-mix(in srgb, var(--ag-viz-status-ok, currentColor) 44%, var(--ag-host-control-border, transparent)); }
+        .dialog-section[data-tone="avoid"] { border-color: color-mix(in srgb, var(--ag-viz-status-error, currentColor) 44%, var(--ag-host-control-border, transparent)); }
+        .dialog-section[data-tone="warn"] { border-color: color-mix(in srgb, var(--ag-viz-status-warn, currentColor) 48%, var(--ag-host-control-border, transparent)); }
+        .dialog-section-heading { margin: 0 0 5px; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--ag-panel-popover-fg, var(--ag-host-fg, inherit)); }
+        .dialog-section[data-tone="good"] .dialog-section-heading { color: color-mix(in srgb, var(--ag-viz-status-ok, currentColor) 78%, var(--ag-panel-popover-fg, var(--ag-host-fg, inherit))); }
+        .dialog-section[data-tone="avoid"] .dialog-section-heading { color: color-mix(in srgb, var(--ag-viz-status-error, currentColor) 78%, var(--ag-panel-popover-fg, var(--ag-host-fg, inherit))); }
+        .dialog-section[data-tone="warn"] .dialog-section-heading { color: color-mix(in srgb, var(--ag-viz-status-warn, currentColor) 82%, var(--ag-panel-popover-fg, var(--ag-host-fg, inherit))); }
+        .dialog-section-list { margin: 0; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.48; color: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, inherit)); }
+        .dialog-section-item { overflow-wrap: anywhere; }
+        .dialog-section-item.is-emphasis { font-weight: 600; color: color-mix(in srgb, var(--ag-viz-status-warn, currentColor) 84%, var(--ag-panel-popover-fg, var(--ag-host-fg, inherit))); }
         input { width: 100%; padding: 7px 10px; border-radius: 7px; font-size: 13px; margin-bottom: 6px;
           background: var(--ag-panel-row-bg, rgba(128,128,128,0.12)); color: inherit;
           border: 1px solid var(--ag-host-control-border, rgba(128,128,128,0.35)); }
@@ -2881,6 +2977,7 @@
           background: var(--ag-panel-row-bg, rgba(128,128,128,0.14)); color: inherit;
           border: 1px solid var(--ag-host-control-border, rgba(128,128,128,0.3)); }
         button:focus-visible { outline: 2px solid var(--ag-host-accent, var(--primary, #60a5fa)); outline-offset: 2px; }
+        button:active:not(:disabled) { transform: scale(0.98); }
         button:disabled { opacity: 0.55; cursor: not-allowed; }
         button.primary { background: var(--ag-host-accent-soft-bg, rgba(59,130,246,0.2));
           color: var(--ag-host-accent-on-soft, inherit); border-color: var(--ag-host-accent-border, #60a5fa); font-weight: 500; }
@@ -2891,9 +2988,12 @@
         :host([data-theme="dark"][data-panel-tone="light"]) button.danger { color: var(--ag-panel-popover-fg, #18181b); }
         :host([data-theme="light"][data-panel-tone="dark"]) button.danger { color: var(--ag-panel-popover-fg, #f4f4f6); }
         button.danger:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+          .backdrop, .card, button { transition: none !important; animation: none !important; }
+        }
       `;
       if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function'
-        && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-cm-dialog-v1', dialogCss, 'ag-cm-dialog-style'))) {
+        && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-cm-dialog-v2', dialogCss, 'ag-cm-dialog-style'))) {
         const style = doc.createElement('style');
         style.textContent = dialogCss;
         sr.appendChild(style);
@@ -2902,7 +3002,8 @@
       backdrop.className = 'backdrop';
       backdrop.setAttribute('data-testid', 'ag-cm-dialog-backdrop');
       const card = doc.createElement('div');
-      card.className = 'card';
+      const hasSections = Array.isArray(sections) && sections.length > 0;
+      card.className = hasSections ? 'card is-wide' : 'card';
       card.setAttribute('role', 'dialog');
       card.setAttribute('aria-modal', 'true');
       card.setAttribute('data-testid', 'ag-cm-dialog-card');
@@ -2913,6 +3014,41 @@
         const p = doc.createElement('p');
         p.textContent = body;
         card.appendChild(p);
+      }
+      if (hasSections) {
+        const secWrap = doc.createElement('div');
+        secWrap.className = 'dialog-sections';
+        secWrap.setAttribute('data-testid', 'ag-cm-dialog-sections');
+        for (const sec of sections) {
+          if (!sec || typeof sec !== 'object') continue;
+          const secEl = doc.createElement('div');
+          secEl.className = 'dialog-section';
+          if (sec.tone) secEl.setAttribute('data-tone', String(sec.tone));
+          if (sec.heading) {
+            const hd = doc.createElement('div');
+            hd.className = 'dialog-section-heading';
+            hd.textContent = String(sec.heading);
+            secEl.appendChild(hd);
+          }
+          const items = Array.isArray(sec.items) ? sec.items : [];
+          if (items.length > 0) {
+            const ul = doc.createElement('ul');
+            ul.className = 'dialog-section-list';
+            for (const it of items) {
+              const textVal = typeof it === 'string' ? it : String(it?.text || '');
+              if (!textVal) continue;
+              const li = doc.createElement('li');
+              li.className = (typeof it === 'object' && it?.emphasis)
+                ? 'dialog-section-item is-emphasis'
+                : 'dialog-section-item';
+              li.textContent = textVal;
+              ul.appendChild(li);
+            }
+            secEl.appendChild(ul);
+          }
+          secWrap.appendChild(secEl);
+        }
+        card.appendChild(secWrap);
       }
       let inp = null;
       let errEl = null;
@@ -3862,6 +3998,193 @@
       });
     }
 
+    function openRescueConfirmDialog(mode = 'reset_panels', opts = {}) {
+      if (rescueDockInFlight || !doc || !doc.body) return false;
+      const c = getMenuCopy(getLangNow());
+      const returnFocusEl = opts.returnFocusEl || null;
+      if (mode === 'hot_restart') {
+        const canRestart = typeof options.canRestartLanguageServer === 'function'
+          ? Boolean(options.canRestartLanguageServer())
+          : typeof options.onHotRestartLanguageServer === 'function';
+        if (!canRestart || typeof options.onHotRestartLanguageServer !== 'function') {
+          emitToast(c.rescueMenuHotRestartUnavailable, 'warn');
+          return false;
+        }
+        const runningCount = typeof options.getActiveRunningSessionCount === 'function'
+          ? Math.max(0, Math.floor(Number(options.getActiveRunningSessionCount() || 0)))
+          : 0;
+        const impactItems = [];
+        if (runningCount > 0) {
+          impactItems.push({
+            text: String(c.rescueHotRestartRunningWarn || '').replace(/\{count\}/g, String(runningCount)),
+            emphasis: true
+          });
+        }
+        impactItems.push(c.rescueHotRestartImpact1, c.rescueHotRestartImpact2, c.rescueHotRestartImpact3);
+        showShadowDialog({
+          title: c.rescueHotRestartConfirmTitle,
+          sections: [
+            { heading: c.rescueSectionScope, tone: 'good', items: [c.rescueHotRestartScope1, c.rescueHotRestartScope2] },
+            { heading: c.rescueSectionAvoid, tone: 'avoid', items: [c.rescueHotRestartAvoid] },
+            { heading: c.rescueSectionImpact, tone: 'warn', items: impactItems }
+          ],
+          defaultValue: null,
+          okLabel: c.rescueHotRestartApply,
+          cancelLabel: c.treeCancelBtn,
+          danger: true,
+          returnFocusEl,
+          onSubmit: async () => {
+            if (rescueDockInFlight) return;
+            rescueDockInFlight = true;
+            try {
+              const res = await options.onHotRestartLanguageServer();
+              if (res && res.ok !== false && res.lsReady !== false) {
+                emitToast(c.rescueHotRestartOkToast, 'ok');
+              } else {
+                const detail = res?.error ? ` (${String(res.error).slice(0, 80)})` : '';
+                emitToast(`${c.rescueHotRestartFailToast}${detail}`, 'err');
+              }
+            } catch (err) {
+              const detail = err?.message ? ` (${String(err.message).slice(0, 80)})` : '';
+              emitToast(`${c.rescueHotRestartFailToast}${detail}`, 'err');
+            } finally {
+              rescueDockInFlight = false;
+            }
+          }
+        });
+        return true;
+      }
+      showShadowDialog({
+        title: c.rescueSidePanelsConfirmTitle || c.rescueConfirmTitle,
+        sections: [
+          { heading: c.rescueSectionScope, tone: 'good', items: [c.rescueSidePanelsScope1] },
+          { heading: c.rescueSectionAvoid, tone: 'avoid', items: [c.rescueSidePanelsAvoid] },
+          { heading: c.rescueSectionImpact, tone: 'warn', items: [c.rescueSidePanelsImpact1, c.rescueSidePanelsImpact2] }
+        ],
+        defaultValue: null,
+        okLabel: c.rescueSidePanelsApply || c.rescueConfirmApply,
+        cancelLabel: c.treeCancelBtn,
+        danger: false,
+        returnFocusEl,
+        onSubmit: async () => {
+          if (rescueDockInFlight) return;
+          rescueDockInFlight = true;
+          try {
+            const res = typeof options.onRescueSidePanels === 'function'
+              ? await options.onRescueSidePanels()
+              : await resetHostSidePanels(win, null);
+            const k = res?.kind || '';
+            emitToast(k === 'done' ? c.rescueDoneToast : (k === 'restart' ? c.rescueRestartToast : c.rescueFailToast), k === 'done' ? 'ok' : (k === 'restart' ? 'info' : 'err'));
+          } finally {
+            rescueDockInFlight = false;
+          }
+        }
+      });
+      return true;
+    }
+
+    function openRescueMenu(anchorEl = null) {
+      if (!doc || !doc.body || rescueDockInFlight) return false;
+      if (menuHost && menuHost.isConnected !== false && currentMenuKind === 'rescue' && anchorEl && activeMenuAnchorEl === anchorEl) {
+        closeMenu({ restoreFocus: true });
+        return false;
+      }
+      const c = getMenuCopy(getLangNow());
+      const theme = getThemeNow();
+      const sr = createHostShadow('rescue');
+      activeMenuAnchorEl = anchorEl || null;
+      const menu = doc.createElement('div');
+      menu.className = 'ag-cm-menu ag-cm-menu-rescue';
+      menu.setAttribute('role', 'menu');
+      menu.setAttribute('data-theme', theme);
+      menu.setAttribute('data-testid', 'ag-stall-rescue-menu');
+
+      const canRestart = typeof options.canRestartLanguageServer === 'function'
+        ? Boolean(options.canRestartLanguageServer())
+        : typeof options.onHotRestartLanguageServer === 'function';
+
+      const buildRichItem = ({ testId, title, sub, iconSvg, disabled = false, onClick }) => {
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ag-cm-item ag-cm-item-rich';
+        btn.setAttribute('role', 'menuitem');
+        btn.setAttribute('tabindex', '-1');
+        btn.setAttribute('data-testid', testId);
+        if (disabled) {
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
+        }
+        const iconSpan = doc.createElement('span');
+        iconSpan.className = 'ag-cm-item-icon';
+        iconSpan.innerHTML = iconSvg;
+        const content = doc.createElement('span');
+        content.className = 'ag-cm-item-content';
+        const tEl = doc.createElement('span');
+        tEl.className = 'ag-cm-item-title';
+        tEl.textContent = title;
+        const sEl = doc.createElement('span');
+        sEl.className = 'ag-cm-item-sub';
+        sEl.textContent = sub;
+        content.appendChild(tEl);
+        content.appendChild(sEl);
+        btn.appendChild(iconSpan);
+        btn.appendChild(content);
+        if (!disabled) {
+          btn.addEventListener('mouseenter', () => syncMenuHoverIndex(menu, btn, false));
+          btn.addEventListener('click', (ev) => {
+            ev?.preventDefault?.();
+            ev?.stopPropagation?.();
+            closeMenu({ restoreFocus: false });
+            if (typeof onClick === 'function') onClick();
+          });
+        }
+        return btn;
+      };
+
+      const iconHotRestart = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>';
+      const iconResetPanels = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>';
+
+      menu.appendChild(buildRichItem({
+        testId: 'ag-rescue-menu-hot-restart',
+        title: c.rescueMenuHotRestartTitle,
+        sub: canRestart ? c.rescueMenuHotRestartSub : c.rescueMenuHotRestartUnavailable,
+        iconSvg: iconHotRestart,
+        disabled: !canRestart,
+        onClick: () => openRescueConfirmDialog('hot_restart', { returnFocusEl: anchorEl })
+      }));
+      const sep = doc.createElement('div');
+      sep.className = 'ag-cm-sep';
+      sep.setAttribute('role', 'separator');
+      menu.appendChild(sep);
+      menu.appendChild(buildRichItem({
+        testId: 'ag-rescue-menu-side-panels',
+        title: c.rescueMenuSidePanelsTitle,
+        sub: c.rescueMenuSidePanelsSub,
+        iconSvg: iconResetPanels,
+        disabled: false,
+        onClick: () => openRescueConfirmDialog('reset_panels', { returnFocusEl: anchorEl })
+      }));
+
+      let anchorX = 120;
+      let anchorY = 120;
+      if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+        const rect = anchorEl.getBoundingClientRect();
+        anchorX = Math.round(rect.left + 8);
+        anchorY = Math.round(rect.bottom + 6);
+      }
+      const initPos = computeMenuPlacement(anchorX, anchorY, 316, 136, win, 8);
+      applyMenuPlacement(menu, initPos);
+      sr.appendChild(menu);
+      activeMenuEl = menu;
+      activeMenuIndex = -1;
+      const dims = measureMenuDimensions(menu, 316, 136);
+      const pos = computeMenuPlacement(anchorX, anchorY, dims.width, dims.height, win, 8);
+      if (pos.left !== initPos.left || pos.top !== initPos.top || pos.transformOrigin !== initPos.transformOrigin) {
+        applyMenuPlacement(menu, pos);
+      }
+      return true;
+    }
+
     function syncPanelRescueDock() {
       if (!started || !doc || panelRescueButtonPosition === 'off') {
         removePanelRescueDock();
@@ -3932,30 +4255,7 @@
         btn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (rescueDockInFlight) return;
-          const c = getMenuCopy(getLangNow());
-          showShadowDialog({
-            title: c.rescueConfirmTitle,
-            body: c.rescueConfirmBody,
-            defaultValue: null,
-            okLabel: c.rescueConfirmApply,
-            cancelLabel: c.treeCancelBtn,
-            danger: true,
-            returnFocusEl: btn,
-            onSubmit: async () => {
-              if (rescueDockInFlight) return;
-              rescueDockInFlight = true;
-              try {
-                const res = typeof options.onRescueSidePanels === 'function'
-                  ? await options.onRescueSidePanels()
-                  : await resetHostSidePanels(win, null);
-                const k = res?.kind || '';
-                emitToast(k === 'done' ? c.rescueDoneToast : (k === 'restart' ? c.rescueRestartToast : c.rescueFailToast), k === 'done' ? 'ok' : (k === 'restart' ? 'info' : 'err'));
-              } finally {
-                rescueDockInFlight = false;
-              }
-            }
-          });
+          openRescueMenu(btn);
         });
         rescueDockBtn = btn;
       }
@@ -5606,6 +5906,8 @@
       closeHtmlGuardBanner,
       syncPreviewHeaderActions,
       syncPanelRescueDock,
+      openRescueMenu,
+      openRescueConfirmDialog,
       showRecentSessionFullMenu,
       toggleRecentSessionMenu,
       dispose,

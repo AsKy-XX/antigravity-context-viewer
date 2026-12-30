@@ -2343,20 +2343,20 @@ const {
       fileLinkContextMenuTitle: '对话文件链接右键定位',
       fileLinkContextMenuDesc: '右键点击对话中的本地文件链接时提供安全打开、选择打开方式、文件夹定位与复制路径',
       localHtmlGuardTitle: '大体积本地 HTML 防卡死保护',
-      panelRescueTitle: '侧栏救援',
-      panelRescueDesc: '如果某个会话因重开超长 HTML 而卡死，请在其他正常会话中清除侧栏状态。',
-      panelRescueBtn: '清除侧栏状态',
-      panelRescueQuestion: '清除所有会话的侧栏状态？',
-      panelRescueRisk: '为避免超长 HTML 在下次打开会话时再次卡死，将清除所有会话记住的侧栏标签和打开状态。正在运行的 Computer Use 视图、侧栏对话窗口和其他已打开的侧栏面板可能会关闭，未保存的操作可能丢失。聊天记录、草稿和原文件将保留。确定继续吗？',
+      panelRescueTitle: '卡死救援',
+      panelRescueDesc: '区分两类卡死：仅侧栏/右侧预览因超长 HTML 卡白或错位时清理侧栏记忆（不中断对话）；对话不回复、发不出消息或子代理卡在 Starting 时请用「卡死救援」菜单热重启语言服务。',
+      panelRescueBtn: '仅清理侧栏记忆',
+      panelRescueQuestion: '确认仅清理侧栏面板记忆？',
+      panelRescueRisk: '✓ 适用范围：仅某个会话因自动重开超长 HTML / 右侧预览 / 侧栏布局异常而卡死、空白或错位。✕ 请勿用于：AI 不回复、发不出消息或子代理卡死，请改用热重启语言服务。! 可能影响：清除所有会话记住的侧栏打开/折叠状态与预览页签，正在运行的 Computer Use 视图、侧栏对话窗口和其他已打开的侧栏面板可能会关闭；不会中断后台 AI 对话与子代理，聊天记录、草稿与代码文件均保留。',
       panelRescueCancel: '取消',
-      panelRescueApply: '确认清除',
+      panelRescueApply: '确认清理侧栏',
       panelRescueBusy: '正在清除侧栏状态…',
       panelRescueDone: '已清除侧栏状态。请重新打开受影响的会话。',
       panelRescueRestart: '已清理保存的状态。当前窗口可能仍有打开的面板，请保存工作并重启客户端。',
       panelRescuePartial: '只关闭了当前窗口的侧栏，无法确认已清除重开状态。',
       panelRescueError: '未能完整清除侧栏状态。请检查客户端版本后重试。',
-      panelRescuePosTitle: '侧栏救援快捷入口位置',
-      panelRescuePosDesc: '可自选停靠于左侧边栏主导航或会话栏（不挂载至悬浮球或对话区），一键弹出确认并重置卡死侧栏',
+      panelRescuePosTitle: '卡死救援快捷入口位置',
+      panelRescuePosDesc: '可自选停靠于左侧边栏主导航或会话栏（不挂载至悬浮球或对话区），点击可选择「热重启语言服务」或「仅清理侧栏面板记忆」（也可随时按 Ctrl+K 唤出）',
       panelRescuePosOff: '关闭',
       panelRescuePosSidebarNav: '左侧主导航',
       panelRescuePosSidebarBar: '左侧会话栏',
@@ -2566,20 +2566,20 @@ const {
       fileLinkContextMenuTitle: '對話檔案連結右鍵定位',
       fileLinkContextMenuDesc: '右鍵點擊對話中的本地檔案連結時提供安全開啟、選擇開啟方式、資料夾定位與複製路徑',
       localHtmlGuardTitle: '大體積本地 HTML 防卡死保護',
-      panelRescueTitle: '側欄救援',
-      panelRescueDesc: '如果某個對話因重新開啟超長 HTML 而當機，請在其他正常對話中清除側欄狀態。',
-      panelRescueBtn: '清除側欄狀態',
-      panelRescueQuestion: '清除所有對話的側欄狀態？',
-      panelRescueRisk: '為避免超長 HTML 在下次開啟對話時再次當機，將清除所有對話記住的側欄分頁和開啟狀態。執行中的 Computer Use 檢視、側欄對話視窗和其他已開啟的側欄面板可能會關閉，尚未儲存的操作可能遺失。聊天記錄、草稿和原始檔案會保留。確定要繼續嗎？',
+      panelRescueTitle: '卡死救援',
+      panelRescueDesc: '區分兩類卡死：僅側欄/右側預覽因超長 HTML 卡白或錯位時清理側欄記憶（不中斷對話）；對話不回覆、發不出訊息或子代理卡在 Starting 時請用「卡死救援」選單熱重啟語言服務。',
+      panelRescueBtn: '僅清理側欄記憶',
+      panelRescueQuestion: '確認僅清理側欄面板記憶？',
+      panelRescueRisk: '✓ 適用範圍：僅某個對話因自動重開超長 HTML / 右側預覽 / 側欄版面異常而卡死、空白或錯位。✕ 請勿用於：AI 不回覆、發不出訊息或子代理卡死，請改用熱重啟語言服務。! 可能影響：清除所有對話記住的側欄開啟/摺疊狀態與預覽分頁，執行中的 Computer Use 檢視、側欄對話視窗和其他已開啟的側欄面板可能會關閉；不會中斷背景 AI 對話與子代理，聊天記錄、草稿與程式碼檔案均保留。',
       panelRescueCancel: '取消',
-      panelRescueApply: '確認清除',
+      panelRescueApply: '確認清理側欄',
       panelRescueBusy: '正在清除側欄狀態…',
       panelRescueDone: '已清除側欄狀態。請重新開啟受影響的對話。',
       panelRescueRestart: '已清理儲存的狀態。目前視窗可能仍有開啟的面板，請儲存工作並重新啟動用戶端。',
       panelRescuePartial: '只關閉了目前視窗的側欄，無法確認已清除重新開啟的狀態。',
       panelRescueError: '未能完整清除側欄狀態。請檢查用戶端版本後重試。',
-      panelRescuePosTitle: '側欄救援捷徑入口位置',
-      panelRescuePosDesc: '可自選停靠於左側邊欄主導覽或對話列（不掛載至懸浮球或對話區），一鍵彈出確認並重設卡死側欄',
+      panelRescuePosTitle: '卡死救援捷徑入口位置',
+      panelRescuePosDesc: '可自選停靠於左側邊欄主導覽或對話列（不掛載至懸浮球或對話區），點擊可選擇「熱重啟語言服務」或「僅清理側欄面板記憶」（也可隨時按 Ctrl+K 喚出）',
       panelRescuePosOff: '關閉',
       panelRescuePosSidebarNav: '左側主導覽',
       panelRescuePosSidebarBar: '左側對話列',
@@ -2789,20 +2789,20 @@ const {
       fileLinkContextMenuTitle: 'Right-click local file links to reveal',
       fileLinkContextMenuDesc: 'Show safe Open, Open with, Reveal in File Explorer or Finder, and Copy file path when right-clicking local file links in chat',
       localHtmlGuardTitle: 'Large local HTML freeze guard',
-      panelRescueTitle: 'Sidebar recovery',
-      panelRescueDesc: 'If reopening a large HTML file freezes a conversation, reset the side panels from another working conversation.',
-      panelRescueBtn: 'Reset side panels',
-      panelRescueQuestion: 'Reset side panels for all conversations?',
-      panelRescueRisk: 'Clear remembered side panel tabs and open states in every conversation so a large HTML preview stops reopening. Active Computer Use views, sidebar conversations and other open side panels may close. Unsaved work may be lost. Chats, drafts and files are kept. Continue?',
+      panelRescueTitle: 'Stall Rescue',
+      panelRescueDesc: 'Use side-panel reset only when a huge HTML preview freezes or misaligns the sidebar (does not interrupt chats). When AI replies stall, sends spin, or subagents freeze in Starting, use Stall Rescue to hot-restart the language server.',
+      panelRescueBtn: 'Reset side panels only',
+      panelRescueQuestion: 'Confirm resetting side panel memory only?',
+      panelRescueRisk: 'Use when: a conversation blanks or freezes due to a huge HTML preview or broken side panel state. Do not use when: AI stops replying, sends spin, or subagents stall in Starting — hot-restart the language server instead. Impact: clears remembered side panel tabs and open states for all chats; running Computer Use views, sidebar conversations, and other open side panels may close; does not interrupt background AI chats or subagents, and chats, drafts, and files are kept.',
       panelRescueCancel: 'Cancel',
-      panelRescueApply: 'Reset panels',
+      panelRescueApply: 'Confirm Reset Panels',
       panelRescueBusy: 'Resetting side panels…',
       panelRescueDone: 'Side panels reset. Reopen the affected conversation.',
       panelRescueRestart: 'Saved panel state was cleared. Some panels may still be open. Save your work and restart the app.',
       panelRescuePartial: 'Only the current window was reset. Saved panel state could not be verified.',
       panelRescueError: 'Could not fully reset side panels. Check the app version and retry.',
-      panelRescuePosTitle: 'Sidebar recovery quick dock',
-      panelRescuePosDesc: 'Optionally dock a recovery button in the left sidebar navigation or conversation bar (never on the floating orb or chat area) to reset frozen side panels',
+      panelRescuePosTitle: 'Stall Rescue quick dock',
+      panelRescuePosDesc: 'Optionally dock the Stall Rescue button in the left sidebar navigation or conversation bar (never on the floating orb or chat area) to hot-restart the language server or reset side panels (also available via Ctrl+K)',
       panelRescuePosOff: 'Off',
       panelRescuePosSidebarNav: 'Left nav',
       panelRescuePosSidebarBar: 'Sidebar bar',
@@ -3480,7 +3480,9 @@ const {
     secondClickToggleDismissEnabled: '1.1.39',
     geminiResetAnnouncementEnabled: '1.1.40',
     litePerformanceMode: '1.1.81',
-    lsHealthWatchdogEnabled: '1.2.23'
+    lsHealthWatchdogEnabled: '1.2.23',
+    lsWatchdogDesktopNotifyMode: '1.2.33',
+    lsWatchdogAutoAbortStartingSubagent: '1.2.33'
   });
 
   function resolveSettingSinceVersionFromKey(rawKey) {
@@ -10267,6 +10269,33 @@ svg[hidden] {
         </div>
       </div>
 
+      <div id="ag-ns-row-ls-watchdog-notify-mode" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-lsWatchdogDesktopNotifyMode" class="ag-ns-row-title" data-i18n="ns.lsWatchdogNotifyMode.title">后台卡死系统桌面通知</div>
+          <div id="ag-ns-desc-lsWatchdogDesktopNotifyMode" class="ag-ns-row-desc" data-i18n="ns.lsWatchdogNotifyMode.desc">窗口最小化或在后台运行检测到卡死时发送系统通知栏提醒，不暴露对话内容，点击直达会话，恢复后自动撤回</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-lsWatchdogDesktopNotifyMode" aria-describedby="ag-ns-desc-lsWatchdogDesktopNotifyMode" data-ag-ns-seg="lsWatchdogDesktopNotifyMode">
+            <button type="button" id="ag-ns-btn-wd-notify-bg" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="background_only" data-value="background_only" data-i18n="ns.lsWatchdogNotifyMode.backgroundOnly">仅后台</button>
+            <button type="button" id="ag-ns-btn-wd-notify-always" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="always" data-value="always" data-i18n="ns.lsWatchdogNotifyMode.always">始终</button>
+            <button type="button" id="ag-ns-btn-wd-notify-off" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="off" data-value="off" data-i18n="ns.lsWatchdogNotifyMode.off">关闭</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-ls-watchdog-auto-abort" class="ag-ns-row is-switch-row" data-switch-row="lsWatchdogAutoAbortStartingSubagent">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-lsWatchdogAutoAbortStartingSubagent" class="ag-ns-row-title" data-i18n="ns.lsWatchdogAutoAbortSubagent.title">自动中止 0 步启动卡死子代理</div>
+          <div id="ag-ns-desc-lsWatchdogAutoAbortStartingSubagent" class="ag-ns-row-desc" data-i18n="ns.lsWatchdogAutoAbortSubagent.desc">默认关闭（推荐手动点击横幅确认）。开启后仅对确认停在 0 步的子代理执行定点中止并受 3 级防风暴熔断保护，不会自动重启宿主</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-lsWatchdogAutoAbortStartingSubagent" class="ag-ns-switch-state" data-ag-ns-sw-status="lsWatchdogAutoAbortStartingSubagent" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-lsWatchdogAutoAbortStartingSubagent" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="lsWatchdogAutoAbortStartingSubagent" aria-labelledby="ag-ns-title-lsWatchdogAutoAbortStartingSubagent" aria-describedby="ag-ns-desc-lsWatchdogAutoAbortStartingSubagent"></button>
+          </div>
+        </div>
+      </div>
+
       <div id="ag-ns-row-visual-explain" class="ag-ns-row ag-ns-row-stack" data-switch-row="visualExplainEnabled" data-visual-enabled="false">
         <div class="ag-ns-visual-heading ag-ns-shortcut-row" data-switch-hit-area="visualExplainEnabled">
           <div class="ag-ns-row-text">
@@ -16041,6 +16070,10 @@ svg[hidden] {
       settings.scheduledQuotaSnapshotEnabled !== true || Boolean(swFbMap.scheduledQuotaSnapshotEnabled?.busy),
       nsT('ns.quotaSnapshot.title'));
     var shareBtnOff = !settings.shareButtonPosition || settings.shareButtonPosition === 'off';
+    var lsWatchdogOff = settings.lsHealthWatchdogEnabled === false;
+    var lsWatchdogDisabledHint = nsT('ns.lsHealthWatchdog.title', null, 'Enable language server stall watchdog first');
+    applySubRowDisabled('ag-ns-row-ls-watchdog-notify-mode', lsWatchdogOff, lsWatchdogDisabledHint);
+    applySubRowDisabled('ag-ns-row-ls-watchdog-auto-abort', lsWatchdogOff, lsWatchdogDisabledHint);
 
     applySubRowDisabled('ag-ns-row-capsule-metric-font-size', capsuleFontDisabled, nsT('ns.subDisabled.needCapsule', null, 'Applies to 5-slot capsule mode only'));
     applySubRowDisabled('ag-ns-row-session-status-pill-lang', statusPillOff, nsT('ns.subDisabled.needStatusPill', null, 'Enable session status pill first'));
@@ -26082,7 +26115,23 @@ svg[hidden] {
       description: tx('ns.lsHealthWatchdog.desc', ''),
       subpage: 'compaction',
       targetId: 'ag-ns-row-ls-health-watchdog',
-      keywords: ['watchdog', '看门狗', '卡死', '语言服务', 'ls', 'freeze', 'fleet', 'stall', 'banner', '告警']
+      keywords: ['watchdog', '看门狗', '卡死', '救援', '语言服务', 'ls', 'freeze', 'fleet', 'stall', 'banner', '告警']
+    });
+    add({
+      id: 'compaction.lsWatchdogNotifyMode',
+      label: tx('ns.lsWatchdogNotifyMode.title', 'Background stall desktop notifications'),
+      description: tx('ns.lsWatchdogNotifyMode.desc', ''),
+      subpage: 'compaction',
+      targetId: 'ag-ns-row-ls-watchdog-notify-mode',
+      keywords: ['watchdog', 'notification', 'toast', 'windows', 'desktop', 'background', '系统通知', '桌面通知', '后台', '卡死']
+    });
+    add({
+      id: 'compaction.lsWatchdogAutoAbortSubagent',
+      label: tx('ns.lsWatchdogAutoAbortSubagent.title', 'Auto-abort 0-step stuck subagents'),
+      description: tx('ns.lsWatchdogAutoAbortSubagent.desc', ''),
+      subpage: 'compaction',
+      targetId: 'ag-ns-row-ls-watchdog-auto-abort',
+      keywords: ['subagent', 'boost', 'starting', 'abort', 'watchdog', '子代理', '自动中止', '卡死']
     });
     add({
       id: 'compaction.autoGuard',

@@ -221,6 +221,8 @@ export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/restart-language-servers',
   '/ls-health-alert-state',
   '/check-ls-health',
+  '/abort-stalled-subagent',
+  '/ls-health-alert-action',
   '/verify-pending-send',
   '/context-unlock-status',
   '/context-unlock-apply',

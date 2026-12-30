@@ -60,6 +60,8 @@ const {
   dismissFeedbackToast,
   showLsHealthAlertBanner,
   dismissLsHealthAlertBanner,
+  getDisplayedLsHealthAlertMeta,
+  matchesDisplayedLsHealthAlert,
   showSessionErrorAlertBanner,
   dismissSessionErrorAlertBanner,
   getTopAlertStackState,
@@ -1993,6 +1995,75 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       }
     } catch { }
   }
+
+  const LS_SUBAGENT_ABORT_REVERIFY_MS = 15000;
+
+  function normalizeLsAlertStepIndex(rawValue) {
+    if (typeof rawValue === 'number') {
+      return Number.isInteger(rawValue) && rawValue >= 0 ? rawValue : -1;
+    }
+    if (typeof rawValue === 'string') {
+      const trimmed = rawValue.trim();
+      if (!trimmed || !/^\d+$/.test(trimmed)) return -1;
+      const parsed = Number(trimmed);
+      return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : -1;
+    }
+    return -1;
+  }
+
+  function getLsAlertIdentityKey(alertEl) {
+    if (!alertEl) return '';
+    return [
+      String(alertEl._agLsAlertId || '').trim(),
+      String(alertEl._agLsAnchorKey || '').trim(),
+      String(alertEl._agLsKind || '').trim(),
+      String(alertEl._agLsCascadeId || '').trim().toLowerCase()
+    ].join('|');
+  }
+
+  function focusFirstVisibleLsAlertAction(alertEl, excludeBtn) {
+    if (!alertEl || typeof alertEl.querySelector !== 'function') return false;
+    const selectors = [
+      '[data-testid="ag-ls-health-abort-subagent-btn"]',
+      '[data-testid="ag-ls-health-restart-btn"]',
+      '[data-testid="ag-ls-health-dismiss-btn"]',
+      '[data-testid="ag-ls-health-mute-btn"]'
+    ];
+    for (const sel of selectors) {
+      const cand = alertEl.querySelector(sel);
+      if (cand && cand !== excludeBtn && !cand.hidden && !cand.disabled && typeof cand.focus === 'function') {
+        try {
+          cand.focus();
+          return true;
+        } catch { }
+      }
+    }
+    return false;
+  }
+
+  function clearLsAlertAbortReverifyTimer(alertEl) {
+    if (!alertEl) return;
+    if (alertEl._agLsAbortReverifyTimer) {
+      clearTimeout(alertEl._agLsAbortReverifyTimer);
+      alertEl._agLsAbortReverifyTimer = null;
+    }
+    alertEl._agLsAbortReverifyPending = false;
+  }
+
+  function resetLsAlertAbortSubagentState(alertEl, opts = {}) {
+    if (!alertEl) return;
+    clearLsAlertAbortReverifyTimer(alertEl);
+    alertEl._agLsAbortBusy = false;
+    if (opts.bumpEpoch !== false) {
+      alertEl._agLsAbortEpoch = (Number(alertEl._agLsAbortEpoch) || 0) + 1;
+    }
+    const abortSubBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-abort-subagent-btn"]');
+    if (abortSubBtn) {
+      abortSubBtn.disabled = false;
+      abortSubBtn.removeAttribute?.('aria-busy');
+      abortSubBtn.textContent = String(opts.label || alertEl._agLsAbortLabel || 'Abort Stuck Subagent');
+    }
+  }
   // @ag-ide-exclude-end:ls-health-watchdog-ui
 
   function getTopAlertStackState(docOrOpts = null) {
@@ -2018,7 +2089,12 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       const docObj = resolveDocArg(docOrOpts);
       if (!docObj || typeof docObj.getElementById !== 'function') return false;
       const alertEl = docObj.getElementById(LS_ALERT_ID);
-      if (!alertEl || alertEl.hidden) return false;
+      if (!alertEl) return false;
+      if (alertEl.hidden) {
+        resetLsAlertAbortSubagentState(alertEl);
+        return false;
+      }
+      resetLsAlertAbortSubagentState(alertEl);
       const activeEl = docObj.activeElement || null;
       const focusInside = Boolean(activeEl && typeof alertEl.contains === 'function' && alertEl.contains(activeEl));
       const prevFocus = alertEl._agLsPrevFocus || null;
@@ -2068,19 +2144,89 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
     return false;
   }
 
+  function getDisplayedLsHealthAlertMeta(docOrOpts = null) {
+    // @ag-ide-exclude-start:ls-health-watchdog-ui
+    try {
+      const docObj = resolveDocArg(docOrOpts);
+      if (!docObj || typeof docObj.getElementById !== 'function') return null;
+      const alertEl = docObj.getElementById(LS_ALERT_ID);
+      if (!alertEl || alertEl.hidden) return null;
+      return {
+        visible: true,
+        id: String(alertEl._agLsAlertId || ''),
+        anchorKey: String(alertEl._agLsAnchorKey || ''),
+        kind: String(alertEl._agLsKind || alertEl.getAttribute?.('data-kind') || ''),
+        cascadeId: String(alertEl._agLsCascadeId || ''),
+        payload: alertEl._agLsLastPayload || null
+      };
+    } catch {
+      return null;
+    }
+    // @ag-ide-exclude-end:ls-health-watchdog-ui
+    return null;
+  }
+
+  function matchesDisplayedLsHealthAlert(clearPayload = {}, docOrOpts = null) {
+    // @ag-ide-exclude-start:ls-health-watchdog-ui
+    try {
+      const docObj = resolveDocArg(docOrOpts);
+      if (!docObj || typeof docObj.getElementById !== 'function') return false;
+      const alertEl = docObj.getElementById(LS_ALERT_ID);
+      if (!alertEl || alertEl.hidden) return false;
+      if (!clearPayload || typeof clearPayload !== 'object') return true;
+      const reason = String(clearPayload.reason || '');
+      if (reason === 'ls_restarted' || reason === 'watchdog_disabled' || reason === 'plugin_suspended') {
+        return true;
+      }
+      const cId = String(clearPayload.alertId || clearPayload.id || '').trim();
+      const cAnchor = String(clearPayload.anchorKey || '').trim();
+      const cKind = String(clearPayload.kind || '').trim();
+      const cCid = String(clearPayload.cascadeId || '').trim().toLowerCase();
+      if (!cId && !cAnchor && !cKind && !cCid) {
+        return true;
+      }
+      const curId = String(alertEl._agLsAlertId || '').trim();
+      const curAnchor = String(alertEl._agLsAnchorKey || '').trim();
+      const curKind = String(alertEl._agLsKind || alertEl.getAttribute?.('data-kind') || '').trim();
+      const curCid = String(alertEl._agLsCascadeId || '').trim().toLowerCase();
+      if (cId && curId && cId === curId) return true;
+      if (cAnchor && curAnchor && cAnchor === curAnchor) return true;
+      if (cKind && curKind && cKind === curKind) {
+        if (!cCid || !curCid || cCid === curCid) return true;
+        return false;
+      }
+      if (!cKind && !cId && !cAnchor && cCid && curCid && cCid === curCid) {
+        return curKind !== 'fleet_sessions_stalled' && curKind !== 'ls_rpc_unresponsive';
+      }
+      return false;
+    } catch {
+      return false;
+    }
+    // @ag-ide-exclude-end:ls-health-watchdog-ui
+    return false;
+  }
+
   function showLsHealthAlertBanner(payload = {}, opts = {}) {
     // @ag-ide-exclude-start:ls-health-watchdog-ui
     try {
       const docObj = opts.document || (typeof document !== 'undefined' ? document : null);
       if (!docObj || typeof docObj.createElement !== 'function') return null;
       if (payload && payload.cleared === true) {
-        dismissLsHealthAlertBanner(docObj);
+        if (matchesDisplayedLsHealthAlert(payload, docObj)) {
+          dismissLsHealthAlertBanner(docObj);
+        }
         return null;
       }
       ensureUiFeedbackStyles(docObj);
       const stackEl = ensureTopAlertStack(docObj);
       const copy = (opts.copy && typeof opts.copy === 'object') ? opts.copy : {};
       const alertKind = String(payload?.kind || 'start_confirmation_timed_out');
+      const isSubagentStalled = alertKind === 'subagent_startup_stalled';
+      const isPreSpawnSubagent = isSubagentStalled && (
+        payload?.stuckPhase === 'pre_spawn' || !payload?.abortableChildCascadeId
+      );
+      const isSubagentAbortFailed = Boolean(isSubagentStalled && payload?.abortReverifyFailed === true);
+      const isEndedWithoutReply = alertKind === 'stalled_turn_ended_without_reply';
       const stalledCount = Number.isFinite(Number(payload?.stalledCount)) && Number(payload.stalledCount) > 0
         ? Math.floor(Number(payload.stalledCount))
         : (Array.isArray(payload?.stalledCascadeIds) && payload.stalledCascadeIds.length > 0 ? payload.stalledCascadeIds.length : 1);
@@ -2093,37 +2239,64 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
       const formatCountCopy = (tmpl) => String(tmpl || '').replace(/\{count\}/g, String(Math.max(2, stalledCount)));
       const regionLabel = String(copy.regionLabel || 'Language server health alert');
       const titleText = String(
-        alertKind === 'ls_rpc_unresponsive'
-          ? (copy.titleRpcUnresponsive || copy.title || 'Language server is unresponsive')
-          : (alertKind === 'trajectory_load_stalled'
-            ? (copy.titleTrajectoryLoadStalled || copy.title || 'Chat history failed to load (language server stalled)')
-            : (isFleetStalled
-              ? formatCountCopy(copy.titleFleetStalled || 'Multiple chats appear stalled ({count})')
-              : (isBackgroundStalled
-                ? (copy.titleBackgroundStalled || 'A background chat appears stalled')
-                : (alertKind === 'executor_input_stalled'
-                  ? (copy.titleExecutorStalled || copy.title || 'Chat executor is not processing input')
-                  : (alertKind === 'silent_turn_stalled'
-                    ? (copy.titleSilentStalled || copy.title || 'Current chat appears stalled')
-                    : (copy.title || 'Language server startup channel is unresponsive'))))))
+        isEndedWithoutReply
+          ? (copy.titleEndedWithoutReply || 'Chat stopped without producing a reply')
+          : (isSubagentStalled
+            ? (isSubagentAbortFailed
+              ? (copy.titleSubagentAbortFailed || 'Targeted subagent abort did not unblock parent')
+              : (isPreSpawnSubagent
+                ? (copy.titleSubagentPreSpawn || 'Subagent failed to spawn (pre-spawn stall)')
+                : (copy.titleSubagentStalled || 'Background subagent stuck in Starting')))
+            : (alertKind === 'ls_rpc_unresponsive'
+              ? (copy.titleRpcUnresponsive || copy.title || 'Language server is unresponsive')
+              : (alertKind === 'trajectory_load_stalled'
+                ? (copy.titleTrajectoryLoadStalled || copy.title || 'Chat history failed to load (language server stalled)')
+                : (isFleetStalled
+                  ? formatCountCopy(copy.titleFleetStalled || 'Multiple chats appear stalled ({count})')
+                  : (isBackgroundStalled
+                    ? (copy.titleBackgroundStalled || 'A background chat appears stalled')
+                    : (alertKind === 'executor_input_stalled'
+                      ? (copy.titleExecutorStalled || copy.title || 'Chat executor is not processing input')
+                      : (alertKind === 'silent_turn_stalled'
+                        ? (copy.titleSilentStalled || copy.title || 'Current chat appears stalled')
+                        : (copy.title || 'Language server startup channel is unresponsive'))))))))
       );
       const descText = String(
-        alertKind === 'executor_input_stalled'
-          ? (copy.descExecutorStalled || 'Executor did not process the previous input; this chat may be stalled. Click to hot-restart the language server without closing the app.')
-          : (alertKind === 'ls_rpc_unresponsive'
-            ? (copy.descRpcUnresponsive || 'Language server did not respond to consecutive health probes. Click to hot-restart the language server without closing the app.')
-            : (alertKind === 'trajectory_load_stalled'
-              ? (copy.descTrajectoryLoadStalled || 'Opening this conversation timed out while the language server trajectory loader is unresponsive. Click to hot-restart the language server without closing the app; drafts and pending sends are protected.')
-              : (isFleetStalled
-                ? formatCountCopy(copy.descFleetStalled || '{count} running chats have made no progress and may be deadlocked in the language server. Click to hot-restart the language server without closing the app.')
-                : (isBackgroundStalled
-                  ? (copy.descBackgroundStalled || 'A background chat has made no progress with no active child command running and may be silently stalled. Click to hot-restart the language server without closing the app.')
-                  : (alertKind === 'silent_turn_stalled'
-                    ? (copy.descSilentStalled || 'The current turn has made no progress with no active command running. Click to hot-restart the language server without closing the app.')
-                    : (copy.descStartTimeout || 'New chat or subagent startup timed out. Auto-restart was skipped to protect active chats; click to hot-restart the language server without closing the app.'))))))
+        isEndedWithoutReply
+          ? (copy.descEndedWithoutReply || 'The stalled turn transitioned to idle without generating a valid response. Check output, retry sending, or hot-restart the language server.')
+          : (isSubagentStalled
+            ? (isSubagentAbortFailed
+              ? (copy.descSubagentAbortFailed || 'The subagent could not unblock the parent workflow within 15s. Hot-restarting the language server is recommended.')
+              : (isPreSpawnSubagent
+                ? (copy.descSubagentPreSpawn || 'The invoke_subagent step timed out before creating a child trajectory. You can cancel the waiting step or hot-restart the language server (recommended).')
+                : (copy.descSubagentStalled || 'A child subagent stayed at 0 steps in Starting while its parent awaits it. Abort only this stuck subagent without restarting the host, or hot-restart the language server.')))
+            : (alertKind === 'executor_input_stalled'
+              ? (copy.descExecutorStalled || 'Executor did not process the previous input; this chat may be stalled. Click to hot-restart the language server without closing the app.')
+              : (alertKind === 'ls_rpc_unresponsive'
+                ? (copy.descRpcUnresponsive || 'Language server did not respond to consecutive health probes. Click to hot-restart the language server without closing the app.')
+                : (alertKind === 'trajectory_load_stalled'
+                  ? (copy.descTrajectoryLoadStalled || 'Opening this conversation timed out while the language server trajectory loader is unresponsive. Click to hot-restart the language server without closing the app; drafts and pending sends are protected.')
+                  : (isFleetStalled
+                    ? formatCountCopy(copy.descFleetStalled || '{count} running chats have made no progress and may be deadlocked in the language server. Click to hot-restart the language server without closing the app.')
+                    : (isBackgroundStalled
+                      ? (copy.descBackgroundStalled || 'A background chat has made no progress with no active child command running and may be silently stalled. Click to hot-restart the language server without closing the app.')
+                      : (alertKind === 'silent_turn_stalled'
+                        ? (copy.descSilentStalled || 'The current turn has made no progress with no active command running. Click to hot-restart the language server without closing the app.')
+                        : (copy.descStartTimeout || 'New chat or subagent startup timed out. Auto-restart was skipped to protect active chats; click to hot-restart the language server without closing the app.'))))))))
       );
-      const restartLabel = String(copy.btnRestart || 'Hot Restart Server');
+      const restartLabel = String(
+        isPreSpawnSubagent && !isSubagentAbortFailed
+          ? (copy.btnRestartRecommended || copy.btnRestart || 'Hot Restart Server (Recommended)')
+          : (copy.btnRestart || 'Hot Restart Server')
+      );
       const restartingLabel = String(copy.restarting || 'Restarting...');
+      const abortSubagentLabel = String(
+        isPreSpawnSubagent
+          ? (copy.btnCancelWaitStep || 'Cancel Waiting Step')
+          : (copy.btnAbortSubagent || 'Abort Stuck Subagent')
+      );
+      const abortingSubagentLabel = String(copy.abortingSubagent || 'Aborting...');
+      const locateLabel = String(copy.btnLocateSession || 'Locate Chat');
       const dismissLabel = String(copy.btnDismiss || 'Dismiss');
       const muteLabel = String(copy.btnMute || 'Mute');
 
@@ -2171,10 +2344,20 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
 
         const actionsEl = docObj.createElement('div');
         actionsEl.className = 'ag-ls-alert-actions';
+        const abortSubBtn = docObj.createElement('button');
+        abortSubBtn.type = 'button';
+        abortSubBtn.className = 'ag-ls-alert-btn ag-ls-alert-btn-primary';
+        abortSubBtn.setAttribute('data-testid', 'ag-ls-health-abort-subagent-btn');
+        abortSubBtn.hidden = true;
         const restartBtn = docObj.createElement('button');
         restartBtn.type = 'button';
         restartBtn.className = 'ag-ls-alert-btn ag-ls-alert-btn-primary';
         restartBtn.setAttribute('data-testid', 'ag-ls-health-restart-btn');
+        const locateBtn = docObj.createElement('button');
+        locateBtn.type = 'button';
+        locateBtn.className = 'ag-ls-alert-btn';
+        locateBtn.setAttribute('data-testid', 'ag-ls-health-locate-btn');
+        locateBtn.hidden = true;
         const dismissBtn = docObj.createElement('button');
         dismissBtn.type = 'button';
         dismissBtn.className = 'ag-ls-alert-btn';
@@ -2184,7 +2367,9 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
         muteBtn.className = 'ag-ls-alert-btn ag-ls-alert-btn-subtle';
         muteBtn.setAttribute('data-testid', 'ag-ls-health-mute-btn');
         muteBtn.hidden = true;
+        actionsEl.appendChild(abortSubBtn);
         actionsEl.appendChild(restartBtn);
+        actionsEl.appendChild(locateBtn);
         actionsEl.appendChild(dismissBtn);
         actionsEl.appendChild(muteBtn);
 
@@ -2192,6 +2377,88 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
         alertEl.appendChild(actionsEl);
         regionEl.appendChild(alertEl);
 
+        abortSubBtn.addEventListener('click', async (ev) => {
+          ev?.stopPropagation?.();
+          if (abortSubBtn.disabled || alertEl._agLsAbortBusy || alertEl._agLsAbortReverifyPending) return;
+          const handler = alertEl._agLsOnAbortSubagent;
+          if (typeof handler !== 'function') return;
+          const reqEpoch = Number(alertEl._agLsAbortEpoch) || 0;
+          const abortOkText = alertEl._agLsAbortOkText || '';
+          const abortFailText = alertEl._agLsAbortFailText || '';
+          const cancelStepsUnsupportedText = alertEl._agLsCancelStepsUnsupportedText || 'Cancel steps unsupported by host; use Hot Restart instead.';
+          let enteredReverify = false;
+          alertEl._agLsAbortBusy = true;
+          abortSubBtn.disabled = true;
+          abortSubBtn.setAttribute('aria-busy', 'true');
+          abortSubBtn.textContent = alertEl._agLsAbortingLabel || 'Aborting...';
+          try {
+            const res = await handler(alertEl._agLsLastPayload);
+            const isStale = alertEl.hidden || (Number(alertEl._agLsAbortEpoch) || 0) !== reqEpoch;
+            if (isStale) return;
+            if (res && res.ok === true) {
+              if (abortOkText) {
+                showFeedbackToast(abortOkText, { tone: 'info', document: docObj, durationMs: 4000 });
+              }
+              enteredReverify = true;
+              clearLsAlertAbortReverifyTimer(alertEl);
+              alertEl._agLsAbortReverifyPending = true;
+              abortSubBtn.disabled = true;
+              abortSubBtn.setAttribute('aria-busy', 'true');
+              abortSubBtn.textContent = alertEl._agLsAbortingLabel || 'Aborting...';
+              alertEl._agLsAbortReverifyTimer = setTimeout(() => {
+                if ((Number(alertEl._agLsAbortEpoch) || 0) !== reqEpoch) return;
+                alertEl._agLsAbortReverifyTimer = null;
+                alertEl._agLsAbortReverifyPending = false;
+                if (!alertEl._agLsAbortBusy) {
+                  abortSubBtn.disabled = false;
+                  abortSubBtn.removeAttribute?.('aria-busy');
+                  abortSubBtn.textContent = alertEl._agLsAbortLabel || 'Abort Stuck Subagent';
+                }
+              }, LS_SUBAGENT_ABORT_REVERIFY_MS);
+              alertEl._agLsAbortReverifyTimer?.unref?.();
+            } else {
+              const rawReason = res?.code === 'CANCEL_STEPS_UNIMPLEMENTED'
+                ? cancelStepsUnsupportedText
+                : (res?.error ? `${abortFailText} (${String(res.error).slice(0, 80)})` : abortFailText);
+              if (rawReason) {
+                showFeedbackToast(rawReason, { tone: 'warn', document: docObj, durationMs: 6000 });
+              }
+            }
+          } catch (err) {
+            const isStale = alertEl.hidden || (Number(alertEl._agLsAbortEpoch) || 0) !== reqEpoch;
+            if (!isStale) {
+              const reason = err?.message ? ` (${String(err.message).slice(0, 80)})` : '';
+              if (abortFailText) {
+                showFeedbackToast(`${abortFailText}${reason}`, { tone: 'err', document: docObj, durationMs: 6000 });
+              }
+            }
+          } finally {
+            const isStale = alertEl.hidden || (Number(alertEl._agLsAbortEpoch) || 0) !== reqEpoch;
+            if (!isStale) {
+              alertEl._agLsAbortBusy = false;
+              if (!enteredReverify) {
+                abortSubBtn.disabled = false;
+                abortSubBtn.removeAttribute?.('aria-busy');
+                abortSubBtn.textContent = alertEl._agLsAbortLabel || 'Abort Stuck Subagent';
+              }
+            }
+          }
+        });
+        locateBtn.addEventListener('click', (ev) => {
+          ev?.stopPropagation?.();
+          const handler = alertEl._agLsOnLocateSession;
+          if (typeof handler === 'function') {
+            const beforeIdentity = getLsAlertIdentityKey(alertEl);
+            try { handler(alertEl._agLsLastPayload); } catch { }
+            if (!alertEl.hidden && getLsAlertIdentityKey(alertEl) === beforeIdentity) {
+              const stillFocused = docObj.activeElement === locateBtn;
+              locateBtn.hidden = true;
+              if (stillFocused) {
+                focusFirstVisibleLsAlertAction(alertEl, locateBtn);
+              }
+            }
+          }
+        });
         dismissBtn.addEventListener('click', (ev) => {
           ev?.stopPropagation?.();
           const onDismissFn = alertEl._agLsOnDismiss;
@@ -2252,24 +2519,113 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
 
       const titleNode = alertEl.querySelector?.('.ag-ls-alert-title');
       const descNode = alertEl.querySelector?.('.ag-ls-alert-desc');
+      const abortSubBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-abort-subagent-btn"]');
       const restartBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-restart-btn"]');
+      const locateBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-locate-btn"]');
       const dismissBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-dismiss-btn"]');
       const muteBtn = alertEl.querySelector?.('[data-testid="ag-ls-health-mute-btn"]');
       if (titleNode) titleNode.textContent = titleText;
       if (descNode) descNode.textContent = descText;
-      if (restartBtn && !alertEl._agLsRestartBusy) restartBtn.textContent = restartLabel;
+
+      const nextAlertId = String(payload?.id || payload?.alertId || '').trim();
+      const nextAnchorKey = String(payload?.anchorKey || '').trim();
+      const nextCascadeId = String(payload?.cascadeId || '').trim().toLowerCase();
+      const nextParentCascadeId = String(payload?.parentCascadeId || '').trim().toLowerCase();
+      const nextChildCascadeId = String(payload?.abortableChildCascadeId || '').trim().toLowerCase();
+      const nextStuckPhase = String(
+        payload?.stuckPhase || (isPreSpawnSubagent ? 'pre_spawn' : (isSubagentStalled ? 'child_zero_step' : ''))
+      ).trim();
+      const nextInvokeStepIndex = normalizeLsAlertStepIndex(payload?.invokeStepIndex);
+      const prevAlertId = String(alertEl._agLsAlertId || '').trim();
+      const prevAnchorKey = String(alertEl._agLsAnchorKey || '').trim();
+      const prevKind = String(alertEl._agLsKind || '').trim();
+      const prevCascadeId = String(alertEl._agLsCascadeId || '').trim().toLowerCase();
+      const prevParentCascadeId = String(alertEl._agLsAbortParentCascadeId || '').trim().toLowerCase();
+      const prevChildCascadeId = String(alertEl._agLsAbortChildCascadeId || '').trim().toLowerCase();
+      const prevStuckPhase = String(alertEl._agLsAbortStuckPhase || '').trim();
+      const prevInvokeStepIndex = normalizeLsAlertStepIndex(alertEl._agLsAbortInvokeStepIndex);
+      const canShowAbortSub = Boolean(
+        isSubagentStalled
+        && !isSubagentAbortFailed
+        && typeof opts.onAbortSubagent === 'function'
+        && (!isPreSpawnSubagent || nextInvokeStepIndex >= 0)
+      );
+      const shouldResetAbortState = Boolean(
+        alertEl.hidden
+        || isSubagentAbortFailed
+        || !canShowAbortSub
+        || Boolean(alertEl._agLsAbortReverifyFailed) !== isSubagentAbortFailed
+        || nextAlertId !== prevAlertId
+        || nextAnchorKey !== prevAnchorKey
+        || alertKind !== prevKind
+        || nextCascadeId !== prevCascadeId
+        || nextParentCascadeId !== prevParentCascadeId
+        || nextChildCascadeId !== prevChildCascadeId
+        || nextStuckPhase !== prevStuckPhase
+        || nextInvokeStepIndex !== prevInvokeStepIndex
+      );
+      if (shouldResetAbortState) {
+        resetLsAlertAbortSubagentState(alertEl, { label: abortSubagentLabel });
+      }
+      const abortPending = Boolean(alertEl._agLsAbortBusy || alertEl._agLsAbortReverifyPending);
+      if (abortSubBtn) {
+        abortSubBtn.hidden = !canShowAbortSub;
+        abortSubBtn.disabled = abortPending;
+        if (abortPending) {
+          abortSubBtn.setAttribute('aria-busy', 'true');
+          abortSubBtn.textContent = abortingSubagentLabel;
+        } else {
+          abortSubBtn.removeAttribute?.('aria-busy');
+          abortSubBtn.textContent = abortSubagentLabel;
+        }
+        abortSubBtn.className = (!isPreSpawnSubagent && canShowAbortSub)
+          ? 'ag-ls-alert-btn ag-ls-alert-btn-primary'
+          : 'ag-ls-alert-btn';
+      }
+      if (restartBtn) {
+        if (!alertEl._agLsRestartBusy) restartBtn.textContent = restartLabel;
+        const restartIsPrimary = !isEndedWithoutReply && !(canShowAbortSub && !isPreSpawnSubagent);
+        restartBtn.className = restartIsPrimary
+          ? 'ag-ls-alert-btn ag-ls-alert-btn-primary'
+          : 'ag-ls-alert-btn';
+      }
+      const canShowLocate = Boolean(
+        typeof opts.onLocateSession === 'function'
+        && (payload?.jumpCascadeId || payload?.rootCascadeId || payload?.parentCascadeId || payload?.cascadeId)
+        && opts.showLocateSession === true
+      );
+      if (locateBtn) {
+        locateBtn.hidden = !canShowLocate;
+        locateBtn.textContent = locateLabel;
+      }
       if (dismissBtn) dismissBtn.textContent = dismissLabel;
       if (muteBtn) {
         muteBtn.textContent = muteLabel;
         muteBtn.hidden = typeof opts.onMute !== 'function';
       }
 
+      alertEl._agLsOnAbortSubagent = typeof opts.onAbortSubagent === 'function' ? opts.onAbortSubagent : null;
+      alertEl._agLsOnLocateSession = typeof opts.onLocateSession === 'function' ? opts.onLocateSession : null;
       alertEl._agLsOnRestart = typeof opts.onRestart === 'function' ? opts.onRestart : null;
       alertEl._agLsOnDismiss = typeof opts.onDismiss === 'function' ? opts.onDismiss : null;
       alertEl._agLsOnMute = typeof opts.onMute === 'function' ? opts.onMute : null;
       alertEl._agLsLastPayload = payload;
+      alertEl._agLsAlertId = nextAlertId;
+      alertEl._agLsAnchorKey = nextAnchorKey;
+      alertEl._agLsKind = alertKind;
+      alertEl._agLsCascadeId = String(payload?.cascadeId || '');
+      alertEl._agLsAbortParentCascadeId = nextParentCascadeId;
+      alertEl._agLsAbortChildCascadeId = nextChildCascadeId;
+      alertEl._agLsAbortStuckPhase = nextStuckPhase;
+      alertEl._agLsAbortInvokeStepIndex = nextInvokeStepIndex;
+      alertEl._agLsAbortReverifyFailed = isSubagentAbortFailed;
       alertEl._agLsRestartLabel = restartLabel;
       alertEl._agLsRestartingLabel = restartingLabel;
+      alertEl._agLsAbortLabel = abortSubagentLabel;
+      alertEl._agLsAbortingLabel = abortingSubagentLabel;
+      alertEl._agLsAbortOkText = String(copy.abortSubagentOk || 'Targeted subagent abort sent. Verifying parent recovery...');
+      alertEl._agLsAbortFailText = String(copy.abortSubagentFail || 'Failed to abort stuck subagent. You can hot-restart the language server.');
+      alertEl._agLsCancelStepsUnsupportedText = String(copy.cancelStepsUnsupported || 'This host version does not support canceling a pending step; please use Hot Restart Server.');
       alertEl._agLsRestartOkText = String(copy.restartOk || 'Language server restarted. Retry sending or start a new chat.');
       alertEl._agLsRestartFailText = String(copy.restartFail || 'Failed to hot-restart language server. Retry or restart the app manually.');
       alertEl._agLsMutedToastText = typeof copy.mutedToast === 'string' ? copy.mutedToast : '';
@@ -2605,6 +2961,8 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
     dismissFeedbackToast,
     showLsHealthAlertBanner,
     dismissLsHealthAlertBanner,
+    getDisplayedLsHealthAlertMeta,
+    matchesDisplayedLsHealthAlert,
     showSessionErrorAlertBanner,
     dismissSessionErrorAlertBanner,
     getTopAlertStackState,
@@ -3432,6 +3790,8 @@ if (typeof module !== 'undefined' && module.exports) {
     dismissFeedbackToast,
     showLsHealthAlertBanner,
     dismissLsHealthAlertBanner,
+    getDisplayedLsHealthAlertMeta,
+    matchesDisplayedLsHealthAlert,
     showSessionErrorAlertBanner,
     dismissSessionErrorAlertBanner,
     getTopAlertStackState,

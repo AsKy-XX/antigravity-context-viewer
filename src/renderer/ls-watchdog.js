@@ -19,6 +19,16 @@ const {
     trajectoryLoadProbeCooldownMs: 15000,
     fleetBgStallMs: 45000,
     fleetBgProbeCooldownMs: 30000,
+    compactPreCheckpointGraceMs: 50000,
+    compactActiveCheckpointMaxMs: 240000,
+    compactRpcHeartbeatMs: 30000,
+    compactTtlMs: 300000,
+    maxCompactingCascades: 16,
+    subagentStartMinMs: 45000,
+    subagentStartMaxAgeMs: 1800000,
+    subagentAbortReverifyMs: 15000,
+    recoveryBackoffMs: [10000, 20000, 40000, 60000],
+    activeAlertRecoveryTtlMs: 300000,
     dismissSuppressMs: 120000,
     wsInFlightTtlMs: 45000,
     pendingSendMaxAgeMs: 300000,
@@ -428,6 +438,47 @@ const {
     return false;
   }
 
+  function hasStalledZeroStepSubagentInHostLive(hostLive, nowMs, minAgeMs, maxAgeMs) {
+    const rawSummaries = hostLive?.rawSummaries;
+    if (!rawSummaries || typeof rawSummaries !== 'object') return false;
+    const runningSet = hostLive?.runningIds instanceof Set ? hostLive.runningIds : null;
+    for (const [rawId, info] of Object.entries(rawSummaries)) {
+      if (!info || typeof info !== 'object' || info.annotations?.archived === true) continue;
+      if (!isHostSummarySubagent(info)) continue;
+      const steps = Number(info.stepCount ?? info.numTotalSteps);
+      if (!Number.isFinite(steps) || steps !== 0) continue;
+      const stStr = String(info.status ?? '').trim().toUpperCase();
+      if (/CANCELED|CANCELLED|ERROR|FAILED|INTERRUPTED|KILLED|ABORTED/i.test(stStr)) continue;
+      const createdMs = Date.parse(info.createdTime || info.createdAt || info.lastModifiedTime || '') || 0;
+      if (!(createdMs > 0)) continue;
+      const ageMs = nowMs - createdMs;
+      if (ageMs < minAgeMs || ageMs > maxAgeMs) continue;
+      const tm = info.trajectoryMetadata && typeof info.trajectoryMetadata === 'object'
+        ? info.trajectoryMetadata
+        : (info.trajectory_metadata && typeof info.trajectory_metadata === 'object' ? info.trajectory_metadata : null);
+      const parentRef = normalizeCascadeId(
+        tm?.parentConversationId || tm?.parentCascadeId || tm?.parent_conversation_id || tm?.parent_cascade_id
+        || info.parentConversationId || info.parentCascadeId || info.parent_conversation_id || info.parent_cascade_id || ''
+      );
+      const rootRef = normalizeCascadeId(
+        tm?.rootConversationId || tm?.rootCascadeId || tm?.root_conversation_id || tm?.root_cascade_id
+        || info.rootConversationId || info.rootCascadeId || info.root_conversation_id || info.root_cascade_id || ''
+      );
+      if (runningSet && ((parentRef && runningSet.has(parentRef)) || (rootRef && runningSet.has(rootRef)))) {
+        return true;
+      }
+      if (parentRef) {
+        const pInfo = lookupHostRawSummary(hostLive, parentRef);
+        const pSt = String(pInfo?.status ?? '').trim().toUpperCase();
+        if (pInfo && (pInfo.status === 2 || pInfo.status === 4 || /RUNNING|BUSY|EXECUTING|STREAMING/i.test(pSt))) {
+          return true;
+        }
+      }
+      if (normalizeCascadeId(rawId) && !parentRef && !rootRef) continue;
+    }
+    return false;
+  }
+
   function createLsWatchdogController(deps = {}) {
     const cfg = {
       ...LS_WATCHDOG_DEFAULTS,
@@ -441,9 +492,18 @@ const {
     const checkLsHealth = typeof deps.checkLsHealth === 'function' ? deps.checkLsHealth : async () => null;
     const onAlert = typeof deps.onAlert === 'function' ? deps.onAlert : () => {};
     const onProgressConfirmed = typeof deps.onProgressConfirmed === 'function' ? deps.onProgressConfirmed : () => {};
+    const onAlertRecovered = typeof deps.onAlertRecovered === 'function' ? deps.onAlertRecovered : () => {};
+    const onAlertDiagnosticDowngrade = typeof deps.onAlertDiagnosticDowngrade === 'function' ? deps.onAlertDiagnosticDowngrade : () => {};
+    const onAlertEscalated = typeof deps.onAlertEscalated === 'function' ? deps.onAlertEscalated : () => {};
+    const hasMainAlertPushChannel = deps.hasMainAlertPushChannel === true;
+    const onAutoAbortSubagent = typeof deps.onAutoAbortSubagent === 'function' ? deps.onAutoAbortSubagent : null;
+    const isAutoAbortSubagentEnabled = typeof deps.isAutoAbortSubagentEnabled === 'function' ? deps.isAutoAbortSubagentEnabled : () => false;
 
     const cascadeTracks = new Map();
     const pendingSendSlaByCascade = new Map();
+    const compactingByCascade = new Map();
+    const trackedActiveAlerts = new Map();
+    const pendingSubagentAbortReverify = new Map();
     const dismissedAlerts = new Map();
     const wsInFlightByKey = new Map();
     const socketIds = new WeakMap();
@@ -543,10 +603,268 @@ const {
       return false;
     }
 
-    function emitAlertRespectingDismiss(payload) {
+    function makeAlertAnchorKey(payload) {
+      if (!payload || typeof payload !== 'object') return 'global:unknown';
+      if (typeof payload.anchorKey === 'string' && payload.anchorKey.trim()) {
+        return payload.anchorKey.trim();
+      }
+      const kind = String(payload.kind || '').trim();
+      if (kind === 'ls_rpc_unresponsive') return 'global:ls_rpc';
+      if (kind === 'fleet_sessions_stalled' || payload.scope === 'multi_session_fleet') return 'global:fleet';
+      if (kind === 'subagent_startup_stalled') {
+        const subKey = normalizeCascadeId(payload.abortableChildCascadeId || payload.cascadeId || payload.parentCascadeId || '');
+        return subKey ? `subagent:${subKey}` : 'subagent:unknown';
+      }
+      const cid = normalizeCascadeId(payload.cascadeId || '');
+      if (cid) return `cascade:${cid}`;
+      return `global:${kind || 'unknown'}`;
+    }
+
+    function trackActiveAlert(payload, ctx = {}) {
+      if (!payload || typeof payload !== 'object' || payload.cleared === true) return null;
+      const now = nowFn();
+      const anchorKey = makeAlertAnchorKey(payload);
+      const cid = normalizeCascadeId(payload.cascadeId || '');
+      const existing = trackedActiveAlerts.get(anchorKey);
+      const track = cid ? cascadeTracks.get(cid) : null;
+      const baselineStepCount = payload.baselineStepCount !== null && payload.baselineStepCount !== undefined && Number.isFinite(Number(payload.baselineStepCount))
+        ? Number(payload.baselineStepCount)
+        : (ctx.baselineStepCount !== null && ctx.baselineStepCount !== undefined && Number.isFinite(Number(ctx.baselineStepCount))
+          ? Number(ctx.baselineStepCount)
+          : (track ? track.lastStepCount : (existing ? existing.baselineStepCount : null)));
+      const baselineStepSig = typeof payload.baselineStepSig === 'string' && payload.baselineStepSig
+        ? payload.baselineStepSig
+        : (typeof ctx.baselineStepSig === 'string' && ctx.baselineStepSig
+          ? ctx.baselineStepSig
+          : (track?.lastStepSignature || existing?.baselineStepSig || ''));
+      const baselineProgressSig = typeof ctx.baselineProgressSig === 'string' && ctx.baselineProgressSig
+        ? ctx.baselineProgressSig
+        : (track?.activeSig || existing?.baselineProgressSig || '');
+      const rec = {
+        anchorKey,
+        alertId: String(payload.id || existing?.alertId || ''),
+        kind: String(payload.kind || ''),
+        matchedPattern: String(payload.matchedPattern || existing?.matchedPattern || ''),
+        cascadeId: cid,
+        parentCascadeId: normalizeCascadeId(payload.parentCascadeId || existing?.parentCascadeId || ''),
+        rootCascadeId: normalizeCascadeId(payload.rootCascadeId || existing?.rootCascadeId || ''),
+        jumpCascadeId: normalizeCascadeId(payload.jumpCascadeId || payload.rootCascadeId || payload.parentCascadeId || cid || ''),
+        abortableChildCascadeId: normalizeCascadeId(payload.abortableChildCascadeId || ''),
+        stuckPhase: String(payload.stuckPhase || existing?.stuckPhase || ''),
+        invokeStepIndex: parseNonNegativeStepIndex(payload.invokeStepIndex) ?? (existing?.invokeStepIndex ?? null),
+        parentStepCount: payload.parentStepCount !== null && payload.parentStepCount !== undefined && Number.isFinite(Number(payload.parentStepCount)) ? Number(payload.parentStepCount) : (existing?.parentStepCount ?? null),
+        stalledCascadeIds: Array.isArray(payload.stalledCascadeIds) ? payload.stalledCascadeIds.slice(0, 12) : (existing?.stalledCascadeIds || []),
+        baselineStepCount,
+        baselineStepSig,
+        baselineProgressSig,
+        previousRouteId: normalizeCascadeId(payload.previousRouteId || pendingStartCascade?.previousRouteId || existing?.previousRouteId || ''),
+        sentAtMs: payload.sentAtMs !== null && payload.sentAtMs !== undefined && Number.isFinite(Number(payload.sentAtMs)) && Number(payload.sentAtMs) > 0 ? Number(payload.sentAtMs) : (existing?.sentAtMs || now),
+        detectedAt: payload.detectedAt !== null && payload.detectedAt !== undefined && Number.isFinite(Number(payload.detectedAt)) && Number(payload.detectedAt) > 0 ? Number(payload.detectedAt) : now,
+        lastRecoveryCheckAt: existing ? existing.lastRecoveryCheckAt : now,
+        backoffIdx: existing && existing.kind === String(payload.kind || '') ? existing.backoffIdx : 0,
+        rpcConsecutivePasses: 0,
+        idleEvidenceChecked: false,
+        lastSeenAt: now
+      };
+      trackedActiveAlerts.set(anchorKey, rec);
+      pruneBoundedMap(trackedActiveAlerts, 16, anchorKey);
+      return rec;
+    }
+
+    function parseNonNegativeStepIndex(rawValue) {
+      if (typeof rawValue === 'number') {
+        return Number.isInteger(rawValue) && rawValue >= 0 ? rawValue : null;
+      }
+      if (typeof rawValue === 'string') {
+        const trimmed = rawValue.trim();
+        if (!trimmed || !/^\d+$/.test(trimmed)) return null;
+        const parsed = Number(trimmed);
+        return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+      }
+      return null;
+    }
+
+    function clearTrackedAlertAsRecovered(anchorKey, reason = 'recovered') {
+      const rec = trackedActiveAlerts.get(anchorKey);
+      if (!rec) return false;
+      trackedActiveAlerts.delete(anchorKey);
+      const clearPayload = {
+        cleared: true,
+        reason,
+        alertId: rec.alertId || undefined,
+        anchorKey: rec.anchorKey,
+        kind: rec.kind,
+        ...(rec.cascadeId ? { cascadeId: rec.cascadeId } : {})
+      };
+      try { onAlert(clearPayload); } catch { }
+      try { onAlertRecovered(clearPayload); } catch { }
+      return true;
+    }
+
+    function downgradeTrackedAlertToDiagnostic(rec) {
+      if (!rec) return;
+      const now = nowFn();
+      const diagAlert = {
+        id: rec.alertId || `ls-diag-${now}`,
+        anchorKey: rec.anchorKey,
+        cleared: false,
+        kind: 'stalled_turn_ended_without_reply',
+        matchedPattern: 'stalled_turn_ended_without_reply',
+        cascadeId: rec.cascadeId,
+        jumpCascadeId: rec.jumpCascadeId || rec.cascadeId,
+        detectedAt: now
+      };
+      trackedActiveAlerts.set(rec.anchorKey, {
+        ...rec,
+        kind: 'stalled_turn_ended_without_reply',
+        matchedPattern: 'stalled_turn_ended_without_reply',
+        idleEvidenceChecked: true,
+        detectedAt: now,
+        lastSeenAt: now
+      });
+      try { onAlert(diagAlert); } catch { }
+      try { onAlertDiagnosticDowngrade(diagAlert); } catch { }
+    }
+
+    function noteAlertExternalCleared(clearPayload = {}) {
+      if (!clearPayload || typeof clearPayload !== 'object') return false;
+      const reason = String(clearPayload.reason || '');
+      if (reason === 'ls_restarted' || reason === 'watchdog_disabled') {
+        trackedActiveAlerts.clear();
+        pendingSubagentAbortReverify.clear();
+        return true;
+      }
+      const targetAnchor = typeof clearPayload.anchorKey === 'string' ? clearPayload.anchorKey.trim() : '';
+      if (targetAnchor && trackedActiveAlerts.has(targetAnchor)) {
+        trackedActiveAlerts.delete(targetAnchor);
+        return true;
+      }
+      const targetId = typeof clearPayload.alertId === 'string' ? clearPayload.alertId.trim() : '';
+      const targetKind = String(clearPayload.kind || '');
+      const targetCid = normalizeCascadeId(clearPayload.cascadeId || '');
+      let removed = false;
+      for (const [k, rec] of Array.from(trackedActiveAlerts.entries())) {
+        const hitId = Boolean(targetId && rec.alertId && rec.alertId === targetId);
+        const hitKindCid = Boolean(
+          targetKind && rec.kind === targetKind && (!targetCid || rec.cascadeId === targetCid)
+        );
+        if (hitId || hitKindCid) {
+          trackedActiveAlerts.delete(k);
+          removed = true;
+        }
+      }
+      return removed;
+    }
+
+    function trackSubagentAbortReverify(alertPayload, opts = {}) {
+      if (!alertPayload || typeof alertPayload !== 'object') return null;
+      const now = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : nowFn();
+      const childCid = normalizeCascadeId(alertPayload.abortableChildCascadeId || alertPayload.cascadeId || '');
+      const parentCid = normalizeCascadeId(alertPayload.parentCascadeId || '');
+      const key = childCid || parentCid;
+      if (!key) return null;
+      const anchorKey = makeAlertAnchorKey(alertPayload);
+      const rec = {
+        key,
+        anchorKey,
+        alertPayload: { ...alertPayload },
+        childCascadeId: childCid,
+        parentCascadeId: parentCid,
+        baselineParentSteps: alertPayload.parentStepCount !== null && alertPayload.parentStepCount !== undefined && Number.isFinite(Number(alertPayload.parentStepCount)) ? Number(alertPayload.parentStepCount) : null,
+        startedAtMs: now,
+        deadlineAtMs: now + cfg.subagentAbortReverifyMs,
+        lastProbeAt: 0,
+        lastSeenAt: now
+      };
+      pendingSubagentAbortReverify.set(key, rec);
+      pruneBoundedMap(pendingSubagentAbortReverify, 8, key);
+      return rec;
+    }
+
+    function noteCompactingBegin(rawCascadeId, opts = {}) {
+      const cid = normalizeCascadeId(rawCascadeId || '');
+      if (!cid) return null;
+      const now = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : nowFn();
+      const prev = compactingByCascade.get(cid);
+      const entry = {
+        cascadeId: cid,
+        startedAtMs: prev ? Math.min(prev.startedAtMs, now) : now,
+        hasAppendedPrompt: Boolean(opts.hasAppendedPrompt || prev?.hasAppendedPrompt),
+        sawCheckpoint: Boolean(prev?.sawCheckpoint),
+        checkpointCompletedAtMs: prev ? Number(prev.checkpointCompletedAtMs || 0) : 0,
+        lastHeartbeatAt: prev ? Number(prev.lastHeartbeatAt || now) : now,
+        lastSeenAt: now
+      };
+      compactingByCascade.set(cid, entry);
+      pruneBoundedMap(compactingByCascade, cfg.maxCompactingCascades, cid);
+      pendingSendSlaByCascade.delete(cid);
+      cascadeTracks.delete(cid);
+      const cAnchor = `cascade:${cid}`;
+      const existingAlert = trackedActiveAlerts.get(cAnchor);
+      if (existingAlert && existingAlert.kind !== 'stalled_turn_ended_without_reply') {
+        clearTrackedAlertAsRecovered(cAnchor, 'compacting');
+      }
+      return entry;
+    }
+
+    function noteCompactingEnd(rawCascadeId, opts = {}) {
+      const cid = normalizeCascadeId(rawCascadeId || '');
+      if (!cid) return false;
+      const prev = compactingByCascade.get(cid);
+      compactingByCascade.delete(cid);
+      const now = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : nowFn();
+      const hasFollowup = Boolean(opts.hasAppendedPrompt || prev?.hasAppendedPrompt || opts.stillRunning);
+      if (hasFollowup) {
+        const phase2Start = Number.isFinite(Number(opts.completedAtMs)) && Number(opts.completedAtMs) > 0
+          ? Number(opts.completedAtMs)
+          : now;
+        const track = cascadeTracks.get(cid);
+        if (track) {
+          track.sinceMs = phase2Start;
+          track.lastProgressAt = now;
+          track.initialProbeDone = true;
+          track.waitingModelTtft = true;
+          track.requiredThresholdMs = cfg.modelWaitStallThresholdMs;
+          track.lastProbeAt = 0;
+          track.lastProbeStalledMs = 0;
+          track.lastSeenAt = now;
+        } else {
+          cascadeTracks.set(cid, {
+            cid,
+            activeSig: '',
+            summarySig: '',
+            parkedBgSummarySig: '',
+            sinceMs: phase2Start,
+            lastProgressAt: now,
+            lastStepCount: Number.isFinite(Number(opts.stepCount)) ? Number(opts.stepCount) : 0,
+            lastStepSignature: typeof opts.stepSig === 'string' ? opts.stepSig : '',
+            lastInputStepSig: typeof opts.stepSig === 'string' ? opts.stepSig : '',
+            lastProbeAt: 0,
+            lastProbeStalledMs: 0,
+            initialProbeDone: true,
+            waitingModelTtft: true,
+            requiredThresholdMs: cfg.modelWaitStallThresholdMs,
+            lastSeenAt: now,
+            alertedKind: null
+          });
+          pruneBoundedMap(cascadeTracks, cfg.maxTrackedCascades, cid);
+        }
+      }
+      return Boolean(prev);
+    }
+
+    function emitAlertRespectingDismiss(payload, emitOpts = {}) {
       if (!payload || typeof payload !== 'object') return false;
       if (payload.cleared !== true && isSuppressed()) return false;
       if (isAlertDismissed(payload)) return false;
+      if (payload.cleared !== true) {
+        trackActiveAlert(payload);
+        if (hasMainAlertPushChannel && emitOpts?.emittedByMain === true) {
+          return true;
+        }
+      } else {
+        noteAlertExternalCleared(payload);
+      }
       onAlert(payload);
       return true;
     }
@@ -559,6 +877,8 @@ const {
       }
       dismissedAlerts.set(makeAlertDedupeKey(payload), now + cfg.dismissSuppressMs);
       pruneBoundedMap(dismissedAlerts, 32);
+      const anchorKey = makeAlertAnchorKey(payload);
+      trackedActiveAlerts.delete(anchorKey);
     }
 
     function noteStartCascadeBegin(opts = {}) {
@@ -616,6 +936,18 @@ const {
           inFlight: opts.rpcInFlight !== false
         });
         return null;
+      }
+      if (compactingByCascade.has(cid)) {
+        const cRec = compactingByCascade.get(cid);
+        if (cRec && (now - cRec.startedAtMs) >= 0 && (now - cRec.startedAtMs) < 1500) {
+          return null;
+        }
+        compactingByCascade.delete(cid);
+      }
+      const diagAnchor = `cascade:${cid}`;
+      const diagRec = trackedActiveAlerts.get(diagAnchor);
+      if (diagRec && diagRec.kind === 'stalled_turn_ended_without_reply') {
+        clearTrackedAlertAsRecovered(diagAnchor, 'new_user_message');
       }
       const prev = pendingSendSlaByCascade.get(cid);
       let stage = String(opts.stage || (prev?.stage || 'dispatched')).toLowerCase();
@@ -828,6 +1160,11 @@ const {
       if (cid) {
         cascadeTracks.delete(cid);
         pendingSendSlaByCascade.delete(cid);
+        compactingByCascade.delete(cid);
+        const cAnchor = `cascade:${cid}`;
+        if (trackedActiveAlerts.has(cAnchor)) {
+          clearTrackedAlertAsRecovered(cAnchor, 'user_canceled');
+        }
       } else {
         pendingStartCascade = null;
       }
@@ -857,6 +1194,9 @@ const {
       stateEpoch += 1;
       cascadeTracks.clear();
       pendingSendSlaByCascade.clear();
+      compactingByCascade.clear();
+      trackedActiveAlerts.clear();
+      pendingSubagentAbortReverify.clear();
       dismissedAlerts.clear();
       wsInFlightByKey.clear();
       ws1006Timestamps = [];
@@ -876,6 +1216,11 @@ const {
         entry.waitingModelTtft = false;
         entry.requiredThresholdMs = cfg.confirmThresholdMs;
         entry.lastSeenAt = now;
+      }
+      for (const cRec of compactingByCascade.values()) {
+        cRec.startedAtMs = now;
+        cRec.lastHeartbeatAt = now;
+        cRec.lastSeenAt = now;
       }
       if (pendingStartCascade) {
         pendingStartCascade.startedAtMs = now;
@@ -1076,6 +1421,10 @@ const {
         expectedRunning: true
       }, (res) => {
         const cur = pendingSendSlaByCascade.get(cid);
+        if (res.state === 'compacting' || res.compacting === true) {
+          noteCompactingBegin(cid, { nowMs: nowFn() });
+          return;
+        }
         if (res.state === 'progressing' || res.state === 'active_child_process' || res.state === 'waiting_for_user' || res.state === 'waiting_async_task' || res.state === 'healthy') {
           if (cur) {
             if (res.waitingModelTtft === true) {
@@ -1111,7 +1460,10 @@ const {
         }
         if (res.state === 'executor_input_stalled' || res.state === 'ls_rpc_unresponsive') {
           emitAlertRespectingDismiss({
+            ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+            ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
             kind: res.state,
+            matchedPattern: res.matchedPattern || undefined,
             cascadeId: cid,
             stalledMs: sendStalledMs,
             scope: res.scope,
@@ -1120,10 +1472,387 @@ const {
             lastStepType: res.lastStepType,
             detectedAt: nowFn(),
             cleared: false
-          });
+          }, { emittedByMain: res.emittedByMain === true });
         }
       });
       return { action: isActive ? 'probed_send_sla' : 'probed_bg_send_sla', cascadeId: cid, stalledMs: sendStalledMs, stage: reqStage };
+    }
+
+    function handleSubagentStartupAlertResult(res, fallbackStalledMs) {
+      const alertPayload = {
+        ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+        ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
+        kind: 'subagent_startup_stalled',
+        matchedPattern: res.stuckPhase === 'pre_spawn' ? 'subagent_pre_spawn_stalled' : 'subagent_child_zero_step_stalled',
+        stuckPhase: res.stuckPhase || (res.abortableChildCascadeId ? 'child_zero_step' : 'pre_spawn'),
+        cascadeId: res.cascadeId,
+        abortableChildCascadeId: res.abortableChildCascadeId ?? null,
+        parentCascadeId: res.parentCascadeId || '',
+        rootCascadeId: res.rootCascadeId || res.parentCascadeId || '',
+        jumpCascadeId: res.jumpCascadeId || res.rootCascadeId || res.parentCascadeId || res.cascadeId,
+        invokeStepIndex: parseNonNegativeStepIndex(res.invokeStepIndex),
+        parentStepCount: Number.isFinite(Number(res.parentStepCount)) ? Number(res.parentStepCount) : null,
+        siblingActiveCount: Number.isFinite(Number(res.siblingActiveCount)) ? Number(res.siblingActiveCount) : 0,
+        stalledMs: Number.isFinite(Number(res.stalledMs)) ? Number(res.stalledMs) : fallbackStalledMs,
+        scope: 'subagent_startup',
+        stalledCount: 1,
+        stalledCascadeIds: Array.isArray(res.stalledCascadeIds) ? res.stalledCascadeIds : [res.cascadeId],
+        lastStepType: res.lastStepType,
+        detectedAt: nowFn(),
+        cleared: false
+      };
+      if (
+        alertPayload.stuckPhase === 'child_zero_step'
+        && alertPayload.abortableChildCascadeId
+        && isAutoAbortSubagentEnabled()
+        && onAutoAbortSubagent
+        && !isAlertDismissed(alertPayload)
+      ) {
+        const revKey = normalizeCascadeId(alertPayload.abortableChildCascadeId);
+        if (revKey && !pendingSubagentAbortReverify.has(revKey)) {
+          trackActiveAlert(alertPayload);
+          trackSubagentAbortReverify(alertPayload);
+          void Promise.resolve(onAutoAbortSubagent(alertPayload)).then((abortRes) => {
+            if (!abortRes || abortRes.ok !== true) {
+              pendingSubagentAbortReverify.delete(revKey);
+              emitAlertRespectingDismiss(alertPayload);
+              if (res.deferredForAutoAbort === true) {
+                try { onAlertEscalated(alertPayload); } catch { }
+              }
+            }
+          }).catch(() => {
+            pendingSubagentAbortReverify.delete(revKey);
+            emitAlertRespectingDismiss(alertPayload);
+            if (res.deferredForAutoAbort === true) {
+              try { onAlertEscalated(alertPayload); } catch { }
+            }
+          });
+          return;
+        }
+      }
+      emitAlertRespectingDismiss(alertPayload, { emittedByMain: res.emittedByMain === true });
+    }
+
+    function evaluateActiveAlertsRecovery(snapshot, now) {
+      if (trackedActiveAlerts.size === 0 && pendingSubagentAbortReverify.size === 0) {
+        return null;
+      }
+      const activeCid = normalizeCascadeId(snapshot.activeRouteId || '');
+      const hostLive = snapshot.hostLive || null;
+      const isDocHidden = snapshot.documentHidden === true;
+      const backoffSteps = Array.isArray(cfg.recoveryBackoffMs) && cfg.recoveryBackoffMs.length > 0
+        ? cfg.recoveryBackoffMs
+        : [10000, 20000, 40000, 60000];
+
+      for (const [revKey, rev] of Array.from(pendingSubagentAbortReverify.entries())) {
+        const cInfo = rev.childCascadeId ? lookupHostRawSummary(hostLive, rev.childCascadeId) : null;
+        const pInfo = rev.parentCascadeId ? lookupHostRawSummary(hostLive, rev.parentCascadeId) : null;
+        const pStepsNow = Number.isFinite(Number(pInfo?.stepCount)) ? Number(pInfo.stepCount) : null;
+        const cStepsNow = Number.isFinite(Number(cInfo?.stepCount)) ? Number(cInfo.stepCount) : null;
+        const pNotRunning = Boolean(hostLive?.hasHostStore && rev.parentCascadeId && !hostLive.runningIds?.has?.(rev.parentCascadeId));
+        const pAdvanced = Boolean(
+          pNotRunning || (rev.baselineParentSteps !== null && pStepsNow !== null && pStepsNow > rev.baselineParentSteps)
+        );
+        if ((cStepsNow !== null && cStepsNow > 0) || pAdvanced) {
+          pendingSubagentAbortReverify.delete(revKey);
+          clearTrackedAlertAsRecovered(rev.anchorKey, pAdvanced ? 'subagent_aborted_and_parent_unblocked' : 'subagent_started');
+          continue;
+        }
+        if (now >= rev.deadlineAtMs) {
+          pendingSubagentAbortReverify.delete(revKey);
+          const escalated = {
+            ...rev.alertPayload,
+            abortReverifyFailed: true,
+            detectedAt: now,
+            cleared: false
+          };
+          trackActiveAlert(escalated);
+          try { onAlert(escalated); } catch { }
+          try { onAlertEscalated(escalated); } catch { }
+          continue;
+        }
+        if (!probeInFlight && (rev.lastProbeAt === 0 || (now - rev.lastProbeAt) >= 5000)) {
+          rev.lastProbeAt = now;
+          launchProbe({
+            probeMode: 'recovery_ping',
+            alertKind: 'subagent_startup_stalled',
+            cascadeId: rev.childCascadeId || rev.parentCascadeId,
+            parentCascadeId: rev.parentCascadeId,
+            parentStepCount: rev.baselineParentSteps,
+            stuckPhase: rev.alertPayload.stuckPhase || 'child_zero_step',
+            expectedRunning: false
+          }, (res) => {
+            if (res.recovered === true) {
+              pendingSubagentAbortReverify.delete(revKey);
+              clearTrackedAlertAsRecovered(rev.anchorKey, res.reason || 'subagent_aborted_and_parent_unblocked');
+            }
+          });
+          return { action: 'reverify_subagent_abort', key: revKey };
+        }
+      }
+
+      for (const [anchorKey, rec] of Array.from(trackedActiveAlerts.entries())) {
+        if ((now - rec.detectedAt) > cfg.activeAlertRecoveryTtlMs) {
+          trackedActiveAlerts.delete(anchorKey);
+          continue;
+        }
+        if (rec.kind === 'stalled_turn_ended_without_reply') {
+          continue;
+        }
+        if (rec.kind === 'start_confirmation_timed_out') {
+          const prevStartRoute = rec.previousRouteId || pendingStartCascade?.previousRouteId || '';
+          const navigatedToNewSession = Boolean(
+            activeCid && (
+              (prevStartRoute && activeCid !== prevStartRoute)
+              || (!prevStartRoute && !pendingStartCascade && (now - rec.detectedAt) > 2000)
+            )
+          );
+          if (navigatedToNewSession) {
+            clearTrackedAlertAsRecovered(anchorKey, 'new_session_created');
+            continue;
+          }
+          if (!isDocHidden && !probeInFlight) {
+            const delay = backoffSteps[Math.min(rec.backoffIdx, backoffSteps.length - 1)];
+            if ((now - rec.lastRecoveryCheckAt) >= delay) {
+              rec.lastRecoveryCheckAt = now;
+              rec.backoffIdx = Math.min(rec.backoffIdx + 1, backoffSteps.length - 1);
+              launchProbe({
+                probeMode: 'recovery_ping',
+                alertKind: 'start_confirmation_timed_out',
+                sentAtMs: rec.sentAtMs,
+                expectedRunning: false
+              }, (res) => {
+                if (res.recovered === true) clearTrackedAlertAsRecovered(anchorKey, res.reason || 'new_session_created');
+              });
+              return { action: 'recovery_ping', anchorKey, kind: rec.kind };
+            }
+          }
+          continue;
+        }
+
+        if (rec.kind === 'ls_rpc_unresponsive') {
+          if (!isDocHidden && !probeInFlight) {
+            const delay = backoffSteps[Math.min(rec.backoffIdx, backoffSteps.length - 1)];
+            if ((now - rec.lastRecoveryCheckAt) >= delay) {
+              rec.lastRecoveryCheckAt = now;
+              rec.backoffIdx = Math.min(rec.backoffIdx + 1, backoffSteps.length - 1);
+              launchProbe({
+                probeMode: 'recovery_ping',
+                alertKind: 'ls_rpc_unresponsive',
+                matchedPattern: rec.matchedPattern,
+                expectedRunning: false
+              }, (res) => {
+                const cur = trackedActiveAlerts.get(anchorKey);
+                if (!cur) return;
+                if (res.rpcCheckPassed === true) {
+                  cur.rpcConsecutivePasses += 1;
+                  if (cur.rpcConsecutivePasses >= 2) {
+                    clearTrackedAlertAsRecovered(anchorKey, 'recovered');
+                  }
+                } else {
+                  cur.rpcConsecutivePasses = 0;
+                }
+              });
+              return { action: 'recovery_ping', anchorKey, kind: rec.kind };
+            }
+          }
+          continue;
+        }
+
+        if (rec.kind === 'fleet_sessions_stalled') {
+          if (!isDocHidden && !probeInFlight) {
+            const delay = backoffSteps[Math.min(rec.backoffIdx, backoffSteps.length - 1)];
+            if ((now - rec.lastRecoveryCheckAt) >= delay) {
+              rec.lastRecoveryCheckAt = now;
+              rec.backoffIdx = Math.min(rec.backoffIdx + 1, backoffSteps.length - 1);
+              launchProbe({
+                probeMode: 'recovery_ping',
+                alertKind: 'fleet_sessions_stalled',
+                stalledCascadeIds: rec.stalledCascadeIds,
+                expectedRunning: false
+              }, (res) => {
+                const cur = trackedActiveAlerts.get(anchorKey);
+                if (!cur) return;
+                if (res.recovered === true) {
+                  clearTrackedAlertAsRecovered(anchorKey, res.reason || 'fleet_recovered');
+                } else if (res.downgradeToSingle) {
+                  trackedActiveAlerts.delete(anchorKey);
+                  if (hasMainAlertPushChannel && res.syncedByMain === true) {
+                    trackActiveAlert({
+                      kind: 'background_session_stalled',
+                      cascadeId: res.downgradeToSingle,
+                      scope: 'background_session',
+                      stalledCount: 1,
+                      stalledCascadeIds: [res.downgradeToSingle],
+                      detectedAt: nowFn(),
+                      cleared: false
+                    });
+                  } else {
+                    try {
+                      onAlert({
+                        cleared: true,
+                        reason: 'fleet_downgraded_single',
+                        alertId: cur.alertId,
+                        anchorKey,
+                        kind: 'fleet_sessions_stalled'
+                      });
+                    } catch { }
+                    emitAlertRespectingDismiss({
+                      kind: 'background_session_stalled',
+                      cascadeId: res.downgradeToSingle,
+                      scope: 'background_session',
+                      stalledCount: 1,
+                      stalledCascadeIds: [res.downgradeToSingle],
+                      detectedAt: nowFn(),
+                      cleared: false
+                    });
+                  }
+                } else if (Array.isArray(res.remainingStalledIds) && res.remainingStalledIds.length >= 2) {
+                  cur.stalledCascadeIds = res.remainingStalledIds;
+                }
+              });
+              return { action: 'recovery_ping', anchorKey, kind: rec.kind };
+            }
+          }
+          continue;
+        }
+
+        if (rec.kind === 'subagent_startup_stalled') {
+          const childInfo = rec.abortableChildCascadeId ? lookupHostRawSummary(hostLive, rec.abortableChildCascadeId) : null;
+          const childStepsNow = Number.isFinite(Number(childInfo?.stepCount)) ? Number(childInfo.stepCount) : null;
+          if (childStepsNow !== null && childStepsNow > 0) {
+            clearTrackedAlertAsRecovered(anchorKey, 'subagent_started');
+            continue;
+          }
+          const parentInfo = rec.parentCascadeId ? lookupHostRawSummary(hostLive, rec.parentCascadeId) : null;
+          const parentStepsNow = Number.isFinite(Number(parentInfo?.stepCount)) ? Number(parentInfo.stepCount) : null;
+          if (rec.parentStepCount !== null && parentStepsNow !== null && parentStepsNow > rec.parentStepCount) {
+            clearTrackedAlertAsRecovered(anchorKey, 'parent_unblocked');
+            continue;
+          }
+          if (!isDocHidden && !probeInFlight) {
+            const delay = backoffSteps[Math.min(rec.backoffIdx, backoffSteps.length - 1)];
+            if ((now - rec.lastRecoveryCheckAt) >= delay) {
+              rec.lastRecoveryCheckAt = now;
+              rec.backoffIdx = Math.min(rec.backoffIdx + 1, backoffSteps.length - 1);
+              launchProbe({
+                probeMode: 'recovery_ping',
+                alertKind: 'subagent_startup_stalled',
+                cascadeId: rec.abortableChildCascadeId || rec.cascadeId,
+                parentCascadeId: rec.parentCascadeId,
+                parentStepCount: rec.parentStepCount,
+                stuckPhase: rec.stuckPhase,
+                expectedRunning: false
+              }, (res) => {
+                if (res.recovered === true) {
+                  clearTrackedAlertAsRecovered(anchorKey, res.reason || 'subagent_started');
+                }
+              });
+              return { action: 'recovery_ping', anchorKey, kind: rec.kind };
+            }
+          }
+          continue;
+        }
+
+        if (
+          rec.kind === 'silent_turn_stalled' ||
+          rec.kind === 'background_session_stalled' ||
+          rec.kind === 'executor_input_stalled'
+        ) {
+          const cid = rec.cascadeId;
+          if (!cid) continue;
+          if (compactingByCascade.has(cid)) {
+            clearTrackedAlertAsRecovered(anchorKey, 'compacting');
+            continue;
+          }
+          if (hostLive?.hasHostStore) {
+            const sumInfo = lookupHostRawSummary(hostLive, cid);
+            const sumSteps = Number.isFinite(Number(sumInfo?.stepCount)) ? Number(sumInfo.stepCount) : null;
+            const isHostRunning = Boolean(hostLive.runningIds?.has?.(cid));
+            const isHostWaiting = Boolean(hostLive.waitingIds?.has?.(cid));
+            const isHostCanceling = Boolean(hostLive.cancelingIds?.has?.(cid));
+            const isHostAsyncWaiting = isHostSummaryWaitingAsync(sumInfo, now, hostLive, cid, cfg.fleetBgStallMs);
+            if (isHostCanceling) {
+              clearTrackedAlertAsRecovered(anchorKey, 'user_canceled');
+              continue;
+            }
+            if (isHostWaiting || isHostAsyncWaiting) {
+              clearTrackedAlertAsRecovered(anchorKey, isHostWaiting ? 'waiting_for_user' : 'waiting_async_task');
+              continue;
+            }
+            const activeSigAdvanced = Boolean(
+              cid === activeCid &&
+              snapshot.scanHydrated !== false &&
+              rec.baselineProgressSig &&
+              snapshot.progressSig &&
+              snapshot.progressSig !== rec.baselineProgressSig
+            );
+            const stepsAdvanced = Boolean(
+              rec.baselineStepCount !== null && sumSteps !== null && sumSteps > rec.baselineStepCount
+            );
+            if (isHostRunning && (stepsAdvanced || activeSigAdvanced)) {
+              clearTrackedAlertAsRecovered(anchorKey, 'progress_resumed');
+              continue;
+            }
+            if (!isHostRunning && !rec.idleEvidenceChecked && !probeInFlight) {
+              rec.idleEvidenceChecked = true;
+              rec.lastRecoveryCheckAt = now;
+              launchProbe({
+                probeMode: 'recovery_ping',
+                alertKind: rec.kind,
+                cascadeId: cid,
+                baselineStepCount: rec.baselineStepCount,
+                baselineStepSig: rec.baselineStepSig,
+                expectedRunning: false
+              }, (res) => {
+                const cur = trackedActiveAlerts.get(anchorKey);
+                if (!cur) return;
+                if (res.recovered === true) {
+                  clearTrackedAlertAsRecovered(anchorKey, res.reason || 'completed_with_output');
+                } else if (res.endedWithoutReply === true) {
+                  downgradeTrackedAlertToDiagnostic(cur);
+                }
+              });
+              return { action: 'recovery_idle_forensics', anchorKey, cascadeId: cid };
+            }
+          } else {
+            if (
+              cid === activeCid &&
+              snapshot.scanHydrated !== false &&
+              ((rec.baselineProgressSig && snapshot.progressSig && snapshot.progressSig !== rec.baselineProgressSig) ||
+                (rec.baselineStepCount !== null && Number.isFinite(Number(snapshot.stepCount)) && Number(snapshot.stepCount) > rec.baselineStepCount))
+            ) {
+              clearTrackedAlertAsRecovered(anchorKey, 'progress_resumed');
+              continue;
+            }
+            if (!isDocHidden && !probeInFlight) {
+              const delay = backoffSteps[Math.min(rec.backoffIdx, backoffSteps.length - 1)];
+              if ((now - rec.lastRecoveryCheckAt) >= delay) {
+                rec.lastRecoveryCheckAt = now;
+                rec.backoffIdx = Math.min(rec.backoffIdx + 1, backoffSteps.length - 1);
+                launchProbe({
+                  probeMode: 'recovery_ping',
+                  alertKind: rec.kind,
+                  cascadeId: cid,
+                  baselineStepCount: rec.baselineStepCount,
+                  baselineStepSig: rec.baselineStepSig,
+                  expectedRunning: false
+                }, (res) => {
+                  const cur = trackedActiveAlerts.get(anchorKey);
+                  if (!cur) return;
+                  if (res.recovered === true) {
+                    clearTrackedAlertAsRecovered(anchorKey, res.reason || 'progress_resumed');
+                  } else if (res.endedWithoutReply === true) {
+                    downgradeTrackedAlertToDiagnostic(cur);
+                  }
+                });
+                return { action: 'recovery_ping', anchorKey, kind: rec.kind };
+              }
+            }
+          }
+        }
+      }
+      return null;
     }
 
     function tick(snapshot = {}) {
@@ -1148,7 +1877,17 @@ const {
       expireStaleWsStreams(now);
 
       const activeCid = normalizeCascadeId(snapshot.activeRouteId || '');
-      const isCompacting = snapshot.isCompacting === true;
+      const nowCompactingRec = activeCid ? compactingByCascade.get(activeCid) : null;
+      if (nowCompactingRec && (now - nowCompactingRec.startedAtMs) > cfg.compactTtlMs) {
+        compactingByCascade.delete(activeCid);
+      }
+      for (const [cKey, cVal] of Array.from(compactingByCascade.entries())) {
+        if ((now - cVal.startedAtMs) > cfg.compactTtlMs) {
+          compactingByCascade.delete(cKey);
+        }
+      }
+      const activeCompactingRec = activeCid ? compactingByCascade.get(activeCid) : null;
+      const isCompacting = Boolean(snapshot.isCompacting === true || activeCompactingRec);
       const hostLive = snapshot.hostLive || null;
       if (!pendingStartCascade && hostLive?.hasHostStore && hostLive.knownIds instanceof Set) {
         lastKnownCascadeIds = normalizeKnownCascadeIdList(hostLive.knownIds);
@@ -1168,11 +1907,14 @@ const {
         }, (res) => {
           if (res.state === 'ls_rpc_unresponsive') {
             emitAlertRespectingDismiss({
+              ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+              ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
               kind: 'ls_rpc_unresponsive',
+              matchedPattern: res.matchedPattern || undefined,
               stalledMs: cfg.sendSlaMs,
               detectedAt: nowFn(),
               cleared: false
-            });
+            }, { emittedByMain: res.emittedByMain === true });
           }
         });
         return { action: 'probed_ws1006_storm', count: ws1006Timestamps.length };
@@ -1231,14 +1973,18 @@ const {
               }
               if (res.state === 'start_confirmation_timed_out' || res.state === 'ls_rpc_unresponsive') {
                 emitAlertRespectingDismiss({
+                  ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+                  ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
                   kind: res.state,
+                  matchedPattern: res.matchedPattern || undefined,
+                  previousRouteId: pendingStartCascade?.previousRouteId || activeCid || '',
                   stalledMs: startStalledMs,
                   scope: res.scope,
                   stalledCount: res.fleetStalledCount || 1,
                   stalledCascadeIds: res.fleetStalledCascadeIds,
                   detectedAt: nowFn(),
                   cleared: false
-                });
+                }, { emittedByMain: res.emittedByMain === true });
               }
             });
             return { action: 'probed_start_cascade_sla', stalledMs: startStalledMs };
@@ -1354,13 +2100,16 @@ const {
                 if (res.state === 'trajectory_load_stalled' || res.state === 'ls_rpc_unresponsive') {
                   if (curLoad) curLoad.alerted = true;
                   emitAlertRespectingDismiss({
+                    ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+                    ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
                     kind: res.state,
+                    matchedPattern: res.matchedPattern || undefined,
                     cascadeId: targetLoadCid,
                     stalledMs: loadStalledMs,
                     scope: res.scope || 'trajectory_loader',
                     detectedAt: nowFn(),
                     cleared: false
-                  });
+                  }, { emittedByMain: res.emittedByMain === true });
                 }
               });
               return { action: 'probed_trajectory_load', cascadeId: activeCid, stalledMs: loadStalledMs };
@@ -1371,6 +2120,111 @@ const {
 
       if (activeCid && isCompacting) {
         cascadeTracks.delete(activeCid);
+        const cRec = activeCompactingRec || noteCompactingBegin(activeCid, { nowMs: now });
+        const compactElapsedMs = Math.max(0, now - cRec.startedAtMs);
+        const hostSaysNotRunningAfterGrace = Boolean(
+          hostLive?.hasHostStore
+          && !hostLive.runningIds?.has?.(activeCid)
+          && !cRec.hasAppendedPrompt
+          && compactElapsedMs >= 5000
+          && snapshot.isCompacting !== true
+        );
+        if (hostSaysNotRunningAfterGrace) {
+          noteCompactingEnd(activeCid, { hasAppendedPrompt: false, stillRunning: false, nowMs: now });
+        } else {
+          const heartbeatDue = (now - Number(cRec.lastHeartbeatAt || cRec.startedAtMs)) >= cfg.compactRpcHeartbeatMs;
+          const preCheckpointExpired = !cRec.sawCheckpoint && compactElapsedMs >= cfg.compactPreCheckpointGraceMs;
+          const activeCheckpointExpired = cRec.sawCheckpoint && compactElapsedMs >= cfg.compactActiveCheckpointMaxMs;
+          if ((heartbeatDue || preCheckpointExpired || activeCheckpointExpired) && !probeInFlight) {
+            cRec.lastHeartbeatAt = now;
+            launchProbe({
+              cascadeId: activeCid,
+              stalledMs: compactElapsedMs,
+              hasAppendedPrompt: Boolean(cRec.hasAppendedPrompt),
+              compactingPhase: cRec.sawCheckpoint ? 'active_checkpoint' : 'pre_checkpoint',
+              ...(observedStepCount !== null ? { lastStepCount: observedStepCount } : {}),
+              lastStepSignature: stepSig,
+              expectedRunning: true
+            }, (res) => {
+              const liveCompact = compactingByCascade.get(activeCid);
+              if (res.state === 'ls_rpc_unresponsive') {
+                emitAlertRespectingDismiss({
+                  ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+                  ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
+                  kind: 'ls_rpc_unresponsive',
+                  matchedPattern: res.matchedPattern || undefined,
+                  cascadeId: activeCid,
+                  stalledMs: compactElapsedMs,
+                  detectedAt: nowFn(),
+                  cleared: false
+                }, { emittedByMain: res.emittedByMain === true });
+                return;
+              }
+              if (res.state === 'compacting' || res.compacting === true) {
+                if (liveCompact) {
+                  if (res.checkpointPhase === 'active_checkpoint') liveCompact.sawCheckpoint = true;
+                  liveCompact.lastHeartbeatAt = nowFn();
+                }
+                return;
+              }
+              if (res.checkpointCompleted === true) {
+                noteCompactingEnd(activeCid, {
+                  hasAppendedPrompt: Boolean(liveCompact?.hasAppendedPrompt || cRec.hasAppendedPrompt),
+                  completedAtMs: res.checkpointCompletedAtMs || nowFn(),
+                  stillRunning: true,
+                  stepCount: res.numTotalSteps,
+                  stepSig: res.observedStepSignature
+                });
+                return;
+              }
+              if (res.state === 'not_running') {
+                noteCompactingEnd(activeCid, {
+                  hasAppendedPrompt: false,
+                  stillRunning: false,
+                  nowMs: nowFn()
+                });
+                return;
+              }
+              if (
+                res.state === 'progressing'
+                || res.state === 'waiting_for_user'
+                || res.state === 'waiting_async_task'
+                || res.state === 'active_child_process'
+              ) {
+                compactingByCascade.delete(activeCid);
+                return;
+              }
+              if (res.state === 'healthy') {
+                noteCompactingEnd(activeCid, {
+                  hasAppendedPrompt: Boolean(liveCompact?.hasAppendedPrompt || cRec.hasAppendedPrompt),
+                  completedAtMs: res.checkpointCompletedAtMs || nowFn(),
+                  stillRunning: true,
+                  stepCount: res.numTotalSteps,
+                  stepSig: res.observedStepSignature
+                });
+                return;
+              }
+              if (res.state === 'silent_turn_stalled') {
+                compactingByCascade.delete(activeCid);
+                emitAlertRespectingDismiss({
+                  ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+                  ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
+                  kind: 'silent_turn_stalled',
+                  matchedPattern: 'compact_checkpoint_stalled',
+                  cascadeId: activeCid,
+                  stalledMs: Number.isFinite(Number(res.stalledMs)) ? Number(res.stalledMs) : compactElapsedMs,
+                  scope: res.scope,
+                  stalledCount: res.stalledCount,
+                  stalledCascadeIds: res.stalledCascadeIds,
+                  lastStepType: res.lastStepType,
+                  detectedAt: nowFn(),
+                  cleared: false
+                }, { emittedByMain: res.emittedByMain === true });
+              }
+            });
+            return { action: 'probed_compacting_heartbeat', cascadeId: activeCid, compactElapsedMs };
+          }
+        }
       } else if (activeCid && !isCompacting) {
         const isExpectedRunning = Boolean(
           snapshot.isExpectedRunning === true
@@ -1548,6 +2402,7 @@ const {
               stalledMs: effectiveProbeStalledMs,
               ...(probeStepCount !== undefined ? { lastStepCount: probeStepCount } : {}),
               lastStepSignature: entry.lastStepSignature || stepSig || '',
+              autoAbortSubagentActive: Boolean(isAutoAbortSubagentEnabled()),
               expectedRunning: true
             }, (res) => {
               const cur = cascadeTracks.get(activeCid);
@@ -1588,22 +2443,35 @@ const {
                 }
                 return;
               }
+              if (res.state === 'compacting' || res.compacting === true) {
+                noteCompactingBegin(activeCid, { nowMs: nowFn() });
+                return;
+              }
+              if (res.state === 'subagent_startup_stalled') {
+                handleSubagentStartupAlertResult(res, stalledMs);
+                return;
+              }
               if (res.state === 'ls_rpc_unresponsive' || (res.state === 'silent_turn_stalled' && canConfirmSilentStall)) {
                 const effectiveKind = (res.state === 'silent_turn_stalled' && res.scope === 'multi_session_fleet' && Number(res.stalledCount || 0) >= 2)
                   ? 'fleet_sessions_stalled'
                   : res.state;
                 if (cur) cur.alertedKind = effectiveKind;
                 emitAlertRespectingDismiss({
+                  ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+                  ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
                   kind: effectiveKind,
+                  matchedPattern: res.matchedPattern || undefined,
                   cascadeId: activeCid,
-                  stalledMs,
+                  baselineStepCount: cur ? cur.lastStepCount : observedStepCount,
+                  baselineStepSig: cur ? cur.lastStepSignature : stepSig,
+                  stalledMs: Number.isFinite(Number(res.stalledMs)) ? Number(res.stalledMs) : stalledMs,
                   scope: res.scope,
                   stalledCount: res.stalledCount,
                   stalledCascadeIds: res.stalledCascadeIds,
                   lastStepType: res.lastStepType,
                   detectedAt: nowFn(),
                   cleared: false
-                });
+                }, { emittedByMain: res.emittedByMain === true });
               }
             });
             return { action: 'probed_active_cascade', cascadeId: activeCid, stalledMs, canConfirmSilentStall };
@@ -1646,8 +2514,14 @@ const {
           bgStalled.push({ entry, bgStalledMs, isSubagent: isHostSummarySubagent(bgSummary) });
         }
       }
+      const hasZeroStepSubagentDue = hasStalledZeroStepSubagentInHostLive(
+        hostLive,
+        now,
+        cfg.subagentStartMinMs,
+        cfg.subagentStartMaxAgeMs
+      );
       if (
-        bgStalled.length > 0
+        (bgStalled.length > 0 || hasZeroStepSubagentDue)
         && !probeInFlight
         && (lastFleetProbeAt === 0 || (now - lastFleetProbeAt) >= cfg.fleetBgProbeCooldownMs)
       ) {
@@ -1659,13 +2533,14 @@ const {
           return b.bgStalledMs - a.bgStalledMs;
         });
         const top = bgStalled.slice(0, 4);
-        const maxBgStalledMs = top.reduce((m, item) => Math.max(m, item.bgStalledMs), 0);
+        const maxBgStalledMs = top.reduce((m, item) => Math.max(m, item.bgStalledMs), hasZeroStepSubagentDue ? cfg.subagentStartMinMs : 0);
         lastFleetProbeAt = now;
         for (const item of top) item.entry.lastProbeAt = now;
         launchProbe({
           probeMode: 'fleet_stalled',
           activeCascadeId: activeCid || undefined,
           stalledMs: maxBgStalledMs,
+          autoAbortSubagentActive: Boolean(isAutoAbortSubagentEnabled()),
           candidates: top.map((item) => ({
             cascadeId: item.entry.cid,
             lastStepCount: item.entry.lastStepCount,
@@ -1674,6 +2549,10 @@ const {
           })),
           expectedRunning: true
         }, (res) => {
+          if (res.state === 'subagent_startup_stalled') {
+            handleSubagentStartupAlertResult(res, maxBgStalledMs);
+            return;
+          }
           const observedSigs = res.observedStepSignatures && typeof res.observedStepSignatures === 'object'
             ? res.observedStepSignatures
             : null;
@@ -1728,9 +2607,13 @@ const {
             const effectiveKind = (res.state === 'silent_turn_stalled' && res.scope === 'background_session')
               ? 'background_session_stalled'
               : res.state;
+            const fallbackCid = top[0]?.entry?.cid || '';
             emitAlertRespectingDismiss({
+              ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+              ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
               kind: effectiveKind,
-              cascadeId: res.cascadeId || top[0].entry.cid,
+              matchedPattern: res.matchedPattern || undefined,
+              cascadeId: res.cascadeId || fallbackCid,
               stalledMs: Number.isFinite(Number(res.stalledMs)) ? Number(res.stalledMs) : maxBgStalledMs,
               scope: res.scope || (effectiveKind === 'background_session_stalled' ? 'background_session' : undefined),
               stalledCount: res.stalledCount || (Array.isArray(res.stalledCascadeIds) ? res.stalledCascadeIds.length : 1),
@@ -1738,11 +2621,14 @@ const {
               lastStepType: res.lastStepType,
               detectedAt: nowFn(),
               cleared: false
-            });
+            }, { emittedByMain: res.emittedByMain === true });
           }
         });
         return { action: 'probed_fleet_background', candidateCount: top.length, stalledMs: maxBgStalledMs };
       }
+
+      const recoveryRes = evaluateActiveAlertsRecovery(snapshot, now);
+      if (recoveryRes) return recoveryRes;
 
       return { action: 'idle' };
     }
@@ -1751,6 +2637,11 @@ const {
       return {
         cascadeTrackCount: cascadeTracks.size,
         cascadeTracks: Array.from(cascadeTracks.values()).map((e) => ({ ...e })),
+        compactingCount: compactingByCascade.size,
+        compactingEntries: Array.from(compactingByCascade.values()).map((e) => ({ ...e })),
+        trackedActiveAlertCount: trackedActiveAlerts.size,
+        trackedActiveAlerts: Array.from(trackedActiveAlerts.values()).map((e) => ({ ...e })),
+        pendingSubagentAbortReverifyCount: pendingSubagentAbortReverify.size,
         pendingStartCascade: pendingStartCascade ? { ...pendingStartCascade } : null,
         pendingRouteLoad: pendingRouteLoad ? { ...pendingRouteLoad } : null,
         pendingSendSlaCount: pendingSendSlaByCascade.size,
@@ -1772,6 +2663,11 @@ const {
       noteStartCascadeSettled,
       noteSendBegin,
       noteSendSettled,
+      noteCompactingBegin,
+      noteCompactingEnd,
+      trackActiveAlert,
+      noteAlertExternalCleared,
+      trackSubagentAbortReverify,
       noteWsStreamStart,
       noteWsStreamCancel,
       noteWsInboundFrame,
