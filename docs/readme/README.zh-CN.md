@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.32 (2026-12-30)</b> · 支持删除已保存自定义模型提供商与清理官方预设配置及密钥 (#657)，新增 32 语种「删除提供商」与「清除配置与密钥」入口，自动回收主模型与多档思考槽位、清理子代理模型路由引用并在应用后永久清除地址、自定义请求头与 API Key；修复 Windows PowerShell 5.1 兜底打开外链在 DETACHED_PROCESS 下静默退出 (#658，感谢 @wlkaqw) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.33 (2026-12-30)</b> · 修复额度倒计时悬停弹出额外白色原生提示框并闪烁 (#659, 感谢 @TimeseekerKK), 移除重复原生 title 并保留 aria-label；修复桌面端通过 Remote Control 查看配对远程设备对话时图片无法预览 (#660, 感谢 @huaqian888), 支持 rc~ 远程会话 ID 与宿主 ReadFile / ReadDir 代理加载；修复 Windows 运行中应用免 TUN 代理遇 app.asar 占用失败、草稿回滚与旧测试状态残留 (#661, 感谢 @China-xiaoluo), 支持锁盘自动暂存退出后延迟补丁、保留失败草稿、绑定 URL 清理旧测试态并新增 32 语种一键填入系统代理 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
