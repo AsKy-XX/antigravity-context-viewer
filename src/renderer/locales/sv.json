@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Frågenavigeringskapsel",
   "ns.group.panelRescue": "Återställning av sidopanel",
   "ns.viewFilter.searchResults": "Sökresultat",
+  "ns.viewFilter.searchResultsTitle": "Sökresultat",
+  "ns.viewFilter.useHostSearch": "Använd klientsökningen för alla inställningar…",
   "topbarUpdatePill.label": "Tillägg ↑ {ver}",
   "topbarUpdatePill.tooltip": "Uppdatering av Context Viewer-tillägget v{ver} tillgänglig (tilläggsuppdatering, inte Antigravity IDE · klicka för att uppdatera)",
   "topbarUpdatePill.dismissAria": "Avfärda påminnelse för den här versionen",

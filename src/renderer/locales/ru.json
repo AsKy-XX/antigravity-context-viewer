@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Капсула навигации по вопросам",
   "ns.group.panelRescue": "Спасение и восстановление боковой панели",
   "ns.viewFilter.searchResults": "Результаты поиска",
+  "ns.viewFilter.searchResultsTitle": "Результаты поиска",
+  "ns.viewFilter.useHostSearch": "Использовать поиск клиента по всем настройкам…",
   "topbarUpdatePill.label": "Плагин ↑ {ver}",
   "topbarUpdatePill.tooltip": "Доступно обновление плагина Context Viewer v{ver} (обновление плагина, не Antigravity IDE · нажмите для просмотра или обновления)",
   "topbarUpdatePill.dismissAria": "Скрыть напоминание для этой версии",

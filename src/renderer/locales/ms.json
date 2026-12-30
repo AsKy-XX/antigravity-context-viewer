@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Kapsul Navigasi Soalan",
   "ns.group.panelRescue": "Pemulihan & Penyelamatan Bar Sisi",
   "ns.viewFilter.searchResults": "Keputusan Carian",
+  "ns.viewFilter.searchResultsTitle": "Keputusan Carian",
+  "ns.viewFilter.useHostSearch": "Gunakan carian klien untuk semua tetapan…",
   "topbarUpdatePill.label": "Pemalam ↑ {ver}",
   "topbarUpdatePill.tooltip": "Kemas kini pemalam Context Viewer v{ver} tersedia (kemas kini pemalam, bukan Antigravity IDE · klik untuk mengemas kini)",
   "topbarUpdatePill.dismissAria": "Abaikan peringatan untuk versi ini",

@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "كبسولة التنقل بين الأسئلة",
   "ns.group.panelRescue": "إنقاذ واستعادة الشريط الجانبي",
   "ns.viewFilter.searchResults": "نتائج البحث",
+  "ns.viewFilter.searchResultsTitle": "نتائج البحث",
+  "ns.viewFilter.useHostSearch": "استخدم بحث العميل لكل الإعدادات…",
   "topbarUpdatePill.label": "إضافة ↑ {ver}",
   "topbarUpdatePill.tooltip": "يتوفر تحديث لإضافة Context Viewer الإصدار v{ver} (تحديث للإضافة وليس لتطبيق Antigravity · انقر للعرض أو التحديث)",
   "topbarUpdatePill.dismissAria": "تجاهل التذكير لهذا الإصدار",

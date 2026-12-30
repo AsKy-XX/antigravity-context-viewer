@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Vraagnavigatie-capsule",
   "ns.group.panelRescue": "Zijbalkherstel & noodhulp",
   "ns.viewFilter.searchResults": "Zoekresultaten",
+  "ns.viewFilter.searchResultsTitle": "Zoekresultaten",
+  "ns.viewFilter.useHostSearch": "Gebruik de clientzoekfunctie voor alle instellingen…",
   "topbarUpdatePill.label": "Plug-in ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer-plug-inupdate v{ver} beschikbaar (plug-inupdate, niet Antigravity IDE · klik om bij te werken)",
   "topbarUpdatePill.dismissAria": "Herinnering voor deze versie negeren",

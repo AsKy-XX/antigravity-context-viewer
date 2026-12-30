@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Capsula di navigazione domande",
   "ns.group.panelRescue": "Ripristino e recupero barra laterale",
   "ns.viewFilter.searchResults": "Risultati della ricerca",
+  "ns.viewFilter.searchResultsTitle": "Risultati della ricerca",
+  "ns.viewFilter.useHostSearch": "Usa la ricerca del client per tutte le impostazioni…",
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Aggiornamento plugin Context Viewer v{ver} disponibile (aggiornamento plugin, non Antigravity IDE · clicca per aggiornare)",
   "topbarUpdatePill.dismissAria": "Ignora promemoria per questa versione",

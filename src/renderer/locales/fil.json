@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Capsule ng Nabigasyon sa Tanong",
   "ns.group.panelRescue": "Pagsagip at Pagbawi ng Sidebar",
   "ns.viewFilter.searchResults": "Mga Resulta ng Paghahanap",
+  "ns.viewFilter.searchResultsTitle": "Mga Resulta ng Paghahanap",
+  "ns.viewFilter.useHostSearch": "Gamitin ang paghahanap ng kliyente para sa lahat ng setting…",
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "May bagong update para sa plugin ng Context Viewer v{ver} (update ng plugin, hindi ng Antigravity IDE · i-click upang mag-update)",
   "topbarUpdatePill.dismissAria": "I-dismiss ang paalala para sa bersyong ito",

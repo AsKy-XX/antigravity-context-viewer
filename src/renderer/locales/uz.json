@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Savollar bo‘yicha navigatsiya kapsulasi",
   "ns.group.panelRescue": "Yon panelni tiklash va qutqarish",
   "ns.viewFilter.searchResults": "Qidiruv natijalari",
+  "ns.viewFilter.searchResultsTitle": "Qidiruv natijalari",
+  "ns.viewFilter.useHostSearch": "Barcha sozlamalar uchun mijoz qidiruvidan foydalanish…",
   "topbarUpdatePill.label": "Plagin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer plagin yangilanishi v{ver} mavjud (Antigravity IDE emas, plagin yangilanishi · yangilash uchun bosing)",
   "topbarUpdatePill.dismissAria": "Ushbu versiya eslatmasini yopish",

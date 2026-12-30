@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Kapsle navigace v dotazech",
   "ns.group.panelRescue": "Záchrana a obnova postranního panelu",
   "ns.viewFilter.searchResults": "Výsledky hledání",
+  "ns.viewFilter.searchResultsTitle": "Výsledky hledání",
+  "ns.viewFilter.useHostSearch": "Použít vyhledávání klienta pro všechna nastavení…",
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Je dostupná aktualizace pluginu Context Viewer v{ver} (aktualizace pluginu, nikoli Antigravity IDE · klikněte pro aktualizaci)",
   "topbarUpdatePill.dismissAria": "Skrýt připomenutí pro tuto verzi",

@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Kysymysnavigointikapseli",
   "ns.group.panelRescue": "Sivupalkin pelastus ja palautus",
   "ns.viewFilter.searchResults": "Hakutulokset",
+  "ns.viewFilter.searchResultsTitle": "Hakutulokset",
+  "ns.viewFilter.useHostSearch": "Hae kaikkia asetuksia asiakasohjelman haulla…",
   "topbarUpdatePill.label": "Lisäosa ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer -lisäosan päivitys v{ver} saatavilla (lisäosan päivitys, ei Antigravity IDE · napsauta päivittääksesi)",
   "topbarUpdatePill.dismissAria": "Ohita tämän version muistutus",

@@ -375,30 +375,43 @@ function createHostSettingsController(deps = {}) {
     return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file', 'color', 'image', 'hidden'].includes(type);
   }
 
+  function isPreservableRangeInput(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = String(el.tagName || '').toUpperCase();
+    if (tag !== 'INPUT') return false;
+    const type = String(el.type || el.getAttribute?.('type') || '').toLowerCase();
+    return type === 'range';
+  }
+
   function captureShadowInputState(rootNode) {
     if (!rootNode) return null;
     try {
       const ae = rootNode.activeElement;
-      if (!isPreservableTextInput(ae)) return null;
+      const isText = isPreservableTextInput(ae);
+      const isRange = !isText && isPreservableRangeInput(ae);
+      if (!isText && !isRange) return null;
       let selStart = null;
       let selEnd = null;
       let selDir = 'none';
-      try {
-        if (typeof ae.selectionStart === 'number') selStart = ae.selectionStart;
-        if (typeof ae.selectionEnd === 'number') selEnd = ae.selectionEnd;
-        if (typeof ae.selectionDirection === 'string' && ae.selectionDirection) selDir = ae.selectionDirection;
-      } catch { }
+      if (isText) {
+        try {
+          if (typeof ae.selectionStart === 'number') selStart = ae.selectionStart;
+          if (typeof ae.selectionEnd === 'number') selEnd = ae.selectionEnd;
+          if (typeof ae.selectionDirection === 'string' && ae.selectionDirection) selDir = ae.selectionDirection;
+        } catch { }
+      }
       return {
         root: rootNode,
         el: ae,
         id: String(ae.id || ''),
         testId: String(ae.getAttribute?.('data-testid') || ''),
+        isRange,
         value: typeof ae.value === 'string' ? ae.value : '',
         selStart,
         selEnd,
         selDir,
-        scrollLeft: Number(ae.scrollLeft || 0),
-        scrollTop: Number(ae.scrollTop || 0)
+        scrollLeft: isRange ? 0 : Number(ae.scrollLeft || 0),
+        scrollTop: isRange ? 0 : Number(ae.scrollTop || 0)
       };
     } catch {
       return null;
@@ -425,8 +438,13 @@ function createHostSettingsController(deps = {}) {
       }
       if (typeof target.value === 'string' && target.value !== snap.value) {
         target.value = snap.value;
+        if (snap.isRange && typeof syncRangeSliderPercent === 'function') {
+          try { syncRangeSliderPercent(target); } catch { }
+        } else if (snap.isRange && typeof globalThis?.syncRangeSliderPercent === 'function') {
+          try { globalThis.syncRangeSliderPercent(target); } catch { }
+        }
       }
-      if (snap.selStart !== null && snap.selEnd !== null && typeof target.setSelectionRange === 'function') {
+      if (!snap.isRange && snap.selStart !== null && snap.selEnd !== null && typeof target.setSelectionRange === 'function') {
         let curStart = null;
         let curEnd = null;
         let curDir = 'none';
@@ -439,8 +457,10 @@ function createHostSettingsController(deps = {}) {
           try { target.setSelectionRange(snap.selStart, snap.selEnd, snap.selDir || 'none'); } catch { }
         }
       }
-      try { target.scrollLeft = snap.scrollLeft; } catch { }
-      try { target.scrollTop = snap.scrollTop; } catch { }
+      if (!snap.isRange) {
+        try { target.scrollLeft = snap.scrollLeft; } catch { }
+        try { target.scrollTop = snap.scrollTop; } catch { }
+      }
     } catch { }
   }
 
@@ -2158,6 +2178,13 @@ function createHostSettingsController(deps = {}) {
         font-family: inherit !important;
         user-select: none;
         -webkit-user-select: none;
+      }
+      input[data-ag-hs-search-guided="true"],
+      [data-testid="settings-search-input"][data-ag-hs-search-guided="true"] {
+        outline: 2px solid var(--ag-host-accent, var(--primary, #3274f6)) !important;
+        outline-offset: 1px !important;
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--ag-host-accent, var(--primary, #3274f6)) 28%, transparent) !important;
+        transition: box-shadow 180ms ease, outline-color 180ms ease !important;
       }
     `;
     if (typeof __agMountSplitHeadStyle === 'function') {
