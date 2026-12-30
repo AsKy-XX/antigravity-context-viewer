@@ -3,7 +3,20 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
+const {
+  buildAspectIndex,
+  chunkTestFiles,
+  collectChangedRepoFiles,
+  formatAspectListTable,
+  mapChangedFilesToSelection,
+  parseAspectSpecList,
+  parseBatchSize,
+  parseBatchTimeoutSec,
+  parseTestTimeoutMs,
+  resolveHardwareConcurrency,
+  selectTestsByAspects
+} = require('./test-aspects');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 
@@ -11,6 +24,7 @@ const TEST_FILES = [
   'tests/check-changed-format.test.js',
   'tests/lint-workflow.test.js',
   'tests/check-dead-functions.test.js',
+  'tests/test-aspects-runner.test.js',
   'tests/runtime-utils.test.js',
   'tests/meter-composer-dom-heuristics.test.js',
   'tests/meter-profile-7tabs-instant-switch.test.js',
@@ -646,9 +660,166 @@ const TEST_FILES = [
 
 const rawArgs = process.argv.slice(2);
 let cliShardSpec = '';
+let cliConcurrencySpec = '';
+let cliProfileSpec = '';
+let cliBatchSizeSpec = '';
+let cliWorkerMemMbSpec = '';
+let cliTestTimeoutSpec = '';
+let cliBatchTimeoutSpec = '';
+const cliAspects = [];
+const cliExcludeAspects = [];
+let listAspectsOnly = false;
+let changedMode = false;
+let changedBase = '';
+let dryRunOnly = false;
+let jsonOutput = false;
+let failFastBatches = false;
+let forceExitTests = String(process.env.AG_TEST_FORCE_EXIT || '').trim() === '1';
+let showHelpOnly = false;
 const extraArgs = [];
 for (let i = 0; i < rawArgs.length; i += 1) {
   const arg = rawArgs[i];
+  if (arg === '--help' || arg === '-h') {
+    showHelpOnly = true;
+    continue;
+  }
+  if (arg === '--list-aspects') {
+    listAspectsOnly = true;
+    continue;
+  }
+  if (arg === '--dry-run') {
+    dryRunOnly = true;
+    continue;
+  }
+  if (arg === '--json') {
+    jsonOutput = true;
+    continue;
+  }
+  if (arg === '--fail-fast') {
+    failFastBatches = true;
+    continue;
+  }
+  if (arg === '--force-exit') {
+    forceExitTests = true;
+    continue;
+  }
+  if (arg === '--no-force-exit') {
+    forceExitTests = false;
+    continue;
+  }
+  if (arg === '--changed') {
+    changedMode = true;
+    if (i + 1 < rawArgs.length && !String(rawArgs[i + 1] || '').startsWith('-')) {
+      changedBase = String(rawArgs[i + 1] || '').trim();
+      i += 1;
+    }
+    continue;
+  }
+  if (arg.startsWith('--changed=')) {
+    changedMode = true;
+    changedBase = arg.slice('--changed='.length).trim();
+    continue;
+  }
+  if (arg === '--aspect' || arg === '--aspects') {
+    if (i + 1 >= rawArgs.length) {
+      throw new Error('Expected --aspect <id[,id...]>');
+    }
+    cliAspects.push(String(rawArgs[i + 1] || '').trim());
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith('--aspect=')) {
+    cliAspects.push(arg.slice('--aspect='.length).trim());
+    continue;
+  }
+  if (arg.startsWith('--aspects=')) {
+    cliAspects.push(arg.slice('--aspects='.length).trim());
+    continue;
+  }
+  if (arg === '--exclude-aspect') {
+    if (i + 1 >= rawArgs.length) {
+      throw new Error('Expected --exclude-aspect <id[,id...]>');
+    }
+    cliExcludeAspects.push(String(rawArgs[i + 1] || '').trim());
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith('--exclude-aspect=')) {
+    cliExcludeAspects.push(arg.slice('--exclude-aspect='.length).trim());
+    continue;
+  }
+  if (arg === '--concurrency' || arg === '-j') {
+    if (i + 1 >= rawArgs.length) {
+      throw new Error('Expected --concurrency <1..16|auto|low|balanced|fast>');
+    }
+    cliConcurrencySpec = String(rawArgs[i + 1] || '').trim();
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith('--concurrency=')) {
+    cliConcurrencySpec = arg.slice('--concurrency='.length).trim();
+    continue;
+  }
+  if (arg === '--profile') {
+    if (i + 1 >= rawArgs.length) {
+      throw new Error('Expected --profile <low|balanced|fast>');
+    }
+    cliProfileSpec = String(rawArgs[i + 1] || '').trim();
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith('--profile=')) {
+    cliProfileSpec = arg.slice('--profile='.length).trim();
+    continue;
+  }
+  if (arg === '--batch-size') {
+    if (i + 1 >= rawArgs.length) {
+      throw new Error('Expected --batch-size <0..500>');
+    }
+    cliBatchSizeSpec = String(rawArgs[i + 1] || '').trim();
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith('--batch-size=')) {
+    cliBatchSizeSpec = arg.slice('--batch-size='.length).trim();
+    continue;
+  }
+  if (arg === '--worker-mem-mb') {
+    if (i + 1 >= rawArgs.length) {
+      throw new Error('Expected --worker-mem-mb <256..8192>');
+    }
+    cliWorkerMemMbSpec = String(rawArgs[i + 1] || '').trim();
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith('--worker-mem-mb=')) {
+    cliWorkerMemMbSpec = arg.slice('--worker-mem-mb='.length).trim();
+    continue;
+  }
+  if (arg === '--test-timeout') {
+    if (i + 1 >= rawArgs.length) {
+      throw new Error('Expected --test-timeout <0|5000..600000>');
+    }
+    cliTestTimeoutSpec = String(rawArgs[i + 1] || '').trim();
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith('--test-timeout=')) {
+    cliTestTimeoutSpec = arg.slice('--test-timeout='.length).trim();
+    continue;
+  }
+  if (arg === '--batch-timeout') {
+    if (i + 1 >= rawArgs.length) {
+      throw new Error('Expected --batch-timeout <0|10..3600>');
+    }
+    cliBatchTimeoutSpec = String(rawArgs[i + 1] || '').trim();
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith('--batch-timeout=')) {
+    cliBatchTimeoutSpec = arg.slice('--batch-timeout='.length).trim();
+    continue;
+  }
   if (arg === '--shard') {
     if (i + 1 >= rawArgs.length) {
       throw new Error('Expected --shard i/n with 1 <= i <= n <= registered file count');
@@ -663,12 +834,24 @@ for (let i = 0; i < rawArgs.length; i += 1) {
   }
   extraArgs.push(arg);
 }
+
 const requestedShardSpec = cliShardSpec || String(process.env.AG_TEST_SHARD || '').trim();
-const requestedConcurrency = Number.parseInt(String(process.env.AG_TEST_CONCURRENCY || ''), 10);
-const testConcurrency =
-  Number.isFinite(requestedConcurrency) && requestedConcurrency >= 1 && requestedConcurrency <= 8
-    ? requestedConcurrency
-    : 1;
+const envAspects = String(process.env.AG_TEST_ASPECT || '').trim();
+if (envAspects) cliAspects.push(envAspects);
+
+const concurrencyPlan = resolveHardwareConcurrency({
+  cliConcurrency: cliConcurrencySpec,
+  cliProfile: cliProfileSpec,
+  envConcurrency: process.env.AG_TEST_CONCURRENCY,
+  envProfile: process.env.AG_TEST_PROFILE,
+  workerMemMb: cliWorkerMemMbSpec || process.env.AG_TEST_WORKER_MEM_MB
+});
+const testConcurrency = concurrencyPlan.concurrency;
+const batchSize = parseBatchSize(cliBatchSizeSpec || process.env.AG_TEST_BATCH_SIZE);
+const testTimeoutMs = parseTestTimeoutMs(cliTestTimeoutSpec || process.env.AG_TEST_TIMEOUT_MS);
+const batchTimeoutSec = parseBatchTimeoutSec(
+  cliBatchTimeoutSpec || process.env.AG_TEST_BATCH_TIMEOUT_SEC
+);
 const baseTempRoot = fs.realpathSync.native(os.tmpdir());
 const testTempRoot = fs.mkdtempSync(path.join(baseTempRoot, 'acv-test-run-'));
 
@@ -740,6 +923,9 @@ const SERIAL_PERF_TESTS = new Set([
   'tests/meter-ui-feedback-audit.test.js',
   'tests/meter-usage-report-export-v2.test.js',
   'tests/meter-issue445-dynbg-webgl-loop.test.js',
+  'tests/meter-w39-global-smooth-refresh-motion-audit.test.js',
+  'tests/meter-w39-lounge-compact-storage-smooth-refresh.test.js',
+  'tests/meter-w57-issue590-community-perf.test.js',
   'tests/meter-w90-skills-tab-instant-switch.test.js',
   'tests/meter-issue656-ledger-delta-and-cost-memo.test.js'
 ]);
@@ -764,62 +950,307 @@ if (
 ) {
   throw new Error('Duplicate test registration or unregistered serial test');
 }
-const selectedFiles = selectShard(TEST_FILES, requestedShardSpec);
 
-let result;
-try {
-  const childEnv = buildTestChildEnv(process.env, testTempRoot);
-  if (testConcurrency > 1 && extraArgs.length === 0) {
-    const parallelFiles = selectedFiles.filter((f) => !SERIAL_PERF_TESTS.has(f));
-    const serialFiles = selectedFiles.filter((f) => SERIAL_PERF_TESTS.has(f));
+if (showHelpOnly) {
+  cleanupTestTempRoot();
+  console.log(
+    [
+      'Usage: node scripts/run-tests.js [options]',
+      '',
+      'Selection Options:',
+      '  --list-aspects             List all 15 functional/module test aspects and file counts',
+      '  --aspect <id[,id...]>      Run only tests belonging to the selected aspect(s)',
+      '  --exclude-aspect <id,...>  Exclude tests belonging to the given aspect(s)',
+      '  --changed [base]           Auto-select aspects & direct tests from git diff (default: origin/main)',
+      '  --shard <i/n>              Run shard i of n (1-based; CI compatible)',
+      '',
+      'Concurrency & Low-Spec Hardware Safety Options:',
+      '  --concurrency <N|auto>     Parallel workers (1..16, auto, low, balanced, fast; perf tests stay serial)',
+      '  -j <N|auto>                Shorthand for --concurrency',
+      '  --profile <preset>         Hardware-adaptive preset: low (<=2), balanced (auto, <=6), fast (<=8)',
+      '  --batch-size <0..500>      Split parallel files into N-file batches to recycle worker memory (0=single)',
+      '  --worker-mem-mb <256..8192> Per-worker RAM budget in MB used by auto/profile clamping (default: 1536)',
+      '  --test-timeout <ms>        Per-test timeout forwarded to node --test-timeout (0 or 5000..600000)',
+      '  --batch-timeout <sec>      Hard process-tree timeout per batch to prevent deadlocks (0 or 10..3600)',
+      '  --force-exit               Forward --test-force-exit so legacy leaked handles do not hang exit',
+      '  --fail-fast                Stop remaining batches immediately when a batch fails',
+      '',
+      'Inspection Options:',
+      '  --dry-run                  Print resolved plan, hardware concurrency & selected files without running',
+      '  --json                     Emit compact machine-readable JSON (for --list-aspects / --dry-run)',
+      '',
+      'Environment Overrides (precedence: CLI --concurrency > CLI --profile > ENV AG_TEST_CONCURRENCY > AG_TEST_PROFILE):',
+      '  AG_TEST_CONCURRENCY, AG_TEST_PROFILE, AG_TEST_BATCH_SIZE, AG_TEST_WORKER_MEM_MB, AG_TEST_TIMEOUT_MS, AG_TEST_BATCH_TIMEOUT_SEC, AG_TEST_FORCE_EXIT, AG_TEST_ASPECT, AG_TEST_SHARD'
+    ].join('\n')
+  );
+  process.exit(0);
+}
+
+if (listAspectsOnly) {
+  cleanupTestTempRoot();
+  const { summary } = buildAspectIndex(TEST_FILES, SERIAL_PERF_TESTS);
+  if (jsonOutput) {
     console.log(
-      `Registered: ${registered.size}, shard: ${requestedShardSpec || 'all'}, parallel: ${parallelFiles.length}, serial: ${serialFiles.length}`
+      JSON.stringify({
+        totalRegistered: TEST_FILES.length,
+        serialPinned: SERIAL_PERF_TESTS.size,
+        hardware: concurrencyPlan.hardware,
+        recommendedAutoConcurrency: concurrencyPlan.recommendedAuto,
+        aspects: summary.map((item) => ({
+          id: item.id,
+          label: item.label,
+          description: item.description,
+          totalCount: item.totalCount,
+          parallelCount: item.parallelCount,
+          serialCount: item.serialCount
+        }))
+      })
     );
-    const parallelRes = parallelFiles.length
-      ? spawnSync(
-          process.execPath,
-          ['--test', `--test-concurrency=${testConcurrency}`, ...parallelFiles],
-          {
-            cwd: ROOT_DIR,
-            windowsHide: true,
-            stdio: 'inherit',
-            env: childEnv
-          }
-        )
-      : { status: 0 };
-    const serialRes = serialFiles.length
-      ? spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...serialFiles], {
-          cwd: ROOT_DIR,
-          windowsHide: true,
-          stdio: 'inherit',
-          env: childEnv
-        })
-      : { status: 0 };
-    const parallelExit = typeof parallelRes.status === 'number' ? parallelRes.status : 1;
-    const serialExit = typeof serialRes.status === 'number' ? serialRes.status : 1;
-    result = {
-      error: parallelRes.error || serialRes.error || null,
-      status: parallelExit !== 0 ? parallelExit : serialExit
-    };
   } else {
-    result = spawnSync(
+    console.log(
+      `Total registered test files: ${TEST_FILES.length} (${SERIAL_PERF_TESTS.size} serial-pinned) | host: ${concurrencyPlan.hardware.cpuCount} CPUs, ${(concurrencyPlan.hardware.freeMemMb / 1024).toFixed(1)}/${(concurrencyPlan.hardware.totalMemMb / 1024).toFixed(1)} GB free/total RAM | recommended auto concurrency: ${concurrencyPlan.recommendedAuto}\n`
+    );
+    console.log(formatAspectListTable(summary));
+  }
+  process.exit(0);
+}
+
+let filteredFiles = TEST_FILES;
+let selectionLabel = 'all';
+let selectionMeta = { mode: 'all', aspects: [], excludeAspects: [], directTests: [] };
+const parsedCliAspects = parseAspectSpecList(cliAspects);
+const parsedExcludeAspects = parseAspectSpecList(cliExcludeAspects);
+
+if (changedMode) {
+  const { base, files: changedFiles } = collectChangedRepoFiles(ROOT_DIR, changedBase);
+  const mapped = mapChangedFilesToSelection(changedFiles, TEST_FILES, {
+    cwd: ROOT_DIR,
+    base,
+    excludeAspects: parsedExcludeAspects
+  });
+  const combinedAspects = [...new Set([...mapped.aspects, ...parsedCliAspects])];
+  filteredFiles =
+    combinedAspects.length > 0 || mapped.directTests.length > 0
+      ? selectTestsByAspects(TEST_FILES, combinedAspects, parsedExcludeAspects, mapped.directTests)
+      : [];
+  selectionLabel = `changed(${base || 'working-tree'}: ${combinedAspects.join(',') || 'none'}${mapped.directTests.length ? ` +${mapped.directTests.length} direct` : ''})`;
+  selectionMeta = {
+    mode: 'changed',
+    base: base || 'working-tree',
+    changedFiles,
+    aspects: combinedAspects,
+    excludeAspects: parsedExcludeAspects,
+    directTests: mapped.directTests
+  };
+} else if (parsedCliAspects.length > 0 || parsedExcludeAspects.length > 0) {
+  filteredFiles = selectTestsByAspects(TEST_FILES, parsedCliAspects, parsedExcludeAspects);
+  const incLabel = parsedCliAspects.length ? parsedCliAspects.join(',') : 'all';
+  const excLabel = parsedExcludeAspects.length ? ` -${parsedExcludeAspects.join(',')}` : '';
+  selectionLabel = `aspect(${incLabel}${excLabel})`;
+  selectionMeta = {
+    mode: 'aspect',
+    aspects: parsedCliAspects,
+    excludeAspects: parsedExcludeAspects,
+    directTests: []
+  };
+}
+
+const selectedFiles =
+  requestedShardSpec && filteredFiles.length > 0
+    ? selectShard(filteredFiles, requestedShardSpec)
+    : filteredFiles;
+const parallelFiles = selectedFiles.filter((f) => !SERIAL_PERF_TESTS.has(f));
+const serialFiles = selectedFiles.filter((f) => SERIAL_PERF_TESTS.has(f));
+const parallelBatches = chunkTestFiles(parallelFiles, batchSize);
+
+if (dryRunOnly) {
+  cleanupTestTempRoot();
+  if (jsonOutput) {
+    console.log(
+      JSON.stringify({
+        selection: selectionMeta,
+        shard: requestedShardSpec || 'all',
+        concurrency: concurrencyPlan,
+        batchSize,
+        testTimeoutMs,
+        batchTimeoutSec,
+        forceExitTests,
+        parallelBatchCount: parallelBatches.length,
+        total: selectedFiles.length,
+        parallelCount: parallelFiles.length,
+        serialCount: serialFiles.length,
+        parallelFiles,
+        serialFiles
+      })
+    );
+  } else {
+    if (concurrencyPlan.warning) {
+      console.warn(`[warn] ${concurrencyPlan.warning}`);
+    }
+    console.log(
+      `Selection: ${selectionLabel} | shard: ${requestedShardSpec || 'all'} | concurrency: ${testConcurrency} (${concurrencyPlan.mode}:${concurrencyPlan.reason}, auto=${concurrencyPlan.recommendedAuto}, host=${concurrencyPlan.hardware.cpuCount}c/${(concurrencyPlan.hardware.freeMemMb / 1024).toFixed(1)}G-free) | batchSize: ${batchSize || 'single'} (${parallelBatches.length} batch${parallelBatches.length === 1 ? '' : 'es'}) | total: ${selectedFiles.length} (${parallelFiles.length} parallel, ${serialFiles.length} serial)`
+    );
+    for (const f of selectedFiles) {
+      console.log(`  ${SERIAL_PERF_TESTS.has(f) ? '[serial]  ' : '[parallel]'} ${f}`);
+    }
+  }
+  process.exit(0);
+}
+
+if (selectedFiles.length === 0) {
+  cleanupTestTempRoot();
+  console.log(`No matching test files for ${selectionLabel}.`);
+  process.exit(0);
+}
+
+const runStartedAt = Date.now();
+const nodeTimeoutArgs = [
+  ...(testTimeoutMs > 0 ? [`--test-timeout=${testTimeoutMs}`] : []),
+  ...(forceExitTests ? ['--test-force-exit'] : [])
+];
+const spawnTimeoutMs = batchTimeoutSec > 0 ? batchTimeoutSec * 1000 : 0;
+
+function terminateProcessTree(pid) {
+  if (!pid || !Number.isInteger(pid) || pid <= 0) return;
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
+      stdio: 'ignore',
+      windowsHide: true,
+      timeout: 5000
+    });
+    return;
+  }
+  try {
+    process.kill(-pid, 'SIGKILL');
+  } catch {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {}
+  }
+}
+
+function runNodeTestBatch(files, concurrency, childEnv, extra = []) {
+  return new Promise((resolve) => {
+    const child = spawn(
       process.execPath,
-      ['--test', `--test-concurrency=${testConcurrency}`, ...selectedFiles, ...extraArgs],
+      ['--test', `--test-concurrency=${concurrency}`, ...nodeTimeoutArgs, ...files, ...extra],
       {
         cwd: ROOT_DIR,
         windowsHide: true,
         stdio: 'inherit',
-        env: childEnv
+        env: childEnv,
+        detached: process.platform !== 'win32'
       }
     );
+    let settled = false;
+    let timedOut = false;
+    let timer = null;
+    if (spawnTimeoutMs > 0) {
+      timer = setTimeout(() => {
+        timedOut = true;
+        console.error(
+          `[timeout] Test batch exceeded --batch-timeout=${batchTimeoutSec}s; terminating process tree (PID ${child.pid}).`
+        );
+        terminateProcessTree(child.pid);
+      }, spawnTimeoutMs);
+    }
+    const finish = (payload) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolve(payload);
+    };
+    child.once('error', (err) => finish({ error: err, status: 1, timedOut }));
+    child.once('close', (code) => {
+      finish({
+        error: null,
+        status: timedOut ? 124 : typeof code === 'number' ? code : 1,
+        timedOut
+      });
+    });
+  });
+}
+
+(async () => {
+  let result;
+  try {
+    const childEnv = buildTestChildEnv(process.env, testTempRoot);
+    if (concurrencyPlan.warning) {
+      console.warn(`[warn] ${concurrencyPlan.warning}`);
+    }
+    if (testConcurrency > 1 && extraArgs.length === 0) {
+      console.log(
+        `Registered: ${registered.size}, selection: ${selectionLabel}, shard: ${requestedShardSpec || 'all'}, concurrency: ${testConcurrency} (${concurrencyPlan.mode}:${concurrencyPlan.reason}), batches: ${parallelBatches.length}${batchSize ? ` (size=${batchSize})` : ''}${testTimeoutMs ? `, testTimeout=${testTimeoutMs}ms` : ''}${batchTimeoutSec ? `, batchTimeout=${batchTimeoutSec}s` : ''}${forceExitTests ? ', forceExit=on' : ''}, parallel: ${parallelFiles.length}, serial: ${serialFiles.length}`
+      );
+      const parallelStart = Date.now();
+      let parallelExit = 0;
+      let parallelError = null;
+      for (let bIdx = 0; bIdx < parallelBatches.length; bIdx += 1) {
+        const batch = parallelBatches[bIdx];
+        if (parallelBatches.length > 1) {
+          console.log(
+            `[batch ${bIdx + 1}/${parallelBatches.length}] Running ${batch.length} parallel test file(s) with concurrency=${testConcurrency}...`
+          );
+        }
+        const batchRes = await runNodeTestBatch(batch, testConcurrency, childEnv);
+        if (batchRes.error && !parallelError) parallelError = batchRes.error;
+        const code = typeof batchRes.status === 'number' ? batchRes.status : 1;
+        if (code !== 0 && parallelExit === 0) parallelExit = code;
+        if (code !== 0 && failFastBatches) break;
+      }
+      const parallelSec = ((Date.now() - parallelStart) / 1000).toFixed(1);
+      const serialStart = Date.now();
+      const shouldRunSerial = serialFiles.length > 0 && (!failFastBatches || parallelExit === 0);
+      const serialRes = shouldRunSerial
+        ? await runNodeTestBatch(serialFiles, 1, childEnv)
+        : { status: 0 };
+      const serialSec = ((Date.now() - serialStart) / 1000).toFixed(1);
+      const serialExit = typeof serialRes.status === 'number' ? serialRes.status : 1;
+      const totalSec = ((Date.now() - runStartedAt) / 1000).toFixed(1);
+      console.log(
+        `Test run finished in ${totalSec}s (parallel: ${parallelSec}s exit=${parallelExit}, serial: ${serialSec}s exit=${serialExit})`
+      );
+      result = {
+        error: parallelError || serialRes.error || null,
+        status: parallelExit !== 0 ? parallelExit : serialExit
+      };
+    } else if (batchSize > 0 && extraArgs.length === 0 && selectedFiles.length > batchSize) {
+      const serialBatches = chunkTestFiles(selectedFiles, batchSize);
+      console.log(
+        `Registered: ${registered.size}, selection: ${selectionLabel}, shard: ${requestedShardSpec || 'all'}, concurrency: ${testConcurrency}, batches: ${serialBatches.length} (size=${batchSize}), files: ${selectedFiles.length}`
+      );
+      let batchExit = 0;
+      let batchError = null;
+      for (let bIdx = 0; bIdx < serialBatches.length; bIdx += 1) {
+        const batch = serialBatches[bIdx];
+        console.log(
+          `[batch ${bIdx + 1}/${serialBatches.length}] Running ${batch.length} test file(s) with concurrency=${testConcurrency}...`
+        );
+        const batchRes = await runNodeTestBatch(batch, testConcurrency, childEnv);
+        if (batchRes.error && !batchError) batchError = batchRes.error;
+        const code = typeof batchRes.status === 'number' ? batchRes.status : 1;
+        if (code !== 0 && batchExit === 0) batchExit = code;
+        if (code !== 0 && failFastBatches) break;
+      }
+      const totalSec = ((Date.now() - runStartedAt) / 1000).toFixed(1);
+      console.log(`Test run finished in ${totalSec}s (exit=${batchExit})`);
+      result = { error: batchError, status: batchExit };
+    } else {
+      if (selectionLabel !== 'all') {
+        console.log(
+          `Registered: ${registered.size}, selection: ${selectionLabel}, shard: ${requestedShardSpec || 'all'}, files: ${selectedFiles.length}`
+        );
+      }
+      result = await runNodeTestBatch(selectedFiles, testConcurrency, childEnv, extraArgs);
+    }
+  } finally {
+    cleanupTestTempRoot();
   }
-} finally {
-  cleanupTestTempRoot();
-}
 
-if (result.error) {
-  console.error(result.error);
-  process.exit(1);
-}
+  if (result.error) {
+    console.error(result.error);
+    process.exit(1);
+  }
 
-process.exit(typeof result.status === 'number' ? result.status : 1);
+  process.exit(typeof result.status === 'number' ? result.status : 1);
+})();
