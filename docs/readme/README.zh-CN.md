@@ -60,6 +60,18 @@
 
 <p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/zh-CN/feature-usage-quota.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/zh-CN/feature-usage-quota.webp" width="960" alt="多账号快捷切号、5H 与 7D 额度预测和多模型速度对比" /></a></p>
 
+#### 多账号管理与额度对账
+
+在 设置 → 账号与额度 一处集中管理全部账号，展示 5H/7D 共享池进度条、API 参考价值估算、最快重置与额度高低排序、一键切至最高额度账号、批量刷新与工具导入.
+
+<p align="center"><a href="../assets/feature-accounts-en.webp"><img src="../assets/feature-accounts-en.webp" width="960" alt="Antigravity 真实桌面客户端多账号管理界面实拍，展示 5H 与 7D 共享池、最快重置排序及 Ultra/Pro 方案快照" /></a></p>
+
+#### 社媒全员重置提醒（默认关闭）
+
+在账号与额度页顶部按需开启 Social Media Resets（默认关闭，未开启不发起外部请求），即可展开查看 Google 最近一次不定期 Gemini 全员额度重置公告、时间、适用范围与原帖链接（数据来源 Gemini Resets）.
+
+<p align="center"><a href="../assets/feature-social-resets-en.webp"><img src="../assets/feature-social-resets-en.webp" width="960" alt="Antigravity 真实桌面客户端展开后的 Social Media Resets 全员额度重置公告卡片实拍" /></a></p>
+
 ### 03　从一天的用量定位到会话
 
 顶部五格指标条与四大周期汇总卡并列呈现累计、今日、本月与年度体量. 在跨会话汇总中合并桌面端与 CLI 本地账本, 按日期范围、项目、工具、技能或命令筛选会话. 在分析子页中核查按模型成本分布、API 参考价值、请求级明细台账、缓存记录与多币种订阅核算.
@@ -82,7 +94,7 @@
 
 原生集成独立 Context Viewer 设置分类页, 分别保存精简和完整模式预设. 内置外部模型 API 直连配置中心（支持 11 大官方品牌矢量图标自动挂载与子代理路由）、模型独立上下文预算、压缩后自动记忆回注、WSL2 原生插件跨端自动桥接、两阶段原子在线更新自愈、24K 流光黑金主题与 5K 纪念赛博铭牌及 21 种面板语言. 桌面端专属能力及适用条件见下方说明.
 
-<p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/zh-CN/feature-settings.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/zh-CN/feature-settings.webp" width="960" alt="原生集成设置页、11 品牌外部模型直连中心、独立预算与 24K 流光黑金" /></a></p>
+<p align="center"><a href="../assets/feature-settings-en.webp"><img src="../assets/feature-settings-en.webp" width="960" alt="Antigravity Context Viewer 最新原生设置页实拍，展示全部 13 个分组、精简与完整视图切换、客户端搜索引导及独立模式预设" /></a></p>
 
 ### 07　无需切出客户端：内置全仓库 Issue 话题频道与 PR 实时广场
 

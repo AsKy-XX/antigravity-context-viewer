@@ -60,6 +60,18 @@ Compare 5H and 7D shared pools with local burn-rate estimates for remaining toke
 
 <p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/feature-usage-quota.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/feature-usage-quota.webp" width="960" alt="Multi-account quick switch, 5H and 7D quota pace forecast, and N-v-N model speed comparison" /></a></p>
 
+#### Multi-account switching & quota reconciliation
+
+Manage registered accounts in one place (`Settings → Accounts & Quota`) with 5H/7D shared pool bars, API value estimates, fastest-reset and quota-level sorting, one-click switch to the highest-quota account, bulk refresh, and tool imports.
+
+<p align="center"><a href="docs/assets/feature-accounts-en.webp"><img src="docs/assets/feature-accounts-en.webp" width="960" alt="Real Antigravity desktop capture of the Accounts & Quota multi-account management board with 5H and 7D shared pools, fastest-reset sorting, and Ultra/Pro snapshots" /></a></p>
+
+#### Social Media Resets alert (opt-in)
+
+Enable the optional **Social Media Resets** banner at the top of `Accounts & Quota` (off by default; zero external requests unless enabled) to view Google's latest ad-hoc global Gemini quota reset announcement, timestamp, affected scope, and original post link powered by Gemini Resets.
+
+<p align="center"><a href="docs/assets/feature-social-resets-en.webp"><img src="docs/assets/feature-social-resets-en.webp" width="960" alt="Real Antigravity desktop capture of the expanded Social Media Resets global Gemini quota reset announcement card" /></a></p>
+
 ### 03　Go from a busy day to a single session
 
 Compare All Time, Today, This Month, and This Year totals under the five-metric strip. Merge desktop and CLI local ledgers in cross-session summaries, filter by date range, project, tool, skill, or command, and inspect per-model cost breakdowns, API reference value, live request-level audit rows, cache records, and multi-currency subscription tracking.
@@ -82,7 +94,7 @@ Wrap your composer in four-color aurora glow with inline Tab ghost predictions a
 
 Configure everything inside the native Context Viewer settings section with separate presets for Compact and Full modes. Manage the external model API hub (auto-mounting 11 official provider brand icons with subagent routing), per-model context budgets, post-compaction memory rehydration, automatic WSL2 remote host bridging, two-phase atomic online self-healing updates, the 24K Founders Gold look with 5K Cyber Nameplate, and 21 panel languages. See the platform notes below for desktop requirements.
 
-<p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/feature-settings.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/feature-settings.webp" width="960" alt="Native settings integration, 11-brand external model API hub, per-model budgets, and 24K Founders Gold" /></a></p>
+<p align="center"><a href="docs/assets/feature-settings-en.webp"><img src="docs/assets/feature-settings-en.webp" width="960" alt="Latest Antigravity Context Viewer native Settings page showing all 13 sections, Essential/All toggle, client search guide, and independent Compact/Full mode presets" /></a></p>
 
 ### 07　Discuss, Open Issues & Track PRs Without Leaving Antigravity
 
