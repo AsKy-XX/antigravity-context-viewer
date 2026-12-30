@@ -1,19 +1,19 @@
-# v1.2.30
+# v1.2.31
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.30_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.30_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.30_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.30.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.31_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.31_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.31_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.31.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **技能与插件管理页 420+ 项瞬时切换标签 (<2ms 首帧响应)**. 引入行节点池缓存 `rowCacheByKey`、标签与统计卡原地属性更新、首帧 28 行同步挂载加 rAF 分帧增量补齐以及 CSS `content-visibility: auto` 与布局隔离, 并为技能与插件页面及弹窗标记 `ag-i18n-skip-editor-instance` 和 `i18n-runtime.js` O(1) 跳过白名单, 彻底消除 450 项切换标签卡顿与重复重扫.
-- **无工作区纯对话概览面板 1:1 原生视觉统一与底栏防裁切**. 将兜底概览顶栏图标统一为圆角三行文档图标, 移除内嵌关闭按钮并改为无分隔线 `概览` 标题、32 语种可交互 `文件 / 浏览器 / 插件 >` 操作行及全高 `right: 8px; bottom: 8px; border-radius: 12px` 暗/浅原生表面, 同步支持右侧提问导航胶囊 `.ag-nav-capsule` 自动左移避让, 并在原生与兜底双概览面板底部留足 `15px` 呼吸留白消除底栏贴边裁切, 继续优化.
+- **大账本增量 Delta 合并与 WAL 缓存保活 (`#656`, 感谢 `@skypinglost`)**. 在 `collectTokenHistoryCoreAsync` 中以带状态令牌校验的增量合并取代写盘后第二次全量账本反序列化, 在写锁内比对 SQLite `callsWriteRev` / JSON 文件 stat、严格守卫 JSON→SQLite 自动迁移阈值与 `migrated === true` 条件、保持 `coldArchiveCallsMap` 覆盖优先级, 并在建库打开前捕获 SQLite 签名以防止 WAL 建文件驱逐内存账本缓存, 单次 `+1` 刷新全量读账本次数从 `2` 次降至冷启 `1` 次 / 热态 `0` 次, 在 4 万条调用账本上单轮减少 `422–853 ms` I/O 开销.
+- **单次刷新级 `WeakMap` API 成本记忆化 (`#656`)**. 将刷新局部 `WeakMap` 贯穿 `summarizeApiCost`、`buildDailyModelCostMaps` 与 `buildAccountUsageBreakdown`, 消除同一调用对象在单次刷新中被重复执行 6–9 遍 `calculateRequestApiCost` 的冗余开销 (4 万条账本评估次数由 `276,018` 降至 `40,001`, 多维度分桶成本聚合提速 `3.51x`, 由 `1,477 ms` 降至 `420.5 ms`, 核心刷新热路径提速 `2.74x` 冷启 / `5.54x` 热态, 刷新结束即随作用域回收无跨刷新脏缓存风险), 继续优化.
 
 ### 致谢
 
@@ -21,26 +21,36 @@
 
 </details>
 
-<details id="v1230-en">
+<details id="v1231-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.30_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.30_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.30_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.30.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.31_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.31_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.31_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.31.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Sub-2ms Instant Tab Switching for 420+ Skills & Plugins**. Added a `rowCacheByKey` DOM row pool with targeted mutation invalidation, in-place tab attribute flips without tearing down tabs or stats, synchronous 28-row first-frame mount with budgeted rAF chunking, CSS `content-visibility: auto` containment, and O(1) `ag-i18n-skip-editor-instance` / `i18n-runtime.js` MutationObserver fast-skip to eliminate lag when switching tabs across 450+ entries.
-- **1:1 Native Visual Parity for Workspaceless Overview Panel & Footer Clearance**. Unified the fallback Overview topbar toggle to the rounded three-line document icon, replaced the close-button header with a borderless `Overview` title, interactive 32-locale `Files / Browser / Plugins >` action rows, and a full-height `right: 8px; bottom: 8px; border-radius: 12px` native dark/light inset surface, wired `.ag-nav-capsule` automatic left-shift avoidance, and added 15px bottom `.ag-cp-foot` clearance across both native and fallback Overview panels, with continued optimizations.
+- **Incremental Ledger Delta Merge & WAL Cache Preservation (`#656`, thanks `@skypinglost`)**. Replaced the redundant post-write second full ledger deserialization in `collectTokenHistoryCoreAsync` with state-token-guarded delta merging that verifies SQLite `callsWriteRev` / JSON file stat under the write lock, guards JSON-to-SQLite auto-migration thresholds and `migrated === true`, preserves `coldArchiveCallsMap` precedence, and captures pre-open SQLite signatures so WAL file creation no longer evicts the in-memory ledger cache, reducing `ledgerFullReads` per `+1` refresh from `2` to `1` cold / `0` warm and saving `422–853 ms` on a 40k-call ledger.
+- **Per-Refresh `WeakMap` API Cost Memoization (`#656`)**. Threaded a refresh-scoped `WeakMap` through `summarizeApiCost`, `buildDailyModelCostMaps`, and `buildAccountUsageBreakdown` to eliminate 6x–9x redundant `calculateRequestApiCost` evaluations per call object within a single refresh (`276,018 -> 40,001` evaluations on a 40k-call ledger, `3.51x` faster multi-bucket cost aggregation from `1,477 ms` to `420.5 ms`, cutting core refresh hot-path time by `2.74x` cold / `5.54x` warm with no cross-refresh stale cache risk), with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.31 - 2026-12-30
+
+### 简体中文
+- 大账本增量 Delta 合并与 WAL 缓存保活 (`#656`, 感谢 `@skypinglost`). 在 `collectTokenHistoryCoreAsync` 中引入写锁内 `callsWriteRev` / JSON stat 状态令牌校验、JSON→SQLite 自动迁移阈值与 `migrated === true` 守卫、`coldArchiveCallsMap` 优先级保持以及建库前 SQLite 签名捕获, 消除写盘后重复全量反序列化账本与 WAL 建文件误驱逐缓存, 单次 `+1` 刷新全量读次数由 `2` 次降至冷启 `1` 次 / 热态 `0` 次 (4 万条账本节省 `422–853 ms`).
+- 单次刷新级 `WeakMap` API 成本记忆化 (`#656`). 在 `summarizeApiCost`、`buildDailyModelCostMaps` 与 `buildAccountUsageBreakdown` 间共享刷新局部 `WeakMap`, 将 4 万条账本单次刷新内的 `calculateRequestApiCost` 计算次数由 `276,018` 降至 `40,001`, 多维度分桶成本聚合提速 `3.51x` (`1,477 ms -> 420.5 ms`), 核心刷新热路径提速 `2.74x` 冷启 / `5.54x` 热态, 继续优化.
+
+### English
+- Incremental ledger delta merge and WAL cache preservation (`#656`, thanks `@skypinglost`). Added lock-guarded SQLite `callsWriteRev` / JSON stat token checks, JSON-to-SQLite auto-migration threshold and `migrated === true` guards, `coldArchiveCallsMap` precedence, and pre-open SQLite signature capture in `collectTokenHistoryCoreAsync` to eliminate redundant second full ledger deserialization and WAL cache eviction, cutting `ledgerFullReads` per `+1` refresh from `2` to `1` cold / `0` warm (`422–853 ms` saved on a 40k-call ledger).
+- Per-refresh `WeakMap` API cost memoization (`#656`). Shared a refresh-scoped `WeakMap` across `summarizeApiCost`, `buildDailyModelCostMaps`, and `buildAccountUsageBreakdown`, reducing `calculateRequestApiCost` evaluations on a 40k-call ledger from `276,018` to `40,001`, speeding multi-bucket cost aggregation by `3.51x` (`1,477 ms -> 420.5 ms`), and accelerating the core refresh hot path by `2.74x` cold / `5.54x` warm, with continued optimizations.
 
 ## v1.2.30 - 2026-12-30
 
