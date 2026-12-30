@@ -1695,13 +1695,38 @@
       });
     }
 
+    function isLegacyLocalOnlyOverride(val) {
+      const s = String(val || '').trim();
+      return Boolean(s && !/^fld_[a-z0-9]{6,32}$/i.test(s));
+    }
+
     function mergeServerStatePreservingInFlight(serverState, opts = {}) {
       if (!serverState || typeof serverState !== 'object') return;
+      const isLegacyServerState = !Object.hasOwn(serverState, 'hideFiledFromNativeList');
       const serverOverrides = (serverState.sessionFolderOverrides && typeof serverState.sessionFolderOverrides === 'object')
         ? { ...serverState.sessionFolderOverrides }
         : {};
-      confirmedOverrides = { ...serverOverrides };
-      const mergedOverrides = { ...serverOverrides };
+      const nextConfirmed = { ...serverOverrides };
+      if (isLegacyServerState) {
+        // Pre-restart backend only persists fld_* virtual folder overrides; preserve local real-project / outside-of-project overrides until restart
+        const clearedSid = String(opts.clearedSid || '').trim();
+        for (const [k, v] of Object.entries(confirmedOverrides)) {
+          if (k === clearedSid) continue;
+          if (!Object.hasOwn(nextConfirmed, k) && isLegacyLocalOnlyOverride(v)) {
+            nextConfirmed[k] = v;
+          }
+        }
+        if (opts.legacyMirrorOverrides && typeof opts.legacyMirrorOverrides === 'object') {
+          for (const [k, v] of Object.entries(opts.legacyMirrorOverrides)) {
+            if (k === clearedSid) continue;
+            if (!Object.hasOwn(nextConfirmed, k) && isLegacyLocalOnlyOverride(v)) {
+              nextConfirmed[k] = v;
+            }
+          }
+        }
+      }
+      confirmedOverrides = nextConfirmed;
+      const mergedOverrides = { ...nextConfirmed };
       for (const [pendingSid, pendingTarget] of inFlightSessionMutations.entries()) {
         if (pendingTarget) mergedOverrides[pendingSid] = pendingTarget;
         else delete mergedOverrides[pendingSid];
@@ -1759,18 +1784,11 @@
         const mirror = readLocalMirror();
         if (res.state && typeof res.state === 'object') {
           const isLegacyBackend = !Object.hasOwn(res.state, 'hideFiledFromNativeList');
-          const serverOverrides = (res.state.sessionFolderOverrides && typeof res.state.sessionFolderOverrides === 'object')
-            ? { ...res.state.sessionFolderOverrides }
-            : {};
-          const effectiveServerOverrides = (isLegacyBackend && Object.keys(serverOverrides).length === 0 && mirror?.sessionFolderOverrides && typeof mirror.sessionFolderOverrides === 'object')
-            ? { ...mirror.sessionFolderOverrides }
-            : serverOverrides;
-          mergeServerStatePreservingInFlight({
-            ...res.state,
-            sessionFolderOverrides: effectiveServerOverrides,
-            hideFiledFromNativeList: isLegacyBackend
-              ? (mirror?.hideFiledFromNativeList !== false)
-              : (res.state.hideFiledFromNativeList !== false)
+          mergeServerStatePreservingInFlight(res.state, {
+            ...(isLegacyBackend ? {
+              explicitHideFiled: mirror?.hideFiledFromNativeList !== false,
+              legacyMirrorOverrides: mirror?.sessionFolderOverrides || null
+            } : {})
           });
           writeLocalMirror();
         }
@@ -1963,7 +1981,11 @@
       if (mutationSeqBySid.get(sid) !== seq) return res.ok === true;
       inFlightSessionMutations.delete(sid);
       if (res.ok && res.state) {
-        mergeServerStatePreservingInFlight(res.state, { preserveLocalPrefs: true });
+        if (restoringNativeProject) delete confirmedOverrides[sid];
+        mergeServerStatePreservingInFlight(res.state, {
+          preserveLocalPrefs: true,
+          ...(restoringNativeProject ? { clearedSid: sid } : {})
+        });
         if (needsExpandPersist) {
           folderState.collapsedById = { ...folderState.collapsedById, [tid]: false };
           void savePartialState({ collapsedPatch: { [tid]: false } });
@@ -2038,7 +2060,11 @@
       if (mutationSeqBySid.get(sid) !== seq) return res.ok === true;
       inFlightSessionMutations.delete(sid);
       if (res.ok && res.state) {
-        mergeServerStatePreservingInFlight(res.state, { preserveLocalPrefs: true });
+        if (!isNativeProjectSession) delete confirmedOverrides[sid];
+        mergeServerStatePreservingInFlight(res.state, {
+          preserveLocalPrefs: true,
+          ...(!isNativeProjectSession ? { clearedSid: sid } : {})
+        });
         writeLocalMirror();
         render();
         return true;
