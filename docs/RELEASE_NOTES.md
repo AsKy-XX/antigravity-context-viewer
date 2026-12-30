@@ -1,50 +1,66 @@
-# v1.2.34
+# v1.2.35
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.34_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.34_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.34_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.34.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.35_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.35_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.35_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.35.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **Watchdog 卡死看门狗与二期救援升级 (`PR #663`, 关闭 `#662`, 感谢 `@Leon40818`)**. 为 `/compact <prompt>` 长压缩阶段引入宽限窗口以消除正常压缩期间的误报; 新增 `/boost` L2 `Starting` 阶段子代理卡死检测与定点中止能力 (内置 3 级防风暴熔断及可选自动中止开关); 将恢复入口合并为统一的 `卡死救援` 菜单并附带 3 段式作用域确认弹窗; 新增后台系统桌面通知 (默认仅窗口最小化或切至后台时提醒, 点击直达会话, 恢复后自动撤回), 同步补齐 32 语种翻译.
-- **桌面端左侧栏项目文件夹与指针拖拽归类 (`PR #666`, 感谢 `@liujunchao-nju`)**. 左侧栏新增 `项目文件夹` 分区, 支持工作区项目自动分组与自定义虚拟文件夹; 支持原生会话列表 (已固定 / 运行中 / 空闲) 与项目文件夹之间的双向指针拖拽 (含光标幽灵浮卡, 悬停 600ms 自动展开, 边缘滚屏与原生项目移出回原列表); 归类后在原生列表非破坏性隐藏并加固批量选择防误选与侧栏统一滚轮滚动; 提供完整 9 项文件夹会话菜单 (输入法安全行内重命名, 置顶, 复制标题, 右侧/下方分屏打开, 移动, 移出带撤销, 迁移工作区, 归档带撤销与删除确认), 且已排除出 VS Code 精简包.
-- **毛玻璃模糊度与色调连续滑块拖动及设置页搜索增强 (`#667`, 感谢 `@FUSHENRUMENG0227`)**. 将模糊度与色调范围滑块升级为 `step="0.1"` 连续亚像素拖动并扩大 24px 垂直触控热区, 配合 `requestAnimationFrame` 节流与右侧悬浮导航实时预览实现顺滑拖拽反馈; 在宿主原生设置页内提供一键引导至客户端全局搜索的入口按钮, 独立设置页则支持跨 13 分类统一检索结果展示并修复搜索框重复清除按钮 `×` 问题.
-- **15 维度测试切片引擎与硬件自适应并行运行器 (`PR #665`, 关闭 `#664`, 感谢 `@Leon40818`)**. 将全部 639 项注册自动化测试划分为 15 个功能切片且全覆盖无遗漏, 按主机 CPU 核心数与可用内存自动调节并行度并开放 `--profile`, `--concurrency`, `--batch-size`, `--changed` 及防挂死超时护栏, 同时保持原有 3 分片 CI 流水线兼容, 继续优化.
+- **精简概览底栏刷新按钮去重 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 在精简概览面板的快速复用、底栏增量同步及重建路径中按唯一标识清理重复残留的 `刷新` 按钮节点, 确保「自动查询已关闭」旁及反复切换刷新周期后始终仅保留 1 枚刷新按钮.
+- **请求行单击优先行内展开与浅色抽屉背景调柔和 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 在全量会话面板请求列表中单击请求行时优先展开行内精简视图 (「Token 对照 / 耗时拆解 / 费用与省费」) 而不再直接弹出覆盖抽屉; 将行内右上角切换按钮改为符合纵向表格顺序的 `↑ 上一条` / `下一条 ↓` (严格跟随当前排序方向) 并新增 `详情 ↗` 按钮按需打开完整下钻抽屉; 将浅色模式下 `#fsp-drawer-backdrop` 与 `.fsp-drawer-backdrop` 的遮罩不透明度调柔至 `rgba(15, 23, 42, 0.08)`, 缓解浅色卡片与暗色背板间的色差割裂.
+- **右侧辅助栏「新建标签页」完整居左铺满 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 修复右侧辅助栏并存 `Context Viewer` 与其他原生标签页时点击 `+` 进入「新建标签页」整体右偏且右半部分被截断的问题: 同步标记并隔离三层分栏中已关闭插槽, 为非激活状态的插件宿主节点收拢 `display: none` 与 `0px` 宽度占位, 并在离开或恢复原生兄弟节点时按原样式完整还原 `display` / `visibility` / `order`.
+- **多图查看器左右边缘悬浮切图箭头 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 在保留左上角 `< N / M >` 紧凑切换条的基础上, 于大图画布左中、右中两侧边缘新增 44px 悬浮上一张 / 下一张箭头按钮, 支持单图自动隐藏、异步加载同目录相册后自动显示, 并适配深浅主题与轻量模式.
+- **侧边栏「已开启归档箱」按钮中文字体顶部防裁切 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 将归档箱按钮与标签行高由 `1` 放宽至 `1.4` 并将标签裁切调整为 `overflow-x: hidden; overflow-y: visible`, 消除 Windows 中文字体顶部笔画被裁切的问题同时保留窄栏省略号截断, 继续优化.
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者以及本次贡献代码与反馈问题的 `@Leon40818`、`@liujunchao-nju` 与 `@FUSHENRUMENG0227`.
+- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者以及本次详细反馈全部 5 项 UI / 交互问题并提供代码线索的 `@FUSHENRUMENG0227`.
 
 </details>
 
-<details id="v1234-en">
+<details id="v1235-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.34_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.34_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.34_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.34.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.35_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.35_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.35_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.35.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Watchdog & Rescue v2 (`PR #663`, closes `#662`, thanks `@Leon40818`)**. Added a `/compact <prompt>` grace window to eliminate false-positive stall alerts during long compactions; introduced `/boost` L2 `Starting` subagent stall detection and targeted abort with a 3-tier storm circuit breaker and opt-in auto-abort toggle; consolidated recovery entry points into a unified `Stall Rescue` dropdown with a 3-section scope confirmation dialog; and added native background desktop notifications (background-only by default, click-to-focus, auto-dismiss on recovery) across all 32 locales.
-- **Desktop Sidebar Project Folders with Pointer Drag-and-Drop (`PR #666`, thanks `@liujunchao-nju`)**. Added a `Project Folders` section in the desktop left sidebar supporting workspace auto-grouping and custom virtual folders; enabled bidirectional pointer drag-and-drop between native lists (Pinned / Running / Idle) and project folders (cursor ghost card, 600ms hover auto-expand, edge scroll, and `outside-of-project` extraction); added non-destructive native-list hiding with batch-selection guards and unified sidebar wheel scrolling; and shipped a 9-item folder session menu (IME-safe inline rename, pin, copy title, split open, move, remove with undo, workspace rehome, archive with undo, and delete confirmation), excluded from the VS Code bundle.
-- **Smooth Subpixel Blur/Tone Slider Dragging & Settings Search Enhancements (`#667`, thanks `@FUSHENRUMENG0227`)**. Upgraded blur and tone sliders to continuous `step="0.1"` subpixel dragging with an expanded 24px vertical hit zone, rAF coalescing, and live right-side navigation capsule preview; added a one-click guide to Antigravity's native client search when inside host settings; and enabled standalone cross-tab search results across all 13 categories while deduplicating the duplicate `×` clear button into a single control.
-- **15-Aspect Test Slicing & Hardware-Adaptive Parallel Runner (`PR #665`, closes `#664`, thanks `@Leon40818`)**. Partitioned all 639 registered automated tests into 15 explicit domain aspects with complete coverage, added CPU + free-RAM adaptive concurrency profiles (`--profile`, `--concurrency`, `--batch-size`, `--changed`) and timeout guards (`--test-timeout`, `--batch-timeout`, `--force-exit`), and preserved 100% CI 3-shard parity, with continued optimizations.
+- **Compact Overview Footer Refresh Button Deduplication (`#668`, thanks `@FUSHENRUMENG0227`)**. Deduplicated stray `Refresh` button nodes across equivalence fast-paths, in-place footer sync, and full footer rebuilds in the compact overview pane so only a single clickable refresh control remains beside the auto-query status.
+- **Inline-First Request Breakdown, Up/Down Navigation, Details Button & Soft Light Drawer Backdrop (`#668`, thanks `@FUSHENRUMENG0227`)**. Single-clicking a request row in the Full Session Panel now expands the inline breakdown (Token Breakdown / Latency / Cost & Savings) first without popping the overlay drawer immediately; replaced horizontal `‹` / `›` buttons with table-order vertical `↑ Prev` / `Next ↓` arrows and added a `Details ↗` button to open the full drill-down drawer on demand; and softened the light-theme `#fsp-drawer-backdrop` / `.fsp-drawer-backdrop` scrim to `rgba(15, 23, 42, 0.08)` for balanced light-mode contrast.
+- **Full-Width Left-Aligned Auxiliary Sidebar New-Tab View (`#668`, thanks `@FUSHENRUMENG0227`)**. Fixed an issue where clicking `+` to open the New Tab view while `Context Viewer` coexisted with native tabs could shift content to the right and clip the right half: isolated closed split slots inside three-layer aux splits, collapsed inactive plugin host flex/width occupation (`display: none`, `flex: 0 0 0px`, `width: 0px`), and preserved original `display` / `visibility` / `order` values when restoring native siblings.
+- **Media Lightbox Floating Left/Right Edge Navigation Arrows (`#668`, thanks `@FUSHENRUMENG0227`)**. Added 44px floating previous/next arrows centered along the left and right canvas edges alongside the compact top-left `< N / M >` counter, auto-hiding for single images, revealing automatically after async sibling discovery, and adapting to dark/light themes and lite mode.
+- **Sidebar Archive Box Active CJK Vertical Clearance (`#668`, thanks `@FUSHENRUMENG0227`)**. Relaxed the archive box button and label `line-height` from `1` to `1.4` and switched label overflow clipping to `overflow-x: hidden; overflow-y: visible`, preventing top-stroke clipping on Windows CJK glyphs while preserving single-line ellipsis truncation in narrow sidebars, with continued optimizations.
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and `@Leon40818`, `@liujunchao-nju`, and `@FUSHENRUMENG0227` for contributing code and reporting issues.
+- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and `@FUSHENRUMENG0227` for reporting and diagnosing all five UI and interaction issues.
 
 </details>
+
+## v1.2.35 - 2026-12-31
+
+### 简体中文
+- 精简概览底栏刷新按钮去重 (`#668`, 感谢 `@FUSHENRUMENG0227`). 在复用、增量同步及重建底栏路径中按唯一标识清理重复残留刷新按钮, 保证「自动查询已关闭」旁始终仅显示 1 枚刷新按钮.
+- 全量会话面板请求行单击优先行内展开与浅色抽屉遮罩调柔 (`#668`, 感谢 `@FUSHENRUMENG0227`). 单击请求行先展开行内精简视图, 右上角切换升级为跟随表格排序的 `↑ 上一条` / `下一条 ↓` 并新增 `详情 ↗` 按钮按需打开完整下钻抽屉, 同时将浅色模式抽屉遮罩调柔至 `rgba(15, 23, 42, 0.08)`.
+- 右侧辅助栏「新建标签页」完整居左铺满 (`#668`, 感谢 `@FUSHENRUMENG0227`). 隔离三层分栏中已关闭插槽并收拢非激活宿主挂载占位, 同时恢复原生兄弟节点原始 `display` / `visibility` / `order`, 消除新建标签页右偏与右半截断.
+- 多图查看器左右边缘悬浮切图箭头与归档箱中文字体防顶部裁切 (`#668`, 感谢 `@FUSHENRUMENG0227`). 灯箱画布左中、右中新增 44px 悬浮上一张 / 下一张箭头按钮 (支持异步相册与深浅/轻量主题); 左侧栏归档箱按钮与标签行高调至 `1.4` 并改用 `overflow-x: hidden; overflow-y: visible` 修复中文顶部笔画裁切, 继续优化.
+
+### English
+- Deduplicate Compact Overview footer refresh button (`#668`, thanks `@FUSHENRUMENG0227`). Pruned stray duplicate refresh button nodes across fast-path, in-place sync, and rebuild paths so only a single refresh button renders beside auto-query status.
+- Inline-first FSP request expand, vertical navigation, Details trigger, and soft light drawer backdrop (`#668`, thanks `@FUSHENRUMENG0227`). Single-clicking a request row now expands the inline breakdown first with sort-aligned `↑ Prev` / `Next ↓` buttons and a `Details ↗` drawer button, while softening the light-theme drawer scrim to `rgba(15, 23, 42, 0.08)`.
+- Full-width left-aligned auxiliary sidebar New Tab view (`#668`, thanks `@FUSHENRUMENG0227`). Isolated closed split slots, collapsed inactive plugin host flex/width layout space, and restored native sibling original `display` / `visibility` / `order` so New Tab stays left-aligned without right-side clipping.
+- Media lightbox floating edge arrows and archive box CJK clearance (`#668`, thanks `@FUSHENRUMENG0227`). Added 44px floating left/right edge navigation arrows in multi-image lightbox mode and relaxed archive box button/label `line-height` to `1.4` with `overflow-x: hidden; overflow-y: visible` to prevent top CJK glyph clipping, with continued optimizations.
 
 ## v1.2.34 - 2026-12-31
 
