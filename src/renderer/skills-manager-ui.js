@@ -18,6 +18,7 @@
   const SCROLL_PREFETCH_PX = 600;
   const SCROLL_PREFETCH_BATCH = 60;
   const SEARCH_DEBOUNCE_MS = 48;
+  const REFRESH_SPIN_CYCLE_MS = 560;
   const MAX_ROW_CACHE_SIZE = 2000;
   const VALID_FILTERS = new Set(['all', 'active', 'vaulted', 'dormant', 'plugins']);
   const VALID_SORTS = new Set(['dormant', 'tokens', 'usage', 'name']);
@@ -695,6 +696,30 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
   background: color-mix(in srgb, var(--sm-accent) 24%, var(--sm-page-bg));
   border-color: var(--sm-accent-border);
 }
+@keyframes ag-sm-refresh-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+:is(${scope}) [data-ag-sm-refresh] svg {
+  display: block;
+  flex-shrink: 0;
+  transform-origin: 50% 50%;
+}
+:is(${scope}) [data-ag-sm-refresh].is-refreshing {
+  border-color: var(--sm-accent-border);
+  color: var(--sm-fg);
+}
+:is(${scope}) [data-ag-sm-refresh].is-refreshing svg {
+  animation: ag-sm-refresh-spin ${REFRESH_SPIN_CYCLE_MS}ms cubic-bezier(0.36, 0, 0.24, 1) infinite;
+  transform-origin: 50% 50%;
+}
+html[data-ag-page-hidden="true"] :is(${scope}) [data-ag-sm-refresh].is-refreshing svg {
+  animation-play-state: paused !important;
+}
 
 :is(${scope}) .ag-sm-stats {
   display: grid;
@@ -794,6 +819,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
 }
 
 :is(${scope}) .ag-sm-tabs {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -804,7 +830,30 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
   max-width: 100%;
   overflow-x: auto;
 }
+:is(${scope}) .ag-sm-tab-indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: var(--sm-tab-w, 0px);
+  transform: translate3d(var(--sm-tab-x, 0px), 0, 0);
+  border-radius: 999px;
+  background: var(--sm-accent-soft-bg);
+  border: 1px solid var(--sm-accent-border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+}
+:is(${scope}) .ag-sm-tabs[data-ag-sm-glider-ready="true"] .ag-sm-tab-indicator {
+  opacity: 1;
+}
+:is(${scope}) .ag-sm-tabs[data-ag-sm-glider-anim="true"] .ag-sm-tab-indicator {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
 :is(${scope}) .ag-sm-tab {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -818,21 +867,30 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+  transition: color 170ms ease, background-color 140ms ease;
 }
-:is(${scope}) .ag-sm-tab:hover {
+:is(${scope}) .ag-sm-tab:hover:not([aria-selected="true"]) {
   color: var(--sm-fg);
-  background: var(--sm-card-bg);
+  background: color-mix(in srgb, var(--sm-card-bg) 72%, transparent);
 }
 :is(${scope}) .ag-sm-tab[aria-selected="true"] {
-  background: var(--sm-accent-soft-bg);
   color: var(--sm-accent-on-soft);
+  font-weight: 500;
+  text-shadow: 0 0 0.35px currentColor;
+}
+:is(${scope}) .ag-sm-tabs:not([data-ag-sm-glider-ready="true"]) .ag-sm-tab[aria-selected="true"] {
+  background: var(--sm-accent-soft-bg);
   border-color: var(--sm-accent-border);
-  font-weight: 600;
+}
+:is(${scope}) .ag-sm-tabs[data-ag-sm-glider-ready="true"] .ag-sm-tab[aria-selected="true"] {
+  background: color-mix(in srgb, var(--sm-accent-soft-bg) 12%, transparent);
+  border-color: transparent;
 }
 :is(${scope}) .ag-sm-tab-cnt {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--sm-fg-muted);
+  transition: color 170ms ease;
 }
 :is(${scope}) .ag-sm-tab[aria-selected="true"] .ag-sm-tab-cnt {
   color: var(--sm-accent-on-soft);
@@ -912,6 +970,32 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
   flex-direction: column;
   gap: 8px;
   min-height: 180px;
+}
+@keyframes ag-sm-list-enter-a {
+  from {
+    opacity: 0.64;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes ag-sm-list-enter-b {
+  from {
+    opacity: 0.64;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+:is(${scope}) .ag-sm-body[data-ag-sm-switch-phase="a"] {
+  animation: ag-sm-list-enter-a 155ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(${scope}) .ag-sm-body[data-ag-sm-switch-phase="b"] {
+  animation: ag-sm-list-enter-b 155ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #${MODAL_ID} .ag-sm-body {
   padding: 12px 20px;
@@ -1059,9 +1143,17 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
     flex-direction: column;
   }
 }
+html[data-ag-lite-mode="true"] :is(${scope}) *,
+html[data-ag-lite-mode="true"] :is(${scope}) *::before,
+html[data-ag-lite-mode="true"] :is(${scope}) *::after {
+  transition: none !important;
+  animation: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   #${SKILLS_FULLPAGE_ID} *,
-  #${MODAL_ID} * {
+  #${MODAL_ID} *,
+  :is(${scope}) *::before,
+  :is(${scope}) *::after {
     transition: none !important;
     animation: none !important;
   }
@@ -1073,6 +1165,9 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
   :is(${scope}) .ag-sm-btn,
   :is(${scope}) .ag-sm-tab[aria-selected="true"] {
     border: 1px solid CanvasText;
+  }
+  :is(${scope}) .ag-sm-tab-indicator {
+    display: none;
   }
 }
 `.trim();
@@ -1546,7 +1641,13 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
 
     let toastTimer = null;
     let refreshSeq = 0;
+    let refreshSpinActive = false;
+    let refreshSpinStartMs = 0;
+    let refreshSpinLastClickMs = 0;
+    let refreshSpinTimer = null;
     let searchDebounceTimer = null;
+    let tabGliderRafId = 0;
+    let bodySwitchPhase = '';
     const rowCacheByKey = new Map();
     let rowCacheLangSig = '';
     let rowTemplateHost = null;
@@ -1604,9 +1705,151 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       }
     }
 
+    function syncRefreshButtonsInPlace(rootEl) {
+      if (!rootEl) return;
+      let btns = [];
+      if (typeof rootEl.querySelectorAll === 'function') {
+        btns = rootEl.querySelectorAll('[data-ag-sm-refresh]');
+      } else if (typeof rootEl.querySelector === 'function') {
+        const single = rootEl.querySelector('[data-ag-sm-refresh]');
+        if (single) btns = [single];
+      }
+      for (let i = 0; i < btns.length; i += 1) {
+        const btn = btns[i];
+        if (!btn) continue;
+        if (refreshSpinActive) {
+          btn.classList?.add?.('is-refreshing');
+          btn.setAttribute?.('data-ag-sm-spinning', 'true');
+          btn.setAttribute?.('aria-busy', 'true');
+        } else {
+          btn.classList?.remove?.('is-refreshing');
+          btn.removeAttribute?.('data-ag-sm-spinning');
+          btn.removeAttribute?.('aria-busy');
+        }
+      }
+    }
+
+    function startRefreshSpin() {
+      if (refreshSpinTimer) {
+        clearTimeout(refreshSpinTimer);
+        refreshSpinTimer = null;
+      }
+      const now = nowMs();
+      if (!refreshSpinActive) {
+        refreshSpinActive = true;
+        refreshSpinStartMs = now;
+      }
+      refreshSpinLastClickMs = now;
+      syncRefreshButtonsInPlace(getRootEl());
+    }
+
+    function finishRefreshSpinCycle() {
+      if (!refreshSpinActive) return;
+      if (refreshSpinTimer) {
+        clearTimeout(refreshSpinTimer);
+        refreshSpinTimer = null;
+      }
+      const now = nowMs();
+      const elapsed = Math.max(0, now - refreshSpinStartMs);
+      const clickElapsed = Math.max(0, now - refreshSpinLastClickMs);
+      let rem = elapsed < REFRESH_SPIN_CYCLE_MS
+        ? (REFRESH_SPIN_CYCLE_MS - elapsed)
+        : ((REFRESH_SPIN_CYCLE_MS - (elapsed % REFRESH_SPIN_CYCLE_MS)) % REFRESH_SPIN_CYCLE_MS);
+      if (clickElapsed + rem < REFRESH_SPIN_CYCLE_MS) {
+        rem += REFRESH_SPIN_CYCLE_MS;
+      }
+      if (rem <= 16) {
+        refreshSpinActive = false;
+        syncRefreshButtonsInPlace(getRootEl());
+        return;
+      }
+      refreshSpinTimer = setTimeout(() => {
+        refreshSpinTimer = null;
+        refreshSpinActive = false;
+        syncRefreshButtonsInPlace(getRootEl());
+      }, Math.ceil(rem));
+      refreshSpinTimer.unref?.();
+    }
+
+    function cancelRefreshSpin() {
+      if (refreshSpinTimer) {
+        clearTimeout(refreshSpinTimer);
+        refreshSpinTimer = null;
+      }
+      if (refreshSpinActive) {
+        refreshSpinActive = false;
+        syncRefreshButtonsInPlace(getRootEl());
+      }
+    }
+
+    function cancelTabGliderSync() {
+      if (tabGliderRafId) {
+        const cancelRaf = doc?.defaultView?.cancelAnimationFrame;
+        if (typeof cancelRaf === 'function') {
+          try { cancelRaf.call(doc.defaultView, tabGliderRafId); } catch { }
+        }
+        tabGliderRafId = 0;
+      }
+    }
+
+    function syncTabGliderGeometry(tabsEl, activeBtn, animate) {
+      if (!tabsEl || !tabsEl.style || !activeBtn) return false;
+      const w = Number(activeBtn.offsetWidth) || 0;
+      if (w <= 0) return false;
+      const x = Number(activeBtn.offsetLeft) || 0;
+      tabsEl.style.setProperty?.('--sm-tab-x', `${x}px`);
+      tabsEl.style.setProperty?.('--sm-tab-w', `${w}px`);
+      if (animate) {
+        tabsEl.setAttribute?.('data-ag-sm-glider-anim', 'true');
+      } else {
+        tabsEl.removeAttribute?.('data-ag-sm-glider-anim');
+      }
+      tabsEl.setAttribute?.('data-ag-sm-glider-ready', 'true');
+      return true;
+    }
+
+    function scheduleTabGliderSync(rootEl, animate) {
+      cancelTabGliderSync();
+      const raf = doc?.defaultView?.requestAnimationFrame;
+      if (typeof raf !== 'function') return;
+      const shouldAnimate = Boolean(animate);
+      tabGliderRafId = raf.call(doc.defaultView, () => {
+        tabGliderRafId = 0;
+        const host = rootEl || getRootEl();
+        if (!host || host.hidden) return;
+        const tabsEl = host.querySelector?.('[data-ag-sm-tabs]');
+        if (!tabsEl || typeof tabsEl.querySelector !== 'function') return;
+        const activeBtn = tabsEl.querySelector('[data-ag-sm-filter][aria-selected="true"]')
+          || tabsEl.querySelector(`[data-ag-sm-filter="${state.filter}"]`);
+        syncTabGliderGeometry(tabsEl, activeBtn, shouldAnimate);
+      });
+    }
+
+    function advanceBodySwitchPhase(bodyEl) {
+      if (!bodyEl || typeof bodyEl.setAttribute !== 'function') return;
+      bodySwitchPhase = bodySwitchPhase === 'a' ? 'b' : 'a';
+      bodyEl.setAttribute('data-ag-sm-switch-phase', bodySwitchPhase);
+    }
+
+    function resetSurfaceMotionOnOpen() {
+      const rootEl = getRootEl();
+      if (!rootEl) return;
+      const tabsEl = rootEl.querySelector?.('[data-ag-sm-tabs]');
+      if (tabsEl) {
+        tabsEl.removeAttribute?.('data-ag-sm-glider-anim');
+      }
+      const bodyEl = rootEl.querySelector?.('[data-ag-sm-body]');
+      if (bodyEl) {
+        bodyEl.removeAttribute?.('data-ag-sm-switch-phase');
+      }
+      bodySwitchPhase = '';
+    }
+
     function cancelPendingWork() {
       cancelProgressiveRender();
       cancelSearchDebounce();
+      cancelTabGliderSync();
+      cancelRefreshSpin();
     }
 
     function hydrateFromCacheIfEmpty() {
@@ -1782,15 +2025,19 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
           }
         }
         if (!updatedInPlace) {
-          tabsEl.innerHTML = tabDefs.map(([key, i18nKey, cnt]) => {
-            const sel = state.filter === key ? 'true' : 'false';
-            return `<button type="button" class="ag-sm-tab" role="tab" aria-selected="${sel}" data-ag-sm-filter="${key}">` +
-              `<span>${escapeHtml(tx(i18nKey))}</span>` +
-              `<span class="ag-sm-tab-cnt">${cnt}</span>` +
-              `</button>`;
-          }).join('');
+          tabsEl.innerHTML =
+            `<span class="ag-sm-tab-indicator" data-ag-sm-tab-indicator="true" aria-hidden="true"></span>` +
+            tabDefs.map(([key, i18nKey, cnt]) => {
+              const sel = state.filter === key ? 'true' : 'false';
+              return `<button type="button" class="ag-sm-tab" role="tab" aria-selected="${sel}" data-ag-sm-filter="${key}">` +
+                `<span>${escapeHtml(tx(i18nKey))}</span>` +
+                `<span class="ag-sm-tab-cnt">${cnt}</span>` +
+                `</button>`;
+            }).join('');
           tabsEl.setAttribute?.('data-ag-sm-tabs-lang', langKey);
         }
+        const gliderReady = tabsEl.getAttribute?.('data-ag-sm-glider-ready') === 'true';
+        scheduleTabGliderSync(rootEl, gliderReady);
       }
 
       renderSortControlsOnly(rootEl);
@@ -2032,73 +2279,77 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
       if (!bodyEl) return;
 
-      if (state.loading && state.items.length === 0) {
-        renderedRowCount = 0;
-        totalVisibleCount = 0;
-        bodyEl.innerHTML = `<div class="ag-sm-empty" role="status">${escapeHtml(tx('skillsManager.loading'))}</div>`;
-        return;
-      }
-      if (state.error && state.items.length === 0) {
-        renderedRowCount = 0;
-        totalVisibleCount = 0;
-        bodyEl.innerHTML =
-          `<div class="ag-sm-empty" role="alert">` +
-            `<div>${escapeHtml(tx('skillsManager.errLoadFailed', { reason: state.error }))}</div>` +
-            `<button type="button" class="ag-sm-btn is-accent" data-ag-sm-refresh="true">${SVG_ICONS.refresh}<span>${escapeHtml(tx('quota.retry'))}</span></button>` +
-          `</div>`;
-        return;
-      }
-      const visible = filterAndSortSkillsManagerItems(state.items, {
-        filter: state.filter,
-        sortBy: state.sortBy,
-        query: state.query
-      });
-      totalVisibleCount = visible.length;
-      if (visible.length === 0) {
-        renderedRowCount = 0;
-        const emptyKey = state.items.length === 0 ? 'skillsManager.emptyAll' : 'skillsManager.emptyFiltered';
-        bodyEl.innerHTML = `<div class="ag-sm-empty">${escapeHtml(tx(emptyKey))}</div>`;
-        return;
-      }
+      try {
+        if (state.loading && state.items.length === 0) {
+          renderedRowCount = 0;
+          totalVisibleCount = 0;
+          bodyEl.innerHTML = `<div class="ag-sm-empty" role="status">${escapeHtml(tx('skillsManager.loading'))}</div>`;
+          return;
+        }
+        if (state.error && state.items.length === 0) {
+          renderedRowCount = 0;
+          totalVisibleCount = 0;
+          bodyEl.innerHTML =
+            `<div class="ag-sm-empty" role="alert">` +
+              `<div>${escapeHtml(tx('skillsManager.errLoadFailed', { reason: state.error }))}</div>` +
+              `<button type="button" class="ag-sm-btn is-accent" data-ag-sm-refresh="true">${SVG_ICONS.refresh}<span>${escapeHtml(tx('quota.retry'))}</span></button>` +
+            `</div>`;
+          return;
+        }
+        const visible = filterAndSortSkillsManagerItems(state.items, {
+          filter: state.filter,
+          sortBy: state.sortBy,
+          query: state.query
+        });
+        totalVisibleCount = visible.length;
+        if (visible.length === 0) {
+          renderedRowCount = 0;
+          const emptyKey = state.items.length === 0 ? 'skillsManager.emptyAll' : 'skillsManager.emptyFiltered';
+          bodyEl.innerHTML = `<div class="ag-sm-empty">${escapeHtml(tx(emptyKey))}</div>`;
+          return;
+        }
 
-      const langSig = resolveRowLangSig();
-      if (langSig !== rowCacheLangSig) {
-        rowCacheByKey.clear();
-        rowCacheLangSig = langSig;
-      }
+        const langSig = resolveRowLangSig();
+        if (langSig !== rowCacheLangSig) {
+          rowCacheByKey.clear();
+          rowCacheLangSig = langSig;
+        }
 
-      const customT = getCustomT();
-      const lang = getLang();
-      const canUseDomPool = typeof doc?.createDocumentFragment === 'function';
-      const firstRowEl = canUseDomPool ? getOrCreateRowElement(visible[0], langSig, customT, lang) : null;
-      if (!firstRowEl) {
-        bodyEl.innerHTML = visible.map((item) => {
-          const key = getItemKey(item);
-          return buildRowHtml(item, key, state.busyKeys.has(key), customT, lang);
-        }).join('');
-        renderedRowCount = visible.length;
-        return;
-      }
+        const customT = getCustomT();
+        const lang = getLang();
+        const canUseDomPool = typeof doc?.createDocumentFragment === 'function';
+        const firstRowEl = canUseDomPool ? getOrCreateRowElement(visible[0], langSig, customT, lang) : null;
+        if (!firstRowEl) {
+          bodyEl.innerHTML = visible.map((item) => {
+            const key = getItemKey(item);
+            return buildRowHtml(item, key, state.busyKeys.has(key), customT, lang);
+          }).join('');
+          renderedRowCount = visible.length;
+          return;
+        }
 
-      const hasRaf = typeof doc?.defaultView?.requestAnimationFrame === 'function';
-      const useProgressive = visible.length > PROGRESSIVE_THRESHOLD && opts?.progressive !== false && hasRaf;
-      const syncCount = useProgressive ? Math.min(INITIAL_SYNC_BATCH, visible.length) : visible.length;
+        const hasRaf = typeof doc?.defaultView?.requestAnimationFrame === 'function';
+        const useProgressive = visible.length > PROGRESSIVE_THRESHOLD && opts?.progressive !== false && hasRaf;
+        const syncCount = useProgressive ? Math.min(INITIAL_SYNC_BATCH, visible.length) : visible.length;
 
-      const frag = doc.createDocumentFragment();
-      frag.appendChild(firstRowEl);
-      for (let i = 1; i < syncCount; i += 1) {
-        const rowEl = getOrCreateRowElement(visible[i], langSig, customT, lang);
-        if (rowEl) frag.appendChild(rowEl);
-      }
-      replaceBodyWithFragment(bodyEl, frag);
-      renderedRowCount = syncCount;
+        const frag = doc.createDocumentFragment();
+        frag.appendChild(firstRowEl);
+        for (let i = 1; i < syncCount; i += 1) {
+          const rowEl = getOrCreateRowElement(visible[i], langSig, customT, lang);
+          if (rowEl) frag.appendChild(rowEl);
+        }
+        replaceBodyWithFragment(bodyEl, frag);
+        renderedRowCount = syncCount;
 
-      if (useProgressive && syncCount < visible.length) {
-        pendingVisible = visible;
-        pendingCursor = syncCount;
-        pendingBodyEl = bodyEl;
-        pendingRenderLangSig = langSig;
-        scheduleNextProgressiveChunk();
+        if (useProgressive && syncCount < visible.length) {
+          pendingVisible = visible;
+          pendingCursor = syncCount;
+          pendingBodyEl = bodyEl;
+          pendingRenderLangSig = langSig;
+          scheduleNextProgressiveChunk();
+        }
+      } finally {
+        syncRefreshButtonsInPlace(rootEl);
       }
     }
 
@@ -2150,6 +2401,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         searchEl.setAttribute('placeholder', ph);
         searchEl.setAttribute('aria-label', ph);
       }
+      syncRefreshButtonsInPlace(rootEl);
     }
 
     function renderAll() {
@@ -2180,6 +2432,9 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
 
     async function refresh(opts = {}) {
       const seq = ++refreshSeq;
+      if (opts?.animate) {
+        startRefreshSpin();
+      }
       const silent = Boolean(opts?.silent && state.items.length > 0);
       if (!silent) {
         state.loading = true;
@@ -2199,6 +2454,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       } finally {
         if (seq === refreshSeq) {
           state.loading = false;
+          finishRefreshSpinCycle();
           renderAll();
         }
       }
@@ -2274,7 +2530,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
           `<span class="ag-sm-search-ico">${SVG_ICONS.search}</span>` +
           `<input type="search" class="ag-sm-search" data-ag-sm-search="true" placeholder="${escapeHtml(tx('skillsManager.searchPlaceholder'))}" aria-label="${escapeHtml(tx('skillsManager.searchPlaceholder'))}" autocomplete="off" spellcheck="false" />` +
         `</div>` +
-        `<div class="ag-sm-tabs" role="tablist" data-ag-sm-tabs="true"></div>` +
+        `<div class="ag-sm-tabs" role="tablist" data-ag-sm-tabs="true"><span class="ag-sm-tab-indicator" data-ag-sm-tab-indicator="true" aria-hidden="true"></span></div>` +
         `<div class="ag-sm-sort-wrap">` +
           `<button type="button" class="ag-sm-sort-trigger" aria-haspopup="listbox" aria-expanded="false" data-ag-sm-sort-trigger="true"></button>` +
           `<div class="ag-sm-sort-menu" role="listbox" data-ag-sm-sort-menu="true" hidden></div>` +
@@ -2299,7 +2555,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         }
         const refreshBtn = ev.target?.closest?.('[data-ag-sm-refresh]');
         if (refreshBtn) {
-          void refresh({ silent: false });
+          void refresh({ silent: false, animate: true });
           return;
         }
         const filterBtn = ev.target?.closest?.('[data-ag-sm-filter]');
@@ -2308,6 +2564,14 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
           if (VALID_FILTERS.has(next)) {
             if (next === state.filter && !state.sortMenuOpen) return;
             const filterChanged = next !== state.filter;
+            if (filterChanged) {
+              const tabsEl = filterBtn.parentElement?.getAttribute?.('data-ag-sm-tabs') === 'true'
+                ? filterBtn.parentElement
+                : rootEl.querySelector?.('[data-ag-sm-tabs]');
+              cancelTabGliderSync();
+              const wasReady = tabsEl?.getAttribute?.('data-ag-sm-glider-ready') === 'true';
+              syncTabGliderGeometry(tabsEl, filterBtn, wasReady);
+            }
             state.filter = next;
             if (state.sortMenuOpen) {
               state.sortMenuOpen = false;
@@ -2316,7 +2580,10 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
             if (filterChanged) {
               syncTabSelectionInPlace(rootEl);
               const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
-              if (bodyEl) bodyEl.scrollTop = 0;
+              if (bodyEl) {
+                bodyEl.scrollTop = 0;
+                advanceBodySwitchPhase(bodyEl);
+              }
               renderRows({ progressive: true });
             }
           }
@@ -2344,7 +2611,10 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
             renderSortControlsOnly(rootEl);
             if (sortChanged) {
               const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
-              if (bodyEl) bodyEl.scrollTop = 0;
+              if (bodyEl) {
+                bodyEl.scrollTop = 0;
+                advanceBodySwitchPhase(bodyEl);
+              }
               renderRows({ progressive: true });
             }
           }
@@ -2416,6 +2686,9 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       flushPendingRows,
       cancelPendingWork,
       closeSortMenuInPlace,
+      scheduleTabGliderSync: (animate) => scheduleTabGliderSync(getRootEl(), animate),
+      resetSurfaceMotionOnOpen,
+      isRefreshSpinning: () => refreshSpinActive,
       getRenderedRowCount: () => renderedRowCount,
       getTotalVisibleCount: () => totalVisibleCount,
       renderStaticChrome,
@@ -2441,6 +2714,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
     let keydownHandler = null;
     let themeChangeHandler = null;
     let docClickHandler = null;
+    let modalResizeHandler = null;
 
     const engine = createSkillsManagerSurfaceEngine({
       doc,
@@ -2480,9 +2754,13 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       if (themeChangeHandler && win && typeof win.removeEventListener === 'function') {
         try { win.removeEventListener('ag-host-theme-palette-change', themeChangeHandler); } catch { }
       }
+      if (modalResizeHandler && win && typeof win.removeEventListener === 'function') {
+        try { win.removeEventListener('resize', modalResizeHandler); } catch { }
+      }
       keydownHandler = null;
       docClickHandler = null;
       themeChangeHandler = null;
+      modalResizeHandler = null;
     }
 
     function open(openOpts = {}) {
@@ -2517,9 +2795,13 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
         overlayEl.removeAttribute?.('inert');
         overlayEl.removeAttribute?.('aria-hidden');
       } catch { }
+      const wasOpen = isOpenFlag;
       overlayEl.hidden = false;
       isOpenFlag = true;
       engine.state.sortMenuOpen = false;
+      if (!wasOpen) {
+        engine.resetSurfaceMotionOnOpen();
+      }
       engine.hydrateFromCacheIfEmpty();
       syncThemeTokensToElement(doc, overlayEl, resolveTheme);
 
@@ -2545,15 +2827,20 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       themeChangeHandler = () => {
         if (overlayEl) syncThemeTokensToElement(doc, overlayEl, resolveTheme);
       };
+      modalResizeHandler = () => {
+        if (isOpenFlag) engine.scheduleTabGliderSync(false);
+      };
       if (typeof doc.addEventListener === 'function') {
         doc.addEventListener('keydown', keydownHandler, true);
         doc.addEventListener('click', docClickHandler);
       }
       if (win && typeof win.addEventListener === 'function') {
         win.addEventListener('ag-host-theme-palette-change', themeChangeHandler);
+        win.addEventListener('resize', modalResizeHandler);
       }
 
       engine.renderAll();
+      engine.scheduleTabGliderSync(wasOpen);
       const searchEl = overlayEl.querySelector('[data-ag-sm-search]');
       if (searchEl && typeof searchEl.focus === 'function') {
         try { searchEl.focus({ preventScroll: true }); } catch { }
@@ -2597,6 +2884,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       getState: () => ({
         open: isOpenFlag,
         loading: engine.state.loading,
+        refreshSpinning: engine.isRefreshSpinning(),
         error: engine.state.error,
         filter: engine.state.filter,
         sortBy: engine.state.sortBy,
@@ -2935,12 +3223,16 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       const pg = ensureFullPageEl();
       if (!pg) return { active: false };
 
+      const wasFullPageOpen = fullPageOpen;
       if (!fullPageOpen) {
         const activeEl = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null;
         savedFocusEl = activeEl || sidebarBtnEl || null;
       }
       fullPageOpen = true;
       engine.state.sortMenuOpen = false;
+      if (!wasFullPageOpen) {
+        engine.resetSurfaceMotionOnOpen();
+      }
       engine.hydrateFromCacheIfEmpty();
       muteOtherSidebarItems();
       if (sidebarBtnEl) {
@@ -2951,6 +3243,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       positionFullPage();
       engine.renderAll();
       pg.hidden = false;
+      engine.scheduleTabGliderSync(wasFullPageOpen);
       syncTitlebarAndFullpageAttrs();
       void engine.refresh({ silent: engine.state.items.length > 0 });
       deps.onRouteChange?.({ route: 'skills-manager', active: true });
@@ -3118,6 +3411,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       if (fullPageOpen) {
         positionFullPage();
         syncTitlebarAndFullpageAttrs();
+        engine.scheduleTabGliderSync(false);
       }
     };
 
@@ -3296,6 +3590,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
               if (fullPageOpen) {
                 positionFullPage();
                 syncTitlebarAndFullpageAttrs();
+                engine.scheduleTabGliderSync(false);
               }
             });
             sidebarResizeObserver.observe(boundSidebarContainer);
@@ -3540,6 +3835,7 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
       getState: () => ({
         fullPageOpen,
         loading: engine.state.loading,
+        refreshSpinning: engine.isRefreshSpinning(),
         error: engine.state.error,
         filter: engine.state.filter,
         sortBy: engine.state.sortBy,
