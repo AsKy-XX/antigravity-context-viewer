@@ -368,10 +368,11 @@
   const AUX_NATIVE_TAB_CSS = `
     [data-testid="aux-pane-split"][data-split-three-layer-slide] > div > [data-split-sized][data-ag-aux-meter-host="true"],
     [data-testid="aux-pane-split"][data-split-three-layer-slide] > div[data-ag-aux-sized="true"] > [data-split-sized]{width:100% !important;}
-    .agy-sheet[data-side-panel-maximized="true"] [data-testid="aux-pane-split"] > div:not(:first-child):not([data-split-sash]):not([data-ag-ws-owned="true"]),
-    [data-testid="aux-pane-split"] > [data-split-overlaid="true"] ~ div:not([data-split-overlaid="true"]):not([data-split-sash]):not([data-ag-ws-owned="true"]),
-    [data-testid="aux-pane-split"][data-ag-has-overlaid="true"] > div:not([data-split-overlaid="true"]):not([data-split-sash]):not([data-ag-ws-owned="true"]){width:100% !important;max-width:none !important;flex-basis:auto !important;}
-    [data-testid="aux-pane-split"][data-split-three-layer-slide] > [style*="visibility: hidden"][data-ag-aux-hidden-closed="true"]:not([data-ag-ws-force-keep-open="true"]){min-width:0 !important;max-width:0 !important;flex-basis:0 !important;}
+    .agy-sheet[data-side-panel-maximized="true"] [data-testid="aux-pane-split"] > div:not(:first-child):not([data-split-sash]):not([data-ag-ws-owned="true"]):not([data-ag-aux-hidden-closed="true"]):not([data-side-panel-open="false"]),
+    [data-testid="aux-pane-split"] > [data-split-overlaid="true"] ~ div:not([data-split-overlaid="true"]):not([data-split-sash]):not([data-ag-ws-owned="true"]):not([data-ag-aux-hidden-closed="true"]):not([data-side-panel-open="false"]),
+    [data-testid="aux-pane-split"][data-ag-has-overlaid="true"] > div:not([data-split-overlaid="true"]):not([data-split-sash]):not([data-ag-ws-owned="true"]):not([data-ag-aux-hidden-closed="true"]):not([data-side-panel-open="false"]){width:100% !important;max-width:none !important;flex-basis:auto !important;}
+    [data-testid="aux-pane-split"] > [data-ag-aux-hidden-closed="true"]:not([data-ag-ws-force-keep-open="true"]){width:0 !important;min-width:0 !important;max-width:0 !important;flex:0 0 0px !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;pointer-events:none !important;}
+    [data-testid="aux-pane-split"][data-ag-has-overlaid="true"] > [data-ag-aux-hidden-closed="true"]:not([data-ag-ws-force-keep-open="true"]) + [data-split-sash]{width:0 !important;min-width:0 !important;max-width:0 !important;flex:0 0 0px !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;pointer-events:none !important;}
     .ag-aux-native-tab-wrap {
       position: relative;
       display: inline-flex;
@@ -567,8 +568,34 @@
       z-index: 2;
       box-sizing: border-box;
     }
-    [data-om-aux-stage="tab"][hidden] {
+    [data-om-aux-stage="tab"][hidden],
+    [data-om-aux-stage="tab"][data-aux-native-tab-active="false"] {
       display: none !important;
+      position: absolute !important;
+      width: 0 !important;
+      height: 0 !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      flex: 0 0 0px !important;
+      overflow: hidden !important;
+      pointer-events: none !important;
+    }
+    [data-side-panel-body][data-ag-aux-body-hosted="true"] > [data-om-aux-stage="browser"] {
+      position: absolute !important;
+      width: 0 !important;
+      height: 0 !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      flex: 0 0 0px !important;
+      overflow: hidden !important;
+      pointer-events: none !important;
+    }
+    [data-side-panel-body][data-ag-aux-body-hosted="true"] [data-testid="side-panel-new-tab-view"]:not([hidden]):not([data-ag-aux-native-occluded="true"]) {
+      flex: 1 1 100%;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
     }
     .ag-aux-new-tab-card {
       appearance: none;
@@ -1215,6 +1242,107 @@
       return pluginHostEl;
     }
 
+    function isNodeHiddenVisibility(node) {
+      if (!node) return false;
+      const inlineVis = String(node.style?.visibility || '').trim().toLowerCase();
+      if (inlineVis === 'hidden') return true;
+      if (inlineVis === 'visible') return false;
+      if (typeof win?.getComputedStyle === 'function') {
+        try {
+          return String(win.getComputedStyle(node)?.visibility || '').trim().toLowerCase() === 'hidden';
+        } catch { }
+      }
+      return false;
+    }
+
+    function hasClosedPanelMarkerInSlot(slot) {
+      if (!slot) return false;
+      if (
+        slot.getAttribute?.('data-side-panel-open') === 'false'
+        || slot.getAttribute?.('data-aux-pane-open') === 'false'
+      ) {
+        return true;
+      }
+      for (const ch of Array.from(slot.children || [])) {
+        if (!ch) continue;
+        if (
+          ch.getAttribute?.('data-side-panel-open') === 'false'
+          || ch.getAttribute?.('data-aux-pane-open') === 'false'
+        ) {
+          return true;
+        }
+        if (ch.hasAttribute?.('data-split-sized') || ch.getAttribute?.('data-split-sized') !== null) {
+          if (ch.querySelector?.('[data-side-panel-open="false"], [data-aux-pane-open="false"]')) {
+            return true;
+          }
+        }
+      }
+      return Boolean(slot.querySelector?.('[data-side-panel-open="false"], [data-aux-pane-open="false"]'));
+    }
+
+    function isAuxSplitSlotClosedAndHidden(slot, activeScopeEl) {
+      if (!slot || slot.nodeType !== 1) return false;
+      if (slot.getAttribute?.('data-split-sash') !== null) return false;
+      if (slot.getAttribute?.('data-split-overlaid') === 'true') return false;
+      if (slot.getAttribute?.('data-ag-ws-owned') === 'true') return false;
+      if (slot.getAttribute?.('data-ag-ws-force-keep-open') === 'true') return false;
+      if (slot.getAttribute?.('data-testid') === 'conversation-view') return false;
+      if (slot.querySelector?.('[data-testid="conversation-view"]')) return false;
+      if (activeScopeEl && (slot === activeScopeEl || slot.contains?.(activeScopeEl))) return false;
+      const hasOpenPanel = Boolean(
+        slot.getAttribute?.('data-side-panel-open') === 'true'
+        || slot.getAttribute?.('data-aux-pane-open') === 'true'
+        || slot.querySelector?.('[data-side-panel-open="true"], [data-aux-pane-open="true"]')
+      );
+      if (hasOpenPanel) return false;
+      if (hasClosedPanelMarkerInSlot(slot)) return true;
+      let isHiddenVis = isNodeHiddenVisibility(slot);
+      if (!isHiddenVis) {
+        for (const ch of Array.from(slot.children || [])) {
+          if (ch && (ch.hasAttribute?.('data-split-sized') || ch.getAttribute?.('data-split-sized') !== null)) {
+            if (isNodeHiddenVisibility(ch)) {
+              isHiddenVis = true;
+              break;
+            }
+          }
+        }
+      }
+      if (isHiddenVis) {
+        const hasVisibleOverview = Boolean(slot.querySelector?.('[data-testid="overview-panel"]:not([hidden])'));
+        if (!hasVisibleOverview) return true;
+      }
+      return false;
+    }
+
+    function syncAuxSplitClosedAndOverlaidSlots(scopeEl = currentScopeEl) {
+      try {
+        const anchorScope = scopeEl || currentScopeEl || currentBodyEl || currentStripEl || lastSyncTarget.auxEl;
+        const splitRoot = anchorScope?.closest?.('[data-testid="aux-pane-split"]')
+          || (anchorScope?.getAttribute?.('data-testid') === 'aux-pane-split' ? anchorScope : null);
+        if (!splitRoot) return;
+        let hasOverlaid = false;
+        for (const slot of Array.from(splitRoot.children || [])) {
+          if (!slot) continue;
+          if (slot.getAttribute?.('data-split-overlaid') === 'true') hasOverlaid = true;
+          const closedInside = isAuxSplitSlotClosedAndHidden(slot, anchorScope);
+          if (closedInside) {
+            if (slot.getAttribute?.('data-ag-aux-hidden-closed') !== 'true') {
+              slot.setAttribute?.('data-ag-aux-hidden-closed', 'true');
+            }
+          } else if (slot.getAttribute?.('data-ag-aux-hidden-closed') === 'true') {
+            slot.removeAttribute?.('data-ag-aux-hidden-closed');
+          }
+        }
+        if (hasOverlaid) {
+          if (splitRoot.getAttribute?.('data-ag-has-overlaid') !== 'true') {
+            splitRoot.setAttribute?.('data-ag-has-overlaid', 'true');
+          }
+        } else if (splitRoot.getAttribute?.('data-ag-has-overlaid') === 'true') {
+          splitRoot.removeAttribute?.('data-ag-has-overlaid');
+        }
+      } catch { }
+    }
+
     function applyBodyOcclusion(bodyEl, pluginHostEl, isPluginActive) {
       if (!bodyEl) return;
       setAttrIfChanged(bodyEl, 'data-ag-aux-body-hosted', 'true');
@@ -1223,6 +1351,14 @@
         if (pluginHostEl) {
           setPropIfChanged(pluginHostEl, 'hidden', true);
           setAttrIfChanged(pluginHostEl, 'data-aux-native-tab-active', 'false');
+          if (pluginHostEl.style) {
+            if (pluginHostEl.style.display !== 'none') pluginHostEl.style.display = 'none';
+            if (pluginHostEl.style.flex !== '0 0 0px') pluginHostEl.style.flex = '0 0 0px';
+            if (pluginHostEl.style.width !== '0px') pluginHostEl.style.width = '0px';
+            if (pluginHostEl.style.height !== '0px') pluginHostEl.style.height = '0px';
+            if (pluginHostEl.style.minWidth !== '0px') pluginHostEl.style.minWidth = '0px';
+            if (pluginHostEl.style.minHeight !== '0px') pluginHostEl.style.minHeight = '0px';
+          }
         }
         return;
       }
@@ -1266,8 +1402,8 @@
           if (pluginHostEl.style.flex !== '1 1 auto') pluginHostEl.style.flex = '1 1 auto';
           if (pluginHostEl.style.width !== '100%') pluginHostEl.style.width = '100%';
           if (pluginHostEl.style.height !== '100%') pluginHostEl.style.height = '100%';
-          if (pluginHostEl.style.minWidth !== '0') pluginHostEl.style.minWidth = '0';
-          if (pluginHostEl.style.minHeight !== '0') pluginHostEl.style.minHeight = '0';
+          if (pluginHostEl.style.minWidth !== '0' && pluginHostEl.style.minWidth !== '0px') pluginHostEl.style.minWidth = '0';
+          if (pluginHostEl.style.minHeight !== '0' && pluginHostEl.style.minHeight !== '0px') pluginHostEl.style.minHeight = '0';
         }
       }
     }
@@ -1421,6 +1557,7 @@
         updateTabVisuals();
         const hostNode = pluginHostEl || deps.getPluginHost?.() || null;
         applyBodyOcclusion(currentBodyEl, hostNode, true);
+        syncAuxSplitClosedAndOverlaidSlots(currentScopeEl);
         if (currentStripEl) ensureNativePlusButtonProtected(currentStripEl);
       } finally {
         isInternalSyncing = false;
@@ -1444,6 +1581,7 @@
       try {
         updateTabVisuals();
         applyBodyOcclusion(currentBodyEl, deps.getPluginHost?.() || null, false);
+        syncAuxSplitClosedAndOverlaidSlots(currentScopeEl);
         if (currentStripEl) ensureNativePlusButtonProtected(currentStripEl);
       } finally {
         isInternalSyncing = false;
@@ -1498,15 +1636,22 @@
       if (hitNativeTab || hitNewTabPlusBtn) {
         if (active) {
           deactivateContextMeter(hitNewTabPlusBtn ? 'host-plus-click' : 'host-tab-click');
+        } else {
+          applyBodyOcclusion(currentBodyEl, deps.getPluginHost?.() || null, false);
+          syncAuxSplitClosedAndOverlaidSlots(currentScopeEl);
         }
       }
       if (hitClassicPlusDropdown || hitNewTabPlusBtn) {
         recentPlusTriggerClaim = { ownerId, ts: Date.now() };
+        syncAuxSplitClosedAndOverlaidSlots(currentScopeEl);
         syncPlusMenuLaunchers(null);
         clearPlusMenuTimers();
         for (const delay of [30, 120]) {
           plusMenuTimers.push(setTimeout(() => {
-            if (!disposed) syncPlusMenuLaunchers(null);
+            if (!disposed) {
+              syncAuxSplitClosedAndOverlaidSlots(currentScopeEl);
+              syncPlusMenuLaunchers(null);
+            }
           }, delay));
         }
       }
@@ -1992,6 +2137,7 @@
         }
         currentScopeEl = info.scopeEl;
         ensureStripObservers(info.stripEl);
+        syncAuxSplitClosedAndOverlaidSlots(info.scopeEl);
 
         if (lastActiveNativeTabId && info.activeNativeTabId && info.activeNativeTabId !== lastActiveNativeTabId && active && !opts.forceActive) {
           active = false;
@@ -2035,6 +2181,9 @@
           && hostNode.getAttribute?.('data-om-aux-stage') === 'tab'
           && hostNode.hidden === !isTabActive
           && hostNode.getAttribute?.('data-aux-native-tab-active') === (isTabActive ? 'true' : 'false')
+          && (!hostNode.style || (isTabActive
+            ? hostNode.style.display !== 'none'
+            : (hostNode.style.display === 'none' && hostNode.style.flex === '0 0 0px' && hostNode.style.width === '0px')))
         );
         const stripAttrHealthy = isTabActive
           ? info.stripEl.getAttribute?.('data-ag-cm-tab-active') === 'true'
@@ -2135,27 +2284,7 @@
         updateTabVisuals();
         applyBodyOcclusion(info.bodyEl, hostNode, isTabActive);
         syncPlusMenuLaunchers(info);
-        try {
-          const splitRoot = info.scopeEl?.closest?.('[data-testid="aux-pane-split"]');
-          if (splitRoot && Array.isArray( Array.from(splitRoot.children || []) )) {
-            let hasOverlaid = false;
-            for (const slot of Array.from(splitRoot.children || [])) {
-              if (slot?.getAttribute?.('data-split-overlaid') === 'true') hasOverlaid = true;
-              const sizedChild = slot?.querySelector?.(':scope > [data-split-sized]');
-              const closedInside = Boolean(sizedChild && sizedChild.querySelector?.('[data-side-panel-open="false"]'));
-              if (closedInside) {
-                if (slot.getAttribute?.('data-ag-aux-hidden-closed') !== 'true') slot.setAttribute?.('data-ag-aux-hidden-closed', 'true');
-              } else if (slot?.getAttribute?.('data-ag-aux-hidden-closed') === 'true') {
-                slot.removeAttribute?.('data-ag-aux-hidden-closed');
-              }
-            }
-            if (hasOverlaid) {
-              if (splitRoot.getAttribute?.('data-ag-has-overlaid') !== 'true') splitRoot.setAttribute?.('data-ag-has-overlaid', 'true');
-            } else if (splitRoot.getAttribute?.('data-ag-has-overlaid') === 'true') {
-              splitRoot.removeAttribute?.('data-ag-has-overlaid');
-            }
-          }
-        } catch { }
+        syncAuxSplitClosedAndOverlaidSlots(info.scopeEl);
 
         const refreshedBodyCount = Array.from(info.bodyEl.children || []).length;
         lastSyncDomSig = [
@@ -2196,6 +2325,14 @@
       if (hostNode && opts.preserveHostHidden !== true) {
         hostNode.hidden = false;
         hostNode.removeAttribute?.('data-aux-native-tab-active');
+        if (hostNode.style) {
+          if (hostNode.style.display === 'none') hostNode.style.display = '';
+          if (hostNode.style.flex === '0 0 0px') hostNode.style.flex = '';
+          if (hostNode.style.width === '0px') hostNode.style.width = '';
+          if (hostNode.style.height === '0px') hostNode.style.height = '';
+          if (hostNode.style.minWidth === '0px') hostNode.style.minWidth = '';
+          if (hostNode.style.minHeight === '0px') hostNode.style.minHeight = '';
+        }
       }
       if (tabStageEl) {
         try {

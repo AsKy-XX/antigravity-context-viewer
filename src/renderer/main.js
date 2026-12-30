@@ -9491,17 +9491,35 @@
         for (const node of Array.from(document.querySelectorAll(residualSelectors.join(', ')) || [])) {
           if (!node) continue;
           const hadHidden = node.getAttribute?.('data-ag-aux-host-hidden') === 'true';
-          const hadOccluded = node.getAttribute?.('data-ag-aux-native-occluded') === 'true';
+          const origDisp = hadHidden ? node.getAttribute?.('data-ag-aux-orig-display') : null;
+          const origVis = hadHidden ? node.getAttribute?.('data-ag-aux-orig-vis') : null;
+          const origOrder = hadHidden ? node.getAttribute?.('data-ag-aux-orig-order') : null;
           node.removeAttribute?.('data-ag-aux-split-single');
           node.removeAttribute?.('data-ag-aux-meter-host');
           node.removeAttribute?.('data-ag-aux-host-hidden');
           node.removeAttribute?.('data-ag-aux-native-occluded');
           node.removeAttribute?.('data-ag-aux-body-hosted');
-          if (node.style) {
-            if (hadHidden && node.style.display === 'none') node.style.display = '';
-            if (hadHidden || hadOccluded) {
-              if (node.style.visibility === 'hidden') node.style.visibility = '';
-              if (node.style.pointerEvents === 'none') node.style.pointerEvents = '';
+          if (hadHidden) {
+            node.removeAttribute?.('data-ag-aux-orig-display');
+            node.removeAttribute?.('data-ag-aux-orig-vis');
+            node.removeAttribute?.('data-ag-aux-orig-order');
+            if (node.style) {
+              if (origDisp !== null && origDisp !== undefined) {
+                node.style.display = origDisp;
+              } else if (node.style.display === 'none') {
+                node.style.display = '';
+              }
+              if (origVis !== null && origVis !== undefined) {
+                node.style.visibility = origVis;
+              } else if (node.style.visibility === 'hidden') {
+                node.style.visibility = '';
+              }
+              if (origOrder !== null && origOrder !== undefined) {
+                node.style.order = origOrder;
+              }
+              if (node.style.pointerEvents === 'none') {
+                node.style.pointerEvents = '';
+              }
             }
           }
         }
@@ -11230,7 +11248,9 @@
         '.ag-ws-host-splitter.is-resizing,.ag-ws-sub-splitter.is-resizing{background:rgba(255,255,255,0.34);}',
         '[data-ag-ws-force-keep-open="true"]{display:flex !important;visibility:visible !important;opacity:1 !important;pointer-events:auto !important;transform:none !important;clip-path:none !important;}',
         '[data-testid="aux-pane-split"][data-split-three-layer-slide] > div[data-ag-aux-sized="true"] > [data-split-sized]{width:100% !important;}',
-        '.agy-sheet[data-side-panel-maximized="true"] [data-testid="aux-pane-split"] > div:not(:first-child):not([data-split-sash]):not([data-ag-ws-owned="true"]),[data-testid="aux-pane-split"] > [data-split-overlaid="true"] ~ div:not([data-split-overlaid="true"]):not([data-split-sash]):not([data-ag-ws-owned="true"]),[data-testid="aux-pane-split"][data-ag-has-overlaid="true"] > div:not([data-split-overlaid="true"]):not([data-split-sash]):not([data-ag-ws-owned="true"]){width:100% !important;max-width:none !important;flex-basis:auto !important;}',
+        '.agy-sheet[data-side-panel-maximized="true"] [data-testid="aux-pane-split"] > div:not(:first-child):not([data-split-sash]):not([data-ag-ws-owned="true"]):not([data-ag-aux-hidden-closed="true"]):not([data-side-panel-open="false"]),[data-testid="aux-pane-split"] > [data-split-overlaid="true"] ~ div:not([data-split-overlaid="true"]):not([data-split-sash]):not([data-ag-ws-owned="true"]):not([data-ag-aux-hidden-closed="true"]):not([data-side-panel-open="false"]),[data-testid="aux-pane-split"][data-ag-has-overlaid="true"] > div:not([data-split-overlaid="true"]):not([data-split-sash]):not([data-ag-ws-owned="true"]):not([data-ag-aux-hidden-closed="true"]):not([data-side-panel-open="false"]){width:100% !important;max-width:none !important;flex-basis:auto !important;}',
+        '[data-testid="aux-pane-split"] > [data-ag-aux-hidden-closed="true"]:not([data-ag-ws-force-keep-open="true"]){width:0 !important;min-width:0 !important;max-width:0 !important;flex:0 0 0px !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;pointer-events:none !important;}',
+        '[data-testid="aux-pane-split"][data-ag-has-overlaid="true"] > [data-ag-aux-hidden-closed="true"]:not([data-ag-ws-force-keep-open="true"]) + [data-split-sash]{width:0 !important;min-width:0 !important;max-width:0 !important;flex:0 0 0px !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;pointer-events:none !important;}',
         '@keyframes agWsAuxReveal{from{opacity:0;transform:translate3d(18px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}',
         '.ag-ws-aux-reveal-enter{animation:agWsAuxReveal 190ms cubic-bezier(0.22,1,0.36,1) both;will-change:transform,opacity;}',
         '@media (prefers-reduced-motion:reduce){.ag-ws-aux-reveal-enter{animation:none !important;will-change:auto;}}',
@@ -16817,6 +16837,28 @@
     };
   }
 
+  function syncNativeAuxHostStageStyle(isActive) {
+    if (!host?.style) return;
+    if (isActive) {
+      if (host.style.display === 'none') host.style.display = '';
+      if (host.style.visibility === 'hidden') host.style.visibility = '';
+      host.style.position = 'relative';
+      host.style.zIndex = '2';
+      host.style.flex = '1 1 auto';
+      host.style.width = '100%';
+      host.style.height = '100%';
+      host.style.minWidth = '0';
+      host.style.minHeight = '0';
+    } else {
+      host.style.display = 'none';
+      host.style.flex = '0 0 0px';
+      host.style.width = '0px';
+      host.style.height = '0px';
+      host.style.minWidth = '0px';
+      host.style.minHeight = '0px';
+    }
+  }
+
   function syncAuxHostCoexistence() {
     if (wsActiveDragging) return;
     if (displayMode === 'compact') {
@@ -16869,6 +16911,7 @@
       host.removeAttribute('data-aux-degraded');
       host.removeAttribute('data-aux-native-tab-active');
       host.hidden = false;
+      if (host.style && host.style.display === 'none') host.style.display = '';
       auxAutoDegradedTriPane = false;
       removeAuxBrowserStandbyAnchor();
       setAuxStateOverlayMode('none');
@@ -16949,6 +16992,7 @@
               host.setAttribute('data-aux-native-tab-active', 'true');
               host.removeAttribute?.('data-aux-collapsed');
               host.hidden = false;
+              syncNativeAuxHostStageStyle(true);
               try { showPanel('context', { immediate: true }); } catch { }
               syncAuxHeaderMerge(true);
             },
@@ -16960,6 +17004,8 @@
                 host.setAttribute('data-aux-native-tab-active', 'false');
                 exitHostSidePanelMaximizedIfNeeded();
                 closeContextSidebarFromTurn();
+                host.hidden = true;
+                syncNativeAuxHostStageStyle(false);
                 return;
               }
               auxViewTab = isActive ? 'plugin' : 'browser';
@@ -16967,6 +17013,7 @@
               host.setAttribute('data-om-aux-mode', isActive ? 'tab' : 'browser');
               host.setAttribute('data-aux-native-tab-active', isActive ? 'true' : 'false');
               host.hidden = !isActive;
+              syncNativeAuxHostStageStyle(isActive);
               if (isActive) {
                 auxCollapsed = false;
                 host.removeAttribute?.('data-aux-collapsed');
@@ -16987,6 +17034,7 @@
         if (shouldBeActive) {
           removeAuxBrowserStandbyAnchor();
           host.hidden = false;
+          if (host.style && host.style.display === 'none') host.style.display = '';
         }
         nativeAuxTabCtrl.sync(auxEl, host, {
           lang: currentPanelLanguage || 'zh-CN',
@@ -17009,13 +17057,7 @@
           nativeOuterResizer.hidden = !isNativeActiveNow || Boolean(auxCollapsed);
         }
         if (isNativeActiveNow && host.style) {
-          host.style.position = 'relative';
-          host.style.zIndex = '2';
-          host.style.flex = '1 1 auto';
-          host.style.width = '100%';
-          host.style.height = '100%';
-          host.style.minWidth = '0';
-          host.style.minHeight = '0';
+          syncNativeAuxHostStageStyle(true);
           if (!auxCollapsed && !wsActiveDragging && !isHostSidePanelMaximized()) {
             const sizingTarget = resolveAuxSizingContainer(auxEl) || auxEl;
             const curAuxW = Math.round(Number(sizingTarget?.getBoundingClientRect?.()?.width) || Number(auxEl?.clientWidth) || 0);
@@ -17034,6 +17076,8 @@
               } catch { }
             }
           }
+        } else if (!isNativeActiveNow && host.style) {
+          syncNativeAuxHostStageStyle(false);
         }
         removeTopbarWorkspaceControls?.();
         lastAuxCanTriPane = false;
@@ -65511,39 +65555,50 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           for (const child of Array.from(container.children || [])) {
             if (!child || child === host || child.id === 'ag-context-meter') continue;
             if (child.getAttribute?.('data-ag-ws-owned') === 'true') continue;
-            const hadPluginAttr = Boolean(
-              child.getAttribute?.('data-ag-aux-native-occluded')
-              || child.getAttribute?.('data-ag-aux-host-hidden')
-              || child.getAttribute?.('data-ag-aux-styled')
-              || child.getAttribute?.('data-om-aux-stage')
-            );
-            if (hadPluginAttr) {
+            const hadNativeOccluded = child.getAttribute?.('data-ag-aux-native-occluded') === 'true';
+            const hadHostHidden = child.getAttribute?.('data-ag-aux-host-hidden') === 'true';
+            const hadAuxStyled = child.getAttribute?.('data-ag-aux-styled') === 'true';
+            const hadAuxStage = Boolean(child.getAttribute?.('data-om-aux-stage'));
+            if (hadNativeOccluded) {
               child.removeAttribute?.('data-ag-aux-native-occluded');
-              child.removeAttribute?.('data-ag-aux-host-hidden');
-              child.removeAttribute?.('data-ag-aux-styled');
+            }
+            if (hadAuxStage) {
               child.removeAttribute?.('data-om-aux-stage');
             }
-            if (child.style) {
-              if (hadPluginAttr || child.style.visibility === 'hidden') child.style.visibility = '';
-              if (hadPluginAttr || child.style.pointerEvents === 'none') child.style.pointerEvents = '';
-              if (hadPluginAttr && child.style.display === 'none') child.style.display = '';
-              if (hadPluginAttr) {
-                child.style.flex = '';
-                child.style.width = '';
-                child.style.maxWidth = '';
-                child.style.minWidth = '';
-                child.style.height = '';
-                child.style.order = '';
+            if (hadHostHidden) {
+              const origDisp = child.getAttribute?.('data-ag-aux-orig-display');
+              const origVis = child.getAttribute?.('data-ag-aux-orig-vis');
+              const origOrder = child.getAttribute?.('data-ag-aux-orig-order');
+              child.removeAttribute?.('data-ag-aux-host-hidden');
+              child.removeAttribute?.('data-ag-aux-orig-display');
+              child.removeAttribute?.('data-ag-aux-orig-vis');
+              child.removeAttribute?.('data-ag-aux-orig-order');
+              if (child.style) {
+                if (origDisp !== null && origDisp !== undefined) {
+                  child.style.display = origDisp;
+                } else if (child.style.display === 'none') {
+                  child.style.display = '';
+                }
+                if (origVis !== null && origVis !== undefined) {
+                  child.style.visibility = origVis;
+                } else if (child.style.visibility === 'hidden') {
+                  child.style.visibility = '';
+                }
+                if (origOrder !== null && origOrder !== undefined) {
+                  child.style.order = origOrder;
+                }
+                if (child.style.pointerEvents === 'none') {
+                  child.style.pointerEvents = '';
+                }
               }
+            }
+            if (hadAuxStyled) {
+              restoreAuxSiblingStyle(child);
             }
           }
         }
         for (const occ of Array.from(document.querySelectorAll('[data-ag-aux-native-occluded="true"]') || [])) {
           occ?.removeAttribute?.('data-ag-aux-native-occluded');
-          if (occ?.style) {
-            if (occ.style.visibility === 'hidden') occ.style.visibility = '';
-            if (occ.style.pointerEvents === 'none') occ.style.pointerEvents = '';
-          }
         }
       }
       const fspRoot = el('fsp-root');
@@ -65736,13 +65791,22 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       if (openAux) addNodeAndShells(openAux);
       if (lastSeenNativeAuxEl) addNodeAndShells(lastSeenNativeAuxEl);
       if (typeof document?.querySelectorAll === 'function') {
-        for (const elNode of Array.from(document.querySelectorAll('[data-ag-aux-sized], [data-ag-aux-styled], [data-ag-aux-tripane], [data-ag-aux-split-single], [data-ag-aux-meter-host], [data-ag-aux-body-hosted], [data-ag-aux-host-hidden], [data-ag-aux-native-occluded]') || [])) {
+        for (const occNode of Array.from(document.querySelectorAll('[data-ag-aux-native-occluded]') || [])) {
+          try { occNode?.removeAttribute?.('data-ag-aux-native-occluded'); } catch { }
+        }
+        for (const elNode of Array.from(document.querySelectorAll('[data-ag-aux-sized], [data-ag-aux-styled], [data-ag-aux-tripane], [data-ag-aux-split-single], [data-ag-aux-meter-host], [data-ag-aux-body-hosted], [data-ag-aux-host-hidden]') || [])) {
           addNodeAndShells(elNode);
         }
       }
 
       for (const node of targets) {
         try {
+          if (node.getAttribute?.('data-ag-aux-host-hidden') === 'true' && node.style) {
+            const origDisp = node.getAttribute?.('data-ag-aux-orig-display');
+            const origVis = node.getAttribute?.('data-ag-aux-orig-vis');
+            if (origDisp !== null && origDisp !== undefined) node.style.display = origDisp;
+            if (origVis !== null && origVis !== undefined) node.style.visibility = origVis;
+          }
           if (node.style) {
             node.style.width = '';
             node.style.minWidth = '';
