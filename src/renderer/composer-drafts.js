@@ -4362,6 +4362,12 @@
       const now = nowFn();
       const vaultScopeKey = makePendingVaultScopeKey(safeScope);
       const localClamped = clampDraftTextUtf8(text, PENDING_SEND_VAULT_MAX_TEXT_BYTES);
+      const rawBaselineSteps = extra.baselineStepCount !== undefined && extra.baselineStepCount !== null
+        ? extra.baselineStepCount
+        : (typeof options.getBaselineStepCount === 'function' ? options.getBaselineStepCount(safeScope) : null);
+      const baselineStepCount = rawBaselineSteps !== null && rawBaselineSteps !== undefined && Number.isFinite(Number(rawBaselineSteps))
+        ? Math.max(0, Math.floor(Number(rawBaselineSteps)))
+        : null;
       const entry = {
         scopeKey: safeScope,
         vaultScopeKey,
@@ -4371,6 +4377,7 @@
         attachmentNames: allowAttachmentPersistence ? attachmentNames : [],
         hasFiles,
         sentAtMs: now,
+        ...(baselineStepCount !== null ? { baselineStepCount } : {}),
         domClearedAt: Number(extra.domClearedAt || 0),
         needsReconcile: Boolean(extra.needsReconcile)
       };
@@ -4605,6 +4612,9 @@
         promptExcerpt: entry.promptExcerpt,
         attachmentNames: entry.attachmentNames || [],
         sentAtMs: entry.sentAtMs,
+        ...(entry.baselineStepCount !== null && entry.baselineStepCount !== undefined && Number.isFinite(Number(entry.baselineStepCount))
+          ? { baselineStepCount: Math.max(0, Math.floor(Number(entry.baselineStepCount))) }
+          : {}),
         ...(wsFromScope && wsFromScope !== '_home' ? { workspacePath: wsFromScope } : {})
       };
       if (typeof customVerifier === 'function') {
@@ -6876,9 +6886,9 @@
           const txt = readEditorText(ed);
           const hasFiles = Boolean(hasNativeFiles(ed));
           if (txt.trim() || hasFiles) {
-            stagePendingSendToVault(scope, txt, {
-              hasFiles,
-              needsReconcile: true
+            commitDraftNow(scope, txt, {
+              keepAttachments: hasFiles,
+              syncRemote: true
             });
           }
         }

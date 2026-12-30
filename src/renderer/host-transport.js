@@ -94,6 +94,8 @@ const HOST_TRANSPORT_ROUTE_CAPABILITY_MAP = {
   '/enhance-apply': 'enhance',
   '/enhance-restore': 'enhance',
   '/restart-language-servers': 'enhance',
+  '/abort-stalled-subagent': 'enhance',
+  '/ls-health-alert-action': 'enhance',
   '/rehydrate-status': 'rehydrate',
   '/rehydrate-apply': 'rehydrate',
   '/rehydrate-disable': 'rehydrate',
