@@ -528,6 +528,8 @@
   const LB_ICONS = Object.freeze({
     prev: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5L5.5 8L10 12.5"/></svg>',
     next: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5"/></svg>',
+    edgePrev: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.25L5.25 8L10 12.75"/></svg>',
+    edgeNext: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.25L10.75 8L6 12.75"/></svg>',
     close: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
     zoomOut: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M5.2 7.2h4M10.7 10.7L14 14"/></svg>',
     zoomIn: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M5.2 7.2h4M7.2 5.2v4M10.7 10.7L14 14"/></svg>',
@@ -2625,6 +2627,29 @@
       display:block; flex:0 0 auto
     }
     [data-stage] > video { width:100%; height:100% }
+    button.ag-lb-edge-nav {
+      position:absolute; top:50%; transform:translateY(-50%); z-index:4;
+      width:44px; height:44px; padding:0; border-radius:999px;
+      display:inline-flex; align-items:center; justify-content:center;
+      background:var(--media-pill-bg); color:var(--media-fg);
+      border:1px solid var(--media-border);
+      backdrop-filter:blur(18px) saturate(165%); -webkit-backdrop-filter:blur(18px) saturate(165%);
+      box-shadow:0 10px 28px rgba(0,0,0,.26), inset 0 1px 0 var(--media-highlight);
+      direction:ltr;
+      transition:background-color 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out), opacity 200ms var(--ease-out)
+    }
+    button.ag-lb-edge-nav.is-prev { left:18px }
+    button.ag-lb-edge-nav.is-next { right:18px }
+    button.ag-lb-edge-nav:hover:not(:disabled) {
+      background:var(--media-elevated); border-color:var(--media-accent-border);
+      transform:translateY(-50%) scale(1.04)
+    }
+    button.ag-lb-edge-nav:active:not(:disabled) {
+      transform:translateY(-50%) scale(0.95)
+    }
+    button.ag-lb-edge-nav:disabled {
+      opacity:0.32; cursor:default
+    }
     [data-filmstrip] {
       flex:0 0 auto; height:50px; min-height:50px; box-sizing:border-box;
       display:flex; align-items:center; gap:6px; padding:7px 14px; overflow-x:auto; overscroll-behavior:contain;
@@ -2742,20 +2767,24 @@
     [role="status"] { font-size:12px; color:var(--media-fg-muted) }
     dialog[data-chrome-idle="true"] header,
     dialog[data-chrome-idle="true"] .ag-lb-dock,
-    dialog[data-chrome-idle="true"] [data-filmstrip] { opacity:0.16 }
+    dialog[data-chrome-idle="true"] [data-filmstrip],
+    dialog[data-chrome-idle="true"] .ag-lb-edge-nav { opacity:0.16 }
+    dialog[data-chrome-idle="true"] button.ag-lb-edge-nav:hover:not(:disabled),
+    dialog[data-chrome-idle="true"] button.ag-lb-edge-nav:focus-visible { opacity:1 }
     @media (hover:hover) and (pointer:fine) {
       .ag-fs-item:hover { transform:translateY(-1px) }
     }
     @media (prefers-reduced-transparency:reduce) {
-      header, footer, .ag-lb-vbar, .ag-lb-rate-menu, [data-filmstrip] {
+      header, footer, .ag-lb-vbar, .ag-lb-rate-menu, [data-filmstrip], .ag-lb-edge-nav {
         background:var(--media-card); backdrop-filter:none; -webkit-backdrop-filter:none
       }
       dialog::backdrop { backdrop-filter:none }
     }
     @media (prefers-reduced-motion:reduce) {
-      dialog, header, .ag-lb-dock, [data-filmstrip], .ag-fs-item, .ag-lb-rate-menu, button { transition:none !important }
+      dialog, header, .ag-lb-dock, [data-filmstrip], .ag-fs-item, .ag-lb-rate-menu, .ag-lb-edge-nav, button { transition:none !important }
       @starting-style { dialog[open], .ag-lb-rate-menu:not([hidden]) { transform:none } }
       footer button:active, header button:active, .ag-lb-vbar button:active { transform:none !important }
+      button.ag-lb-edge-nav:hover:not(:disabled), button.ag-lb-edge-nav:active:not(:disabled) { transform:translateY(-50%) !important }
     }
     @media(max-width:680px) {
       header { flex-wrap:wrap; padding:6px 8px; gap:4px }
@@ -2763,6 +2792,9 @@
       .ag-lb-btn-lbl { display:none }
       .ag-lb-vol { display:none }
       .ag-lb-dock { padding:6px 8px 8px }
+      button.ag-lb-edge-nav { width:38px; height:38px }
+      button.ag-lb-edge-nav.is-prev { left:10px }
+      button.ag-lb-edge-nav.is-next { right:10px }
     }
     :host([${LITE_MODE_ATTR}="true"]),
     :host-context(html[${LITE_MODE_ATTR}="true"]),
@@ -2798,16 +2830,19 @@
     :host([${LITE_MODE_ATTR}="true"]) .ag-lb-vbar,
     :host([${LITE_MODE_ATTR}="true"]) .ag-lb-rate-menu,
     :host([${LITE_MODE_ATTR}="true"]) [data-filmstrip],
+    :host([${LITE_MODE_ATTR}="true"]) .ag-lb-edge-nav,
     :host-context(html[${LITE_MODE_ATTR}="true"]) header,
     :host-context(html[${LITE_MODE_ATTR}="true"]) footer,
     :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-vbar,
     :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-rate-menu,
     :host-context(html[${LITE_MODE_ATTR}="true"]) [data-filmstrip],
+    :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-edge-nav,
     :host-context(body[${LITE_MODE_ATTR}="true"]) header,
     :host-context(body[${LITE_MODE_ATTR}="true"]) footer,
     :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-vbar,
     :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-rate-menu,
-    :host-context(body[${LITE_MODE_ATTR}="true"]) [data-filmstrip] {
+    :host-context(body[${LITE_MODE_ATTR}="true"]) [data-filmstrip],
+    :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-edge-nav {
       background:var(--media-card) !important;
       backdrop-filter:none !important;
       -webkit-backdrop-filter:none !important;
@@ -2843,6 +2878,14 @@
     :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-vbar button:active,
     :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-fs-item:hover {
       transform:none !important
+    }
+    :host([${LITE_MODE_ATTR}="true"]) button.ag-lb-edge-nav:hover:not(:disabled),
+    :host([${LITE_MODE_ATTR}="true"]) button.ag-lb-edge-nav:active:not(:disabled),
+    :host-context(html[${LITE_MODE_ATTR}="true"]) button.ag-lb-edge-nav:hover:not(:disabled),
+    :host-context(html[${LITE_MODE_ATTR}="true"]) button.ag-lb-edge-nav:active:not(:disabled),
+    :host-context(body[${LITE_MODE_ATTR}="true"]) button.ag-lb-edge-nav:hover:not(:disabled),
+    :host-context(body[${LITE_MODE_ATTR}="true"]) button.ag-lb-edge-nav:active:not(:disabled) {
+      transform:translateY(-50%) !important
     }
   `;
 
@@ -2989,6 +3032,14 @@
     stage.dataset.stage = '';
     stage.tabIndex = -1;
     stage.autofocus = true;
+    const edgePrev = button('previous', t('media.previous'), '', LB_ICONS.edgePrev);
+    edgePrev.className = 'ag-lb-edge-nav is-prev';
+    edgePrev.dataset.testid = 'ag-lb-edge-prev';
+    edgePrev.hidden = true;
+    const edgeNext = button('next', t('media.next'), '', LB_ICONS.edgeNext);
+    edgeNext.className = 'ag-lb-edge-nav is-next';
+    edgeNext.dataset.testid = 'ag-lb-edge-next';
+    edgeNext.hidden = true;
     const filmstrip = element('div');
     filmstrip.dataset.filmstrip = '';
     filmstrip.setAttribute('role', 'list');
@@ -3099,7 +3150,7 @@
     status.setAttribute('role', 'status');
     footer.append(nav, videoTools, external, status);
     dock.append(vbar, footer);
-    dialog.append(header, stage, filmstrip, dock);
+    dialog.append(header, stage, edgePrev, edgeNext, filmstrip, dock);
     root.append(dialog);
     document.body.append(host);
 
@@ -3308,7 +3359,7 @@
         if (disposed || !media || !dialog.open) return;
         if (!rateMenu.hidden) return;
         const activeEl = root.activeElement;
-        if (activeEl && (header.contains(activeEl) || dock.contains(activeEl) || filmstrip.contains(activeEl))) return;
+        if (activeEl && (header.contains(activeEl) || dock.contains(activeEl) || filmstrip.contains(activeEl) || activeEl === edgePrev || activeEl === edgeNext)) return;
         if (media.tagName === 'VIDEO' && media.paused) return;
         dialog.dataset.chromeIdle = 'true';
       }, CHROME_IDLE_MS);
@@ -3496,8 +3547,14 @@
     }
 
     function updateProgress() {
+      const hasMulti = entries.length > 1;
       progress.textContent = (index + 1) + ' / ' + entries.length;
-      prev.disabled = next.disabled = entries.length < 2;
+      prev.disabled = !hasMulti || index <= 0;
+      next.disabled = !hasMulti || index >= entries.length - 1;
+      edgePrev.hidden = !hasMulti;
+      edgeNext.hidden = !hasMulti;
+      edgePrev.disabled = prev.disabled;
+      edgeNext.disabled = next.disabled;
       renderFilmstrip();
     }
 
@@ -4077,7 +4134,8 @@
       wakeChrome(true);
       if (action === 'close') return dispose();
       if (action === 'previous' || action === 'next') {
-        if (entries.length > 1) show(index + (action === 'next' ? 1 : -1));
+        if (action === 'previous' && index > 0) show(index - 1);
+        else if (action === 'next' && index < entries.length - 1) show(index + 1);
         return;
       }
       if (action === 'zoomIn') return transform(1.25);

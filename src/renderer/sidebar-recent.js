@@ -6059,7 +6059,7 @@
         font-family: inherit;
         font-size: 12.5px;
         font-weight: 450;
-        line-height: 1;
+        line-height: 1.4;
         cursor: pointer;
         box-sizing: border-box;
         transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
@@ -6091,8 +6091,12 @@
         align-items: center;
         gap: 8px;
         min-width: 0;
+        line-height: 1.4;
       }
       .ag-sb-archive-box-label {
+        display: block;
+        line-height: 1.4;
+        padding-block: 1px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
