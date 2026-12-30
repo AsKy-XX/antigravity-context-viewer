@@ -47276,12 +47276,46 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   let isProxyExpanded = false;
   let currentProxyEnabled = false;
   let proxyInputDirty = false;
+  let proxyUrlDraft = '';
   let savedProxyUrl = '';
   let savedProxyBypass = '';
+  let detectedSystemProxyUrl = '';
+  let proxyDeferredAsarPatchPending = false;
   let isProxyBusy = false;
   let proxySlowBusy = false;
   let proxySlowTimer = null;
   let modulesStatusReqSeq = 0;
+
+  function updateDetectedSystemProxyFromPayload(...payloads) {
+    for (const p of payloads) {
+      if (!p || typeof p !== 'object') continue;
+      const cand = String(
+        p.suggestedProxyUrl
+        || p.detectedSystemProxy
+        || p.messageParams?.suggestedProxyUrl
+        || p.messageParams?.detectedSystemProxy
+        || p.probe?.suggestedProxyUrl
+        || p.probe?.detectedSystemProxy
+        || p.runtime?.suggestedProxyUrl
+        || p.runtime?.detectedSystemProxy
+        || ''
+      ).trim();
+      if (cand && /^(https?|socks5h?):\/\/\S+$/i.test(cand)) {
+        detectedSystemProxyUrl = cand;
+        return cand;
+      }
+    }
+    return '';
+  }
+
+  function clearProxyDraftFeedback() {
+    lastProxyTestState = null;
+    lastProxyActionFeedback = null;
+    if (proxyTestResult) {
+      proxyTestResult.style.display = 'none';
+      proxyTestResult.textContent = '';
+    }
+  }
 
   function proxyInputsDifferFromSaved() {
     const curUrl = String(inputProxyUrl?.value ?? '').trim();
@@ -47302,7 +47336,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
 
   inputProxyUrl?.addEventListener('input', () => {
     proxyInputDirty = true;
+    proxyUrlDraft = String(inputProxyUrl.value ?? '');
+    clearProxyDraftFeedback();
     syncProxySaveButtonState();
+    syncHostSettingsUi();
   });
   inputProxyBypass?.addEventListener('input', () => {
     proxyInputDirty = true;
@@ -50434,10 +50471,19 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const isChineseDiskReady = disk.chineseReady !== undefined ? Boolean(disk.chineseReady) : Boolean(disk.chinese);
       const isChinesePartial = Boolean(disk.chinese && disk.chineseReady === false);
       const isProxyDiskReady = disk.proxyReady !== undefined ? Boolean(disk.proxyReady) : Boolean(disk.proxy);
+      if (isProxyDiskReady || !cfg.modules?.proxy?.enabled) {
+        proxyDeferredAsarPatchPending = false;
+      } else if (runtimeMeta?.proxyDeferredAsarPatch === true) {
+        proxyDeferredAsarPatchPending = true;
+      }
       const isProxyLiveReady = Boolean(
         !isProxyDiskReady &&
-        (runtimeMeta?.proxyLiveLaunchSupported === true || disk.proxyLiveLaunchReady === true)
+        (runtimeMeta?.proxyLiveLaunchSupported === true
+          || runtimeMeta?.proxyDeferredAsarPatch === true
+          || proxyDeferredAsarPatchPending === true
+          || disk.proxyLiveLaunchReady === true)
       );
+      updateDetectedSystemProxyFromPayload(res, runtimeMeta);
       const isProxyCapable = isProxyDiskReady || isProxyLiveReady;
       const isProxyPartial = Boolean(disk.proxy && disk.proxyReady === false && !isProxyLiveReady);
 
@@ -50518,6 +50564,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
 
       if (inputProxyUrl && diskProxyUrl && (forceProxySync || (!proxyInputDirty && document?.activeElement !== inputProxyUrl))) {
         inputProxyUrl.value = diskProxyUrl;
+        proxyUrlDraft = diskProxyUrl;
+      } else if (forceProxySync) {
+        proxyUrlDraft = diskProxyUrl;
       }
       if (inputProxyBypass && (forceProxySync || (!proxyInputDirty && document?.activeElement !== inputProxyBypass))) {
         inputProxyBypass.value = diskProxyBypass;
@@ -50744,11 +50793,18 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     let appliedOk = false;
     const hsRoot = hostSettingsCtrl?.getPageRoot?.();
     const hsProxyInp = hsRoot?.getElementById?.('ag-ns-input-proxyUrl');
-    const explicitUrl = typeof explicitOpts?.proxyUrl === 'string' ? explicitOpts.proxyUrl.trim() : '';
+    const hasExplicitUrl = Boolean(explicitOpts && typeof explicitOpts === 'object' && Object.hasOwn(explicitOpts, 'proxyUrl'));
+    const explicitUrl = hasExplicitUrl ? String(explicitOpts.proxyUrl || '').trim() : '';
     const hsUrlVal = String(hsProxyInp?.value || '').trim();
     const legacyUrlVal = String(inputProxyUrl?.value || '').trim();
-    const rawUrl = String(explicitUrl || hsUrlVal || legacyUrlVal || savedProxyUrl || '').trim();
-    if (inputProxyUrl && rawUrl && inputProxyUrl.value !== rawUrl) {
+    const rawUrl = hasExplicitUrl
+      ? explicitUrl
+      : (hsProxyInp
+        ? hsUrlVal
+        : ((proxyInputDirty || inputProxyUrl)
+          ? legacyUrlVal
+          : String(savedProxyUrl || '').trim()));
+    if (inputProxyUrl && hasExplicitUrl && rawUrl && inputProxyUrl.value !== rawUrl) {
       inputProxyUrl.value = rawUrl;
     }
     const hsBypassInp = hsRoot?.getElementById?.('ag-ns-input-proxyBypass');
@@ -50768,12 +50824,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }, 450);
     try {
       const res = await invokeModulesApi('toggle', 'proxy', targetEnabled, {
-        proxyUrl: rawUrl || undefined,
+        proxyUrl: targetEnabled ? rawUrl : (rawUrl || undefined),
         bypassList: rawBypass
       });
       if (!res || !res.ok) {
         currentProxyEnabled = prevProxyEnabled;
         const errPayload = res;
+        updateDetectedSystemProxyFromPayload(errPayload);
         const resolveFailText = () => {
           let errText = formatProxyStatusMessage(errPayload, '') || resolveSettingsErrorText(errPayload, 'mod.proxy.toggleFail');
           if (errPayload?.suggestedProxyUrl && !String(errText).includes(errPayload.suggestedProxyUrl)) {
@@ -50789,6 +50846,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         appliedOk = true;
         currentProxyEnabled = targetEnabled;
         proxyInputDirty = false;
+        if (res.deferredAsarPatch) {
+          proxyDeferredAsarPatchPending = true;
+        } else if (!targetEnabled || res.disk?.proxyReady) {
+          proxyDeferredAsarPatchPending = false;
+        }
         const needRestart = Boolean(res.runtime?.proxyNeedsRestart ?? res.restartRequired);
         if (needRestart) needsRestartAfterApply = true;
         const appliedUrl = res.messageParams?.url || res.data?.modules?.proxy?.proxyUrl || rawUrl;
@@ -50808,7 +50870,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         lastProxyActionFeedback = { ok: true, resolveText: resolveOkText, text: okText };
         showNativeSettingsToast(okText);
       }
-      await refreshModulesDisplay({ forceProxySync: true });
+      await refreshModulesDisplay({ forceProxySync: appliedOk });
       return appliedOk;
     } catch (e) {
       currentProxyEnabled = prevProxyEnabled;
@@ -50843,6 +50905,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
 
   btnTestProxy?.addEventListener('click', async () => {
     if (isProxyBusy) return;
+    const testedUrl = String(inputProxyUrl?.value || '').trim();
     try {
       if (btnTestProxy) {
         btnTestProxy.disabled = true;
@@ -50850,18 +50913,19 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       }
       if (proxyTestResult) {
         proxyTestResult.style.display = 'block';
-        lastProxyTestState = { pending: true };
+        lastProxyTestState = { pending: true, testedUrl };
         renderProxyTestResultView();
       }
       await yieldForSettingsPaint();
-      const res = await invokeTestProxyApi(inputProxyUrl?.value?.trim());
+      const res = await invokeTestProxyApi(testedUrl);
+      updateDetectedSystemProxyFromPayload(res?.data, res);
       if (proxyTestResult) {
-        lastProxyTestState = { pending: false, res };
+        lastProxyTestState = { pending: false, testedUrl, res };
         renderProxyTestResultView();
       }
     } catch (e) {
       if (proxyTestResult) {
-        lastProxyTestState = { pending: false, thrownErr: e?.message || String(e || '') };
+        lastProxyTestState = { pending: false, testedUrl, thrownErr: e?.message || String(e || '') };
         renderProxyTestResultView();
       }
     } finally {
@@ -50869,6 +50933,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         btnTestProxy.disabled = false;
         btnTestProxy.textContent = t('settings.proxy.testBtn');
       }
+      syncHostSettingsUi();
     }
   });
 
@@ -61648,22 +61713,29 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
                     ? { busy: false, tone: 'warn', text: t('ns.enhanceTitle.statePendingRestartLs'), disabled: false }
                     : { busy: false, tone: 'idle', text: '', disabled: false })))));
 
-        const proxyInputElVal = inputProxyUrl ? String(inputProxyUrl.value ?? '') : '';
+        const hsProxyInputEl = hostSettingsCtrl?.getPageRoot?.()?.getElementById?.('ag-ns-input-proxyUrl') || null;
+        const proxyInputElVal = proxyInputDirty
+          ? proxyUrlDraft
+          : (hsProxyInputEl ? String(hsProxyInputEl.value ?? '') : (inputProxyUrl ? String(inputProxyUrl.value ?? '') : ''));
+        const trimmedProxyInputVal = String(proxyInputElVal || '').trim();
         const strictUpd = recomputeStrictUpdateState();
-        const proxyTestReport = lastProxyTestState?.res?.data || lastProxyTestState?.res || null;
+        const activeProxyTestState = (lastProxyTestState && (!lastProxyTestState.testedUrl || lastProxyTestState.testedUrl === trimmedProxyInputVal))
+          ? lastProxyTestState
+          : null;
+        const proxyTestReport = activeProxyTestState?.res?.data || activeProxyTestState?.res || null;
         const proxyTestReachableOk = Boolean(proxyTestReport && proxyTestReport.configValid && proxyTestReport.proxyReachable && !proxyTestReport.authFailed);
         const proxyTestWarnText = (proxyTestReachableOk && (proxyTestReport?.warningCode || (Array.isArray(proxyTestReport?.warningCodes) && proxyTestReport.warningCodes.length)))
           ? formatProxyStatusMessage(proxyTestReport, '')
           : '';
-        const proxyTestText = lastProxyTestState
-          ? (lastProxyTestState.pending
+        const proxyTestText = activeProxyTestState
+          ? (activeProxyTestState.pending
             ? t('settings.proxy.testingDetail')
             : (proxyTestReachableOk
               ? (proxyTestReport.internetReachable
                 ? (proxyTestWarnText ? `${t('settings.proxy.resReachable')} — ${proxyTestWarnText}` : t('settings.proxy.resReachable'))
                 : (formatProxyStatusMessage(proxyTestReport, '') || t('settings.proxy.resReachable')))
-              : (formatProxyStatusMessage(proxyTestReport || lastProxyTestState.res, '')
-                || translateBackendText(proxyTestReport?.error || lastProxyTestState.res?.error || lastProxyTestState.thrownErr)
+              : (formatProxyStatusMessage(proxyTestReport || activeProxyTestState.res, '')
+                || translateBackendText(proxyTestReport?.error || activeProxyTestState.res?.error || activeProxyTestState.thrownErr)
                 || '')))
           : '';
         const liveActionFeedbackText = lastProxyActionFeedback
@@ -61674,12 +61746,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         const launchBypassText = lastLaunchProxyStatus?.bypassed
           ? formatLaunchProxyBypassNotice(lastLaunchProxyStatus, false)
           : '';
-        const proxyDescLive = proxyTestText || liveActionFeedbackText || launchBypassText || proxyStatusDesc?.textContent || t('ns.proxyEnabled.desc');
+        const proxyDescLive = liveActionFeedbackText || proxyTestText || launchBypassText || proxyStatusDesc?.textContent || t('ns.proxyEnabled.desc');
         const proxyFeedbackText = liveActionFeedbackText || proxyTestText || launchBypassText || '';
         const proxyFeedbackTone = lastProxyActionFeedback
           ? (lastProxyActionFeedback.ok ? 'ok' : 'danger')
-          : (lastProxyTestState
-            ? (lastProxyTestState.pending
+          : (activeProxyTestState
+            ? (activeProxyTestState.pending
               ? 'info'
               : (proxyTestReachableOk ? 'ok' : 'danger'))
             : (launchBypassText ? 'danger' : ''));
@@ -62117,6 +62189,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             enhancePendingLsRestart: Boolean(enhPendingLs),
             enhanceRestartLsBusy: Boolean(isLsRestartBusy),
             savedProxyUrl: savedProxyUrl || '',
+            suggestedProxyUrl: detectedSystemProxyUrl || '',
             proxyEnabled: Boolean(currentProxyEnabled),
             proxyBusy: Boolean(isProxyBusy),
             proxyBadgeText: proxyBadge?.textContent || (currentProxyEnabled ? t('mod.proxy.badgeOk') : t('mod.proxy.badgeOff')),
@@ -63250,11 +63323,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           const hsRoot = hostSettingsCtrl?.getPageRoot?.();
           const proxyInp = hsRoot?.getElementById?.('ag-ns-input-proxyUrl');
           const nextProxyUrl = String(proxyInp?.value || '').trim();
-          const hasValidDraftUrl = /^(https?|socks5h?):\/\/\S+$/i.test(nextProxyUrl);
-          if (inputProxyUrl && hasValidDraftUrl) {
+          const targetOn = Boolean(value);
+          if (inputProxyUrl && nextProxyUrl) {
             inputProxyUrl.value = nextProxyUrl;
           }
-          void applyProxyModuleUpdate(Boolean(value), hasValidDraftUrl ? { proxyUrl: nextProxyUrl } : null).then(() => syncHostSettingsUi());
+          const explicitProxyOpt = (proxyInp && targetOn)
+            ? { proxyUrl: nextProxyUrl }
+            : (nextProxyUrl ? { proxyUrl: nextProxyUrl } : null);
+          void applyProxyModuleUpdate(targetOn, explicitProxyOpt).then(() => syncHostSettingsUi());
           return;
         }
         if (key === 'cloudCodeAutoRebind') {
@@ -63284,7 +63360,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         }
         if (key === 'proxyUrl') {
           proxyInputDirty = true;
-          if (inputProxyUrl) inputProxyUrl.value = String(value || '');
+          proxyUrlDraft = String(value ?? '');
+          if (inputProxyUrl) inputProxyUrl.value = proxyUrlDraft;
+          clearProxyDraftFeedback();
+          syncProxySaveButtonState();
+          syncHostSettingsUi();
           return;
         }
       },
@@ -63577,13 +63657,18 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             showNativeSettingsToast(t('enhance.result.restoredDone'));
           })();
         } else if (actionName === 'testProxy') {
-          const urlVal = payload?.proxyUrl ?? inputProxyUrl?.value ?? '';
+          const hsRoot = hostSettingsCtrl?.getPageRoot?.();
+          const hsProxyInp = hsRoot?.getElementById?.('ag-ns-input-proxyUrl');
+          const urlVal = String(payload?.proxyUrl ?? hsProxyInp?.value ?? inputProxyUrl?.value ?? '').trim();
           lastProxyActionFeedback = null;
-          lastProxyTestState = { pending: true };
+          lastProxyTestState = { pending: true, testedUrl: urlVal };
           syncHostSettingsUi();
-          void invokeTestProxyApi(String(urlVal).trim()).then((res) => {
-            lastProxyTestState = { pending: false, res };
+          void invokeTestProxyApi(urlVal).then((res) => {
+            const curDraft = String(hostSettingsCtrl?.getPageRoot?.()?.getElementById?.('ag-ns-input-proxyUrl')?.value ?? inputProxyUrl?.value ?? '').trim();
+            if (urlVal && curDraft && curDraft !== urlVal) return;
+            lastProxyTestState = { pending: false, testedUrl: urlVal, res };
             const report = res?.data || res || {};
+            updateDetectedSystemProxyFromPayload(report, res);
             const ok = Boolean(report.configValid && report.proxyReachable && !report.authFailed);
             const resolveTestMsg = () => {
               if (ok) {
@@ -63604,18 +63689,22 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             showNativeSettingsToast(msg);
             syncHostSettingsUi();
           }).catch((e) => {
+            const curDraft = String(hostSettingsCtrl?.getPageRoot?.()?.getElementById?.('ag-ns-input-proxyUrl')?.value ?? inputProxyUrl?.value ?? '').trim();
+            if (urlVal && curDraft && curDraft !== urlVal) return;
             const rawErr = e?.message || String(e || '');
             const resolveErrMsg = () => translateBackendText(rawErr) || t('msg.unknownErr');
             const errMsg = resolveErrMsg();
-            lastProxyTestState = { pending: false, thrownErr: rawErr };
+            lastProxyTestState = { pending: false, testedUrl: urlVal, thrownErr: rawErr };
             lastProxyActionFeedback = { ok: false, resolveText: resolveErrMsg, text: errMsg };
             showNativeSettingsToast(errMsg);
             syncHostSettingsUi();
           });
         } else if (actionName === 'applyProxy') {
-          const urlVal = String(payload?.proxyUrl ?? inputProxyUrl?.value ?? '').trim();
+          const hsRoot = hostSettingsCtrl?.getPageRoot?.();
+          const hsProxyInp = hsRoot?.getElementById?.('ag-ns-input-proxyUrl');
+          const urlVal = String(payload?.proxyUrl ?? hsProxyInp?.value ?? inputProxyUrl?.value ?? '').trim();
           if (inputProxyUrl && urlVal) inputProxyUrl.value = urlVal;
-          void applyProxyModuleUpdate(true, urlVal ? { proxyUrl: urlVal } : null).then(() => syncHostSettingsUi());
+          void applyProxyModuleUpdate(true, { proxyUrl: urlVal }).then(() => syncHostSettingsUi());
         } else if (actionName === 'disableProxyDirect') {
           void applyProxyModuleUpdate(false).then(() => syncHostSettingsUi());
         } else if (actionName === 'copyDiag') {
