@@ -6539,6 +6539,11 @@ function createHostSettingsController(deps = {}) {
         renderContextSettingsUI(getActiveUiRoot(), {
           ...nativeData,
           ...(hostLiteActive ? { litePerformanceMode: true } : {}),
+          status: {
+            ...(nativeData.status && typeof nativeData.status === 'object' ? nativeData.status : {}),
+            checkingUpdate: stage === 'checking' || stage === 'downloading',
+            updateStage: stage
+          },
           settings: mergedSettings
         });
       }
@@ -6581,38 +6586,50 @@ function createHostSettingsController(deps = {}) {
       unavailable: 'hostSettings.stage.unavailable'
     };
     if (stagePill) {
-      stagePill.setAttribute('data-stage', stage);
-      stagePill.textContent = t(stageKeyMap[stage] || 'hostSettings.stage.idle');
+      const existingPillStage = String(stagePill.getAttribute?.('data-stage') || '').trim();
+      if (stage !== 'checking' || !existingPillStage || existingPillStage === 'checking') {
+        stagePill.setAttribute('data-stage', stage);
+        setTextIfChanged(stagePill, t(stageKeyMap[stage] || 'hostSettings.stage.idle'));
+      }
     }
 
-    let detailText = '';
-    if (stage === 'unavailable') detailText = t('update.unavailableBody');
-    else if (stage === 'checking') detailText = t('update.connecting');
-    else if (stage === 'available') detailText = t('update.foundBody', { ver: targetVer, notes: snap.releaseNotes || t('update.defaultNotes') });
-    else if (stage === 'downloading') detailText = t('update.downloading');
-    else if (stage === 'downloaded') detailText = t('update.doneLiveSynced', { ver: targetVer });
-    else if (stage === 'pending_restart') {
-      const pendingKey = upd.deferredOnExit
-        ? 'update.doneDeferredExit'
-        : (upd.nativePluginUpdated ? 'update.nativeUpdatedRestart' : 'update.doneDisk');
-      detailText = (snap.hostSupportsRestart || upd.nativePluginUpdated)
-        ? t(pendingKey, { ver: targetVer })
-        : `${t(pendingKey, { ver: targetVer })} ${t('client.restart.hostNotSupported')}`;
-    } else if (stage === 'active') detailText = t('update.doneHotFull', { ver: targetVer });
-    else if (stage === 'error') detailText = t('update.failStatus', { err: snap.errorText || t('msg.unknownErr') });
-    else if (stage === 'latest') detailText = t('update.latestBody', { ver: frontendVer });
-    else detailText = t('hostSettings.stage.idleHint');
-    setText('ag-hs-update-detail', detailText);
+    const detailEl = findElInPage('ag-hs-update-detail');
+    if (stage === 'checking') {
+      const existingDetailText = String(detailEl?.textContent || '').trim();
+      if (!existingDetailText) {
+        setTextIfChanged(detailEl, t('hostSettings.stage.idleHint'));
+      }
+    } else {
+      let detailText = '';
+      if (stage === 'unavailable') detailText = t('update.unavailableBody');
+      else if (stage === 'available') detailText = t('update.foundBody', { ver: targetVer, notes: snap.releaseNotes || t('update.defaultNotes') });
+      else if (stage === 'downloading') detailText = t('update.downloading');
+      else if (stage === 'downloaded') detailText = t('update.doneLiveSynced', { ver: targetVer });
+      else if (stage === 'pending_restart') {
+        const pendingKey = upd.deferredOnExit
+          ? 'update.doneDeferredExit'
+          : (upd.nativePluginUpdated ? 'update.nativeUpdatedRestart' : 'update.doneDisk');
+        detailText = (snap.hostSupportsRestart || upd.nativePluginUpdated)
+          ? t(pendingKey, { ver: targetVer })
+          : `${t(pendingKey, { ver: targetVer })} ${t('client.restart.hostNotSupported')}`;
+      } else if (stage === 'active') detailText = t('update.doneHotFull', { ver: targetVer });
+      else if (stage === 'error') detailText = t('update.failStatus', { err: snap.errorText || t('msg.unknownErr') });
+      else if (stage === 'latest') detailText = t('update.latestBody', { ver: frontendVer });
+      else detailText = t('hostSettings.stage.idleHint');
+      setTextIfChanged(detailEl, detailText);
+    }
 
     const btnCheck = findElInPage('ag-hs-btn-check-update');
     if (btnCheck) {
       const isChecking = stage === 'checking';
       btnCheck.disabled = isChecking || stage === 'downloading';
       btnCheck.classList?.toggle?.('is-busy', isChecking);
-      const nextLabel = isChecking ? t('update.checkingTitle') : t('hostSettings.btn.check');
+      if (isChecking) btnCheck.setAttribute?.('aria-busy', 'true');
+      else btnCheck.removeAttribute?.('aria-busy');
+      const nextLabel = t('hostSettings.btn.check');
       const btnCheckLabel = findElInPage('ag-hs-btn-check-update-label');
-      if (btnCheckLabel) btnCheckLabel.textContent = nextLabel;
-      else btnCheck.textContent = nextLabel;
+      if (btnCheckLabel) setTextIfChanged(btnCheckLabel, nextLabel);
+      else setTextIfChanged(btnCheck, nextLabel);
     }
     const btnApply = findElInPage('ag-hs-btn-apply-update');
     if (btnApply) {

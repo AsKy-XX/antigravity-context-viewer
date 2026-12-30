@@ -42,7 +42,6 @@ const AG_REFRESH_SPIN_SELECTOR = [
   '[data-fsp-action="refresh"]',
   '#btn-refresh-unlock',
   '#ag-sa-act-refresh',
-  '[data-testid="ag-compact-quota-refresh"]',
   '[data-rt-action="refresh"]',
   '#btn-quota-refresh',
   '.csb-daily-refresh-btn',
@@ -3224,6 +3223,7 @@ function agSpinRefreshIcon(button, pending, opts = {}) {
 function isAgRefreshButtonBusy(btn) {
   if (!btn || !btn.isConnected) return false;
   return Boolean(btn.classList?.contains?.('is-spinning')
+    || btn.classList?.contains?.('is-busy')
     || btn.querySelector?.('.is-spinning')
     || btn.getAttribute?.('aria-busy') === 'true'
     || btn.getAttribute?.('data-ag-fb-loading') === 'true'
@@ -3238,15 +3238,34 @@ function isOverviewModeToggleExcludedNode(node) {
   return false;
 }
 
+function isSelfManagedRefreshSpinNode(node) {
+  if (!node || node.nodeType !== 1) return false;
+  if (node.id === 'ag-hs-btn-check-update') return true;
+  if (node.getAttribute?.('data-testid') === 'ag-compact-quota-refresh') return true;
+  if (
+    typeof node.matches === 'function'
+    && node.matches('#ag-hs-btn-check-update, [data-testid="ag-compact-quota-refresh"]')
+  ) {
+    return true;
+  }
+  if (
+    typeof node.closest === 'function'
+    && node.closest('#ag-hs-btn-check-update, [data-testid="ag-compact-quota-refresh"]')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function installRefreshSpinDelegate(doc) {
   if (!doc || typeof doc.addEventListener !== 'function' || doc.__agRefreshSpinDelegate) return false;
   doc.__agRefreshSpinDelegate = true;
   doc.addEventListener('click', (event) => {
     try {
       const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target];
-      if (path.some((node) => isOverviewModeToggleExcludedNode(node))) return;
+      if (path.some((node) => isOverviewModeToggleExcludedNode(node) || isSelfManagedRefreshSpinNode(node))) return;
       const btn = path.find((node) => node && node.nodeType === 1 && typeof node.matches === 'function' && node.matches(AG_REFRESH_SPIN_SELECTOR));
-      if (!btn || btn.disabled) return;
+      if (!btn || btn.disabled || isSelfManagedRefreshSpinNode(btn)) return;
       void agSpinRefreshIcon(btn, () => isAgRefreshButtonBusy(btn));
     } catch { }
   }, true);
@@ -3800,6 +3819,7 @@ if (typeof module !== 'undefined' && module.exports) {
     syncRangeSliderPercent,
     enhanceRangeSliders,
     AG_REFRESH_SPIN_SELECTOR,
+    isSelfManagedRefreshSpinNode,
     agSpinRefreshIcon,
     agFlashRefreshSuccessCheck,
     installRefreshSpinDelegate,

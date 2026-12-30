@@ -176,7 +176,30 @@ function matchFullSelector(el, selector) {
 }
 
 function parseSimpleHtmlInto(parent, html, doc) {
-  const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse', 'stop']);
+  const VOID_TAGS = new Set([
+    'area',
+    'base',
+    'br',
+    'col',
+    'embed',
+    'hr',
+    'img',
+    'input',
+    'link',
+    'meta',
+    'param',
+    'source',
+    'track',
+    'wbr',
+    'path',
+    'circle',
+    'rect',
+    'line',
+    'polyline',
+    'polygon',
+    'ellipse',
+    'stop'
+  ]);
   const stack = [parent];
   const tokenRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g;
   let m;
@@ -231,7 +254,12 @@ function createSyntheticDomEnv(options = {}) {
       this._set = new Set();
     }
     _fromString(str) {
-      this._set = new Set(String(str || '').trim().split(/\s+/).filter(Boolean));
+      this._set = new Set(
+        String(str || '')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+      );
     }
     _sync() {
       this._owner._className = Array.from(this._set).join(' ');
@@ -264,8 +292,12 @@ function createSyntheticDomEnv(options = {}) {
       this.parentElement = null;
       this.nodeValue = String(text ?? '');
     }
-    get textContent() { return this.nodeValue; }
-    set textContent(v) { this.nodeValue = String(v ?? ''); }
+    get textContent() {
+      return this.nodeValue;
+    }
+    set textContent(v) {
+      this.nodeValue = String(v ?? '');
+    }
     remove() {
       if (this.parentElement) this.parentElement.removeChild(this);
     }
@@ -278,8 +310,12 @@ function createSyntheticDomEnv(options = {}) {
       this.ownerDocument = ownerDoc;
       this._children = [];
     }
-    get children() { return this._children.filter((c) => c.nodeType === 1); }
-    get firstChild() { return this._children[0] || null; }
+    get children() {
+      return this._children.filter((c) => c.nodeType === 1);
+    }
+    get firstChild() {
+      return this._children[0] || null;
+    }
     appendChild(child) {
       if (!child) return child;
       if (child._isFragment) {
@@ -309,9 +345,15 @@ function createSyntheticDomEnv(options = {}) {
       this.classList = new DomClassList(this);
       this.dataset = {};
       this.style = {
-        setProperty(k, v) { this[k] = String(v ?? ''); },
-        getPropertyValue(k) { return this[k] || ''; },
-        removeProperty(k) { delete this[k]; }
+        setProperty(k, v) {
+          this[k] = String(v ?? '');
+        },
+        getPropertyValue(k) {
+          return this[k] || '';
+        },
+        removeProperty(k) {
+          delete this[k];
+        }
       };
       this.hidden = false;
       this.disabled = false;
@@ -343,30 +385,56 @@ function createSyntheticDomEnv(options = {}) {
       return false;
     }
 
-    get id() { return this._attrs.get('id') || ''; }
+    get id() {
+      return this._attrs.get('id') || '';
+    }
     set id(v) {
       if (v === '' || v === null || v === undefined) this.removeAttribute('id');
       else this.setAttribute('id', v);
     }
-    get className() { return this._className; }
+    get className() {
+      return this._className;
+    }
     set className(v) {
       this._className = String(v || '');
       this.classList._fromString(this._className);
       if (this._className) this._attrs.set('class', this._className);
       else this._attrs.delete('class');
     }
-    get title() { return this._attrs.get('title') || ''; }
-    set title(v) { this.setAttribute('title', v ?? ''); }
-    get dir() { return this._attrs.get('dir') || ''; }
-    set dir(v) { this.setAttribute('dir', v ?? ''); }
-    get lang() { return this._attrs.get('lang') || ''; }
-    set lang(v) { this.setAttribute('lang', v ?? ''); }
+    get title() {
+      return this._attrs.get('title') || '';
+    }
+    set title(v) {
+      this.setAttribute('title', v ?? '');
+    }
+    get dir() {
+      return this._attrs.get('dir') || '';
+    }
+    set dir(v) {
+      this.setAttribute('dir', v ?? '');
+    }
+    get lang() {
+      return this._attrs.get('lang') || '';
+    }
+    set lang(v) {
+      this.setAttribute('lang', v ?? '');
+    }
 
-    get children() { return this._children.filter((c) => c.nodeType === 1); }
-    get childNodes() { return this._children; }
-    get childElementCount() { return this.children.length; }
-    get firstChild() { return this._children[0] || null; }
-    get firstElementChild() { return this.children[0] || null; }
+    get children() {
+      return this._children.filter((c) => c.nodeType === 1);
+    }
+    get childNodes() {
+      return this._children;
+    }
+    get childElementCount() {
+      return this.children.length;
+    }
+    get firstChild() {
+      return this._children[0] || null;
+    }
+    get firstElementChild() {
+      return this.children[0] || null;
+    }
     get lastElementChild() {
       const els = this.children;
       return els.length ? els[els.length - 1] : null;
@@ -374,19 +442,19 @@ function createSyntheticDomEnv(options = {}) {
     get nextSibling() {
       if (!this.parentElement) return null;
       const idx = this.parentElement._children.indexOf(this);
-      return idx >= 0 ? (this.parentElement._children[idx + 1] || null) : null;
+      return idx >= 0 ? this.parentElement._children[idx + 1] || null : null;
     }
     get nextElementSibling() {
       if (!this.parentElement) return null;
       const els = this.parentElement.children;
       const idx = els.indexOf(this);
-      return idx >= 0 ? (els[idx + 1] || null) : null;
+      return idx >= 0 ? els[idx + 1] || null : null;
     }
     get previousElementSibling() {
       if (!this.parentElement) return null;
       const els = this.parentElement.children;
       const idx = els.indexOf(this);
-      return idx > 0 ? (els[idx - 1] || null) : null;
+      return idx > 0 ? els[idx - 1] || null : null;
     }
 
     get textContent() {
@@ -402,7 +470,10 @@ function createSyntheticDomEnv(options = {}) {
 
     get innerHTML() {
       if (this._innerHTML && this._children.length === 0) return this._innerHTML;
-      return this._textContent + this._children.map((c) => (c.nodeType === 1 ? c.outerHTML : c.textContent)).join('');
+      return (
+        this._textContent +
+        this._children.map((c) => (c.nodeType === 1 ? c.outerHTML : c.textContent)).join('')
+      );
     }
     set innerHTML(html) {
       for (const c of this._children) c.parentElement = null;
@@ -415,7 +486,9 @@ function createSyntheticDomEnv(options = {}) {
     }
     get outerHTML() {
       const tag = this.tagName.toLowerCase();
-      const attrs = Array.from(this._attrs.entries()).map(([k, v]) => ` ${k}="${v}"`).join('');
+      const attrs = Array.from(this._attrs.entries())
+        .map(([k, v]) => ` ${k}="${v}"`)
+        .join('');
       return `<${tag}${attrs}>${this.innerHTML}</${tag}>`;
     }
 
@@ -480,7 +553,12 @@ function createSyntheticDomEnv(options = {}) {
       if (child.parentElement) child.parentElement.removeChild(child);
       child.parentElement = this;
       this._children.push(child);
-      this._notifyMutation({ type: 'childList', target: this, addedNodes: [child], removedNodes: [] });
+      this._notifyMutation({
+        type: 'childList',
+        target: this,
+        addedNodes: [child],
+        removedNodes: []
+      });
       return child;
     }
 
@@ -498,7 +576,12 @@ function createSyntheticDomEnv(options = {}) {
       child.parentElement = this;
       if (idx >= 0) this._children.splice(idx, 0, child);
       else this._children.push(child);
-      this._notifyMutation({ type: 'childList', target: this, addedNodes: [child], removedNodes: [] });
+      this._notifyMutation({
+        type: 'childList',
+        target: this,
+        addedNodes: [child],
+        removedNodes: []
+      });
       return child;
     }
 
@@ -507,7 +590,12 @@ function createSyntheticDomEnv(options = {}) {
       if (idx >= 0) {
         this._children.splice(idx, 1);
         child.parentElement = null;
-        this._notifyMutation({ type: 'childList', target: this, addedNodes: [], removedNodes: [child] });
+        this._notifyMutation({
+          type: 'childList',
+          target: this,
+          addedNodes: [],
+          removedNodes: [child]
+        });
       }
       return child;
     }
@@ -610,7 +698,7 @@ function createSyntheticDomEnv(options = {}) {
     }
 
     scrollTo(arg) {
-      const topVal = (arg && typeof arg === 'object') ? arg.top : arg;
+      const topVal = arg && typeof arg === 'object' ? arg.top : arg;
       if (Number.isFinite(Number(topVal))) {
         this.scrollTop = Number(topVal);
       }
@@ -653,8 +741,12 @@ function createSyntheticDomEnv(options = {}) {
       if (eventObj.bubbles === undefined) eventObj.bubbles = true;
       eventObj.defaultPrevented = false;
       eventObj.propagationStopped = false;
-      eventObj.preventDefault = function () { this.defaultPrevented = true; };
-      eventObj.stopPropagation = function () { this.propagationStopped = true; };
+      eventObj.preventDefault = function () {
+        this.defaultPrevented = true;
+      };
+      eventObj.stopPropagation = function () {
+        this.propagationStopped = true;
+      };
       if (!eventObj.target) eventObj.target = this;
 
       const chain = [];
@@ -677,7 +769,12 @@ function createSyntheticDomEnv(options = {}) {
         }
         if (eventObj.propagationStopped || !eventObj.bubbles) break;
       }
-      if (!eventObj.propagationStopped && eventObj.bubbles && this.ownerDocument && root === this.ownerDocument.documentElement) {
+      if (
+        !eventObj.propagationStopped &&
+        eventObj.bubbles &&
+        this.ownerDocument &&
+        root === this.ownerDocument.documentElement
+      ) {
         this.ownerDocument.dispatchEvent(eventObj);
       }
       return !eventObj.defaultPrevented;
@@ -699,11 +796,17 @@ function createSyntheticDomEnv(options = {}) {
     }
     _deliver(record) {
       for (const entry of this._targets) {
-        const hit = entry.target === record.target || (entry.config.subtree && entry.target.contains?.(record.target));
+        const hit =
+          entry.target === record.target ||
+          (entry.config.subtree && entry.target.contains?.(record.target));
         if (!hit) continue;
         if (record.type === 'attributes') {
           if (!entry.config.attributes) continue;
-          if (Array.isArray(entry.config.attributeFilter) && !entry.config.attributeFilter.includes(record.attributeName)) continue;
+          if (
+            Array.isArray(entry.config.attributeFilter) &&
+            !entry.config.attributeFilter.includes(record.attributeName)
+          )
+            continue;
         }
         if (record.type === 'childList' && !entry.config.childList) continue;
         this._cb([record], this);
@@ -718,8 +821,12 @@ function createSyntheticDomEnv(options = {}) {
 
   const localStorageStub = {
     getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
-    setItem: (k, v) => { storageMap.set(k, String(v)); },
-    removeItem: (k) => { storageMap.delete(k); }
+    setItem: (k, v) => {
+      storageMap.set(k, String(v));
+    },
+    removeItem: (k) => {
+      storageMap.delete(k);
+    }
   };
 
   const win = {
@@ -739,7 +846,7 @@ function createSyntheticDomEnv(options = {}) {
       removeEventListener() {}
     }),
     getComputedStyle: (el) => ({
-      display: (el?.hidden || el?.style?.display === 'none') ? 'none' : (el?.style?.display || 'flex'),
+      display: el?.hidden || el?.style?.display === 'none' ? 'none' : el?.style?.display || 'flex',
       visibility: el?.hidden ? 'hidden' : 'visible',
       colorScheme: 'dark',
       backgroundColor: 'rgb(20, 22, 28)',
@@ -799,7 +906,9 @@ function createSyntheticDomEnv(options = {}) {
     win,
     doc,
     localStorageStub,
-    setReducedMotion: (flag) => { reducedMotion = Boolean(flag); }
+    setReducedMotion: (flag) => {
+      reducedMotion = Boolean(flag);
+    }
   };
 }
 
@@ -825,7 +934,7 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
   let forceIndex304 = false;
   let forceThread304 = false;
 
-  const buildThreadsPayload = () => ([
+  const buildThreadsPayload = () => [
     {
       number: 161,
       kind: 'issue',
@@ -851,9 +960,9 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
       updatedMs: Date.now() - 30000,
       htmlUrl: 'https://github.com/elvisc06/antigravity-context-viewer/pull/205'
     }
-  ]);
+  ];
 
-  const buildCommentsPayload = () => ([
+  const buildCommentsPayload = () => [
     {
       id: 9001,
       author: 'alice',
@@ -868,7 +977,7 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
       createdMs: Date.now() - 20000,
       htmlUrl: 'https://github.com/elvisc06/antigravity-context-viewer/issues/161#issuecomment-9002'
     }
-  ]);
+  ];
 
   win.contextMeterAPI = {
     getCommunityLoungeFeed: async (payload) => {
@@ -903,7 +1012,9 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
   };
 
   let holdInitial = {};
-  holdInitial.promise = new Promise((resolve) => { holdInitial.resolve = resolve; });
+  holdInitial.promise = new Promise((resolve) => {
+    holdInitial.resolve = resolve;
+  });
   nextIndexDeferred = holdInitial;
 
   const ctrl = loungeMod.createCommunityLoungeController({
@@ -919,7 +1030,9 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
     const pageEl = ctrl.getFullPageEl();
     assert.ok(pageEl, '应挂载社区讨论独立页');
 
-    const initialLoadingCard = pageEl.querySelector('.ag-cl-thread-list .ag-cl-state-card[data-state="loading"]');
+    const initialLoadingCard = pageEl.querySelector(
+      '.ag-cl-thread-list .ag-cl-state-card[data-state="loading"]'
+    );
     assert.ok(initialLoadingCard, '首次无缓存空态应正常显示加载骨架屏');
 
     nextIndexDeferred = null;
@@ -929,8 +1042,16 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
     const threadListEl = pageEl.querySelector('.ag-cl-thread-list');
     const commentsListHost = pageEl.querySelector('.ag-cl-comments-list');
     const detailScroll = pageEl.querySelector('[data-ag-detail-scroll="true"]');
-    assert.equal(threadListEl.querySelectorAll('.ag-cl-thread-card').length, 2, '左栏应渲染 2 张话题卡片');
-    assert.equal(commentsListHost.querySelectorAll('.ag-cl-msg-row').length, 2, '右栏应渲染 2 层跟帖');
+    assert.equal(
+      threadListEl.querySelectorAll('.ag-cl-thread-card').length,
+      2,
+      '左栏应渲染 2 张话题卡片'
+    );
+    assert.equal(
+      commentsListHost.querySelectorAll('.ag-cl-msg-row').length,
+      2,
+      '右栏应渲染 2 层跟帖'
+    );
 
     detailScroll.scrollHeight = 1600;
     detailScroll.clientHeight = 400;
@@ -939,25 +1060,49 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
     const jumpPill = pageEl.querySelector('[data-testid="ag-cl-jump-bottom-btn"]');
     const streamJumpBtn = pageEl.querySelector('[data-testid="ag-cl-stream-jump-bottom"]');
     assert.ok(jumpPill && streamJumpBtn);
-    assert.equal(jumpPill.classList.contains('is-visible'), true, '未到底部时悬浮回到底部胶囊应可见');
-    assert.equal(streamJumpBtn.hidden, true, '楼层头部重复的第二个回到底部按钮必须隐藏，防止出现两个回到底部按钮');
-    const visibleJumpBtns = [jumpPill, streamJumpBtn].filter((b) => !b.hidden && win.getComputedStyle(b).display !== 'none');
+    assert.equal(
+      jumpPill.classList.contains('is-visible'),
+      true,
+      '未到底部时悬浮回到底部胶囊应可见'
+    );
+    assert.equal(
+      streamJumpBtn.hidden,
+      true,
+      '楼层头部重复的第二个回到底部按钮必须隐藏，防止出现两个回到底部按钮'
+    );
+    const visibleJumpBtns = [jumpPill, streamJumpBtn].filter(
+      (b) => !b.hidden && win.getComputedStyle(b).display !== 'none'
+    );
     assert.equal(visibleJumpBtns.length, 1, '右侧任何时刻可见的回到底部按钮最多只能有 1 个');
 
     const syncBtnBefore = pageEl.querySelector('[data-cl-action="sync"]');
     assert.ok(syncBtnBefore, '顶部同步按钮必须带有 [data-cl-action="sync"]');
 
     let holdSync = {};
-    holdSync.promise = new Promise((resolve) => { holdSync.resolve = resolve; });
+    holdSync.promise = new Promise((resolve) => {
+      holdSync.resolve = resolve;
+    });
     nextIndexDeferred = holdSync;
     indexVersion = 2;
 
     syncBtnBefore.click();
     await sleep(20);
 
-    assert.equal(threadListEl.querySelectorAll('.ag-cl-thread-card').length, 2, '已有话题时点同步期间严禁清空话题卡片');
-    assert.equal(threadListEl.querySelector('.ag-cl-state-card[data-state="loading"]'), null, '已有话题时点同步严禁闪回骨架屏');
-    assert.equal(threadListEl.classList.contains('is-syncing-subtle'), true, '同步在途期间左栏列表应挂载 .is-syncing-subtle 微光呼吸过渡');
+    assert.equal(
+      threadListEl.querySelectorAll('.ag-cl-thread-card').length,
+      2,
+      '已有话题时点同步期间严禁清空话题卡片'
+    );
+    assert.equal(
+      threadListEl.querySelector('.ag-cl-state-card[data-state="loading"]'),
+      null,
+      '已有话题时点同步严禁闪回骨架屏'
+    );
+    assert.equal(
+      threadListEl.classList.contains('is-syncing-subtle'),
+      true,
+      '同步在途期间左栏列表应挂载 .is-syncing-subtle 微光呼吸过渡'
+    );
     assert.equal(syncBtnBefore.getAttribute('data-refresh-state'), 'spinning');
     assert.equal(syncBtnBefore.classList.contains('is-refreshing'), true);
 
@@ -967,20 +1112,44 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
     await sleep(40);
 
     const syncBtnMid = pageEl.querySelector('[data-cl-action="sync"]');
-    assert.equal(syncBtnMid === syncBtnBefore, true, '顶部同步按钮刷新前后必须严格 === 同一 DOM 实例');
-    assert.equal(threadListEl.classList.contains('is-syncing-subtle'), false, '同步返回后左栏 .is-syncing-subtle 应移除');
-    assert.equal(syncBtnBefore.getAttribute('data-refresh-state'), 'spinning', '命中 304 极速返回后未满 520ms 时必须继续转满整圈不闪断');
+    assert.equal(
+      syncBtnMid === syncBtnBefore,
+      true,
+      '顶部同步按钮刷新前后必须严格 === 同一 DOM 实例'
+    );
+    assert.equal(
+      threadListEl.classList.contains('is-syncing-subtle'),
+      false,
+      '同步返回后左栏 .is-syncing-subtle 应移除'
+    );
+    assert.equal(
+      syncBtnBefore.getAttribute('data-refresh-state'),
+      'spinning',
+      '命中 304 极速返回后未满 520ms 时必须继续转满整圈不闪断'
+    );
     assert.equal(syncBtnBefore.classList.contains('is-refreshing'), true);
 
     await sleep(430);
-    assert.equal(syncBtnBefore.getAttribute('data-refresh-state'), 'spinning', '约 490ms 时刻仍处于 >=520ms 整圈旋转周期内');
+    assert.equal(
+      syncBtnBefore.getAttribute('data-refresh-state'),
+      'spinning',
+      '约 490ms 时刻仍处于 >=520ms 整圈旋转周期内'
+    );
 
     await sleep(110);
-    assert.equal(syncBtnBefore.getAttribute('data-refresh-state'), 'done', '跑满 >=520ms 整圈后应切入轻量对勾微反馈态 done');
+    assert.equal(
+      syncBtnBefore.getAttribute('data-refresh-state'),
+      'done',
+      '跑满 >=520ms 整圈后应切入轻量对勾微反馈态 done'
+    );
     assert.equal(syncBtnBefore.classList.contains('is-refresh-done'), true);
 
     await sleep(440);
-    assert.equal(syncBtnBefore.getAttribute('data-refresh-state'), 'idle', '约 400ms 对勾微反馈结束后应自动复位至 idle');
+    assert.equal(
+      syncBtnBefore.getAttribute('data-refresh-state'),
+      'idle',
+      '约 400ms 对勾微反馈结束后应自动复位至 idle'
+    );
     assert.equal(syncBtnBefore.classList.contains('is-refresh-done'), false);
     forceIndex304 = false;
 
@@ -988,7 +1157,9 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
     assert.ok(refreshThreadBtnBefore, '右栏刷新本帖按钮必须带有 [data-cl-action="refresh-thread"]');
 
     let holdThread = {};
-    holdThread.promise = new Promise((resolve) => { holdThread.resolve = resolve; });
+    holdThread.promise = new Promise((resolve) => {
+      holdThread.resolve = resolve;
+    });
     nextThreadDeferred = holdThread;
     threadTitleSuffix = 'v2-updated-title';
     indexVersion = 3;
@@ -996,30 +1167,70 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
     refreshThreadBtnBefore.click();
     await sleep(20);
 
-    assert.equal(commentsListHost.querySelectorAll('.ag-cl-msg-row').length, 2, '右栏已有跟帖时点刷新本帖期间严禁清空楼层');
-    assert.equal(commentsListHost.querySelector('.ag-cl-state-card[data-state="loading"]'), null, '右栏已有跟帖时严禁闪回骨架屏');
-    assert.equal(commentsListHost.classList.contains('is-syncing-subtle'), true, '刷新本帖期间右栏跟帖容器应挂载 .is-syncing-subtle');
-    assert.equal(detailScroll.classList.contains('is-syncing-subtle'), true, '刷新本帖期间右栏详情滚动区应挂载 .is-syncing-subtle');
+    assert.equal(
+      commentsListHost.querySelectorAll('.ag-cl-msg-row').length,
+      2,
+      '右栏已有跟帖时点刷新本帖期间严禁清空楼层'
+    );
+    assert.equal(
+      commentsListHost.querySelector('.ag-cl-state-card[data-state="loading"]'),
+      null,
+      '右栏已有跟帖时严禁闪回骨架屏'
+    );
+    assert.equal(
+      commentsListHost.classList.contains('is-syncing-subtle'),
+      true,
+      '刷新本帖期间右栏跟帖容器应挂载 .is-syncing-subtle'
+    );
+    assert.equal(
+      detailScroll.classList.contains('is-syncing-subtle'),
+      true,
+      '刷新本帖期间右栏详情滚动区应挂载 .is-syncing-subtle'
+    );
 
     nextThreadDeferred = null;
     holdThread.resolve();
     await sleep(35);
 
     const refreshThreadBtnAfter = pageEl.querySelector('[data-cl-action="refresh-thread"]');
-    assert.equal(refreshThreadBtnAfter === refreshThreadBtnBefore, true, '即使主楼标题更新，刷新本帖按钮也必须严格 === 同一 DOM 实例');
-    assert.match(pageEl.querySelector('.ag-cl-op-title').textContent, /v2-updated-title/, '主楼标题应原地无损更新');
+    assert.equal(
+      refreshThreadBtnAfter === refreshThreadBtnBefore,
+      true,
+      '即使主楼标题更新，刷新本帖按钮也必须严格 === 同一 DOM 实例'
+    );
+    assert.match(
+      pageEl.querySelector('.ag-cl-op-title').textContent,
+      /v2-updated-title/,
+      '主楼标题应原地无损更新'
+    );
     assert.equal(commentsListHost.classList.contains('is-syncing-subtle'), false);
-    assert.equal(refreshThreadBtnBefore.getAttribute('data-refresh-state'), 'spinning', '极速返回在 <520ms 内仍保持旋转');
+    assert.equal(
+      refreshThreadBtnBefore.getAttribute('data-refresh-state'),
+      'spinning',
+      '极速返回在 <520ms 内仍保持旋转'
+    );
 
     await sleep(530);
-    assert.equal(refreshThreadBtnBefore.getAttribute('data-refresh-state'), 'done', '刷新本帖转满 >=520ms 整圈后应呈现对勾微反馈');
+    assert.equal(
+      refreshThreadBtnBefore.getAttribute('data-refresh-state'),
+      'done',
+      '刷新本帖转满 >=520ms 整圈后应呈现对勾微反馈'
+    );
     await sleep(430);
-    assert.equal(refreshThreadBtnBefore.getAttribute('data-refresh-state'), 'idle', '对勾微反馈结束后复位至 idle');
+    assert.equal(
+      refreshThreadBtnBefore.getAttribute('data-refresh-state'),
+      'idle',
+      '对勾微反馈结束后复位至 idle'
+    );
 
     setReducedMotion(true);
     forceThread304 = true;
     refreshThreadBtnBefore.click();
-    assert.equal(refreshThreadBtnBefore.classList.contains('is-refreshing'), false, 'prefers-reduced-motion 下不播放旋转动画');
+    assert.equal(
+      refreshThreadBtnBefore.classList.contains('is-refreshing'),
+      false,
+      'prefers-reduced-motion 下不播放旋转动画'
+    );
     await sleep(25);
     assert.equal(refreshThreadBtnBefore.getAttribute('data-refresh-state'), 'done');
     await sleep(430);
@@ -1030,8 +1241,15 @@ test('W39-A5-2 T1: community-lounge 已有话题/楼层时同步与刷新本帖�
 });
 
 test('W39-A5-2 T2: compact-right-pane 配额刷新按钮与进度条保持同一 DOM 引用、>=520ms 整圈旋转 + 对勾微反馈，且不先归零跳闪', async () => {
-  const cpSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'compact-right-pane.js'), 'utf8');
-  assert.match(cpSrc, /ag-cp-spin\s+540ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/, '精简右栏刷新图标必须使用 >=520ms 的 cubic-bezier(0.22, 1, 0.36, 1) 整圈旋转');
+  const cpSrc = fs.readFileSync(
+    path.join(ROOT, 'src', 'renderer', 'compact-right-pane.js'),
+    'utf8'
+  );
+  assert.match(
+    cpSrc,
+    /ag-cp-spin\s+540ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/,
+    '精简右栏刷新图标必须使用 >=520ms 的 cubic-bezier(0.22, 1, 0.36, 1) 整圈旋转'
+  );
   assert.match(cpSrc, /const OVERVIEW_MODE_TOGGLE_ID = 'ag-overview-mode-toggle-btn';/);
 
   const env = createSyntheticDomEnv();
@@ -1048,15 +1266,18 @@ test('W39-A5-2 T2: compact-right-pane 配额刷新按钮与进度条保持同一
   const ctrl = compactMod.createCompactRightPaneController({
     document: doc,
     window: win,
-    onRefreshQuota: () => { refreshTriggered += 1; }
+    onRefreshQuota: () => {
+      refreshTriggered += 1;
+    }
   });
 
   try {
-    const makeCtxModel = (used) => compactMod.buildCompactContextModel({
-      lang: 'zh-CN',
-      theme: 'dark',
-      latest: { actual: used, budget: 512000, model: 'Gemini 4 Neon' }
-    });
+    const makeCtxModel = (used) =>
+      compactMod.buildCompactContextModel({
+        lang: 'zh-CN',
+        theme: 'dark',
+        latest: { actual: used, budget: 512000, model: 'Gemini 4 Neon' }
+      });
 
     const now = Date.now();
     const qInitial = compactMod.buildCompactQuotaModel({
@@ -1104,12 +1325,30 @@ test('W39-A5-2 T2: compact-right-pane 配额刷新按钮与进度条保持同一
     ctrl.render(makeCtxModel(212000), qTransientRefreshingEmpty, { force: true });
 
     const refreshBtnDuring = doc.querySelector('[data-testid="ag-compact-quota-refresh"]');
-    const fills5hDuring = doc.querySelector('[data-testid="ag-compact-quota-bar-5h"]').querySelectorAll('.ag-cp-q-cell-fill');
+    const fills5hDuring = doc
+      .querySelector('[data-testid="ag-compact-quota-bar-5h"]')
+      .querySelectorAll('.ag-cp-q-cell-fill');
     const qListEl = doc.querySelector('.ag-cp-q-list');
-    assert.equal(refreshBtnDuring === refreshBtnBefore, true, '刷新中即便 force 重绘，配额刷新按钮也必须严格 === 同一 DOM 引用');
-    assert.equal(fills5hDuring[7] === fills5hBefore[7], true, '配额条分段节点必须原地保活 === 同一 DOM 引用');
-    assert.equal(fills5hDuring[7].style.width, '20%', '刷新在途期间配额条必须保持原宽度，绝不先归零跳闪');
-    assert.equal(qListEl.classList.contains('is-syncing-subtle'), true, '刷新期间配额列表应挂载 .is-syncing-subtle');
+    assert.equal(
+      refreshBtnDuring === refreshBtnBefore,
+      true,
+      '刷新中即便 force 重绘，配额刷新按钮也必须严格 === 同一 DOM 引用'
+    );
+    assert.equal(
+      fills5hDuring[7] === fills5hBefore[7],
+      true,
+      '配额条分段节点必须原地保活 === 同一 DOM 引用'
+    );
+    assert.equal(
+      fills5hDuring[7].style.width,
+      '20%',
+      '刷新在途期间配额条必须保持原宽度，绝不先归零跳闪'
+    );
+    assert.equal(
+      qListEl.classList.contains('is-syncing-subtle'),
+      true,
+      '刷新期间配额列表应挂载 .is-syncing-subtle'
+    );
 
     await sleep(15);
     const qUpdated = {
@@ -1125,7 +1364,7 @@ test('W39-A5-2 T2: compact-right-pane 配额刷新按钮与进度条保持同一
             title: 'Gemini',
             buckets: [
               { windowKey: '5h', remainingFraction: 0.54, resetAtMs: now + 7100000 },
-              { windowKey: 'weekly', remainingFraction: 0.80, resetAtMs: now + 86400000 * 4 }
+              { windowKey: 'weekly', remainingFraction: 0.8, resetAtMs: now + 86400000 * 4 }
             ]
           }
         },
@@ -1136,22 +1375,42 @@ test('W39-A5-2 T2: compact-right-pane 配额刷新按钮与进度条保持同一
     ctrl.render(makeCtxModel(214000), qUpdated, { force: true });
 
     const refreshBtnAfter = doc.querySelector('[data-testid="ag-compact-quota-refresh"]');
-    const fills5hAfter = doc.querySelector('[data-testid="ag-compact-quota-bar-5h"]').querySelectorAll('.ag-cp-q-cell-fill');
-    assert.equal(refreshBtnAfter === refreshBtnBefore, true, '刷新完成后配额刷新按钮仍严格 === 同一 DOM 引用');
-    assert.equal(fills5hAfter[5] === fills5hBefore[5], true, '进度条单元原地平滑过渡到新百分比，不重建节点');
+    const fills5hAfter = doc
+      .querySelector('[data-testid="ag-compact-quota-bar-5h"]')
+      .querySelectorAll('.ag-cp-q-cell-fill');
+    assert.equal(
+      refreshBtnAfter === refreshBtnBefore,
+      true,
+      '刷新完成后配额刷新按钮仍严格 === 同一 DOM 引用'
+    );
+    assert.equal(
+      fills5hAfter[5] === fills5hBefore[5],
+      true,
+      '进度条单元原地平滑过渡到新百分比，不重建节点'
+    );
     assert.equal(fills5hAfter[5].style.width, '40%');
     assert.equal(fills5hAfter[7].style.width, '0%');
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'spinning', '极速返回后 <520ms 内仍保持整圈旋转态不闪断');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'spinning',
+      '极速返回后 <520ms 内仍保持整圈旋转态不闪断'
+    );
 
     await sleep(480);
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'spinning', '约 495ms 时仍在跑满 >=520ms 整圈');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'spinning',
+      '约 495ms 时仍在跑满 >=520ms 整圈'
+    );
 
     await sleep(75);
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'done', '满 >=520ms 后应呈现完成态对勾微反馈');
-    assert.equal(refreshBtnBefore.classList.contains('is-refresh-done'), true);
-
-    await sleep(430);
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'idle', '约 400ms 后完成态微反馈自动复位');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'idle',
+      '满 >=520ms 单圈旋转完成后直接恢复 idle，无重复完成态动画'
+    );
+    assert.equal(refreshBtnBefore.classList.contains('is-refresh-done'), false);
+    assert.equal(refreshBtnBefore.disabled, false);
   } finally {
     ctrl.dispose();
     assert.equal(ctrl.getListenerStats().timerCount, 0);
@@ -1199,17 +1458,21 @@ test('W39-A5-2 T3: sidebar-account 左下角浮层 #ag-sa-act-refresh 刷新时�
         isActive: true,
         hasRefreshToken: true,
         lastQuotaUpdatedAtMs: Date.now(),
-        quotaSnapshot: transientEmpty ? { pools: [] } : {
-          fetchedAtMs: Date.now(),
-          pools: [{
-            poolKey: 'shared_gemini_main',
-            title: 'Gemini',
-            buckets: [
-              { windowKey: '5h', remainingFraction: pct5h, countdownText: '3h 20m' },
-              { windowKey: 'weekly', remainingFraction: pctWeek, countdownText: '4d 12h' }
-            ]
-          }]
-        }
+        quotaSnapshot: transientEmpty
+          ? { pools: [] }
+          : {
+              fetchedAtMs: Date.now(),
+              pools: [
+                {
+                  poolKey: 'shared_gemini_main',
+                  title: 'Gemini',
+                  buckets: [
+                    { windowKey: '5h', remainingFraction: pct5h, countdownText: '3h 20m' },
+                    { windowKey: 'weekly', remainingFraction: pctWeek, countdownText: '4d 12h' }
+                  ]
+                }
+              ]
+            }
       },
       {
         accountId: 'acc-2',
@@ -1222,29 +1485,40 @@ test('W39-A5-2 T3: sidebar-account 左下角浮层 #ag-sa-act-refresh 刷新时�
         hasRefreshToken: true,
         quotaSnapshot: {
           fetchedAtMs: Date.now(),
-          pools: [{
-            poolKey: 'shared_gemini_main',
-            title: 'Gemini',
-            buckets: [{ windowKey: '5h', remainingFraction: 0.95 }]
-          }]
+          pools: [
+            {
+              poolKey: 'shared_gemini_main',
+              title: 'Gemini',
+              buckets: [{ windowKey: '5h', remainingFraction: 0.95 }]
+            }
+          ]
         }
       }
     ],
-    quotaView: transientEmpty ? { syncState: 'loading', accountScopeKey: 'scope-acc-1', email: 'elvis@example.com', pools: [] } : {
-      syncState: 'ok',
-      identityVerified: true,
-      accountScopeKey: 'scope-acc-1',
-      email: 'elvis@example.com',
-      fetchedAtMs: Date.now(),
-      pools: [{
-        poolKey: 'shared_gemini_main',
-        title: 'Gemini',
-        buckets: [
-          { windowKey: '5h', remainingFraction: pct5h, countdownText: '3h 20m' },
-          { windowKey: 'weekly', remainingFraction: pctWeek, countdownText: '4d 12h' }
-        ]
-      }]
-    }
+    quotaView: transientEmpty
+      ? {
+          syncState: 'loading',
+          accountScopeKey: 'scope-acc-1',
+          email: 'elvis@example.com',
+          pools: []
+        }
+      : {
+          syncState: 'ok',
+          identityVerified: true,
+          accountScopeKey: 'scope-acc-1',
+          email: 'elvis@example.com',
+          fetchedAtMs: Date.now(),
+          pools: [
+            {
+              poolKey: 'shared_gemini_main',
+              title: 'Gemini',
+              buckets: [
+                { windowKey: '5h', remainingFraction: pct5h, countdownText: '3h 20m' },
+                { windowKey: 'weekly', remainingFraction: pctWeek, countdownText: '4d 12h' }
+              ]
+            }
+          ]
+        }
   });
 
   let refreshHold = null;
@@ -1254,7 +1528,7 @@ test('W39-A5-2 T3: sidebar-account 左下角浮层 #ag-sa-act-refresh 刷新时�
     onRefreshActive: async () => {
       if (refreshHold) await refreshHold.promise;
       pct5h = 0.52;
-      pctWeek = 0.70;
+      pctWeek = 0.7;
       transientEmpty = false;
       return { ok: true };
     }
@@ -1280,7 +1554,9 @@ test('W39-A5-2 T3: sidebar-account 左下角浮层 #ag-sa-act-refresh 刷新时�
     assert.equal(arc5hBefore.getAttribute('stroke-dasharray'), '76.0 100');
 
     refreshHold = {};
-    refreshHold.promise = new Promise((resolve) => { refreshHold.resolve = resolve; });
+    refreshHold.promise = new Promise((resolve) => {
+      refreshHold.resolve = resolve;
+    });
     transientEmpty = true;
 
     refreshBtnBefore.click();
@@ -1288,7 +1564,11 @@ test('W39-A5-2 T3: sidebar-account 左下角浮层 #ag-sa-act-refresh 刷新时�
     await sleep(15);
 
     assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'spinning');
-    assert.equal(arc5hBefore.getAttribute('stroke-dasharray'), '76.0 100', '刷新在途瞬时空快照期间配额环保持原弧度不归零闪跳');
+    assert.equal(
+      arc5hBefore.getAttribute('stroke-dasharray'),
+      '76.0 100',
+      '刷新在途瞬时空快照期间配额环保持原弧度不归零闪跳'
+    );
     assert.equal(popSr.getElementById('ag-sa-list').classList.contains('is-syncing-subtle'), true);
 
     const holdRef = refreshHold;
@@ -1301,24 +1581,44 @@ test('W39-A5-2 T3: sidebar-account 左下角浮层 #ag-sa-act-refresh 刷新时�
     const activeFillAfter = optRowsAfter[0].querySelector('.sa-opt-fill');
     const arc5hAfter = sr.getElementById('ag-sa-quota-5h-fill');
 
-    assert.equal(refreshBtnAfter === refreshBtnBefore, true, '#ag-sa-act-refresh 刷新前后必须严格 === 同一 DOM 节点');
+    assert.equal(
+      refreshBtnAfter === refreshBtnBefore,
+      true,
+      '#ag-sa-act-refresh 刷新前后必须严格 === 同一 DOM 节点'
+    );
     assert.equal(optRowsAfter[0] === optRowsBefore[0], true, '浮层账号卡行必须原地复用不销毁重建');
     assert.equal(optRowsAfter[1] === optRowsBefore[1], true, '其余账号卡行也必须原地稳定不闪白');
-    assert.equal(activeFillAfter === activeFillBefore, true, '账号卡配额进度条节点保持同一实例平滑插值');
+    assert.equal(
+      activeFillAfter === activeFillBefore,
+      true,
+      '账号卡配额进度条节点保持同一实例平滑插值'
+    );
     assert.equal(activeFillAfter.style.width, '52%');
     assert.equal(arc5hAfter === arc5hBefore, true, '配额环圆弧保持同一 SVG path 节点平滑插值');
     assert.equal(arc5hAfter.getAttribute('stroke-dasharray'), '52.0 100');
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'spinning', '极速返回在 <520ms 内继续跑满整圈旋转');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'spinning',
+      '极速返回在 <520ms 内继续跑满整圈旋转'
+    );
 
     await sleep(480);
     assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'spinning');
 
     await sleep(75);
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'done', '跑满 >=520ms 整圈后呈现对勾微反馈');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'done',
+      '跑满 >=520ms 整圈后呈现对勾微反馈'
+    );
     assert.equal(refreshBtnBefore.classList.contains('is-refresh-done'), true);
 
     await sleep(430);
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'idle', '对勾微反馈约 400ms 后复位');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'idle',
+      '对勾微反馈约 400ms 后复位'
+    );
   } finally {
     ctrl.dispose();
     global.window = prevWin;
@@ -1334,9 +1634,15 @@ test('W39-A5-2 T4: session-storage-ui 存储清理中心平滑重扫不清空列
   const css = storageUiMod.buildSessionStorageCss();
   const badgeRuleMatch = css.match(/span\[data-ag-session-storage-badge="true"\]\s*\{([^}]*)\}/);
   assert.ok(badgeRuleMatch, '应包含侧栏常驻存储微标规则');
-  assert.doesNotMatch(badgeRuleMatch[1], /will-change\s*:\s*transform/i, '常驻侧栏存储微标不得包含静态 will-change: transform');
+  assert.doesNotMatch(
+    badgeRuleMatch[1],
+    /will-change\s*:\s*transform/i,
+    '常驻侧栏存储微标不得包含静态 will-change: transform'
+  );
 
-  const searchFocusMatch = css.match(/\.ag-scc-search-input:focus,\s*\.ag-scc-search-input:focus-visible\s*\{([^}]*)\}/);
+  const searchFocusMatch = css.match(
+    /\.ag-scc-search-input:focus,\s*\.ag-scc-search-input:focus-visible\s*\{([^}]*)\}/
+  );
   assert.ok(searchFocusMatch);
   assert.match(searchFocusMatch[1], /outline:\s*none/);
   assert.match(searchFocusMatch[1], /box-shadow:\s*none/);
@@ -1408,7 +1714,10 @@ test('W39-A5-2 T4: session-storage-ui 存储清理中心平滑重扫不清空列
     const modal = doc.getElementById('ag-storage-cleanup-modal');
     const listContainer = doc.getElementById('ag-scc-session-list');
     const refreshBtnBefore = doc.getElementById('ag-scc-refresh-btn');
-    assert.ok(modal && listContainer && refreshBtnBefore, '存储清理中心应挂载重新扫描按钮 #ag-scc-refresh-btn');
+    assert.ok(
+      modal && listContainer && refreshBtnBefore,
+      '存储清理中心应挂载重新扫描按钮 #ag-scc-refresh-btn'
+    );
 
     const rowsBefore = listContainer.querySelectorAll('.ag-scc-row');
     assert.equal(rowsBefore.length, 2);
@@ -1418,14 +1727,24 @@ test('W39-A5-2 T4: session-storage-ui 存储清理中心平滑重扫不清空列
     assert.ok(alphaSegBefore);
 
     fetchDeferred = {};
-    fetchDeferred.promise = new Promise((resolve) => { fetchDeferred.resolve = resolve; });
+    fetchDeferred.promise = new Promise((resolve) => {
+      fetchDeferred.resolve = resolve;
+    });
     alphaTempBytes = 18 * MB;
 
     refreshBtnBefore.click();
     await sleep(20);
 
-    assert.equal(listContainer.querySelectorAll('.ag-scc-row').length, 2, '重新扫描在途期间不得清空现有会话条目列表');
-    assert.equal(listContainer.classList.contains('is-syncing-subtle'), true, '重新扫描在途期间列表应挂载 .is-syncing-subtle 微光更新');
+    assert.equal(
+      listContainer.querySelectorAll('.ag-scc-row').length,
+      2,
+      '重新扫描在途期间不得清空现有会话条目列表'
+    );
+    assert.equal(
+      listContainer.classList.contains('is-syncing-subtle'),
+      true,
+      '重新扫描在途期间列表应挂载 .is-syncing-subtle 微光更新'
+    );
     assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'spinning');
 
     const pendingRef = fetchDeferred;
@@ -1435,40 +1754,79 @@ test('W39-A5-2 T4: session-storage-ui 存储清理中心平滑重扫不清空列
 
     const refreshBtnAfter = doc.getElementById('ag-scc-refresh-btn');
     const rowsAfter = listContainer.querySelectorAll('.ag-scc-row');
-    assert.equal(refreshBtnAfter === refreshBtnBefore, true, '重新扫描按钮前后必须严格 === 同一 DOM 实例');
-    assert.equal(rowsAfter[0] === alphaRowBefore, true, '会话行节点必须原地复用 === 同一 DOM 实例，不先清空抽搐');
+    assert.equal(
+      refreshBtnAfter === refreshBtnBefore,
+      true,
+      '重新扫描按钮前后必须严格 === 同一 DOM 实例'
+    );
+    assert.equal(
+      rowsAfter[0] === alphaRowBefore,
+      true,
+      '会话行节点必须原地复用 === 同一 DOM 实例，不先清空抽搐'
+    );
     assert.equal(rowsAfter[1] === betaRowBefore, true);
-    assert.equal(rowsAfter[0].querySelector('.ag-st-seg-part[data-cat="temp"]') === alphaSegBefore, true, '分段进度条节点原地平滑更新宽度');
+    assert.equal(
+      rowsAfter[0].querySelector('.ag-st-seg-part[data-cat="temp"]') === alphaSegBefore,
+      true,
+      '分段进度条节点原地平滑更新宽度'
+    );
     assert.match(rowsAfter[0].querySelector('.ag-scc-row-size').textContent, /38\.0 MB/);
     assert.equal(listContainer.classList.contains('is-syncing-subtle'), false);
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'spinning', '极速返回后 <520ms 内仍保持整圈旋转');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'spinning',
+      '极速返回后 <520ms 内仍保持整圈旋转'
+    );
 
     await sleep(480);
     assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'spinning');
 
     await sleep(75);
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'done', '满 >=520ms 整圈后呈现对勾微反馈');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'done',
+      '满 >=520ms 整圈后呈现对勾微反馈'
+    );
     assert.equal(refreshBtnBefore.classList.contains('is-refresh-done'), true);
 
     await sleep(430);
-    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'idle', '约 400ms 后对勾微反馈自动复位');
+    assert.equal(
+      refreshBtnBefore.getAttribute('data-refresh-state'),
+      'idle',
+      '约 400ms 后对勾微反馈自动复位'
+    );
 
     const searchInput = doc.getElementById('ag-scc-search-input');
     assert.ok(searchInput);
 
     searchInput.dispatchEvent({ type: 'compositionstart', bubbles: true });
     searchInput.value = 'qian';
-    searchInput.dispatchEvent({ type: 'input', isComposing: true, inputType: 'insertCompositionText', bubbles: true });
-    assert.equal(listContainer.querySelectorAll('.ag-scc-row').length, 2, 'IME 拼音组词 isComposing 期间严禁提前过滤列表');
+    searchInput.dispatchEvent({
+      type: 'input',
+      isComposing: true,
+      inputType: 'insertCompositionText',
+      bubbles: true
+    });
+    assert.equal(
+      listContainer.querySelectorAll('.ag-scc-row').length,
+      2,
+      'IME 拼音组词 isComposing 期间严禁提前过滤列表'
+    );
 
     searchInput.value = 'qianduan';
     searchInput.dispatchEvent({ type: 'input', keyCode: 229, which: 229, bubbles: true });
-    assert.equal(listContainer.querySelectorAll('.ag-scc-row').length, 2, 'keyCode === 229 组词事件期间严禁过滤重绘');
+    assert.equal(
+      listContainer.querySelectorAll('.ag-scc-row').length,
+      2,
+      'keyCode === 229 组词事件期间严禁过滤重绘'
+    );
 
     searchInput.value = '前端';
     searchInput.dispatchEvent({ type: 'compositionend', bubbles: true });
     assert.deepEqual(
-      listContainer.querySelectorAll('.ag-scc-row').map((r) => r.getAttribute('data-session-row-id')),
+      listContainer
+        .querySelectorAll('.ag-scc-row')
+        .map((r) => r.getAttribute('data-session-row-id')),
       ['sess-beta'],
       'compositionend 选词落定后应立即过滤到匹配会话'
     );
@@ -1480,21 +1838,27 @@ test('W39-A5-2 T4: session-storage-ui 存储清理中心平滑重扫不清空列
     searchInput.value = '性能';
     searchInput.dispatchEvent({ type: 'input', bubbles: true });
     assert.deepEqual(
-      listContainer.querySelectorAll('.ag-scc-row').map((r) => r.getAttribute('data-session-row-id')),
+      listContainer
+        .querySelectorAll('.ag-scc-row')
+        .map((r) => r.getAttribute('data-session-row-id')),
       ['sess-alpha']
     );
 
     searchInput.value = '前端';
     searchInput.dispatchEvent({ type: 'input', bubbles: true });
     assert.deepEqual(
-      listContainer.querySelectorAll('.ag-scc-row').map((r) => r.getAttribute('data-session-row-id')),
+      listContainer
+        .querySelectorAll('.ag-scc-row')
+        .map((r) => r.getAttribute('data-session-row-id')),
       ['sess-alpha'],
       '80ms 防抖窗口内连续高频击键不应立即重复重排 DOM'
     );
 
     await sleep(105);
     assert.deepEqual(
-      listContainer.querySelectorAll('.ag-scc-row').map((r) => r.getAttribute('data-session-row-id')),
+      listContainer
+        .querySelectorAll('.ag-scc-row')
+        .map((r) => r.getAttribute('data-session-row-id')),
       ['sess-beta'],
       '80ms 防抖窗口到期后应精确冲刷最新搜索结果'
     );
@@ -1505,14 +1869,25 @@ test('W39-A5-2 T4: session-storage-ui 存储清理中心平滑重扫不清空列
     row2.setAttribute('data-testid', 'conversation-row-sidebar');
     row2.setAttribute('data-cascade-id', 'sess-beta');
     sidebar.appendChild(row2);
-    assert.equal(ctrl.getStats().dirtyWhileHidden, true, '窗口最小化 screenX/screenY <= -30000 时应识别为隐藏态并延后 DOM 同步');
+    assert.equal(
+      ctrl.getStats().dirtyWhileHidden,
+      true,
+      '窗口最小化 screenX/screenY <= -30000 时应识别为隐藏态并延后 DOM 同步'
+    );
     assert.equal(row2.querySelector('span[data-ag-session-storage-badge="true"]'), null);
 
     win.screenX = 60;
     win.screenY = 60;
     win.dispatchEvent({ type: 'focus' });
-    assert.equal(ctrl.getStats().dirtyWhileHidden, false, '窗口从最小化恢复聚焦后应立即冲刷脏标记并补齐徽章');
-    assert.equal(row2.querySelector('span[data-ag-session-storage-badge="true"]')?.textContent, '9M');
+    assert.equal(
+      ctrl.getStats().dirtyWhileHidden,
+      false,
+      '窗口从最小化恢复聚焦后应立即冲刷脏标记并补齐徽章'
+    );
+    assert.equal(
+      row2.querySelector('span[data-ag-session-storage-badge="true"]')?.textContent,
+      '9M'
+    );
   } finally {
     ctrl.dispose();
   }

@@ -4708,6 +4708,7 @@ svg[hidden] {
 }
 
 .ag-ns-smooth-rail .ag-ns-header {
+  display: none !important;
   margin: 0;
   padding: 2px 4px 2px;
   gap: 2px;
@@ -4895,9 +4896,9 @@ svg[hidden] {
 
 .ag-ns-smooth-update-sub {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -4909,11 +4910,8 @@ svg[hidden] {
   font-size: 12px;
   color: var(--ag-ns-text-muted);
   line-height: 1.45;
+  min-height: 18px;
   overflow-wrap: anywhere;
-}
-
-.ag-ns-smooth-update-detail:empty {
-  display: none;
 }
 
 .ag-ns-smooth-update-actions {
@@ -7560,8 +7558,17 @@ svg[hidden] {
   border-top: 1px solid var(--ag-ns-border-divider);
 }
 
-.ag-ns-btn.is-busy .ag-ns-icon { animation: ag-ns-spin 800ms linear infinite; }
+.ag-ns-btn.is-busy .ag-ns-icon {
+  animation: ag-ns-spin 620ms linear infinite;
+  transform-origin: 50% 50%;
+}
 @keyframes ag-ns-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+html[data-ag-page-hidden="true"] .ag-ns-btn.is-busy .ag-ns-icon,
+:host([data-ag-page-hidden="true"]) .ag-ns-btn.is-busy .ag-ns-icon,
+:host-context(html[data-ag-page-hidden="true"]) .ag-ns-btn.is-busy .ag-ns-icon,
+.ag-page-hidden .ag-ns-btn.is-busy .ag-ns-icon {
+  animation-play-state: paused !important;
+}
 
 .ag-ns-refresh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .ag-ns-refresh-btn svg,
@@ -7832,6 +7839,8 @@ svg[hidden] {
   will-change: auto !important;
   display: none !important;
 }
+html[data-ag-lite-mode="true"] .ag-ns-btn.is-busy .ag-ns-icon,
+#ag-ns-root[data-ag-lite-mode="true"] .ag-ns-btn.is-busy .ag-ns-icon,
 :host([data-ag-lite-mode="true"]) .ag-ns-btn.is-busy .ag-ns-icon,
 :host([data-ag-lite-mode="true"]) #ag-ns-btn-move-composer-drafts[aria-busy="true"]::before,
 :host([data-ag-lite-mode="true"]) .ag-ac-icon-btn.is-spinning svg,
@@ -8658,7 +8667,7 @@ input[type="range"].ag-cg-range:disabled,
 <section id="ag-ns-root" class="ag-ns-page" aria-label="Context Viewer 设置" data-i18n-aria="ns.settings.aria" data-ag-ns-view="flat" data-ag-ns-flat-active="panel" data-ag-ns-density="all">
   <div class="ag-ns-smooth-shell">
   <aside class="ag-ns-smooth-rail">
-    <header id="ag-ns-header-hub" class="ag-ns-header">
+    <header id="ag-ns-header-hub" class="ag-ns-header" hidden>
       <div class="ag-ns-title-wrap">
         <h1 id="ag-ns-title" class="ag-ns-title">Context Viewer</h1>
         <p id="ag-ns-subtitle" class="ag-ns-subtitle" data-i18n="hostSettings.subtitle">按功能分类浏览插件设置，或通过左侧搜索框直达任意开关与参数</p>
@@ -17751,9 +17760,13 @@ input[type="range"].ag-cg-range:disabled,
 
     var checkUpdateBtn = byId(root, 'ag-hs-btn-check-update');
     if (checkUpdateBtn) {
-      var busy = Boolean(status.checkingUpdate);
+      var hasUpdateStage = Object.hasOwn(status, 'updateStage');
+      var isCheckingUpdate = hasUpdateStage ? status.updateStage === 'checking' : Boolean(status.checkingUpdate);
+      var busy = Boolean(status.checkingUpdate || isCheckingUpdate || (hasUpdateStage && status.updateStage === 'downloading'));
       checkUpdateBtn.disabled = busy;
-      checkUpdateBtn.classList?.toggle?.('is-busy', busy);
+      checkUpdateBtn.classList?.toggle?.('is-busy', isCheckingUpdate);
+      if (isCheckingUpdate) checkUpdateBtn.setAttribute?.('aria-busy', 'true');
+      else checkUpdateBtn.removeAttribute?.('aria-busy');
     }
 
     var hgBadge = byId(root, 'ag-ns-host-guard-badge');
@@ -25446,7 +25459,7 @@ input[type="range"].ag-cg-range:disabled,
     var headerHub = byId(root, 'ag-ns-header-hub');
     var hubEl = byId(root, 'ag-ns-hub');
     var subBar = byId(root, 'ag-ns-subpage-bar');
-    if (headerHub) headerHub.hidden = false;
+    if (headerHub) headerHub.hidden = true;
     if (hubEl) hubEl.hidden = true;
     if (subBar) subBar.hidden = true;
 

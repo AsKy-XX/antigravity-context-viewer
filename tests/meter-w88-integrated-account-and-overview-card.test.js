@@ -493,7 +493,11 @@ test(
         return String(raw).replace(/\\{(\\w+)\\}/g, (_, key) => (Object.hasOwn(vars, key) ? String(vars[key]) : ''));
       };
 
-      const ovCtrl = cp.createOverviewModeToggleController({ document, window });
+      const ovCtrl = cp.createOverviewModeToggleController({
+        document,
+        window,
+        enableFallbackOverviewShell: true
+      });
       const paneCtrl = cp.createCompactRightPaneController({
         document,
         window,
