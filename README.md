@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.35 (2026-12-31)</b> · Deduplicated Compact Overview footer refresh button &amp; archive box CJK top clearance; Inline-first FSP request expand (↑ Prev / Next ↓ / Details ↗) with soft 8% light drawer scrim; Full-width left-aligned aux New Tab view &amp; 44px floating lightbox edge arrows · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.36 (2026-12-31)</b> · Skills 560ms refresh spin &amp; sliding filter capsule; native flush Sidebar Project Folders &amp; smart empty-folder collapse; table-neutral Media Lightbox with Blur/Transparent &amp; Fullscreen toggles; rounded Settings search pill pop &amp; zero-shift update card; official-only Overview, cooldown-free quota refresh, hidden Compact [|] button &amp; 500Hz smooth nav scroll · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
