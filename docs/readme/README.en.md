@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.33 (2026-12-30)</b> · Fix flickering extra white native tooltip when hovering quota countdowns (#659, thanks @TimeseekerKK) by removing duplicate native title attributes while keeping aria-label; fix Remote Control paired-device inline and lightbox image preview (#660, thanks @huaqian888) via rc~ conversation ID support and LanguageServerService ReadFile / ReadDir proxying; fix Windows running-host app.asar lock on No-TUN proxy apply, draft rollback, and stale test state (#661, thanks @China-xiaoluo) with deferred exit patch staging, draft preservation, URL-bound test feedback, and a 32-locale Use System Proxy fill button · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.34 (2026-12-31)</b> · Watchdog &amp; Rescue v2 (/compact grace, /boost L2 Starting subagent abort, merged Stall Rescue UI &amp; background notifications); Desktop Sidebar Project Folders with pointer drag-and-drop &amp; 9-item menu; Subpixel 0.1 blur/tone sliders, 1-click client search guide &amp; 15-aspect adaptive test runner · <a href="../../docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
