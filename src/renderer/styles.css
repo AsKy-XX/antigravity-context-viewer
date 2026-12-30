@@ -20203,7 +20203,7 @@
     }
     :host([data-theme="light"]:not([data-panel-tone="dark"])) .fsp-drawer-backdrop,
     :host([data-panel-tone="light"]) .fsp-drawer-backdrop {
-      background: rgba(15, 23, 42, 0.38);
+      background: rgba(15, 23, 42, 0.08);
     }
     .fsp-drawer-backdrop.fsp-on {
       opacity: 1;
@@ -22432,8 +22432,9 @@
 #fsp-card-request-cost .dx-h .md { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--t2); }
 #fsp-card-request-cost .dx-nav { display: inline-flex; align-items: center; gap: 2px; }
 #fsp-card-request-cost .dx-nav button { height: 22px; padding: 0 7px; border-radius: 6px; color: var(--t2); font-size: 10.5px; box-shadow: inset 0 0 0 1px var(--line-2); transition: transform 140ms var(--ease); }
+#fsp-card-request-cost .dx-nav button.dx-detail { color: var(--ink); background: color-mix(in srgb, var(--sea, var(--lv2)) 12%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sea, var(--lv2)) 38%, var(--line-2)); font-weight: 500; }
 #fsp-card-request-cost .dx-nav button:disabled { opacity: 0.35; cursor: default; }
-@media (hover: hover) { #fsp-card-request-cost .dx-nav button:not(:disabled):hover { color: var(--t1); background: var(--hover); } }
+@media (hover: hover) { #fsp-card-request-cost .dx-nav button:not(:disabled):hover { color: var(--t1); background: var(--hover); } #fsp-card-request-cost .dx-nav button.dx-detail:not(:disabled):hover { color: var(--ink); background: color-mix(in srgb, var(--sea, var(--lv2)) 20%, var(--card)); } }
 #fsp-card-request-cost .dx-nav button:active:not(:disabled) { transform: scale(0.96); }
 #fsp-card-request-cost .dx-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 18px; }
 #fsp-card-request-cost .dx-b { min-width: 0; }
@@ -23916,7 +23917,7 @@ body.agp-b-dragging * {
   }
 }
 
-:is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, .fsp-pc-tip) {
+:is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, #fsp-drawer-backdrop, .fsp-pc-tip) {
   --ff: var(--ag-host-font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif);
   --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
   --ff-mono: var(--mono);
@@ -24009,10 +24010,10 @@ body.agp-b-dragging * {
   --raise: var(--ag-panel-popover-bg, var(--ag-panel-elevated, #1D1D21));
 }
 
-:host([data-theme="light"]:not([data-panel-tone="dark"])) :is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, .fsp-pc-tip),
-:host([data-panel-tone="light"]) :is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, .fsp-pc-tip),
-:is(.th-light, .fsp-light, [data-theme="light"]:not([data-panel-tone="dark"]), [data-panel-tone="light"]) :is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, .fsp-pc-tip),
-:is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, .fsp-pc-tip):is(.th-light, .fsp-light, [data-theme="light"]:not([data-panel-tone="dark"]), [data-panel-tone="light"]) {
+:host([data-theme="light"]:not([data-panel-tone="dark"])) :is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, #fsp-drawer-backdrop, .fsp-pc-tip),
+:host([data-panel-tone="light"]) :is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, #fsp-drawer-backdrop, .fsp-pc-tip),
+:is(.th-light, .fsp-light, [data-theme="light"]:not([data-panel-tone="dark"]), [data-panel-tone="light"]) :is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, #fsp-drawer-backdrop, .fsp-pc-tip),
+:is(#fsp-card-context-inspector, #fsp-card-file-radar, #fsp-card-command-audit, #fsp-card-tech-drawer, #fsp-drawer, #fsp-drawer-backdrop, .fsp-pc-tip):is(.th-light, .fsp-light, [data-theme="light"]:not([data-panel-tone="dark"]), [data-panel-tone="light"]) {
   color-scheme: light;
   --canvas: var(--ag-custom-panel-bg, var(--ag-host-theme-bg, var(--ag-host-chat-bg, #F3F4F7)));
   --chrome: var(--ag-panel-inset, #FAFAFB);
@@ -24081,7 +24082,7 @@ body.agp-b-dragging * {
   --amber: #A65B11;
   --soft: var(--t2);
   --red: #BD3F38;
-  --shade: rgba(35, 36, 48, 0.20);
+  --shade: rgba(15, 23, 42, 0.08);
   --code: var(--chrome);
   --wash: color-mix(in srgb, var(--t1) 5%, transparent);
   --edge: color-mix(in srgb, var(--t1) 45%, transparent);

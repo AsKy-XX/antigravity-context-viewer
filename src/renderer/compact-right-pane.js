@@ -8298,6 +8298,16 @@
       scheduleTurn();
     }
 
+    function dedupeQuotaRefreshButtons(scopeEl, keepBtn) {
+      if (!scopeEl || typeof scopeEl.querySelectorAll !== 'function') return;
+      const existingBtns = Array.from(scopeEl.querySelectorAll('[data-testid="ag-compact-quota-refresh"]') || []);
+      for (const node of existingBtns) {
+        if (node && node !== keepBtn) {
+          try { node.remove?.(); } catch { }
+        }
+      }
+    }
+
     function ensurePersistentQuotaRefreshBtn() {
       if (persistentQuotaRefreshBtn && persistentQuotaRefreshLabel) {
         return persistentQuotaRefreshBtn;
@@ -10303,6 +10313,9 @@
         equivSkipCount += 1;
         pendingData = null;
         pendingHiddenSync = false;
+        if (persistentQuotaRefreshBtn) {
+          dedupeQuotaRefreshButtons(rootEl, persistentQuotaRefreshBtn);
+        }
         setAttrIfChanged(rootEl, 'data-theme', theme);
         try { setAttrIfChanged(mountedScrollEl, 'data-ag-theme', theme); } catch { }
         setAttrIfChanged(rootEl, 'data-session-id', ctxModel?.sessionId || '');
@@ -12048,6 +12061,8 @@
           const straySep = existingFoot.querySelector?.('.ag-cp-foot-sep');
           if (straySep) straySep.remove?.();
           const refBtn = syncQuotaRefreshBtnInPlace();
+          dedupeQuotaRefreshButtons(existingFoot, refBtn);
+          dedupeQuotaRefreshButtons(rootEl, refBtn);
           const footLeft = existingFoot.querySelector?.('.ag-cp-foot-left');
           if (footLeft && refBtn.parentElement !== footLeft) {
             footLeft.appendChild(refBtn);
@@ -12099,6 +12114,8 @@
         footLeft.appendChild(statusSpan);
 
         const refBtn = syncQuotaRefreshBtnInPlace();
+        dedupeQuotaRefreshButtons(foot, refBtn);
+        dedupeQuotaRefreshButtons(rootEl, refBtn);
         footLeft.appendChild(refBtn);
         foot.appendChild(footLeft);
         const communityStrip = buildCommunityStripNode();
@@ -12125,6 +12142,9 @@
           if (existingPartBottom) replaceDirectChild(rootEl, existingPartBottom, partBottom);
           else rootEl.appendChild(partBottom);
         }
+      }
+      if (persistentQuotaRefreshBtn) {
+        dedupeQuotaRefreshButtons(rootEl, persistentQuotaRefreshBtn);
       }
       syncQuotaSubtleState();
       lastRenderedSessionId = nextSessionId;
@@ -12197,6 +12217,7 @@
       pendingData = null;
       clearRemountTimers();
       clearQuotaRefreshVisualTimers();
+      try { persistentQuotaRefreshBtn?.remove?.(); } catch { }
       persistentQuotaRefreshBtn = null;
       persistentQuotaRefreshLabel = null;
       disconnectObserver();

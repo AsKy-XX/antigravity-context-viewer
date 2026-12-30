@@ -2857,11 +2857,22 @@
         `<button type="button" class="ib" data-a="fs" aria-label="${escHtml(tier === 'FS' ? t('fsp.c01.fsExitAria') : t('fsp.c01.fsEnterAria'))}">${tier === 'FS' ? IC02.fsx : IC02.fs}</button></div>`;
     }
 
+    function getSortedSubset() {
+      const L = subset();
+      const col = COLS.find((x) => x.k === st.sort.k) || COLS[0];
+      const d = st.sort.d;
+      return [...L].sort((x, y) => {
+        const a = col.v(x);
+        const b = col.v(y);
+        return (a < b ? -1 : a > b ? 1 : 0) * d || (y.n - x.n);
+      });
+    }
+
     function dxHTML(r, w) {
-      const asc = subset();
-      const i = asc.findIndex((x) => x.n === r.n);
-      const prev = i > 0 ? asc[i - 1] : null;
-      const next = i >= 0 && i < asc.length - 1 ? asc[i + 1] : null;
+      const ordered = getSortedSubset();
+      const i = ordered.findIndex((x) => x.n === r.n);
+      const prev = i > 0 ? ordered[i - 1] : null;
+      const next = i >= 0 && i < ordered.length - 1 ? ordered[i + 1] : null;
       const [a, b, c] = segs(r);
       const tot = Math.max(0.1, a + b + c);
       const cp = w < 560;
@@ -2872,7 +2883,7 @@
       if (r.hit != null && r.hit < 85 && !r.brk) fl.push([t('fsp.c02.fLow'), '--lv3']);
       return `<div class="dx-in${cp ? ' cp' : ''}">` +
         `<div class="dx-h"><b><span class="sk" style="--c:var(--lv${r.stage || 1})"></span>R${r.n}</b><span>S${r.step} · P${r.p}</span><span class="md">${escHtml(r.model)}${cp ? '' : ` · ${escHtml(r.agent)} · ${clockUTC(r.ts)}`}</span>${tagHTML(fl.slice(0, cp ? 1 : 3))}<span class="sp-f"></span>` +
-        `<span class="dx-nav"><button type="button" data-a="prev" ${prev ? '' : 'disabled'}>‹${cp ? '' : ' 上一次'}</button><button type="button" data-a="next" ${next ? '' : 'disabled'}>${cp ? '' : '下一次 '}›</button><button type="button" data-a="close">×</button></span></div>` +
+        `<span class="dx-nav"><button type="button" data-a="prev" aria-label="${'上一条'}"${prev ? '' : ' disabled'}>${cp ? '↑' : '↑ 上一条'}</button><button type="button" data-a="next" aria-label="${'下一条'}"${next ? '' : ' disabled'}>${cp ? '↓' : '下一条 ↓'}</button><button type="button" class="dx-detail" data-a="detail" data-fsp-f="req:${r.n}" aria-label="${'详情'}">${cp ? '详情' : '详情 ↗'}</button><button type="button" data-a="close" aria-label="${'关闭'}">×</button></span></div>` +
         `<div class="dx-g">` +
         `<div class="dx-b"><div class="dx-l">Token 对照<b>输入 ${tk(totalInput)}</b></div><div class="dx-k">` +
         `<div><span><i style="--c:var(--t2)"></i>${escHtml(t('fsp.c02.colFresh'))}</span><b>${tk(r.fresh)}</b></div><div><span><i style="--c:var(--lv2)"></i>${escHtml(t('fsp.c02.colCache'))}</span><b>${tk(r.cache)}</b></div>` +
@@ -2896,13 +2907,8 @@
       const flagMin = w < 355 ? 99 : 0;
       const cols = COLS.filter((k) => (k.k === 'flag' ? flagMin : k.lv) <= lv);
       const L = subset();
-      const col = COLS.find((x) => x.k === st.sort.k) || COLS[0];
       const d = st.sort.d;
-      const sorted = [...L].sort((x, y) => {
-        const a = col.v(x);
-        const b = col.v(y);
-        return (a < b ? -1 : a > b ? 1 : 0) * d || (y.n - x.n);
-      });
+      const sorted = getSortedSubset();
       const lim = tier === 'FS' ? 240 : tier === 'XL' ? 160 : 90;
       const shown = sorted.slice(0, lim);
       const mx = Math.max(0.5, ...L.map((r) => r.dur));
@@ -3546,7 +3552,10 @@
         }
       }
       render();
-      if (typeof st.opts.onFilterChange === 'function') st.opts.onFilterChange({ filter: st.filter, range: st.range, sel: st.sel });
+      if (typeof st.opts.onFilterChange === 'function') {
+        if (B.moved) st.opts.onFilterChange({ filter: st.filter, range: st.range, sel: st.sel });
+        else st.opts.onFilterChange({ sel: st.sel, openDrawer: false });
+      }
     };
 
     const onClick = (e) => {
@@ -3566,13 +3575,31 @@
         }
         else if (k === 'close') {
           st.sel = null; render();
-          if (typeof st.opts.onFilterChange === 'function') st.opts.onFilterChange({ filter: st.filter, range: st.range, sel: null });
+          if (typeof st.opts.onFilterChange === 'function') {
+            e.stopPropagation();
+            st.opts.onFilterChange({ sel: null, openDrawer: false });
+          }
+        }
+        else if (k === 'detail') {
+          const targetN = st.sel != null ? st.sel : Number(String(a.dataset.fspF || '').replace(/^req:/, ''));
+          if (Number.isFinite(targetN) && targetN > 0 && typeof st.opts.onFilterChange === 'function') {
+            e.stopPropagation();
+            st.opts.onFilterChange({ sel: targetN, openDrawer: true });
+          }
         }
         else if (k === 'prev' || k === 'next') {
-          const L = subset();
+          const L = getSortedSubset();
           const i = L.findIndex((r) => r.n === st.sel);
           const j = i + (k === 'prev' ? -1 : 1);
-          if (L[j]) { st.sel = L[j].n; st.scrollTo = st.sel; render(); }
+          if (L[j]) {
+            st.sel = L[j].n;
+            st.scrollTo = st.sel;
+            render();
+            if (typeof st.opts.onFilterChange === 'function') {
+              e.stopPropagation();
+              st.opts.onFilterChange({ sel: st.sel, openDrawer: false });
+            }
+          }
         }
         return;
       }
@@ -3584,21 +3611,34 @@
         return;
       }
       if (th) { const k = th.dataset.k; st.sort = st.sort.k === k ? { k, d: -st.sort.d } : { k, d: -1 }; render(); return; }
-      if (tr) { const n = Number(tr.dataset.n); st.sel = st.sel === n ? null : n; render(); }
+      if (e.target.closest && e.target.closest('[data-fsp-f="flag:cache_break"]')) return;
+      if (tr) {
+        const n = Number(tr.dataset.n);
+        st.sel = st.sel === n ? null : n;
+        render();
+        if (typeof st.opts.onFilterChange === 'function') {
+          e.stopPropagation();
+          st.opts.onFilterChange({ sel: st.sel, openDrawer: false });
+        }
+      }
     };
 
     const onKeyDown02 = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'Escape') {
         hideSharedTip(tip);
-        if (st.sel != null) st.sel = null;
-        else if (st.range) st.range = null;
-        else if (st.filter !== 'all') st.filter = 'all';
+        let clearedKind = '';
+        if (st.sel != null) { st.sel = null; clearedKind = 'sel'; }
+        else if (st.range) { st.range = null; clearedKind = 'range'; }
+        else if (st.filter !== 'all') { st.filter = 'all'; clearedKind = 'filter'; }
         else return;
         e.preventDefault();
         e.stopPropagation();
         render();
-        if (typeof st.opts.onFilterChange === 'function') st.opts.onFilterChange({ filter: st.filter, range: st.range, sel: st.sel });
+        if (typeof st.opts.onFilterChange === 'function') {
+          if (clearedKind === 'sel') st.opts.onFilterChange({ sel: null, openDrawer: false });
+          else st.opts.onFilterChange({ filter: st.filter, range: st.range, sel: st.sel });
+        }
         return;
       }
       const cv = e.target.closest && e.target.closest('canvas[data-rp]');
@@ -3614,7 +3654,7 @@
           st.sel = repOf(k).n;
           st.scrollTo = st.sel;
           render();
-          if (typeof st.opts.onFilterChange === 'function') st.opts.onFilterChange({ filter: st.filter, range: st.range, sel: st.sel });
+          if (typeof st.opts.onFilterChange === 'function') st.opts.onFilterChange({ sel: st.sel, openDrawer: false });
           return;
         }
         if (e.key === 'Enter' || e.key === ' ') {
@@ -3627,7 +3667,7 @@
             st.scrollTo = st.sel;
           }
           render();
-          if (typeof st.opts.onFilterChange === 'function') st.opts.onFilterChange({ filter: st.filter, range: st.range, sel: st.sel });
+          if (typeof st.opts.onFilterChange === 'function') st.opts.onFilterChange({ sel: st.sel, openDrawer: false });
           return;
         }
       }

@@ -118,8 +118,29 @@ const AUX_ZH_TO_EN = new Map([
   ['上下文步进格子条', 'Context step grid bar'],
   ['请求脉冲', 'Request pulse'],
   ['上下文水位脉冲时间轴', 'Context level pulse timeline'],
-  ['90 秒采集延迟与渲染耗时波形', '90s IPC latency and render waveform']
+  ['90 秒采集延迟与渲染耗时波形', '90s IPC latency and render waveform'],
+  ['上一条', 'Previous row'],
+  ['下一条', 'Next row'],
+  ['↑ 上一条', '↑ Prev'],
+  ['下一条 ↓', 'Next ↓'],
+  ['详情', 'Details'],
+  ['详情 ↗', 'Details ↗']
 ]);
+
+const AUX_ZH_TO_TW = new Map([
+  ['上一条', '上一筆'],
+  ['下一条', '下一筆'],
+  ['↑ 上一条', '↑ 上一筆'],
+  ['下一条 ↓', '下一筆 ↓'],
+  ['详情', '詳情'],
+  ['详情 ↗', '詳情 ↗'],
+  ['关闭', '關閉']
+]);
+
+function fallbackTwForZh(zh) {
+  const trimmed = String(zh || '').trim();
+  return AUX_ZH_TO_TW.has(trimmed) ? AUX_ZH_TO_TW.get(trimmed) : String(zh || '');
+}
 
 function fallbackEnForZh(zh) {
   const trimmed = String(zh || '').trim();
@@ -168,6 +189,9 @@ function fallbackEnForZh(zh) {
     ['关闭', 'Close'],
     ['上一次', 'Prev'],
     ['下一次', 'Next'],
+    ['上一条', 'Prev'],
+    ['下一条', 'Next'],
+    ['详情', 'Details'],
     ['缓存写', 'Cache write'],
     ['速度', 'Speed'],
     ['流式', 'Stream'],
@@ -331,8 +355,9 @@ function internationalizeJsLiterals(code, enDict) {
           if ((pt.startsWith('<') && pt.endsWith('>')) || !/[\u4e00-\u9fff]/.test(pt)) {
             if (pt.startsWith('<') && /[\u4e00-\u9fff]/.test(pt)) {
               const attrFixed = pt.replace(/(\b(?:aria-label|title|placeholder|alt)\s*=\s*")([^"]*[\u4e00-\u9fff][^"]*)"/g, (_, pre, zhVal) => {
+                const twVal = fallbackTwForZh(zhVal);
                 const enVal = fallbackEnForZh(zhVal);
-                return `${pre}\${__AG_TR__(null,${JSON.stringify(zhVal)},${JSON.stringify(zhVal)},${JSON.stringify(enVal)})}"`;
+                return `${pre}\${__AG_TR__(null,${JSON.stringify(zhVal)},${JSON.stringify(twVal)},${JSON.stringify(enVal)})}"`;
               });
               res += attrFixed;
             } else {
@@ -340,8 +365,9 @@ function internationalizeJsLiterals(code, enDict) {
             }
           } else {
             const unesc = pt.replace(/\\`/g, '`').replace(/\\\\/g, '\\');
+            const twVal = fallbackTwForZh(unesc);
             const enVal = fallbackEnForZh(unesc);
-            res += `\${__AG_TR__(null,${JSON.stringify(unesc)},${JSON.stringify(unesc)},${JSON.stringify(enVal)})}`;
+            res += `\${__AG_TR__(null,${JSON.stringify(unesc)},${JSON.stringify(twVal)},${JSON.stringify(enVal)})}`;
           }
         }
       } else {
@@ -457,8 +483,9 @@ function internationalizeJsLiterals(code, enDict) {
       if (/[\u4e00-\u9fff]/.test(lit)) {
         let val;
         try { val = vm.runInNewContext(lit); } catch { val = lit.slice(1, -1); }
+        const twVal = fallbackTwForZh(val);
         const enVal = fallbackEnForZh(val);
-        const trExpr = `__AG_TR__(null,${JSON.stringify(val)},${JSON.stringify(val)},${JSON.stringify(enVal)})`;
+        const trExpr = `__AG_TR__(null,${JSON.stringify(val)},${JSON.stringify(twVal)},${JSON.stringify(enVal)})`;
         out.push(isObjKey ? `[${trExpr}]` : trExpr);
       } else {
         out.push(lit);
@@ -546,7 +573,7 @@ function buildHostBridgeCss() {
   top: 0;
   transition: none !important;
   animation: none !important;
-  will-change: transform;
+  will-change: auto;
 }
 #fsp-drawer .fsp-db {
   min-height: 0;
@@ -683,17 +710,21 @@ function assembleFspProtos(opts = {}) {
   const fspBefore = fs.readFileSync(FSP_JS_PATH, 'utf8');
   const trHelper =
     `(function __initFspProtoPacks() {\n` +
-    `  const __AG_TR__ = (typeof globalThis !== 'undefined' && typeof globalThis.__AG_TR__ === 'function')\n` +
-    `    ? globalThis.__AG_TR__\n` +
-    `    : function __agTrFallback(lang, zhCn, zhTw, en, vars) {\n` +
-    `        const cur = String(lang || (typeof globalThis !== 'undefined' && globalThis.currentPanelLanguage) || 'zh-CN');\n` +
-    `        let out = cur.toLowerCase().startsWith('en') ? (en ?? zhCn) : (zhCn ?? en);\n` +
-    `        out = String(out || '');\n` +
-    `        if (vars && typeof vars === 'object') {\n` +
-    `          out = out.replace(/\\{(\\w+)\\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));\n` +
-    `        }\n` +
-    `        return out;\n` +
-    `      };\n` +
+    `  const __AG_TR__ = function __agTrDispatch(lang, zhCn, zhTw, en, vars) {\n` +
+    `    const fn = (typeof globalThis !== 'undefined' && typeof globalThis.__AG_TR__ === 'function')\n` +
+    `      ? globalThis.__AG_TR__\n` +
+    `      : null;\n` +
+    `    if (fn) return fn(lang, zhCn, zhTw, en, vars);\n` +
+    `    const cur = String(lang || (typeof globalThis !== 'undefined' && globalThis.currentPanelLanguage) || 'zh-CN');\n` +
+    `    let out = /^zh-(?:tw|hk|mo|hant)/i.test(cur)\n` +
+    `      ? (zhTw ?? zhCn ?? en)\n` +
+    `      : (/^zh/i.test(cur) ? (zhCn ?? en) : (en ?? zhCn));\n` +
+    `    out = String(out || '');\n` +
+    `    if (vars && typeof vars === 'object') {\n` +
+    `      out = out.replace(/\\{(\\w+)\\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));\n` +
+    `    }\n` +
+    `    return out;\n` +
+    `  };\n` +
     `${jsParts.join('\n')}\n` +
     `})();`;
 
