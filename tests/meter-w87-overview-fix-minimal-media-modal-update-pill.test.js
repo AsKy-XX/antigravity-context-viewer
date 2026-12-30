@@ -133,7 +133,11 @@ test(
       const fbAnchor = cp.findFallbackToolbarAnchor(document);
       const nativeWhenCollapsed = cp.findNativeOverviewPanel(document);
 
-      const ovCtrl = cp.createOverviewModeToggleController({ document, window });
+      const ovCtrl = cp.createOverviewModeToggleController({
+        document,
+        window,
+        enableFallbackOverviewShell: true
+      });
       const paneCtrl = cp.createCompactRightPaneController({ document, window });
 
       const ctxModel = cp.buildCompactContextModel({

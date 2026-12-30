@@ -2179,12 +2179,61 @@ function createHostSettingsController(deps = {}) {
         user-select: none;
         -webkit-user-select: none;
       }
+      @keyframes ag-hs-search-pill-pop-a {
+        0% {
+          border-color: color-mix(in srgb, var(--ag-host-accent, var(--primary, #7c3aed)) 30%, var(--ag-host-control-border, var(--border, transparent)));
+          box-shadow: inset 0 0 0 0px transparent;
+        }
+        20% {
+          border-color: var(--ag-host-accent, var(--primary, #7c3aed));
+          box-shadow: inset 0 0 0 1.4px var(--ag-host-accent, var(--primary, #7c3aed)), inset 0 0 10px color-mix(in srgb, var(--ag-host-accent, var(--primary, #7c3aed)) 18%, transparent);
+        }
+        100% {
+          border-color: var(--ag-host-control-border, var(--border, rgba(128, 128, 128, 0.24)));
+          box-shadow: inset 0 0 0 0px transparent;
+        }
+      }
+      @keyframes ag-hs-search-pill-pop-b {
+        0% {
+          border-color: color-mix(in srgb, var(--ag-host-accent, var(--primary, #7c3aed)) 30%, var(--ag-host-control-border, var(--border, transparent)));
+          box-shadow: inset 0 0 0 0px transparent;
+        }
+        20% {
+          border-color: var(--ag-host-accent, var(--primary, #7c3aed));
+          box-shadow: inset 0 0 0 1.4px var(--ag-host-accent, var(--primary, #7c3aed)), inset 0 0 10px color-mix(in srgb, var(--ag-host-accent, var(--primary, #7c3aed)) 18%, transparent);
+        }
+        100% {
+          border-color: var(--ag-host-control-border, var(--border, rgba(128, 128, 128, 0.24)));
+          box-shadow: inset 0 0 0 0px transparent;
+        }
+      }
       input[data-ag-hs-search-guided="true"],
-      [data-testid="settings-search-input"][data-ag-hs-search-guided="true"] {
-        outline: 2px solid var(--ag-host-accent, var(--primary, #3274f6)) !important;
-        outline-offset: 1px !important;
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--ag-host-accent, var(--primary, #3274f6)) 28%, transparent) !important;
-        transition: box-shadow 180ms ease, outline-color 180ms ease !important;
+      [data-testid="settings-search-input"][data-ag-hs-search-guided="true"],
+      [data-ag-hs-search-guided-pill] {
+        outline: none !important;
+        outline-width: 0px !important;
+        outline-offset: 0 !important;
+      }
+      [data-ag-hs-search-guided-pill] input[data-ag-hs-search-guided="true"],
+      [data-ag-hs-search-guided-pill] [data-testid="settings-search-input"] {
+        outline: none !important;
+        outline-width: 0px !important;
+        outline-offset: 0 !important;
+        box-shadow: none !important;
+      }
+      [data-ag-hs-search-guided-pill="a"] {
+        animation: ag-hs-search-pill-pop-a 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+      }
+      [data-ag-hs-search-guided-pill="b"] {
+        animation: ag-hs-search-pill-pop-b 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [data-ag-hs-search-guided-pill="a"],
+        [data-ag-hs-search-guided-pill="b"] {
+          animation: none !important;
+          border-color: var(--ag-host-accent, var(--primary, #7c3aed)) !important;
+          box-shadow: inset 0 0 0 1.25px var(--ag-host-accent, var(--primary, #7c3aed)) !important;
+        }
       }
     `;
     if (typeof __agMountSplitHeadStyle === 'function') {
@@ -6490,6 +6539,11 @@ function createHostSettingsController(deps = {}) {
         renderContextSettingsUI(getActiveUiRoot(), {
           ...nativeData,
           ...(hostLiteActive ? { litePerformanceMode: true } : {}),
+          status: {
+            ...(nativeData.status && typeof nativeData.status === 'object' ? nativeData.status : {}),
+            checkingUpdate: stage === 'checking' || stage === 'downloading',
+            updateStage: stage
+          },
           settings: mergedSettings
         });
       }
@@ -6532,38 +6586,50 @@ function createHostSettingsController(deps = {}) {
       unavailable: 'hostSettings.stage.unavailable'
     };
     if (stagePill) {
-      stagePill.setAttribute('data-stage', stage);
-      stagePill.textContent = t(stageKeyMap[stage] || 'hostSettings.stage.idle');
+      const existingPillStage = String(stagePill.getAttribute?.('data-stage') || '').trim();
+      if (stage !== 'checking' || !existingPillStage || existingPillStage === 'checking') {
+        stagePill.setAttribute('data-stage', stage);
+        setTextIfChanged(stagePill, t(stageKeyMap[stage] || 'hostSettings.stage.idle'));
+      }
     }
 
-    let detailText = '';
-    if (stage === 'unavailable') detailText = t('update.unavailableBody');
-    else if (stage === 'checking') detailText = t('update.connecting');
-    else if (stage === 'available') detailText = t('update.foundBody', { ver: targetVer, notes: snap.releaseNotes || t('update.defaultNotes') });
-    else if (stage === 'downloading') detailText = t('update.downloading');
-    else if (stage === 'downloaded') detailText = t('update.doneLiveSynced', { ver: targetVer });
-    else if (stage === 'pending_restart') {
-      const pendingKey = upd.deferredOnExit
-        ? 'update.doneDeferredExit'
-        : (upd.nativePluginUpdated ? 'update.nativeUpdatedRestart' : 'update.doneDisk');
-      detailText = (snap.hostSupportsRestart || upd.nativePluginUpdated)
-        ? t(pendingKey, { ver: targetVer })
-        : `${t(pendingKey, { ver: targetVer })} ${t('client.restart.hostNotSupported')}`;
-    } else if (stage === 'active') detailText = t('update.doneHotFull', { ver: targetVer });
-    else if (stage === 'error') detailText = t('update.failStatus', { err: snap.errorText || t('msg.unknownErr') });
-    else if (stage === 'latest') detailText = t('update.latestBody', { ver: frontendVer });
-    else detailText = t('hostSettings.stage.idleHint');
-    setText('ag-hs-update-detail', detailText);
+    const detailEl = findElInPage('ag-hs-update-detail');
+    if (stage === 'checking') {
+      const existingDetailText = String(detailEl?.textContent || '').trim();
+      if (!existingDetailText) {
+        setTextIfChanged(detailEl, t('hostSettings.stage.idleHint'));
+      }
+    } else {
+      let detailText = '';
+      if (stage === 'unavailable') detailText = t('update.unavailableBody');
+      else if (stage === 'available') detailText = t('update.foundBody', { ver: targetVer, notes: snap.releaseNotes || t('update.defaultNotes') });
+      else if (stage === 'downloading') detailText = t('update.downloading');
+      else if (stage === 'downloaded') detailText = t('update.doneLiveSynced', { ver: targetVer });
+      else if (stage === 'pending_restart') {
+        const pendingKey = upd.deferredOnExit
+          ? 'update.doneDeferredExit'
+          : (upd.nativePluginUpdated ? 'update.nativeUpdatedRestart' : 'update.doneDisk');
+        detailText = (snap.hostSupportsRestart || upd.nativePluginUpdated)
+          ? t(pendingKey, { ver: targetVer })
+          : `${t(pendingKey, { ver: targetVer })} ${t('client.restart.hostNotSupported')}`;
+      } else if (stage === 'active') detailText = t('update.doneHotFull', { ver: targetVer });
+      else if (stage === 'error') detailText = t('update.failStatus', { err: snap.errorText || t('msg.unknownErr') });
+      else if (stage === 'latest') detailText = t('update.latestBody', { ver: frontendVer });
+      else detailText = t('hostSettings.stage.idleHint');
+      setTextIfChanged(detailEl, detailText);
+    }
 
     const btnCheck = findElInPage('ag-hs-btn-check-update');
     if (btnCheck) {
       const isChecking = stage === 'checking';
       btnCheck.disabled = isChecking || stage === 'downloading';
       btnCheck.classList?.toggle?.('is-busy', isChecking);
-      const nextLabel = isChecking ? t('update.checkingTitle') : t('hostSettings.btn.check');
+      if (isChecking) btnCheck.setAttribute?.('aria-busy', 'true');
+      else btnCheck.removeAttribute?.('aria-busy');
+      const nextLabel = t('hostSettings.btn.check');
       const btnCheckLabel = findElInPage('ag-hs-btn-check-update-label');
-      if (btnCheckLabel) btnCheckLabel.textContent = nextLabel;
-      else btnCheck.textContent = nextLabel;
+      if (btnCheckLabel) setTextIfChanged(btnCheckLabel, nextLabel);
+      else setTextIfChanged(btnCheck, nextLabel);
     }
     const btnApply = findElInPage('ag-hs-btn-apply-update');
     if (btnApply) {

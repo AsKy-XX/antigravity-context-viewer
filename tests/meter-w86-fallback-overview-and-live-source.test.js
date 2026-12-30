@@ -659,6 +659,7 @@ test('W86-A2: 无原生概览会话在精简模式自动挂载兜底概览按钮
     const ovCtrl = compactMod.createOverviewModeToggleController({
       document: doc,
       window: win,
+      enableFallbackOverviewShell: true,
       onFallbackOverviewToggle: (open) => {
         callbackCalls.push(open);
       }
@@ -875,7 +876,11 @@ test('W86-A3: 原生概览面板/按钮出现、切回完整模式或进入设�
     doc.body.appendChild(toolbar);
     doc.body.appendChild(convView);
 
-    const ovCtrl = compactMod.createOverviewModeToggleController({ document: doc, window: win });
+    const ovCtrl = compactMod.createOverviewModeToggleController({
+      document: doc,
+      window: win,
+      enableFallbackOverviewShell: true
+    });
     const paneCtrl = compactMod.createCompactRightPaneController({ document: doc, window: win });
     const { ctxModel, qModel } = buildCompactModels('sess-yield-1');
 
@@ -1242,6 +1247,29 @@ test('W86-A5: 持久化关闭初始态、--ag-fb-ov-top 边界夹紧、opt-out �
     header.appendChild(toolbar);
     doc.body.appendChild(header);
 
+    const defaultCtrl = compactMod.createOverviewModeToggleController({
+      document: doc,
+      window: win
+    });
+    const defaultRes = defaultCtrl.sync({
+      displayMode: 'compact',
+      lang: 'zh-CN',
+      theme: 'dark',
+      force: true
+    });
+    assert.equal(defaultRes.fallbackOverviewMounted, false);
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_TOGGLE_ID),
+      null,
+      '默认配置下绝不挂载自定义兜底概览开关'
+    );
+    assert.equal(
+      doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID),
+      null,
+      '默认配置下绝不挂载自定义兜底概览外壳'
+    );
+    defaultCtrl.dispose();
+
     const optOutCtrl = compactMod.createOverviewModeToggleController({
       document: doc,
       window: win,
@@ -1256,7 +1284,11 @@ test('W86-A5: 持久化关闭初始态、--ag-fb-ov-top 边界夹紧、opt-out �
     assert.equal(doc.getElementById(compactMod.FALLBACK_OVERVIEW_SHELL_ID), null);
     optOutCtrl.dispose();
 
-    const ovCtrl = compactMod.createOverviewModeToggleController({ document: doc, window: win });
+    const ovCtrl = compactMod.createOverviewModeToggleController({
+      document: doc,
+      window: win,
+      enableFallbackOverviewShell: true
+    });
     const paneCtrl = compactMod.createCompactRightPaneController({ document: doc, window: win });
     const { ctxModel, qModel } = buildCompactModels('sess-init-closed');
 

@@ -546,8 +546,41 @@
     pip: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.8"/><rect x="7.8" y="7.4" width="4.4" height="3.6" rx=".8" fill="currentColor" stroke="none"/></svg>',
     snapshot: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 5.2h2.1l1.1-1.6h4.8l1.1 1.6h2.1a1.2 1.2 0 0 1 1.2 1.2v5.4a1.2 1.2 0 0 1-1.2 1.2H2.4a1.2 1.2 0 0 1-1.2-1.2V6.4a1.2 1.2 0 0 1 1.2-1.2z"/><circle cx="8" cy="8.9" r="2.2"/></svg>',
     open: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.3 2.7L7.5 8.5M12.5 9.2v3.3a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3.3"/></svg>',
-    folder: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 4.5a1.2 1.2 0 0 1 1.2-1.2h3l1.3 1.5h4.9a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z"/></svg>'
+    folder: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 4.5a1.2 1.2 0 0 1 1.2-1.2h3l1.3 1.5h4.9a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z"/></svg>',
+    backdropBlur: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.3" width="12.4" height="11.4" rx="2.2" opacity=".55"/><rect x="4.5" y="4.8" width="7" height="6.4" rx="1.2"/><path d="M3.1 4.2h.01M12.9 4.2h.01M3.1 11.8h.01M12.9 11.8h.01" stroke-width="1.9"/></svg>',
+    backdropTransparent: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.3" width="12.4" height="11.4" rx="2.2" stroke-dasharray="2.1 2.1"/><rect x="4.6" y="4.9" width="6.8" height="6.2" rx="1.2"/></svg>',
+    fullscreenEnter: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 2.5h3.7v3.7M13.3 2.7L9.4 6.6M6.2 13.5H2.5V9.8M2.7 13.3l3.9-3.9M2.5 6.2V2.5h3.7M13.5 9.8v3.7H9.8"/></svg>',
+    fullscreenExit: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 2.5v3.7H2.5M9.8 2.5v3.7h3.7M2.5 9.8h3.7v3.7M13.5 9.8H9.8v3.7"/></svg>'
   });
+
+  const BACKDROP_MODE_STORAGE_KEY = 'ag_media_lightbox_backdrop_mode';
+
+  function normalizeBackdropMode(raw) {
+    return raw === 'transparent' ? 'transparent' : 'blur';
+  }
+
+  function readStoredBackdropMode() {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage && typeof localStorage.getItem === 'function') {
+        return normalizeBackdropMode(localStorage.getItem(BACKDROP_MODE_STORAGE_KEY));
+      }
+    } catch { }
+    return 'blur';
+  }
+
+  function writeStoredBackdropMode(nextMode) {
+    const modeVal = normalizeBackdropMode(nextMode);
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage && typeof localStorage.setItem === 'function') {
+        localStorage.setItem(BACKDROP_MODE_STORAGE_KEY, modeVal);
+      }
+    } catch { }
+    return modeVal;
+  }
+
+  function resolveLbText(rawVal, key, fallback) {
+    return (typeof rawVal === 'string' && rawVal && rawVal !== key) ? rawVal : fallback;
+  }
 
   function formatDuration(sec) {
     if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -2538,71 +2571,96 @@
     :host {
       position:fixed; inset:0; pointer-events:none; color-scheme:dark;
       --ease-out:cubic-bezier(0.23, 1, 0.32, 1);
-      --media-base-opaque:#0c1016;
-      --media-bg:var(--ag-custom-panel-bg,var(--ag-host-bg,#0f1218));
-      --media-fg:var(--ag-host-fg,#f1f4f8);
-      --media-fg-muted:var(--ag-host-fg-secondary,color-mix(in srgb,var(--media-fg) 72%,transparent));
-      --media-card:var(--ag-panel-card,var(--ag-host-card,#1a1f28));
-      --media-surface:var(--ag-panel-surface,var(--ag-host-surface,#161b24));
-      --media-elevated:var(--ag-panel-elevated,var(--ag-host-surface-elevated,#232a36));
-      --media-popover:var(--ag-panel-popover-bg,var(--media-card));
-      --media-row:var(--ag-panel-row-bg,color-mix(in srgb,var(--media-fg) 7%,var(--media-card)));
-      --media-border:var(--ag-host-control-border,var(--ag-host-border,rgba(255,255,255,0.22)));
+      --media-base-opaque:#151515;
+      --media-bg:var(--ag-custom-panel-bg,var(--ag-host-bg,#151515));
+      --media-stage-bg:color-mix(in srgb,var(--media-bg) 97%,#ffffff 3%);
+      --media-header-bg:color-mix(in srgb,var(--media-bg) 92%,#ffffff 8%);
+      --media-fg:var(--ag-host-fg,#eaeaea);
+      --media-fg-muted:var(--ag-host-fg-secondary,color-mix(in srgb,var(--media-fg) 68%,transparent));
+      --media-card:var(--media-header-bg);
+      --media-surface:var(--media-stage-bg);
+      --media-elevated:color-mix(in srgb,var(--media-bg) 85%,#ffffff 15%);
+      --media-popover:var(--ag-panel-popover-bg,var(--media-header-bg));
+      --media-row:color-mix(in srgb,var(--media-bg) 94%,#ffffff 6%);
+      --media-border:color-mix(in srgb,var(--ag-host-fg,#ececec) 10%,transparent);
       --media-accent:var(--ag-host-accent,#509afa);
       --media-accent-border:var(--ag-host-accent-border,var(--media-accent));
       --media-accent-soft-bg:var(--ag-host-accent-soft-bg,color-mix(in srgb,var(--media-accent) 22%,var(--media-popover)));
       --media-accent-on-soft:var(--ag-host-accent-on-soft,var(--media-fg));
       --media-accent-text:var(--ag-host-accent-text,var(--media-accent));
-      --media-glass:color-mix(in srgb,var(--media-popover) 88%,transparent);
-      --media-pill-bg:color-mix(in srgb,var(--media-popover) 92%,transparent);
-      --media-backdrop:rgba(4,6,11,.82);
-      --media-highlight:rgba(255,255,255,0.12);
-      --media-shadow:0 24px 80px rgba(0,0,0,.55)
+      --media-glass:var(--media-header-bg);
+      --media-pill-bg:color-mix(in srgb,var(--media-header-bg) 95%,transparent);
+      --media-backdrop:rgba(0,0,0,.22);
+      --media-highlight:transparent;
+      --media-shadow:0 24px 72px rgba(0,0,0,.50), 0 0 0 1px rgba(0,0,0,.24)
     }
     :host([data-theme="light"]:not([data-panel-tone="dark"])),
     :host([data-panel-tone="light"]) {
       color-scheme:light;
-      --media-base-opaque:#eef2f7;
-      --media-bg:var(--ag-custom-panel-bg,var(--ag-host-bg,#eef2f7));
-      --media-fg:var(--ag-host-fg,#181d25);
-      --media-fg-muted:var(--ag-host-fg-secondary,color-mix(in srgb,var(--media-fg) 72%,transparent));
-      --media-card:var(--ag-panel-card,var(--ag-host-card,#ffffff));
-      --media-surface:var(--ag-panel-surface,var(--ag-host-surface,#f6f8fb));
-      --media-elevated:var(--ag-panel-elevated,var(--ag-host-surface-elevated,#e9eef5));
-      --media-popover:var(--ag-panel-popover-bg,var(--media-card));
-      --media-row:var(--ag-panel-row-bg,color-mix(in srgb,var(--media-fg) 6%,var(--media-card)));
-      --media-border:var(--ag-host-control-border,var(--ag-host-border,rgba(15,23,42,0.24)));
+      --media-base-opaque:#ffffff;
+      --media-bg:var(--ag-custom-panel-bg,var(--ag-host-card,#ffffff));
+      --media-stage-bg:var(--media-bg);
+      --media-header-bg:color-mix(in srgb,var(--media-bg) 95.5%,#000000 4.5%);
+      --media-fg:var(--ag-host-fg,#18181b);
+      --media-fg-muted:var(--ag-host-fg-secondary,color-mix(in srgb,var(--media-fg) 68%,transparent));
+      --media-card:var(--media-header-bg);
+      --media-surface:var(--media-stage-bg);
+      --media-elevated:color-mix(in srgb,var(--media-bg) 90%,#000000 10%);
+      --media-popover:var(--ag-panel-popover-bg,#ffffff);
+      --media-row:color-mix(in srgb,var(--media-bg) 94%,#000000 6%);
+      --media-border:color-mix(in srgb,var(--ag-host-fg,#18181b) 10%,transparent);
       --media-accent-border:var(--ag-host-accent-border,var(--media-accent));
       --media-accent-soft-bg:var(--ag-host-accent-soft-bg,color-mix(in srgb,var(--media-accent) 16%,var(--media-popover)));
       --media-accent-on-soft:var(--ag-host-accent-on-soft,var(--media-fg));
       --media-accent-text:var(--ag-host-accent-text,var(--media-accent));
-      --media-glass:color-mix(in srgb,var(--media-popover) 92%,transparent);
-      --media-pill-bg:color-mix(in srgb,var(--media-popover) 95%,transparent);
-      --media-backdrop:rgba(15,23,42,.44);
-      --media-highlight:rgba(255,255,255,0.72);
-      --media-shadow:0 24px 80px rgba(15,23,42,.24)
+      --media-glass:var(--media-header-bg);
+      --media-pill-bg:color-mix(in srgb,var(--media-popover) 96%,transparent);
+      --media-backdrop:rgba(15,23,42,.12);
+      --media-highlight:transparent;
+      --media-shadow:0 24px 68px rgba(15,23,42,.20), 0 0 0 1px rgba(15,23,42,.08)
     }
     dialog {
       pointer-events:auto; background-color:var(--media-base-opaque);
       background-image:linear-gradient(var(--media-bg),var(--media-bg)); color:var(--media-fg);
-      border:1px solid var(--media-border); border-radius:16px;
-      width:min(96vw,1600px); max-width:96vw; height:94vh; max-height:94vh; padding:0;
+      border:1px solid var(--media-border); border-radius:14px;
+      width:min(88vw,1380px); max-width:88vw; height:min(86vh,900px); max-height:86vh; padding:0;
       box-sizing:border-box;
       font:13.5px/1.45 var(--ag-host-font-family,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);
       overflow:hidden; box-shadow:var(--media-shadow);
       transition:opacity 180ms var(--ease-out), transform 180ms var(--ease-out)
     }
+    :host([data-fullscreen="true"]) dialog,
+    dialog[data-fullscreen="true"],
+    dialog:fullscreen {
+      inset:0 !important;
+      width:100vw !important; max-width:100vw !important;
+      height:100vh !important; max-height:100vh !important;
+      margin:0 !important; border-radius:0 !important; border-width:0 !important;
+      transform:none !important
+    }
     @starting-style { dialog[open] { opacity:0; transform:scale(0.96) } }
     dialog[open] { display:flex; flex-direction:column }
-    dialog::backdrop { background:var(--media-backdrop); backdrop-filter:blur(22px) saturate(140%) }
+    dialog::backdrop {
+      background:var(--media-backdrop);
+      backdrop-filter:blur(14px) saturate(108%);
+      -webkit-backdrop-filter:blur(14px) saturate(108%)
+    }
+    :host([data-backdrop-mode="transparent"]) dialog::backdrop,
+    dialog[data-backdrop-mode="transparent"]::backdrop {
+      background:transparent !important;
+      backdrop-filter:none !important;
+      -webkit-backdrop-filter:none !important
+    }
     header, footer, nav, .video, .external, .ag-lb-head-nav, .ag-lb-vbar { display:flex; align-items:center; gap:6px }
     header {
       flex:0 0 auto; min-height:50px; box-sizing:border-box;
-      padding:10px 14px; background:var(--media-glass); color:var(--media-fg);
-      backdrop-filter:blur(18px) saturate(165%); -webkit-backdrop-filter:blur(18px) saturate(165%);
+      padding:10px 14px; background:var(--media-header-bg); color:var(--media-fg);
+      backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
       border-bottom:1px solid var(--media-border);
-      box-shadow:inset 0 1px 0 var(--media-highlight);
       transition:opacity 200ms var(--ease-out); z-index:3
+    }
+    header button[aria-pressed="true"] {
+      background:var(--media-row); border-color:var(--media-border)
     }
     .ag-lb-head-nav {
       padding:2px; border-radius:10px; background:var(--media-row);
@@ -2620,7 +2678,7 @@
       flex:1 1 0%; min-height:0; width:100%; height:100%; overflow:hidden;
       display:flex; align-items:center; justify-content:center; position:relative;
       background-color:var(--media-base-opaque);
-      background-image:radial-gradient(circle at 50% 48%,color-mix(in srgb,var(--media-elevated) 28%,var(--media-base-opaque)) 0%,var(--media-base-opaque) 74%)
+      background-image:linear-gradient(var(--media-stage-bg),var(--media-stage-bg))
     }
     [data-stage] > img, [data-stage] > video {
       max-width:100%; max-height:100%; object-fit:contain; touch-action:none;
@@ -2633,8 +2691,8 @@
       display:inline-flex; align-items:center; justify-content:center;
       background:var(--media-pill-bg); color:var(--media-fg);
       border:1px solid var(--media-border);
-      backdrop-filter:blur(18px) saturate(165%); -webkit-backdrop-filter:blur(18px) saturate(165%);
-      box-shadow:0 10px 28px rgba(0,0,0,.26), inset 0 1px 0 var(--media-highlight);
+      backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+      box-shadow:0 8px 24px rgba(0,0,0,.22);
       direction:ltr;
       transition:background-color 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out), opacity 200ms var(--ease-out)
     }
@@ -2653,7 +2711,7 @@
     [data-filmstrip] {
       flex:0 0 auto; height:50px; min-height:50px; box-sizing:border-box;
       display:flex; align-items:center; gap:6px; padding:7px 14px; overflow-x:auto; overscroll-behavior:contain;
-      background:var(--media-glass); backdrop-filter:blur(16px) saturate(150%);
+      background:var(--media-header-bg);
       border-top:1px solid var(--media-border);
       scrollbar-width:none; transition:opacity 200ms var(--ease-out); z-index:2
     }
@@ -2678,14 +2736,14 @@
     .ag-lb-dock {
       flex:0 0 auto; width:100%; box-sizing:border-box;
       display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 14px 12px;
-      background:linear-gradient(to top, color-mix(in srgb,var(--media-bg) 88%,transparent), transparent);
+      background:linear-gradient(to top, color-mix(in srgb,var(--media-stage-bg) 88%,transparent), transparent);
       z-index:3; transition:opacity 200ms var(--ease-out)
     }
     .ag-lb-vbar {
       width:min(760px, 100%); padding:6px 12px; border-radius:12px; gap:10px;
       background:var(--media-pill-bg); color:var(--media-fg); border:1px solid var(--media-border);
-      backdrop-filter:blur(18px) saturate(165%); -webkit-backdrop-filter:blur(18px) saturate(165%);
-      box-shadow:0 8px 28px rgba(0,0,0,.22), inset 0 1px 0 var(--media-highlight);
+      backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+      box-shadow:0 8px 24px rgba(0,0,0,.20);
       direction:ltr
     }
     .ag-lb-scrub {
@@ -2702,8 +2760,8 @@
       position:absolute; bottom:calc(100% + 8px); right:0; min-width:86px; padding:4px;
       display:flex; flex-direction:column; gap:2px; border-radius:10px;
       background:var(--media-popover); color:var(--media-fg); border:1px solid var(--media-border);
-      backdrop-filter:blur(20px) saturate(170%); -webkit-backdrop-filter:blur(20px) saturate(170%);
-      box-shadow:0 14px 36px rgba(0,0,0,.32), inset 0 1px 0 var(--media-highlight);
+      backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+      box-shadow:0 12px 32px rgba(0,0,0,.28);
       transform-origin:bottom center; z-index:10;
       transition:opacity 150ms var(--ease-out), transform 150ms var(--ease-out)
     }
@@ -2712,8 +2770,8 @@
       min-height:46px; box-sizing:border-box;
       max-width:100%; padding:5px 8px; border-radius:14px; gap:8px; justify-content:center; flex-wrap:wrap;
       background:var(--media-pill-bg); color:var(--media-fg); border:1px solid var(--media-border);
-      backdrop-filter:blur(18px) saturate(165%); -webkit-backdrop-filter:blur(18px) saturate(165%);
-      box-shadow:0 12px 36px rgba(0,0,0,.24), inset 0 1px 0 var(--media-highlight)
+      backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+      box-shadow:0 10px 28px rgba(0,0,0,.22)
     }
     footer .ag-lb-group[data-loading="true"] { opacity:0.55 }
     .ag-lb-group {
@@ -2801,29 +2859,37 @@
     :host-context(body[${LITE_MODE_ATTR}="true"]) {
       --media-glass:var(--media-card);
       --media-pill-bg:var(--media-card);
-      --media-backdrop:rgba(4,6,11,.92);
+      --media-backdrop:rgba(0,0,0,.52);
       --media-shadow:0 12px 32px rgba(0,0,0,.42)
     }
     :host([${LITE_MODE_ATTR}="true"][data-theme="light"]:not([data-panel-tone="dark"])),
     :host([${LITE_MODE_ATTR}="true"][data-panel-tone="light"]) {
-      --media-backdrop:rgba(15,23,42,.58);
+      --media-backdrop:rgba(15,23,42,.28);
       --media-shadow:0 12px 30px rgba(15,23,42,.18)
     }
     :host([${LITE_MODE_ATTR}="true"][data-theme="light"]:not([data-panel-tone="dark"])) dialog::backdrop,
     :host([${LITE_MODE_ATTR}="true"][data-panel-tone="light"]) dialog::backdrop {
       backdrop-filter:none !important;
       -webkit-backdrop-filter:none !important;
-      background:rgba(15,23,42,.58) !important
+      background:rgba(15,23,42,.28) !important
     }
     :host([${LITE_MODE_ATTR}="true"]) dialog::backdrop,
     :host-context(html[${LITE_MODE_ATTR}="true"]) dialog::backdrop,
     :host-context(body[${LITE_MODE_ATTR}="true"]) dialog::backdrop {
       backdrop-filter:none !important;
       -webkit-backdrop-filter:none !important;
-      background:var(--media-backdrop,rgba(4,6,11,.92)) !important;
+      background:var(--media-backdrop,rgba(0,0,0,.52)) !important;
       transition:none !important;
       transition-duration:0s !important;
       animation:none !important
+    }
+    :host([${LITE_MODE_ATTR}="true"][data-backdrop-mode="transparent"]) dialog::backdrop,
+    :host([data-backdrop-mode="transparent"]) dialog[data-backdrop-mode="transparent"]::backdrop,
+    :host-context(html[${LITE_MODE_ATTR}="true"]) dialog[data-backdrop-mode="transparent"]::backdrop,
+    :host-context(body[${LITE_MODE_ATTR}="true"]) dialog[data-backdrop-mode="transparent"]::backdrop {
+      background:transparent !important;
+      backdrop-filter:none !important;
+      -webkit-backdrop-filter:none !important
     }
     :host([${LITE_MODE_ATTR}="true"]) header,
     :host([${LITE_MODE_ATTR}="true"]) footer,
@@ -3025,9 +3091,17 @@
     info.className = 'info';
     const prev = button('previous', t('media.previous'), '', LB_ICONS.prev);
     const next = button('next', t('media.next'), '', LB_ICONS.next);
+    const backdropBtn = element('button');
+    backdropBtn.type = 'button';
+    backdropBtn.dataset.action = 'toggleBackdrop';
+    backdropBtn.dataset.testid = 'ag-lb-backdrop-toggle';
+    const fullscreenBtn = element('button');
+    fullscreenBtn.type = 'button';
+    fullscreenBtn.dataset.action = 'toggleFullscreen';
+    fullscreenBtn.dataset.testid = 'ag-lb-fullscreen-toggle';
     const close = button('close', t('common.close'), '', LB_ICONS.close);
     headNav.append(prev, progress, next);
-    header.append(headNav, title, hdBadge, info, close);
+    header.append(headNav, title, hdBadge, info, backdropBtn, fullscreenBtn, close);
     const stage = element('div');
     stage.dataset.stage = '';
     stage.tabIndex = -1;
@@ -3459,10 +3533,108 @@
     }
 
     let onWindowBlur = null;
+    let backdropMode = readStoredBackdropMode();
+    let isFullscreen = false;
+    let sawNativeFullscreen = false;
+    let suppressNextEscapeAfterNativeFs = false;
+
+    function syncBackdropUi() {
+      const isTransparent = backdropMode === 'transparent';
+      host.dataset.backdropMode = backdropMode;
+      dialog.dataset.backdropMode = backdropMode;
+      const shortLbl = isTransparent
+        ? resolveLbText(t('media.backdropTransparent'), 'media.backdropTransparent', 'Clear')
+        : resolveLbText(t('media.backdropBlur'), 'media.backdropBlur', 'Blur');
+      const tipLbl = isTransparent
+        ? resolveLbText(t('media.backdropTransparentTip'), 'media.backdropTransparentTip', 'Backdrop: Transparent (B for blur)')
+        : resolveLbText(t('media.backdropBlurTip'), 'media.backdropBlurTip', 'Backdrop: Frosted blur (B for transparent)');
+      backdropBtn.setAttribute('aria-label', tipLbl);
+      backdropBtn.title = tipLbl;
+      backdropBtn.setAttribute('aria-pressed', isTransparent ? 'true' : 'false');
+      backdropBtn.innerHTML = isTransparent ? LB_ICONS.backdropTransparent : LB_ICONS.backdropBlur;
+      const lblSpan = element('span', shortLbl);
+      lblSpan.className = 'ag-lb-btn-lbl';
+      backdropBtn.append(lblSpan);
+    }
+
+    function setBackdropMode(nextMode) {
+      backdropMode = writeStoredBackdropMode(nextMode);
+      syncBackdropUi();
+    }
+
+    function syncFullscreenUi() {
+      if (isFullscreen) {
+        host.dataset.fullscreen = 'true';
+        dialog.dataset.fullscreen = 'true';
+      } else {
+        delete host.dataset.fullscreen;
+        delete dialog.dataset.fullscreen;
+      }
+      const fsLbl = isFullscreen
+        ? resolveLbText(t('media.fullscreenExit'), 'media.fullscreenExit', 'Exit fullscreen (F)')
+        : resolveLbText(t('media.fullscreenEnter'), 'media.fullscreenEnter', 'Fullscreen (F)');
+      fullscreenBtn.setAttribute('aria-label', fsLbl);
+      fullscreenBtn.title = fsLbl;
+      fullscreenBtn.setAttribute('aria-pressed', isFullscreen ? 'true' : 'false');
+      fullscreenBtn.innerHTML = isFullscreen ? LB_ICONS.fullscreenExit : LB_ICONS.fullscreenEnter;
+    }
+
+    function setFullscreen(nextBool, fromNativeEvent = false) {
+      const wantFs = Boolean(nextBool);
+      const changed = isFullscreen !== wantFs;
+      isFullscreen = wantFs;
+      syncFullscreenUi();
+      if (!fromNativeEvent && !disposed) {
+        if (wantFs) {
+          try { dialog.requestFullscreen?.()?.catch?.(() => {}); } catch { }
+        } else {
+          const docFsEl = typeof document !== 'undefined' ? document.fullscreenElement : null;
+          const rootFsEl = root.fullscreenElement || null;
+          if (docFsEl === dialog || rootFsEl === dialog) {
+            try { document.exitFullscreen?.()?.catch?.(() => {}); } catch { }
+          }
+        }
+      }
+      if (changed) {
+        clampPan();
+        transform();
+      }
+    }
+
+    const onFullscreenChange = () => {
+      if (disposed) return;
+      const docFsEl = typeof document !== 'undefined' ? document.fullscreenElement : null;
+      const rootFsEl = root.fullscreenElement || null;
+      const activeNative = docFsEl === dialog || rootFsEl === dialog;
+      if (activeNative) {
+        sawNativeFullscreen = true;
+        if (!isFullscreen) setFullscreen(true, true);
+      } else if (sawNativeFullscreen) {
+        sawNativeFullscreen = false;
+        if (isFullscreen) {
+          suppressNextEscapeAfterNativeFs = true;
+          setTimeout(() => { suppressNextEscapeAfterNativeFs = false; }, 0);
+          setFullscreen(false, true);
+        }
+      }
+    };
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('fullscreenchange', onFullscreenChange);
+    }
+    syncBackdropUi();
+    syncFullscreenUi();
 
     function dispose() {
       if (disposed) return;
       disposed = true;
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
+      }
+      const docFsEl = typeof document !== 'undefined' ? document.fullscreenElement : null;
+      const rootFsEl = root.fullscreenElement || null;
+      if (docFsEl === dialog || rootFsEl === dialog) {
+        try { document.exitFullscreen?.()?.catch?.(() => {}); } catch { }
+      }
       for (let tIdx = 0; tIdx < dialogLiteTargets.length; tIdx += 1) {
         const tgt = dialogLiteTargets[tIdx];
         if (!tgt || typeof tgt.removeEventListener !== 'function') continue;
@@ -4132,7 +4304,18 @@
 
     async function perform(action) {
       wakeChrome(true);
-      if (action === 'close') return dispose();
+      if (action === 'close') {
+        if (isFullscreen) setFullscreen(false);
+        return dispose();
+      }
+      if (action === 'toggleBackdrop') {
+        setBackdropMode(backdropMode === 'transparent' ? 'blur' : 'transparent');
+        return;
+      }
+      if (action === 'toggleFullscreen') {
+        setFullscreen(!isFullscreen);
+        return;
+      }
       if (action === 'previous' || action === 'next') {
         if (action === 'previous' && index > 0) show(index - 1);
         else if (action === 'next' && index < entries.length - 1) show(index + 1);
@@ -4290,7 +4473,18 @@
       }
     };
     dialog.addEventListener('focusin', () => wakeChrome(false));
-    dialog.oncancel = event => { event.preventDefault(); dispose(); };
+    dialog.oncancel = event => {
+      event.preventDefault();
+      if (suppressNextEscapeAfterNativeFs) {
+        suppressNextEscapeAfterNativeFs = false;
+        return;
+      }
+      if (isFullscreen) {
+        setFullscreen(false);
+        return;
+      }
+      dispose();
+    };
     dialog.onclose = dispose;
     dialog.addEventListener('keydown', event => {
       wakeChrome(true);
@@ -4348,6 +4542,20 @@
           return;
         }
       }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (suppressNextEscapeAfterNativeFs) {
+          suppressNextEscapeAfterNativeFs = false;
+          return;
+        }
+        if (isFullscreen) {
+          setFullscreen(false);
+          return;
+        }
+        dispose();
+        return;
+      }
       if (event.target === rate && event.key !== 'Escape') return;
       if (event.target === scrub || event.target === volSlider) {
         if (event.key !== 'Escape') return;
@@ -4356,7 +4564,8 @@
       const action = {
         ArrowLeft: 'previous', ArrowUp: 'previous', ArrowRight: 'next', ArrowDown: 'next',
         '+': 'zoomIn', '=': 'zoomIn', '-': 'zoomOut', '0': 'reset', r: 'rotate', R: 'rotate',
-        m: 'mute', M: 'mute', Escape: 'close'
+        b: 'toggleBackdrop', B: 'toggleBackdrop', f: 'toggleFullscreen', F: 'toggleFullscreen',
+        m: 'mute', M: 'mute'
       }[event.key] || (event.key === ' ' && media?.tagName === 'VIDEO' ? 'play' : null);
       if (!action) return;
       event.preventDefault();
@@ -7171,6 +7380,8 @@
   rootScope.AGMediaLightbox = {
     LITE_MODE_ATTR,
     LITE_MODE_EVENT_NAMES,
+    BACKDROP_MODE_STORAGE_KEY,
+    LB_ICONS,
     REMOTE_CONTROL_CID_RE,
     dialogCss,
     galleryCss,

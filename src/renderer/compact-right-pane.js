@@ -4181,6 +4181,9 @@
 
     shell.__agFbOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
     shell.hidden = false;
+    if (opts.optIn === true || opts.open === true || shell.getAttribute?.('data-ag-fb-opt-in') === 'true') {
+      shell.setAttribute('data-ag-fb-opt-in', 'true');
+    }
     shell.setAttribute('data-theme', theme);
     shell.setAttribute('data-ag-cs-overview-shell', '1');
     try { doc.documentElement?.setAttribute?.('data-ag-fallback-overview-open', 'true'); } catch { }
@@ -4219,13 +4222,19 @@
       const fbShell = doc.getElementById?.(FALLBACK_OVERVIEW_SHELL_ID)
         || doc.querySelector?.('[data-ag-fallback-overview-shell="true"]')
         || null;
-      if (fbShell && fbShell.isConnected !== false && !fbShell.hidden && isVisibleElement(fbShell)) {
-        return {
-          overviewPanel: fbShell,
-          scrollContainer: fbShell.querySelector?.('[data-ag-overview-scroll-container="true"]') || fbShell,
-          isCardLayout: false,
-          isFallbackShell: true
-        };
+      if (fbShell) {
+        if (fbShell.getAttribute?.('data-ag-fb-opt-in') !== 'true') {
+          unmountFallbackOverviewShell(doc);
+          return null;
+        }
+        if (fbShell.isConnected !== false && !fbShell.hidden && isVisibleElement(fbShell)) {
+          return {
+            overviewPanel: fbShell,
+            scrollContainer: fbShell.querySelector?.('[data-ag-overview-scroll-container="true"]') || fbShell,
+            isCardLayout: false,
+            isFallbackShell: true
+          };
+        }
       }
       return null;
     }
@@ -8148,7 +8157,7 @@
     let domRebuildCount = 0;
     let autoOpenOverviewEnabled = opts.autoOpenOverview === true;
     const manuallyClosedSessions = new Set();
-    let autoOpenAttemptedSessionKey = null;
+    const autoOpenAttemptsBySession = new Map();
     let autoOpenCooldownUntil = 0;
     let isAutoClickingOverviewToggle = false;
     let remountBurstTimer = null;
@@ -8162,10 +8171,15 @@
     let cooldownTickTimer = null;
     let cacheWarmthTickTimer = null;
     const QUOTA_REFRESH_TURN_MS = 540;
-    const QUOTA_REFRESH_DONE_MS = 400;
     let quotaRefreshTurnTimer = null;
     let quotaRefreshDoneTimer = null;
     let quotaRefreshPhase = 'idle';
+    let quotaRefreshStartedAt = 0;
+    let manualQuotaRefreshInFlight = false;
+    let manualQuotaRefreshSafetyTimer = null;
+    let manualQuotaRefreshPromisePending = false;
+    let manualQuotaRefreshSawRefreshing = false;
+    let manualQuotaRefreshBaselineFetchedAt = 0;
     let persistentQuotaRefreshBtn = null;
     let persistentQuotaRefreshLabel = null;
     let pendingRestoreAfterViewerClose = null;
@@ -8202,6 +8216,21 @@
       return lite;
     }
 
+    function clearManualQuotaRefreshInFlight() {
+      manualQuotaRefreshInFlight = false;
+      manualQuotaRefreshPromisePending = false;
+      manualQuotaRefreshSawRefreshing = false;
+      manualQuotaRefreshBaselineFetchedAt = 0;
+      if (manualQuotaRefreshSafetyTimer) {
+        try { clearTimeout(manualQuotaRefreshSafetyTimer); } catch { }
+        manualQuotaRefreshSafetyTimer = null;
+      }
+    }
+
+    function isQuotaRefreshBusy() {
+      return Boolean(lastQuotaModel?.refreshing || manualQuotaRefreshInFlight);
+    }
+
     function clearQuotaRefreshVisualTimers() {
       if (quotaRefreshTurnTimer) {
         try { clearTimeout(quotaRefreshTurnTimer); } catch { }
@@ -8211,7 +8240,9 @@
         try { clearTimeout(quotaRefreshDoneTimer); } catch { }
         quotaRefreshDoneTimer = null;
       }
+      clearManualQuotaRefreshInFlight();
       quotaRefreshPhase = 'idle';
+      quotaRefreshStartedAt = 0;
       if (persistentQuotaRefreshBtn) {
         persistentQuotaRefreshBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt', 'is-refresh-done');
         setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'idle');
@@ -8222,35 +8253,28 @@
       if (!rootEl) return;
       const qListNode = rootEl.querySelector?.('.ag-cp-q-list');
       if (qListNode) {
-        const shouldPulse = Boolean(!isLiteModeNow() && !quotaCollapsed && (lastQuotaModel?.refreshing || quotaRefreshPhase === 'spinning') && qListNode.querySelector?.('.ag-cp-q'));
+        const shouldPulse = Boolean(!isLiteModeNow() && !quotaCollapsed && (isQuotaRefreshBusy() || quotaRefreshPhase === 'spinning') && qListNode.querySelector?.('.ag-cp-q'));
         qListNode.classList.toggle('is-syncing-subtle', shouldPulse);
       }
     }
 
     function finishQuotaRefreshSpinToDoneOrIdle() {
-      if (disposed || !persistentQuotaRefreshBtn) return;
-      persistentQuotaRefreshBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt');
-      syncQuotaSubtleState();
-      const failed = Boolean(lastQuotaModel?.isError || lastQuotaModel?.isUnauth);
-      if (failed) {
-        quotaRefreshPhase = 'idle';
-        persistentQuotaRefreshBtn.classList.remove('is-refresh-done');
-        setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'idle');
-        return;
+      if (quotaRefreshTurnTimer) {
+        try { clearTimeout(quotaRefreshTurnTimer); } catch { }
+        quotaRefreshTurnTimer = null;
       }
-      quotaRefreshPhase = 'done';
-      persistentQuotaRefreshBtn.classList.add('is-refresh-done');
-      setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'done');
       if (quotaRefreshDoneTimer) {
         try { clearTimeout(quotaRefreshDoneTimer); } catch { }
-      }
-      quotaRefreshDoneTimer = setTimeout(() => {
         quotaRefreshDoneTimer = null;
-        if (disposed || quotaRefreshPhase !== 'done' || !persistentQuotaRefreshBtn) return;
-        quotaRefreshPhase = 'idle';
-        persistentQuotaRefreshBtn.classList.remove('is-refresh-done');
-        setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'idle');
-      }, QUOTA_REFRESH_DONE_MS);
+      }
+      clearManualQuotaRefreshInFlight();
+      quotaRefreshPhase = 'idle';
+      quotaRefreshStartedAt = 0;
+      if (disposed || !persistentQuotaRefreshBtn) return;
+      persistentQuotaRefreshBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt', 'is-refresh-done');
+      setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'idle');
+      persistentQuotaRefreshBtn.disabled = Boolean(lastQuotaModel?.refreshing || Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
+      syncQuotaSubtleState();
     }
 
     function startQuotaRefreshVisualCycle() {
@@ -8266,18 +8290,20 @@
       }
       const reduced = isCompactReducedMotion();
       quotaRefreshPhase = 'spinning';
+      quotaRefreshStartedAt = Date.now();
       persistentQuotaRefreshBtn.classList.remove('is-refresh-done', 'is-spin-alt');
       if (!reduced) {
         persistentQuotaRefreshBtn.classList.add('is-refreshing', 'is-spinning');
       }
       setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'spinning');
+      persistentQuotaRefreshBtn.disabled = true;
       syncQuotaSubtleState();
 
       if (reduced) {
-        if (!lastQuotaModel?.refreshing) {
+        if (!isQuotaRefreshBusy()) {
           quotaRefreshTurnTimer = setTimeout(() => {
             quotaRefreshTurnTimer = null;
-            if (!lastQuotaModel?.refreshing) finishQuotaRefreshSpinToDoneOrIdle();
+            if (!isQuotaRefreshBusy()) finishQuotaRefreshSpinToDoneOrIdle();
           }, 0);
         }
         return;
@@ -8287,7 +8313,7 @@
         quotaRefreshTurnTimer = setTimeout(() => {
           quotaRefreshTurnTimer = null;
           if (disposed || quotaRefreshPhase !== 'spinning' || !persistentQuotaRefreshBtn) return;
-          if (lastQuotaModel?.refreshing) {
+          if (isQuotaRefreshBusy()) {
             persistentQuotaRefreshBtn.classList.toggle('is-spin-alt');
             scheduleTurn();
             return;
@@ -8367,8 +8393,50 @@
       btn.appendChild(lbl);
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
+        clearManualQuotaRefreshInFlight();
+        manualQuotaRefreshInFlight = true;
+        manualQuotaRefreshBaselineFetchedAt = Number(lastQuotaModel?.fetchedAtMs || 0);
+        btn.disabled = true;
         startQuotaRefreshVisualCycle();
-        try { opts.onRefreshQuota?.(); } catch { }
+        manualQuotaRefreshSafetyTimer = setTimeout(() => {
+          manualQuotaRefreshSafetyTimer = null;
+          if (disposed) return;
+          manualQuotaRefreshInFlight = false;
+          manualQuotaRefreshPromisePending = false;
+          manualQuotaRefreshSawRefreshing = false;
+          if (!lastQuotaModel?.refreshing && quotaRefreshPhase !== 'spinning' && persistentQuotaRefreshBtn) {
+            persistentQuotaRefreshBtn.disabled = Boolean(Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
+          }
+        }, 1500);
+        let ret;
+        try {
+          ret = opts.onRefreshQuota?.();
+        } catch {
+          clearManualQuotaRefreshInFlight();
+          if (quotaRefreshPhase !== 'spinning' && persistentQuotaRefreshBtn) {
+            persistentQuotaRefreshBtn.disabled = Boolean(lastQuotaModel?.refreshing || Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
+          }
+          return;
+        }
+        if (ret && typeof ret.finally === 'function') {
+          manualQuotaRefreshPromisePending = true;
+          ret.finally(() => {
+            if (disposed) return;
+            clearManualQuotaRefreshInFlight();
+            if (!lastQuotaModel?.refreshing) {
+              if (quotaRefreshPhase === 'spinning') {
+                const elapsed = Date.now() - quotaRefreshStartedAt;
+                if (isCompactReducedMotion() || elapsed >= QUOTA_REFRESH_TURN_MS) {
+                  finishQuotaRefreshSpinToDoneOrIdle();
+                }
+              } else if (persistentQuotaRefreshBtn) {
+                persistentQuotaRefreshBtn.disabled = Boolean(Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
+              }
+            }
+          });
+        } else if (typeof opts.onRefreshQuota !== 'function') {
+          clearManualQuotaRefreshInFlight();
+        }
       });
       persistentQuotaRefreshBtn = btn;
       persistentQuotaRefreshLabel = lbl;
@@ -8454,11 +8522,9 @@
           if (refBtn && rootEl?.isConnected) {
             const langNow = resolveLang(lastContextModel?.lang || nextQuota?.lang || 'zh-CN');
             const copyNow = getCopy(langNow);
-            refBtn.disabled = Boolean(nextQuota.refreshing || nextRemain > 0);
+            refBtn.disabled = Boolean(nextQuota.refreshing || manualQuotaRefreshInFlight || quotaRefreshPhase === 'spinning' || nextRemain > 0);
             const labelSpan = refBtn.children && refBtn.children.length > 1 ? refBtn.children[refBtn.children.length - 1] : null;
-            const nextTxt = nextQuota.refreshing
-              ? copyNow.quotaRefreshing
-              : (nextRemain > 0 ? `${copyNow.quotaCooldown} ${nextRemain}s` : copyNow.quotaRefresh);
+            const nextTxt = nextRemain > 0 ? `${copyNow.quotaCooldown} ${nextRemain}s` : copyNow.quotaRefresh;
             if (labelSpan) setTextIfChanged(labelSpan, nextTxt);
             const curW = lastMeasuredPaneWidth;
             lastBottomSig = buildBottomRenderSig(lastContextModel, nextQuota, curW);
@@ -9473,7 +9539,16 @@
 
     function getAutoOpenSessionKey() {
       const sid = String(lastContextModel?.sessionId || '').trim();
-      return sid || '__new_session__';
+      if (sid) return sid;
+      const routeInfo = parseOverviewSplitFocusRoute(doc);
+      if (routeInfo.focusedSlot && routeInfo.focusedSlot !== '_new') {
+        return routeInfo.focusedSlot;
+      }
+      if (Array.isArray(routeInfo.slots)) {
+        const firstValid = routeInfo.slots.find((s) => s && s !== '_new');
+        if (firstValid) return firstValid;
+      }
+      return '__new_session__';
     }
 
     function markSessionManuallyClosed(sessKey) {
@@ -9489,12 +9564,16 @@
       if (disposed || !activeDesired || !doc) return false;
       if (!autoOpenOverviewEnabled) return false;
       if (isHiddenNow()) return false;
-      if (findOverviewMountTarget(doc)) return false;
+      if (findNativeOverviewPanel(doc)) return false;
       const sessKey = getAutoOpenSessionKey();
       if (manuallyClosedSessions.has(sessKey)) return false;
-      if (autoOpenAttemptedSessionKey === sessKey) return false;
       const nowMs = Date.now();
       if (nowMs < autoOpenCooldownUntil) return false;
+      const prevAttempt = autoOpenAttemptsBySession.get(sessKey) || null;
+      if (prevAttempt) {
+        if (prevAttempt.count >= 2) return false;
+        if ((nowMs - prevAttempt.lastAt) < 300) return false;
+      }
       const ovBtn = findOverviewToggleButton(doc);
       if (!ovBtn || typeof ovBtn.click !== 'function') return false;
       if (
@@ -9503,8 +9582,15 @@
       ) {
         return false;
       }
-      autoOpenAttemptedSessionKey = sessKey;
-      const cooldownMs = Number(opts.autoOpenCooldownMs) > 0 ? Number(opts.autoOpenCooldownMs) : 1200;
+      autoOpenAttemptsBySession.set(sessKey, {
+        count: (prevAttempt ? prevAttempt.count : 0) + 1,
+        lastAt: nowMs
+      });
+      if (autoOpenAttemptsBySession.size > 60) {
+        const oldestKey = autoOpenAttemptsBySession.keys().next().value;
+        if (oldestKey !== undefined) autoOpenAttemptsBySession.delete(oldestKey);
+      }
+      const cooldownMs = Number(opts.autoOpenCooldownMs) > 0 ? Number(opts.autoOpenCooldownMs) : 300;
       autoOpenCooldownUntil = nowMs + cooldownMs;
       isAutoClickingOverviewToggle = true;
       try {
@@ -9543,7 +9629,10 @@
       const isNativeOverviewToggle = btn.id !== OVERVIEW_MODE_TOGGLE_ID
         && !isFallbackOverviewToggle
         && !btn.closest?.('#ag-compact-right-pane-root')
-        && /切换概览面板|切換概覽面板|toggle overview|overview panel|overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle/i.test(meta);
+        && !isWindowControlNode(btn)
+        && !isExcludedToolbarAncestor(btn)
+        && (!btn.closest?.('[data-testid="overview-panel"]') || /overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle/i.test(meta))
+        && NATIVE_OVERVIEW_TOGGLE_META_RE.test(meta);
       const isOverviewInnerClose = Boolean(
         btn.closest?.('[data-testid="overview-panel"]')
         && !btn.closest?.('#ag-compact-right-pane-root')
@@ -10223,7 +10312,26 @@
           });
         }
       }
+      const prevQuotaRefreshing = Boolean(lastQuotaModel?.refreshing);
       lastQuotaModel = qModel;
+      if (qModel?.refreshing) {
+        if (manualQuotaRefreshInFlight) manualQuotaRefreshSawRefreshing = true;
+      } else if (manualQuotaRefreshInFlight && !manualQuotaRefreshPromisePending) {
+        const fetchedChanged = Number(qModel?.fetchedAtMs || 0) > 0 && Number(qModel?.fetchedAtMs || 0) !== manualQuotaRefreshBaselineFetchedAt;
+        if (manualQuotaRefreshSawRefreshing || prevQuotaRefreshing || fetchedChanged || renderOpts?.force === true || qModel?.isError || qModel?.isUnauth) {
+          clearManualQuotaRefreshInFlight();
+        }
+      }
+      if (!isQuotaRefreshBusy()) {
+        if (quotaRefreshPhase === 'spinning') {
+          const elapsed = Date.now() - quotaRefreshStartedAt;
+          if (isCompactReducedMotion() || elapsed >= QUOTA_REFRESH_TURN_MS) {
+            finishQuotaRefreshSpinToDoneOrIdle();
+          }
+        } else if (persistentQuotaRefreshBtn) {
+          persistentQuotaRefreshBtn.disabled = Boolean(Number(qModel?.cooldownRemainSec || 0) > 0);
+        }
+      }
       const pageHiddenNow = isHiddenNow();
 
       if (!renderOpts.forceWhenHidden && (explicitHidden || pageHiddenNow)) {
@@ -11942,20 +12050,22 @@
 
       const syncQuotaRefreshBtnInPlace = () => {
         const refBtn = ensurePersistentQuotaRefreshBtn();
-        refBtn.disabled = Boolean(qModel?.refreshing || qModel?.cooldownRemainSec > 0);
-        const nextTxt = qModel?.refreshing
-          ? copy.quotaRefreshing
-          : (qModel?.cooldownRemainSec > 0 ? `${copy.quotaCooldown} ${qModel.cooldownRemainSec}s` : copy.quotaRefresh);
+        const cooldownRemain = Number(qModel?.cooldownRemainSec || 0);
+        const nextTxt = cooldownRemain > 0 ? `${copy.quotaCooldown} ${qModel.cooldownRemainSec}s` : copy.quotaRefresh;
         if (persistentQuotaRefreshLabel) {
           setTextIfChanged(persistentQuotaRefreshLabel, nextTxt);
         }
         if (qModel?.refreshing) {
           startQuotaRefreshVisualCycle();
-        } else if (quotaRefreshPhase === 'spinning' && isCompactReducedMotion()) {
-          finishQuotaRefreshSpinToDoneOrIdle();
+        } else if (quotaRefreshPhase === 'spinning') {
+          const elapsed = Date.now() - quotaRefreshStartedAt;
+          if (!manualQuotaRefreshInFlight && (isCompactReducedMotion() || elapsed >= QUOTA_REFRESH_TURN_MS)) {
+            finishQuotaRefreshSpinToDoneOrIdle();
+          }
         } else if (quotaRefreshPhase === 'idle') {
           refBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt', 'is-refresh-done');
         }
+        refBtn.disabled = Boolean(qModel?.refreshing || manualQuotaRefreshInFlight || quotaRefreshPhase === 'spinning' || cooldownRemain > 0);
         return refBtn;
       };
 
@@ -12248,7 +12358,7 @@
       lastQuotaWindowCycles.clear();
       lastValidQuotaModelByAccount.clear();
       manuallyClosedSessions.clear();
-      autoOpenAttemptedSessionKey = null;
+      autoOpenAttemptsBySession.clear();
       autoOpenCooldownUntil = 0;
       isAutoClickingOverviewToggle = false;
       if (mountedScrollEl) {
@@ -12363,7 +12473,7 @@
         return {
           observerCount: (observer ? 1 : 0) + (remountWakeObserver ? 1 : 0) + (liteModeObserver ? 1 : 0),
           listenerCount: activeListeners.size,
-          timerCount: (remountWatchTimer ? 1 : 0) + (remountBurstTimer ? 1 : 0) + (cooldownTickTimer ? 1 : 0) + (cacheWarmthTickTimer ? 1 : 0) + (kernelXrayTickTimer ? 1 : 0) + (quotaRefreshTurnTimer ? 1 : 0) + (quotaRefreshDoneTimer ? 1 : 0) + (scrollObsRaf !== null ? 1 : 0) + (scrollObsFallbackTimer ? 1 : 0),
+          timerCount: (remountWatchTimer ? 1 : 0) + (remountBurstTimer ? 1 : 0) + (cooldownTickTimer ? 1 : 0) + (cacheWarmthTickTimer ? 1 : 0) + (kernelXrayTickTimer ? 1 : 0) + (quotaRefreshTurnTimer ? 1 : 0) + (quotaRefreshDoneTimer ? 1 : 0) + (manualQuotaRefreshSafetyTimer ? 1 : 0) + (scrollObsRaf !== null ? 1 : 0) + (scrollObsFallbackTimer ? 1 : 0),
           mounted: Boolean(rootEl && rootEl.isConnected)
         };
       }
@@ -12891,6 +13001,7 @@
     return pickRightmostToggleButton(visibleButtons);
   }
 
+  const NATIVE_OVERVIEW_TOGGLE_META_RE = /切换概览面板|切換概覽面板|打开概览|打開概覽|关闭概览|關閉概覽|显示概览|顯示概覽|隐藏概览|隱藏概覽|toggle overview|overview panel|overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle|overview-toggle|toggle-overview|(?:^|[\s"'[\]])(?:概览|概覽|overview)(?:$|[\s"'[\]])/i;
   const _overviewToggleBtnCache = typeof WeakMap === 'function' ? new WeakMap() : null;
   function findOverviewToggleButton(doc) {
     if (!doc || typeof doc.querySelectorAll !== 'function') return null;
@@ -12905,6 +13016,8 @@
           && _cb.getAttribute?.('aria-hidden') !== 'true'
           && _cb.id !== FALLBACK_OVERVIEW_TOGGLE_ID
           && !_cb.hasAttribute?.('data-ag-fallback-overview-toggle')
+          && !isWindowControlNode(_cb)
+          && !isExcludedToolbarAncestor(_cb)
         ) {
           return _cb;
         }
@@ -12922,7 +13035,8 @@
         || btn.id === FALLBACK_OVERVIEW_TOGGLE_ID
         || btn.hasAttribute?.('data-ag-fallback-overview-toggle')
       ) continue;
-      if (btn.closest?.('[data-ag-ws-owned], #ag-context-meter, #ag-compact-right-pane-root, #ag-compact-topbar-strip-host')) continue;
+      if (btn.closest?.('[data-ag-ws-owned], #ag-context-meter, #ag-compact-right-pane-root, #ag-compact-topbar-strip-host, .settings-modal-container, [data-testid="settings-page"], #ag-ns-root')) continue;
+      if (isWindowControlNode(btn) || isExcludedToolbarAncestor(btn)) continue;
       const meta = [
         btn.getAttribute?.('aria-label') || '',
         btn.getAttribute?.('title') || '',
@@ -12930,12 +13044,16 @@
         btn.hasAttribute?.('data-overview-panel-toggle') ? 'data-overview-panel-toggle' : '',
         btn.getAttribute?.('data-overview-panel-toggle') || ''
       ].join(' ');
-      if (!/切换概览面板|切換概覽面板|toggle overview|overview panel|overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle/i.test(meta)) continue;
+      if (btn.closest?.('[data-testid="overview-panel"]') && !/overview-panel-overview-toggle|toggle-overview-panel|data-overview-panel-toggle/i.test(meta)) continue;
+      if (!NATIVE_OVERVIEW_TOGGLE_META_RE.test(meta)) continue;
       if (btn.hidden || btn.getAttribute?.('aria-hidden') === 'true' || btn.closest?.('[hidden]')) continue;
+      const inConvToolbar = Boolean(
+        btn.closest?.('[data-testid="pane-titlebar-toolbar"], [data-testid="conversation-header"], .conv-header')
+      );
       if (typeof btn.getBoundingClientRect === 'function') {
         const r = btn.getBoundingClientRect();
         if (r.width === 0 && r.height === 0) continue;
-        if (r.left < 220 && r.width > 0) continue;
+        if (!inConvToolbar && r.left < 220 && r.width > 0) continue;
       } else if (!isVisibleElement(btn)) continue;
       if (btn.parentElement) visibleButtons.push(btn);
     }
@@ -13309,7 +13427,7 @@
 
   function createOverviewModeToggleController(opts = {}) {
     const doc = opts.document || (typeof document !== 'undefined' ? document : null);
-    const enableFallbackOverviewShell = opts.enableFallbackOverviewShell !== false;
+    const enableFallbackOverviewShell = opts.enableFallbackOverviewShell === true;
     let btnEl = null;
     let fbToggleBtn = null;
     let tooltipEl = null;
@@ -13515,6 +13633,10 @@
     }
 
     function syncFallbackOverviewCompanion(targetParent, isCompact, nextMountMode, lang, copy, theme, ovBtnRef = null) {
+      if (!enableFallbackOverviewShell) {
+        unmountFallbackOverview();
+        return { mounted: false, open: false };
+      }
       const allowMode = nextMountMode === 'fallback' || (nextMountMode === 'overview' && shouldMountFallbackWhenNativeTogglePresent(ovBtnRef, isCompact));
       const shouldShow = Boolean(
         enableFallbackOverviewShell && isCompact && allowMode
@@ -13540,7 +13662,7 @@
           try { fbToggleBtn?.blur?.(); } catch { }
           const nextOpen = setFallbackOverviewOpen(doc, !isFallbackOverviewOpen(doc));
           updateFallbackToggleVisualState(nextOpen);
-          syncFallbackOverviewShell(doc, { open: nextOpen, lang: currentLang, theme: currentTheme, onClose: handleFallbackShellClose });
+          syncFallbackOverviewShell(doc, { open: nextOpen, optIn: true, lang: currentLang, theme: currentTheme, onClose: handleFallbackShellClose });
           dispatchFallbackOverviewToggleEvent(doc, nextOpen);
           try { opts.onFallbackOverviewToggle?.(nextOpen); } catch { }
         };
@@ -13582,7 +13704,7 @@
         if (tooltipVisible) positionTooltip(fbToggleBtn, fbTip);
       }
       const shellWasConnected = Boolean(doc.getElementById?.(FALLBACK_OVERVIEW_SHELL_ID)?.isConnected);
-      const shellRes = syncFallbackOverviewShell(doc, { open, lang, theme, onClose: handleFallbackShellClose });
+      const shellRes = syncFallbackOverviewShell(doc, { open, optIn: true, lang, theme, onClose: handleFallbackShellClose });
       if (open && shellRes.mounted && !shellWasConnected) dispatchFallbackOverviewToggleEvent(doc, true);
       return { mounted: true, open };
     }
@@ -13644,6 +13766,9 @@
 
     function sync(params = {}) {
       if (disposed || !doc) return { mounted: false };
+      if (!enableFallbackOverviewShell) {
+        unmountFallbackOverview();
+      }
       ensureStyle();
       const mode = params.displayMode === 'compact' ? 'compact' : 'full';
       const isCompact = mode === 'compact';

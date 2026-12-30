@@ -661,7 +661,13 @@ const TEST_FILES = [
   'tests/meter-issue667-smooth-blur-slider-and-settings-search.test.js',
   'tests/meter-issue668-compact-footer-lightbox-edges-archive-box.test.js',
   'tests/meter-issue668-fsp-inline-expand-and-light-backdrop.test.js',
-  'tests/meter-issue668-aux-new-tab-full-width-alignment.test.js'
+  'tests/meter-issue668-aux-new-tab-full-width-alignment.test.js',
+  'tests/meter-w96-skills-refresh-and-sliding-tabs-motion.test.js',
+  'tests/meter-w96-settings-search-pill-pop-motion.test.js',
+  'tests/meter-w96-sidebar-folders-native-ui-polish.test.js',
+  'tests/meter-w96-lightbox-table-palette-backdrop-fullscreen.test.js',
+  'tests/meter-w96-compact-turn-ctx-hide-and-smooth-nav-scroll.test.js',
+  'tests/meter-w96-update-card-native-overview-quota-refresh.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);

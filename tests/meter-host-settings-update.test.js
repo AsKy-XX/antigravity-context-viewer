@@ -46,6 +46,7 @@ function createHostSettingsTestHarness(options = {}) {
       title: '',
       tabIndex: 0,
       isConnected: true,
+      dataset: {},
       style: {
         display: '',
         left: '',
@@ -353,6 +354,8 @@ function createHostSettingsTestHarness(options = {}) {
     window: {
       innerWidth: 1280,
       innerHeight: 800,
+      addEventListener() {},
+      removeEventListener() {},
       __APP_CONFIG__: { csrfToken: 'test-token' },
       contextMeterAPI: {
         scan: async () => ({ ok: true, data: { session: null, scannedAt: Date.now() } }),

@@ -18736,15 +18736,10 @@
       const isOverviewVisibleNow = () => {
         try {
           const cpApi = globalThis.__AGCompactRightPane;
-          if (cpApi && typeof cpApi.findNativeOverviewPanel === 'function' && cpApi.findNativeOverviewPanel(document)) {
-            return true;
+          if (cpApi && typeof cpApi.findNativeOverviewPanel === 'function') {
+            return Boolean(cpApi.findNativeOverviewPanel(document));
           }
-          const fbId = cpApi?.FALLBACK_OVERVIEW_SHELL_ID || 'ag-compact-fallback-overview-shell';
-          const fbShell = document.getElementById(fbId) || document.querySelector('[data-ag-fallback-overview-shell="true"]');
-          const candidates = [
-            ...(cpApi && typeof cpApi.findNativeOverviewPanel === 'function' ? [] : Array.from(document.querySelectorAll('[data-testid="overview-panel"]'))),
-            ...(fbShell ? [fbShell] : [])
-          ];
+          const candidates = Array.from(document.querySelectorAll('[data-testid="overview-panel"]'));
           for (const ov of candidates) {
             if (!ov) continue;
             if (ov.hidden || ov.closest?.('[hidden]')) continue;
@@ -18829,19 +18824,6 @@
         }
         compactOpeningOverviewGuardUntil = 0;
 
-        if (!isOverviewVisibleNow()) {
-          const cpFallbackApi = globalThis.__AGCompactRightPane;
-          const fbBtn = document.getElementById?.(cpFallbackApi?.FALLBACK_OVERVIEW_TOGGLE_ID || 'ag-compact-fallback-overview-toggle-btn')
-            || document.querySelector?.('[data-ag-fallback-overview-toggle="true"]');
-          if (fbBtn && !fbBtn.hidden) {
-            if (cpFallbackApi?.isFallbackOverviewOpen?.(document) === false) {
-              cpFallbackApi.setFallbackOverviewOpen?.(document, true);
-              try { syncOverviewModeToggle(); } catch { }
-            } else if (typeof fbBtn.click === 'function' && fbBtn.getAttribute?.('aria-pressed') !== 'true') {
-              try { fbBtn.click(); } catch { }
-            }
-          }
-        }
         if (!isOverviewVisibleNow()) {
           cachedNativeAuxSidebarAt = 0;
           const openedAuxCheck = findOpenNativeAuxSidebarOnly();
@@ -19065,9 +19047,59 @@
     activeDisposers.add(() => document.removeEventListener?.('click', onClick, true));
   })();
 
+  let lastSyncedTurnFooterDisplayMode = null;
+  function syncTurnFooterCompactCtxButtons(opts = {}) {
+    try {
+      const nextModeAttr = displayMode === 'compact' ? 'compact' : 'full';
+      const switchedFromCompact = lastSyncedTurnFooterDisplayMode === 'compact' && nextModeAttr === 'full';
+      lastSyncedTurnFooterDisplayMode = nextModeAttr;
+      if (!state.disposed) {
+        if (document?.documentElement?.getAttribute?.('data-ag-display-mode') !== nextModeAttr) {
+          document?.documentElement?.setAttribute?.('data-ag-display-mode', nextModeAttr);
+        }
+      }
+      if (nextModeAttr === 'compact') {
+        if (typeof document?.querySelectorAll === 'function') {
+          document.querySelectorAll('[data-ag-turn-ctx-btn]').forEach((n) => n.remove?.());
+          document.querySelectorAll('[data-testid="cascade-system-message-toolbar"][data-ag-has-ctx-btn]').forEach((tb) => {
+            tb.removeAttribute?.('data-ag-has-ctx-btn');
+          });
+          document.querySelectorAll('[data-testid="cascade-system-message-toolbar"]').forEach((tb) => {
+            if (tb?.getAttribute?.('data-ag-has-ctx-btn') != null) {
+              tb.removeAttribute?.('data-ag-has-ctx-btn');
+            }
+          });
+        }
+      } else if ((switchedFromCompact || opts.fromCompact) && !opts.skipRender && !state.disposed && typeof renderTurnFooterStats === 'function') {
+        renderTurnFooterStats();
+      }
+    } catch { }
+  }
+  syncTurnFooterCompactCtxButtons({ skipRender: true });
+
   function ensureTurnContextButton(row, badge) {
     try {
       if (!row || !badge || !badge.isConnected) return null;
+      if (displayMode === 'compact') {
+        const tb = row.closest?.('[data-testid="cascade-system-message-toolbar"]')
+          || badge.closest?.('[data-testid="cascade-system-message-toolbar"]')
+          || (row.getAttribute?.('data-testid') === 'cascade-system-message-toolbar' ? row : null)
+          || (row.parentElement?.getAttribute?.('data-testid') === 'cascade-system-message-toolbar' ? row.parentElement : null);
+        if (typeof row.querySelectorAll === 'function') {
+          row.querySelectorAll('[data-ag-turn-ctx-btn]').forEach((n) => n.remove?.());
+        } else {
+          row.querySelector?.('[data-ag-turn-ctx-btn]')?.remove?.();
+        }
+        if (tb && tb !== row) {
+          if (typeof tb.querySelectorAll === 'function') {
+            tb.querySelectorAll('[data-ag-turn-ctx-btn]').forEach((n) => n.remove?.());
+          } else {
+            tb.querySelector?.('[data-ag-turn-ctx-btn]')?.remove?.();
+          }
+        }
+        tb?.removeAttribute?.('data-ag-has-ctx-btn');
+        return null;
+      }
       let btn = row.querySelector?.('[data-ag-turn-ctx-btn]') || null;
       const copyBtn = row.querySelector?.('button.agy-button-icon:not([data-ag-turn-ctx-btn])')
         || row.querySelector?.('button[aria-label="Copy"], button[aria-label="复制"], button[aria-label="複製"]')
@@ -19827,6 +19859,13 @@
           animation: agTurnFooterFadeIn .14s ease-out !important;
         }
         :root[data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]):not([data-ag-has-ctx-btn="true"]) .ag-cm-turn-footer {
+          inset-inline-start: 4px !important;
+          max-width: calc(100% - 10px) !important;
+        }
+        :root[data-ag-display-mode="compact"] .ag-cm-turn-ctx-btn {
+          display: none !important;
+        }
+        :root[data-ag-display-mode="compact"][data-ag-turn-footer-on="true"] [data-testid="cascade-system-message-toolbar"][data-ag-has-turn-footer="true"]:not([data-ag-turn-footer-flow="true"]) .ag-cm-turn-footer {
           inset-inline-start: 4px !important;
           max-width: calc(100% - 10px) !important;
         }
@@ -34021,6 +34060,7 @@
         if (rootEl.getAttribute?.('data-ag-turn-footer-on') !== 'true') {
           rootEl.setAttribute?.('data-ag-turn-footer-on', 'true');
         }
+        syncTurnFooterCompactCtxButtons({ skipRender: true });
       } else {
         rootEl.removeAttribute?.('data-ag-turn-footer-on');
       }
@@ -34028,6 +34068,7 @@
   }
   earlyDisposeHooks.push(() => {
     try { document?.documentElement?.removeAttribute?.('data-ag-turn-footer-on'); } catch { }
+    try { document?.documentElement?.removeAttribute?.('data-ag-display-mode'); } catch { }
     if (_deferredHostChatCanvasBgTimer) {
       try { clearTimeout(_deferredHostChatCanvasBgTimer); } catch { }
       _deferredHostChatCanvasBgTimer = null;
@@ -34442,13 +34483,16 @@
           )
         );
         const hasMountedCompactingSpin = Boolean(tb.querySelector?.('.ag-cm-turn-compacting-row'));
+        const wantTurnCtxBtnForSig = displayMode !== 'compact';
+        const hasMountedTurnCtxBtn = Boolean(row.querySelector?.('[data-ag-turn-ctx-btn]'));
         const turnSubCallsForSig = Array.isArray(turnObj.subagentCalls) ? turnObj.subagentCalls.length : 0;
-        const turnFooterSig = `${sidKey}|${turnKey}|${turnCalls.length}|${turnSubCallsForSig}|${String(lastCall.callId || '')}|${String(lastCall.status || '')}|${Number(lastCall.totalTokens || 0)}|${Number(lastCall.outputTokens || 0)}|${Number(lastCall.cacheReadTokens ?? lastCall.cacheTokens ?? 0)}|${String(lastCall.model || lastCall.modelLabel || '')}|${requestedScope}|${currentPanelLanguage}|${speedDisplayMode}|${tbWidthForSig}|${footerOpts?.isLatestTurn ? 1 : 0}|${String(footerOpts?.prevTurnObj?.turnKey || '')}|${perTurnQuotaStatsEnabled ? 1 : 0}|${Number(state.quotaRefreshSeq || 0)}|${footerOpts?.fromClick ? 1 : 0}|${wantCompactingSpinForSig ? 1 : 0}`;
+        const turnFooterSig = `${sidKey}|${turnKey}|${turnCalls.length}|${turnSubCallsForSig}|${String(lastCall.callId || '')}|${String(lastCall.status || '')}|${Number(lastCall.totalTokens || 0)}|${Number(lastCall.outputTokens || 0)}|${Number(lastCall.cacheReadTokens ?? lastCall.cacheTokens ?? 0)}|${String(lastCall.model || lastCall.modelLabel || '')}|${requestedScope}|${currentPanelLanguage}|${speedDisplayMode}|${tbWidthForSig}|${footerOpts?.isLatestTurn ? 1 : 0}|${String(footerOpts?.prevTurnObj?.turnKey || '')}|${perTurnQuotaStatsEnabled ? 1 : 0}|${Number(state.quotaRefreshSeq || 0)}|${footerOpts?.fromClick ? 1 : 0}|${wantCompactingSpinForSig ? 1 : 0}|${wantTurnCtxBtnForSig ? 1 : 0}`;
         if (
           existingBadgeForNorm
           && existingBadgeForNorm.__agInstanceId === turnFooterInstanceId
           && existingBadgeForNorm.__agRenderSig === turnFooterSig
           && hasMountedCompactingSpin === wantCompactingSpinForSig
+          && hasMountedTurnCtxBtn === wantTurnCtxBtnForSig
           && !footerOpts?.fromClick
           && turnFooterHoverActiveBadge !== existingBadgeForNorm
           && lastCall.status !== 'streaming'
@@ -53706,6 +53750,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           } else {
             displayMode = savedDisplayMode;
             try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_display_mode', displayMode); } catch { }
+            syncTurnFooterCompactCtxButtons();
           }
         }
         if (topbarUsageStyle !== prevTopbarUsageStyle && displayMode !== 'compact' && typeof setTopbarUsageStyle === 'function') {
@@ -65029,17 +65074,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   earlyDisposeHooks.push(cleanupCompactAuxTimers);
 
   function resolveCompactQuotaCooldownRemainSec() {
-    try {
-      const nextAt = Number(quotaState?.nextRefreshAtMs || 0);
-      const lastAt = Number(quotaState?.lastFetchedAtMs || 0);
-      const now = Date.now();
-      if (lastAt > 0 && now - lastAt < 8000) {
-        return Math.ceil((8000 - (now - lastAt)) / 1000);
-      }
-      if (nextAt > now && quotaState?.backoffActive) {
-        return Math.ceil((nextAt - now) / 1000);
-      }
-    } catch { }
     return 0;
   }
 
@@ -66050,11 +66084,6 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const fallback = document.querySelector?.('[data-testid="toggle-overview-panel"], [data-overview-panel-toggle], [data-testid="overview-panel-overview-toggle"]');
       if (fallback && typeof fallback.click === 'function') return fallback;
     } catch { }
-    try {
-      const fbToggle = document.getElementById?.(cpApi?.FALLBACK_OVERVIEW_TOGGLE_ID || 'ag-compact-fallback-overview-toggle-btn')
-        || document.querySelector?.('[data-ag-fallback-overview-toggle="true"]');
-      if (fbToggle && !fbToggle.hidden && typeof fbToggle.click === 'function') return fbToggle;
-    } catch { }
     return null;
   }
 
@@ -66064,25 +66093,20 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const residualAuxRoot = opts?.residualAuxRoot || null;
 
     const resolveVisibleOverviewPanelNow = () => {
-      const fbId = globalThis.__AGCompactRightPane?.FALLBACK_OVERVIEW_SHELL_ID || 'ag-compact-fallback-overview-shell';
-      const candidates = [
-        document.querySelector?.('[data-testid="overview-panel"]'),
-        document.getElementById?.(fbId) || document.querySelector?.('[data-ag-fallback-overview-shell="true"]')
-      ];
-      for (const ovPanel of candidates) {
-        if (!ovPanel || ovPanel.hidden || ovPanel.isConnected === false) continue;
-        try {
-          const cs = typeof window?.getComputedStyle === 'function' ? window.getComputedStyle(ovPanel) : null;
-          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
-        } catch { }
-        if (typeof ovPanel.getBoundingClientRect === 'function') {
-          const r = ovPanel.getBoundingClientRect();
-          if (r && Number(r.width) > 20 && Number(r.height) > 20) return ovPanel;
-          continue;
-        }
-        return ovPanel;
+      const nativeFound = globalThis.__AGCompactRightPane?.findNativeOverviewPanel?.(document);
+      if (nativeFound) return nativeFound;
+      const ovPanel = document.querySelector?.('[data-testid="overview-panel"]');
+      if (!ovPanel || ovPanel.hidden || ovPanel.isConnected === false) return null;
+      try {
+        const cs = typeof window?.getComputedStyle === 'function' ? window.getComputedStyle(ovPanel) : null;
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return null;
+      } catch { }
+      if (typeof ovPanel.getBoundingClientRect === 'function') {
+        const r = ovPanel.getBoundingClientRect();
+        if (r && Number(r.width) > 20 && Number(r.height) > 20) return ovPanel;
+        return null;
       }
-      return null;
+      return ovPanel;
     };
 
     const isOverviewVisibleNow = () => Boolean(resolveVisibleOverviewPanelNow());
@@ -66280,16 +66304,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       asyncPersist: true,
       deferCompactOverviewReveal: true
     });
-    const cpFallbackApi = globalThis.__AGCompactRightPane;
-    if (
-      cpFallbackApi
-      && !cpFallbackApi.findNativeOverviewPanel?.(document)
-      && !cpFallbackApi.findOverviewToggleButton?.(document)
-      && cpFallbackApi.isFallbackOverviewOpen?.(document) === false
-    ) {
-      cpFallbackApi.setFallbackOverviewOpen?.(document, true);
-      try { syncOverviewModeToggle(); } catch { }
-    }
+    globalThis.__AGCompactRightPane?.unmountFallbackOverviewShell?.(document);
     revealCompactOverviewPaneIfClosed({
       closedAuxJustNow: Boolean(modeRes?.closedAuxInfo?.clickedCloseAux),
       residualAuxRoot: modeRes?.closedAuxInfo?.targetRoot || null
@@ -66661,6 +66676,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (!overviewModeToggleCtrl) {
       overviewModeToggleCtrl = cpApi.createOverviewModeToggleController({
         document,
+        enableFallbackOverviewShell: false,
         onToggleDisplayMode: () => {
           if (!compactModeToggleGuideSeen) {
             markCompactModeToggleGuideSeen('toggle_click');
@@ -66899,7 +66915,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         },
         onRefreshQuota: () => {
           if (typeof syncQuotaFromHost === 'function') {
-            void syncQuotaFromHost(true, { manual: true, source: 'compact_right_pane' }).finally(() => {
+            const p = syncQuotaFromHost(true, { manual: true, source: 'compact_right_pane' });
+            syncCompactRightPaneAndTopbar({ force: true });
+            return Promise.resolve(p).finally(() => {
               syncCompactRightPaneAndTopbar({ force: true });
             });
           }
@@ -67340,6 +67358,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const changed = displayMode !== next;
     displayMode = next;
     setAttrIfChanged(host, 'data-display-mode', next);
+    syncTurnFooterCompactCtxButtons();
     try {
       if (typeof localStorage !== 'undefined') localStorage.setItem('ag_display_mode', next);
     } catch { }
@@ -92819,13 +92838,9 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
 
             if (scroller && typeof scroller.getBoundingClientRect === 'function' && typeof el.getBoundingClientRect === 'function') {
               const TARGET_OFFSET = 18;
-              const ANIM_MS = 180;
-              const STABILIZE_MS = 900;
-              const startTime = Date.now();
-              let cancelled = false;
-              let rafId = null;
-              const rafFn = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
-              const cancelRafFn = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout;
+              const nowPerf = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+              const easeInOutGlide = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+              let subPixelCarry = 0;
 
               const computeDelta = () => {
                 if (!el || el.isConnected === false) return null;
@@ -92834,52 +92849,102 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
                 return (elRect.top - scRect.top) - TARGET_OFFSET;
               };
 
-              const applyClampedDelta = (stepDelta) => {
+              const applyClampedDelta = (stepDelta, minStep = 0.5) => {
                 if (!Number.isFinite(stepDelta)) return;
+                const curTop = scroller.scrollTop;
                 const maxTop = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-                const nextTop = Math.max(0, Math.min(maxTop, scroller.scrollTop + stepDelta));
-                if (Math.abs(nextTop - scroller.scrollTop) >= 0.5) {
+                const unclampedTop = curTop + stepDelta;
+                const nextTop = Math.max(0, Math.min(maxTop, unclampedTop));
+                if (Math.abs(nextTop - curTop) >= minStep) {
                   scroller.scrollTop = nextTop;
                 }
-              };
-
-              const tick = () => {
-                if (cancelled) return;
-                const elapsed = Date.now() - startTime;
-                const delta = computeDelta();
-                if (delta === null) {
-                  cancelled = true;
-                  activeScrollCancel = null;
-                  return;
-                }
-                if (elapsed < ANIM_MS) {
-                  const remaining = Math.max(1, ANIM_MS - elapsed);
-                  const frac = Math.min(1, (16 / remaining) * 1.9);
-                  const stepDelta = Math.abs(delta) <= 2 ? delta : delta * frac;
-                  applyClampedDelta(stepDelta);
-                } else if (Math.abs(delta) > 2) {
-                  applyClampedDelta(delta);
-                }
-                if (elapsed < ANIM_MS + STABILIZE_MS) {
-                  rafId = rafFn(tick);
+                if (unclampedTop <= 0 || unclampedTop >= maxTop) {
+                  subPixelCarry = 0;
                 } else {
-                  activeScrollCancel = null;
+                  subPixelCarry = nextTop - scroller.scrollTop;
                 }
               };
 
-              activeScrollCancel = () => {
-                cancelled = true;
-                if (rafId != null) {
-                  try { cancelRafFn(rafId); } catch { }
-                  rafId = null;
-                }
-              };
-
+              const instantJump = Boolean(
+                document?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true'
+                || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+              );
               const initDelta = computeDelta();
-              if (initDelta !== null) {
-                applyClampedDelta(Math.abs(initDelta) <= 28 ? initDelta : initDelta * 0.38);
+              if (instantJump) {
+                if (initDelta !== null) {
+                  applyClampedDelta(initDelta, 0.05);
+                }
+              } else if (initDelta !== null) {
+                const initAbs = Math.abs(initDelta || 0);
+                const ANIM_MS = Math.round(Math.min(480, Math.max(260, 220 + Math.sqrt(initAbs) * 4.2)));
+                const STABILIZE_MS = 900;
+                const startPerf = nowPerf();
+                let prevProgress = 0;
+                let cancelled = false;
+                let rafId = null;
+                const rafFn = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+                const cancelRafFn = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout;
+
+                let cancelSelf = null;
+                const onScrollerManualInput = () => {
+                  if (typeof cancelSelf === 'function') cancelSelf();
+                };
+                const detachScrollerInterrupts = () => {
+                  try { scroller.removeEventListener?.('wheel', onScrollerManualInput); } catch { }
+                  try { scroller.removeEventListener?.('touchmove', onScrollerManualInput); } catch { }
+                };
+
+                cancelSelf = () => {
+                  cancelled = true;
+                  detachScrollerInterrupts();
+                  if (rafId != null) {
+                    try { cancelRafFn(rafId); } catch { }
+                    rafId = null;
+                  }
+                  if (activeScrollCancel === cancelSelf) {
+                    activeScrollCancel = null;
+                  }
+                };
+
+                const tick = () => {
+                  if (cancelled) return;
+                  const elapsed = Math.max(0, nowPerf() - startPerf);
+                  const delta = computeDelta();
+                  if (delta === null) {
+                    cancelSelf();
+                    return;
+                  }
+                  if (elapsed < ANIM_MS) {
+                    const p = Math.min(1, elapsed / ANIM_MS);
+                    const remPrev = 1 - easeInOutGlide(prevProgress);
+                    const remNow = 1 - easeInOutGlide(p);
+                    const stepFrac = remPrev > 1e-5 ? Math.min(1, Math.max(0, (remPrev - remNow) / remPrev)) : 1;
+                    prevProgress = p;
+                    const effectiveDelta = delta - subPixelCarry;
+                    applyClampedDelta(effectiveDelta * stepFrac + subPixelCarry, 0.05);
+                  } else if (prevProgress < 1) {
+                    prevProgress = 1;
+                    subPixelCarry = 0;
+                    applyClampedDelta(delta, 0.05);
+                  } else if (Math.abs(delta) > 1.5) {
+                    subPixelCarry = 0;
+                    applyClampedDelta(delta * 0.32, 0.5);
+                  }
+                  if (elapsed < ANIM_MS + STABILIZE_MS) {
+                    rafId = rafFn(tick);
+                  } else {
+                    detachScrollerInterrupts();
+                    if (activeScrollCancel === cancelSelf) {
+                      activeScrollCancel = null;
+                    }
+                  }
+                };
+
+                activeScrollCancel = cancelSelf;
+                try { scroller.addEventListener?.('wheel', onScrollerManualInput, { passive: true }); } catch { }
+                try { scroller.addEventListener?.('touchmove', onScrollerManualInput, { passive: true }); } catch { }
+                rafId = rafFn(tick);
               }
-              rafId = rafFn(tick);
             } else {
               try { scrollTargetWithinLocalPaneScroller(el, { behavior: 'auto', block: 'start' }); } catch { }
             }

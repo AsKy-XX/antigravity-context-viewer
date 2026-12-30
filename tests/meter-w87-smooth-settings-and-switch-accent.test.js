@@ -222,8 +222,8 @@ test('W87-S1-1 & W87-S1-2 (Static HTML Contract): Zero-Lost-Switches invariant, 
 
   assert.equal(
     collectAttr('data-ag-ns-switch').length,
-    68,
-    'Must preserve all 68 data-ag-ns-switch controls'
+    69,
+    'Must preserve all 69 data-ag-ns-switch controls'
   );
   assert.equal(
     collectAttr('data-ag-ns-preset-sw').length,
@@ -232,8 +232,8 @@ test('W87-S1-1 & W87-S1-2 (Static HTML Contract): Zero-Lost-Switches invariant, 
   );
   assert.equal(
     collectAttr('data-ag-ns-seg').length,
-    26,
-    'Must preserve all 26 data-ag-ns-seg controls'
+    27,
+    'Must preserve all 27 data-ag-ns-seg controls'
   );
   assert.equal(
     collectAttr('data-ag-ns-select').length,

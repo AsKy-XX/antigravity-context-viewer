@@ -33,6 +33,8 @@ const {
   getPluginSettingsSearchIndexCacheStats,
   clearPluginSettingsSearchIndexCacheForTest,
   matchPluginSettingsSearch,
+  resolveHostSearchGuidedPillTarget,
+  focusHostNativeSettingsSearch,
   SETTING_SINCE_VERSIONS,
   SETTING_ROW_SINCE_VERSIONS,
   normalizeSettingVersion,
@@ -4706,6 +4708,7 @@ svg[hidden] {
 }
 
 .ag-ns-smooth-rail .ag-ns-header {
+  display: none !important;
   margin: 0;
   padding: 2px 4px 2px;
   gap: 2px;
@@ -4893,9 +4896,9 @@ svg[hidden] {
 
 .ag-ns-smooth-update-sub {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -4907,11 +4910,8 @@ svg[hidden] {
   font-size: 12px;
   color: var(--ag-ns-text-muted);
   line-height: 1.45;
+  min-height: 18px;
   overflow-wrap: anywhere;
-}
-
-.ag-ns-smooth-update-detail:empty {
-  display: none;
 }
 
 .ag-ns-smooth-update-actions {
@@ -7558,8 +7558,17 @@ svg[hidden] {
   border-top: 1px solid var(--ag-ns-border-divider);
 }
 
-.ag-ns-btn.is-busy .ag-ns-icon { animation: ag-ns-spin 800ms linear infinite; }
+.ag-ns-btn.is-busy .ag-ns-icon {
+  animation: ag-ns-spin 620ms linear infinite;
+  transform-origin: 50% 50%;
+}
 @keyframes ag-ns-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+html[data-ag-page-hidden="true"] .ag-ns-btn.is-busy .ag-ns-icon,
+:host([data-ag-page-hidden="true"]) .ag-ns-btn.is-busy .ag-ns-icon,
+:host-context(html[data-ag-page-hidden="true"]) .ag-ns-btn.is-busy .ag-ns-icon,
+.ag-page-hidden .ag-ns-btn.is-busy .ag-ns-icon {
+  animation-play-state: paused !important;
+}
 
 .ag-ns-refresh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .ag-ns-refresh-btn svg,
@@ -7830,6 +7839,8 @@ svg[hidden] {
   will-change: auto !important;
   display: none !important;
 }
+html[data-ag-lite-mode="true"] .ag-ns-btn.is-busy .ag-ns-icon,
+#ag-ns-root[data-ag-lite-mode="true"] .ag-ns-btn.is-busy .ag-ns-icon,
 :host([data-ag-lite-mode="true"]) .ag-ns-btn.is-busy .ag-ns-icon,
 :host([data-ag-lite-mode="true"]) #ag-ns-btn-move-composer-drafts[aria-busy="true"]::before,
 :host([data-ag-lite-mode="true"]) .ag-ac-icon-btn.is-spinning svg,
@@ -8656,7 +8667,7 @@ input[type="range"].ag-cg-range:disabled,
 <section id="ag-ns-root" class="ag-ns-page" aria-label="Context Viewer 设置" data-i18n-aria="ns.settings.aria" data-ag-ns-view="flat" data-ag-ns-flat-active="panel" data-ag-ns-density="all">
   <div class="ag-ns-smooth-shell">
   <aside class="ag-ns-smooth-rail">
-    <header id="ag-ns-header-hub" class="ag-ns-header">
+    <header id="ag-ns-header-hub" class="ag-ns-header" hidden>
       <div class="ag-ns-title-wrap">
         <h1 id="ag-ns-title" class="ag-ns-title">Context Viewer</h1>
         <p id="ag-ns-subtitle" class="ag-ns-subtitle" data-i18n="hostSettings.subtitle">按功能分类浏览插件设置，或通过左侧搜索框直达任意开关与参数</p>
@@ -13838,6 +13849,74 @@ input[type="range"].ag-cg-range:disabled,
     return hostSearchInp;
   }
 
+  function resolveHostSearchGuidedPillTarget(hostSearchInp) {
+    if (!hostSearchInp || hostSearchInp.nodeType !== 1) return hostSearchInp || null;
+    var winRef = hostSearchInp.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+    var readComputed = function (el) {
+      if (!el || el.nodeType !== 1) return null;
+      try {
+        if (winRef && typeof winRef.getComputedStyle === 'function') return winRef.getComputedStyle(el);
+        if (typeof getComputedStyle === 'function') return getComputedStyle(el);
+      } catch { }
+      return null;
+    };
+    var isStopBoundary = function (el) {
+      if (!el || el.nodeType !== 1) return true;
+      var tag = String(el.tagName || '').toUpperCase();
+      if (tag === 'ASIDE' || tag === 'NAV' || tag === 'BODY' || tag === 'HTML') return true;
+      if (typeof el.getAttribute === 'function') {
+        if (el.getAttribute('data-testid') === 'settings-sidebar' || el.getAttribute('role') === 'dialog') {
+          return true;
+        }
+      }
+      var rectH = 0;
+      if (typeof el.getBoundingClientRect === 'function') {
+        try {
+          var rect = el.getBoundingClientRect();
+          rectH = rect && Number.isFinite(rect.height) ? rect.height : 0;
+        } catch { }
+      }
+      if (rectH > 56) return true;
+      if (tag === 'FORM' && (rectH > 48 || Number(el.childElementCount) > 4)) return true;
+      if (typeof el.querySelector === 'function') {
+        try {
+          if (el.querySelector('[data-testid="settings-search-results"], button[id^="settings-nav-item-"]')) {
+            return true;
+          }
+        } catch { }
+      }
+      return false;
+    };
+    var inpCs = readComputed(hostSearchInp);
+    var inpRadius = parseFloat(inpCs?.borderTopLeftRadius || '0') || 0;
+    var inpBorderW = parseFloat(inpCs?.borderTopWidth || '0') || 0;
+    var cur = hostSearchInp.parentElement;
+    if (inpRadius >= 4 && inpBorderW > 0) {
+      if (inpRadius < 12) {
+        for (var d = 0; cur && d < 3; d += 1, cur = cur.parentElement) {
+          if (isStopBoundary(cur)) break;
+          var ancCs = readComputed(cur);
+          var ancRadius = parseFloat(ancCs?.borderTopLeftRadius || '0') || 0;
+          if (ancRadius >= 12) return cur;
+        }
+      }
+      return hostSearchInp;
+    }
+    for (var depth = 0; cur && depth < 3; depth += 1, cur = cur.parentElement) {
+      if (isStopBoundary(cur)) break;
+      var cs = readComputed(cur);
+      var curRadius = parseFloat(cs?.borderTopLeftRadius || '0') || 0;
+      var curBorderW = parseFloat(cs?.borderTopWidth || '0') || 0;
+      var rawCls = typeof cur.getAttribute === 'function'
+        ? String(cur.getAttribute('class') || cur.className || '')
+        : String(cur.className || '');
+      if (curRadius >= 4 || (inpRadius < 4 && curBorderW > 0) || /\brounded/i.test(rawCls)) {
+        return cur;
+      }
+    }
+    return hostSearchInp;
+  }
+
   function focusHostNativeSettingsSearch(root, container) {
     var targetContainer = container || byId(root, 'ag-ns-root');
     var docRef = targetContainer?.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -13856,11 +13935,26 @@ input[type="range"].ag-cg-range:disabled,
     try { hostSearchInp.select?.(); } catch { }
     try {
       hostSearchInp.setAttribute?.('data-ag-hs-search-guided', 'true');
-      if (hostSearchInp._agHsGuideTimer) clearTimeout(hostSearchInp._agHsGuideTimer);
+      var pillTarget = resolveHostSearchGuidedPillTarget(hostSearchInp) || hostSearchInp;
+      if (hostSearchInp._agHsGuidePillEl && hostSearchInp._agHsGuidePillEl !== pillTarget) {
+        try { hostSearchInp._agHsGuidePillEl.removeAttribute?.('data-ag-hs-search-guided-pill'); } catch { }
+      }
+      var nextPhase = pillTarget._agHsGuidePhase === 'a' ? 'b' : 'a';
+      pillTarget._agHsGuidePhase = nextPhase;
+      pillTarget.setAttribute?.('data-ag-hs-search-guided-pill', nextPhase);
+      hostSearchInp._agHsGuidePillEl = pillTarget;
+      if (hostSearchInp._agHsGuideTimer) {
+        clearTimeout(hostSearchInp._agHsGuideTimer);
+        hostSearchInp._agHsGuideTimer = null;
+      }
       hostSearchInp._agHsGuideTimer = setTimeout(function () {
         hostSearchInp._agHsGuideTimer = null;
         try { hostSearchInp.removeAttribute?.('data-ag-hs-search-guided'); } catch { }
-      }, 950);
+        try { pillTarget.removeAttribute?.('data-ag-hs-search-guided-pill'); } catch { }
+        if (hostSearchInp._agHsGuidePillEl === pillTarget) {
+          hostSearchInp._agHsGuidePillEl = null;
+        }
+      }, 650);
       if (hostSearchInp._agHsGuideTimer && typeof hostSearchInp._agHsGuideTimer.unref === 'function') {
         hostSearchInp._agHsGuideTimer.unref();
       }
@@ -17666,9 +17760,13 @@ input[type="range"].ag-cg-range:disabled,
 
     var checkUpdateBtn = byId(root, 'ag-hs-btn-check-update');
     if (checkUpdateBtn) {
-      var busy = Boolean(status.checkingUpdate);
+      var hasUpdateStage = Object.hasOwn(status, 'updateStage');
+      var isCheckingUpdate = hasUpdateStage ? status.updateStage === 'checking' : Boolean(status.checkingUpdate);
+      var busy = Boolean(status.checkingUpdate || isCheckingUpdate || (hasUpdateStage && status.updateStage === 'downloading'));
       checkUpdateBtn.disabled = busy;
-      checkUpdateBtn.classList?.toggle?.('is-busy', busy);
+      checkUpdateBtn.classList?.toggle?.('is-busy', isCheckingUpdate);
+      if (isCheckingUpdate) checkUpdateBtn.setAttribute?.('aria-busy', 'true');
+      else checkUpdateBtn.removeAttribute?.('aria-busy');
     }
 
     var hgBadge = byId(root, 'ag-ns-host-guard-badge');
@@ -25361,7 +25459,7 @@ input[type="range"].ag-cg-range:disabled,
     var headerHub = byId(root, 'ag-ns-header-hub');
     var hubEl = byId(root, 'ag-ns-hub');
     var subBar = byId(root, 'ag-ns-subpage-bar');
-    if (headerHub) headerHub.hidden = false;
+    if (headerHub) headerHub.hidden = true;
     if (hubEl) hubEl.hidden = true;
     if (subBar) subBar.hidden = true;
 
@@ -27382,6 +27480,8 @@ input[type="range"].ag-cg-range:disabled,
     getPluginSettingsSearchIndexCacheStats,
     clearPluginSettingsSearchIndexCacheForTest,
     matchPluginSettingsSearch,
+    resolveHostSearchGuidedPillTarget,
+    focusHostNativeSettingsSearch,
     SETTING_SINCE_VERSIONS,
     SETTING_ROW_SINCE_VERSIONS,
     normalizeSettingVersion,
@@ -27439,6 +27539,8 @@ if (typeof module !== 'undefined' && module.exports) {
     getPluginSettingsSearchIndexCacheStats,
     clearPluginSettingsSearchIndexCacheForTest,
     matchPluginSettingsSearch,
+    resolveHostSearchGuidedPillTarget,
+    focusHostNativeSettingsSearch,
     SETTING_SINCE_VERSIONS,
     SETTING_ROW_SINCE_VERSIONS,
     normalizeSettingVersion,

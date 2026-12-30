@@ -664,7 +664,7 @@ test('个人用量页「缓存记录」子页：使用独立 createRequestsTable
   assert.match(views, /if \(section === 'cache'\) profileSubtab = 'cache';/);
   assert.match(views, /profileCacheRecordsCtrl = typeof deps\.mountCacheRecords === 'function'\s*\? deps\.mountCacheRecords\(mountEl,/);
   assert.match(views, /(?:if \(existingCacheMount\)|profileCacheRecordsCtrl\.update\(\{\s*source:\s*profileSourceFilter)/);
-  assert.match(views, /function closeProfileHome\(opts = \{\}\) \{\s*(?:billingMount\?\.destroy\(\);\s*billingMount = null;\s*)?destroyProfileCacheRecords\(\);/);
+  assert.match(views, /function closeProfileHome\(opts = \{\}\) \{[\s\S]{0,520}destroyProfileCacheRecords\(\);/);
   assert.match(views, /cache: '缓存记录'/);
   assert.match(tableMod, /function createRequestsTable\(container, options = \{\}\)/);
 });
@@ -702,7 +702,7 @@ test('菜单行三态主题：浅色 · 跟随系统 · 深色；跟随系统直
   assert.ok(mod.includes("e.key === 'ArrowLeft'"));
   assert.ok(mod.includes('-webkit-app-region: no-drag;'));
   assert.match(mod, /runSceneTransition\(mode\);\s*kick\(\);/);
-  assert.ok(mod.includes('if (reducedMotion()) {'));
+  assert.ok(mod.includes('if (reducedMotion()'));
 });
 
 test('顺滑布尔开关：所有布尔开关使用 180ms 无回弹曲线与精确滑块位移；模块管理勾选后延迟重绘让过渡播完', () => {
@@ -723,7 +723,7 @@ test('并排窄栏顶栏回归：合并后的顶栏为宿主右上角原生按�
   assert.ok(fitStart > 0, '必须存在顶栏适配函数');
   const fitSrc = mainSrc.slice(fitStart, fitStart + 4200);
   assert.doesNotMatch(fitSrc, /document\.elementFromPoint/, '已废除 elementFromPoint 盲扫，避免大宽屏右侧留白空洞');
-  assert.match(fitSrc, /measureHostTopRightButtonOverlap\(r\)/, '必须通过精确几何相交测算宿主右上角原生按钮');
+  assert.match(fitSrc, /measureHostTopRightButtonOverlap\(r(?:Pre)?\)/, '必须通过精确几何相交测算宿主右上角原生按钮');
   assert.match(fitSrc, /bar\.style\.paddingRight = /, '必须为宿主控件预留右侧空间');
   assert.match(fitSrc, /setAttribute\('data-aux-bar-density', density\)/, '必须按可用宽度三档压缩单排顶栏密度');
   assert.match(mainSrc, /if \(panel\.getAttribute\('data-header-merged'\) !== 'true'\) panel\.setAttribute\('data-header-merged', 'true'\);[\s\S]{0,600}syncAuxHeaderFit\(bar\);/, '每次合并同步都需重新适配');
