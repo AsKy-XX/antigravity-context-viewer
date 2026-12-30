@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.30 (2026-12-30)</b> · 技能与插件管理页 420+ 项切标签降至 &lt;2ms 首帧响应, 引入行节点池缓存、标签原地切换、首帧 28 行同步挂载加 rAF 分帧补齐与 i18n O(1) 跳过白名单; 无工作区纯对话概览面板 1:1 统一原生视觉, 换装圆角三行文档图标、无分隔线概览标题、32 语种文件/浏览器/插件操作行、全高 8px 缩进 12px 圆角原生表面、提问导航胶囊自动左移避让及原生与兜底双面板 15px 底栏呼吸留白 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.31 (2026-12-30)</b> · 大账本增量 Delta 合并与 WAL 缓存保活 (#656), 写锁内校验 callsWriteRev 与 JSON stat 状态令牌、严格守卫 JSON→SQLite 自动迁移阈值与 migrated===true 条件并保留 coldArchiveCallsMap 优先级, 单次 +1 刷新全量读账本从 2 次降至冷启 1 次 / 热态 0 次 (4 万条账本省 422–853ms); 单次刷新级 WeakMap API 成本记忆化贯穿 summarizeApiCost、buildDailyModelCostMaps 与 buildAccountUsageBreakdown, 4 万条账本成本计算次数从 276,018 降至 40,001 (分桶聚合提速 3.51x, 核心热路径提速 2.74x 冷启 / 5.54x 热态) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
