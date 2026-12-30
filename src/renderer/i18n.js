@@ -5632,7 +5632,7 @@ const PANEL_I18N = {
   'extModels.btn.removeDraft': { 'zh-CN': "移除草稿", 'zh-TW': "移除草稿", en: "Remove Draft" },
   'extModels.btn.deleteProvider': { 'zh-CN': "删除提供商", 'zh-TW': "刪除提供商", en: "Delete Provider" },
   'extModels.btn.clearSavedProvider': { 'zh-CN': "清除配置与密钥", 'zh-TW': "清除設定與金鑰", en: "Clear Config & Key" },
-  'extModels.msg.pendingDeleteApply': { 'zh-CN': "已移除「{name}」，点击右侧「应用外部模型配置」即可彻底删除其地址与密钥.", 'zh-TW': "已移除「{name}」，點擊右側「套用外部模型設定」即可徹底刪除其位址與金鑰.", en: "Removed \"{name}\". Click Apply External Model Settings to permanently delete its endpoint and API key." },
+  'extModels.msg.pendingDeleteApply': { 'zh-CN': "已移除「{name}」，点击右侧「应用外部模型配置」即可永久删除其地址与密钥.", 'zh-TW': "已移除「{name}」，點擊右側「套用外部模型設定」即可永久刪除其位址與金鑰.", en: "Removed \"{name}\". Click Apply External Model Settings to permanently delete its endpoint and API key." },
   'extModels.btn.removeModel': { 'zh-CN': "移除模型", 'zh-TW': "移除模型", en: "Remove Model" },
   'btn.appliedCheck': { 'zh-CN': "✓ 已应用", 'zh-TW': "✓ 已套用", en: "✓ Applied" },
   'btn.savedCheck': { 'zh-CN': "✓ 已保存", 'zh-TW': "✓ 已儲存", en: "✓ Saved" },

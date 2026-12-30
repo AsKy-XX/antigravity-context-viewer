@@ -1,7 +1,7 @@
 {
   "name": "antigravity-context-viewer",
-  "version": "1.2.31",
-  "displayVersion": "1.2.31",
+  "version": "1.2.32",
+  "displayVersion": "1.2.32",
   "description": "Antigravity 桌面客户端的对话上下文、生成速度与 Token 用量看板",
   "main": "cli.js",
   "bin": {
@@ -290,6 +290,10 @@
     {
       "name": "liujunchao-nju",
       "url": "https://github.com/liujunchao-nju"
+    },
+    {
+      "name": "wlkaqw",
+      "url": "https://github.com/wlkaqw"
     }
   ],
   "repository": {

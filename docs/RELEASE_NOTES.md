@@ -1,46 +1,56 @@
-# v1.2.31
+# v1.2.32
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.31_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.31_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.31_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.31.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.32_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.32_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.32_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.32.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **大账本增量 Delta 合并与 WAL 缓存保活 (`#656`, 感谢 `@skypinglost`)**. 在 `collectTokenHistoryCoreAsync` 中以带状态令牌校验的增量合并取代写盘后第二次全量账本反序列化, 在写锁内比对 SQLite `callsWriteRev` / JSON 文件 stat、严格守卫 JSON→SQLite 自动迁移阈值与 `migrated === true` 条件、保持 `coldArchiveCallsMap` 覆盖优先级, 并在建库打开前捕获 SQLite 签名以防止 WAL 建文件驱逐内存账本缓存, 单次 `+1` 刷新全量读账本次数从 `2` 次降至冷启 `1` 次 / 热态 `0` 次, 在 4 万条调用账本上单轮减少 `422–853 ms` I/O 开销.
-- **单次刷新级 `WeakMap` API 成本记忆化 (`#656`)**. 将刷新局部 `WeakMap` 贯穿 `summarizeApiCost`、`buildDailyModelCostMaps` 与 `buildAccountUsageBreakdown`, 消除同一调用对象在单次刷新中被重复执行 6–9 遍 `calculateRequestApiCost` 的冗余开销 (4 万条账本评估次数由 `276,018` 降至 `40,001`, 多维度分桶成本聚合提速 `3.51x`, 由 `1,477 ms` 降至 `420.5 ms`, 核心刷新热路径提速 `2.74x` 冷启 / `5.54x` 热态, 刷新结束即随作用域回收无跨刷新脏缓存风险), 继续优化.
+- **支持删除已保存自定义模型提供商与清理官方预设配置及密钥 (`#657`)**. 在设置页模型提供方工具栏为已保存的自定义提供商新增 32 语种 `删除提供商` 按钮、为已保存的官方预设 (`OpenAI` / `DeepSeek` / `Claude`) 新增 `清除配置与密钥` 按钮, 自动回收主模型与多档思考 `levelSlots` 槽位、清除子代理模型路由中的已删提供商引用、在底栏展示明确的待应用提醒, 点击应用后将 `context-viewer-models.json` 中的提供商条目、地址、自定义请求头与 API Key 永久清除.
+- **修复 Windows PowerShell 5.1 兜底打开外链在 `DETACHED_PROCESS` 下静默退出 (`#658`, 感谢 `@wlkaqw`)**. 将 `lib/meter-accounts.js` 中 `spawnPowerShellFallback()` 由 `detached: true` 切换为 `detached: false`, 同时保留 `windowsHide: true`、`stdio: 'ignore'`、`AG_OPEN_URL` 环境变量透传与 `unref()`, 确保在 `rundll32.exe` 失败时 Windows 仍可稳定唤起默认浏览器, 继续优化.
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
+- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者以及本次贡献修复的 `@wlkaqw`.
 
 </details>
 
-<details id="v1231-en">
+<details id="v1232-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.31_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.31_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.31_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.31.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.32_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.32_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.32_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.32.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Incremental Ledger Delta Merge & WAL Cache Preservation (`#656`, thanks `@skypinglost`)**. Replaced the redundant post-write second full ledger deserialization in `collectTokenHistoryCoreAsync` with state-token-guarded delta merging that verifies SQLite `callsWriteRev` / JSON file stat under the write lock, guards JSON-to-SQLite auto-migration thresholds and `migrated === true`, preserves `coldArchiveCallsMap` precedence, and captures pre-open SQLite signatures so WAL file creation no longer evicts the in-memory ledger cache, reducing `ledgerFullReads` per `+1` refresh from `2` to `1` cold / `0` warm and saving `422–853 ms` on a 40k-call ledger.
-- **Per-Refresh `WeakMap` API Cost Memoization (`#656`)**. Threaded a refresh-scoped `WeakMap` through `summarizeApiCost`, `buildDailyModelCostMaps`, and `buildAccountUsageBreakdown` to eliminate 6x–9x redundant `calculateRequestApiCost` evaluations per call object within a single refresh (`276,018 -> 40,001` evaluations on a 40k-call ledger, `3.51x` faster multi-bucket cost aggregation from `1,477 ms` to `420.5 ms`, cutting core refresh hot-path time by `2.74x` cold / `5.54x` warm with no cross-refresh stale cache risk), with continued optimizations.
+- **Delete Saved Custom Model Providers & Purge Saved Preset Configs/API Keys (`#657`)**. Added 32-locale `Delete Provider` action for saved custom providers and `Clear Config & Key` for saved official presets (`OpenAI` / `DeepSeek` / `Claude`), automatically retiring saved primary and multi-level thinking `levelSlots`, scrubbing deleted provider references from Subagent Model Routing, showing a clear pending-apply footer notice, and completely purging provider endpoints, custom headers, and API keys from `context-viewer-models.json` upon applying.
+- **Fix Windows PowerShell 5.1 Fallback URL Opener Silent Exit Under `DETACHED_PROCESS` (`#658`, thanks `@wlkaqw`)**. Switched `spawnPowerShellFallback()` in `lib/meter-accounts.js` from `detached: true` to `detached: false` while preserving `windowsHide: true`, `stdio: 'ignore'`, `AG_OPEN_URL` environment variable passing, and `unref()`, ensuring browser launch succeeds reliably when `rundll32.exe` fails on Windows, with continued optimizations.
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
+- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and `@wlkaqw` for this release's fix.
 
 </details>
+
+## v1.2.32 - 2026-12-30
+
+### 简体中文
+- 支持删除已保存自定义模型提供商与清理官方预设配置及密钥 (`#657`). 为已保存自定义提供商提供 32 语种 `删除提供商` 按钮、为已保存官方预设 (`OpenAI` / `DeepSeek` / `Claude`) 提供 `清除配置与密钥` 按钮, 自动回收主模型与多档思考 `levelSlots` 槽位、清理子代理模型路由残留引用并展示待应用提示, 应用后永久从 `context-viewer-models.json` 删除地址、自定义请求头与 API Key.
+- 修复 Windows PowerShell 5.1 兜底打开外链在 `DETACHED_PROCESS` 下静默退出 (`#658`, 感谢 `@wlkaqw`). 将 `lib/meter-accounts.js` 中 `spawnPowerShellFallback()` 改为 `detached: false` 并保留 `windowsHide: true`、`stdio: 'ignore'`、`AG_OPEN_URL` 环境变量与 `unref()`, 确保 `rundll32.exe` 失败时仍可稳定唤起浏览器, 继续优化.
+
+### English
+- Delete saved custom model providers and clear saved official preset configs/API keys (`#657`). Added 32-locale `Delete Provider` on saved custom providers and `Clear Config & Key` on saved official presets (`OpenAI` / `DeepSeek` / `Claude`), retiring primary and thinking `levelSlots`, scrubbing deleted references from Subagent Model Routing, displaying a pending-apply footer prompt, and purging saved endpoints, custom headers, and API keys from `context-viewer-models.json` on apply.
+- Fix Windows PowerShell 5.1 fallback URL opener silent exit under `DETACHED_PROCESS` (`#658`, thanks `@wlkaqw`). Switched `spawnPowerShellFallback()` in `lib/meter-accounts.js` to `detached: false` while preserving `windowsHide: true`, `stdio: 'ignore'`, `AG_OPEN_URL` env passing, and `unref()`, keeping browser launch reliable when `rundll32.exe` fails on Windows, with continued optimizations.
 
 ## v1.2.31 - 2026-12-30
 
