@@ -34,7 +34,7 @@
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
 
-<p align="center"><a href="docs/assets/feature-compact-en.webp"><img src="docs/assets/feature-compact-en.webp" width="1040" alt="Real Antigravity desktop capture in Compact Mode showing the embedded right-side Overview Context and Quota panel, dual-row composer status bar, and floating navigation capsule" /></a></p>
+<p align="center"><a href="docs/assets/feature-compact-en.webp"><img src="docs/assets/feature-compact-en.webp" width="1040" alt="Real Antigravity three-pane desktop capture in Compact Mode showing the open left sidebar (Skills & Plugins, Community, Context Summary, Archive Box, and example projects), aurora composer glow with dual-row status bar, and embedded right-side Overview Context and Quota panel" /></a></p>
 
 <a id="tour"></a>
 

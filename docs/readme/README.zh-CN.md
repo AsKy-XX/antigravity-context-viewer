@@ -34,7 +34,7 @@
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
 
-<p align="center"><a href="../assets/feature-compact-zh-CN.webp"><img src="../assets/feature-compact-zh-CN.webp" width="1040" alt="Antigravity 真实桌面客户端精简界面实拍，展示右侧原生概览栏中的上下文拆解、自动压缩阈值、5H/7D 额度、输入框双排状态栏与悬浮导航胶囊" /></a></p>
+<p align="center"><a href="../assets/feature-compact-en.webp"><img src="../assets/feature-compact-en.webp" width="1040" alt="Antigravity 真实桌面客户端三栏精简界面实拍，展示展开的左侧边栏（技能与插件、社区讨论、上下文汇总、归档箱及示例项目）、极光流光输入框与双排状态栏，以及右侧原生概览栏中的上下文拆解与 5H/7D 额度" /></a></p>
 
 <a id="tour"></a>
 
