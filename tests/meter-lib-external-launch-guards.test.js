@@ -122,6 +122,8 @@ test('1. meter-accounts openExternalUrlWithOsFallback：测试态无 mock 严格
   assert.equal(openExternalUrlWithOsFallback(testUrl, { platform: 'win32', spawn: fallbackSpawn }), true);
   assert.equal(fbCalls.length, 2);
   assert.equal(fbCalls[1].cmd, 'powershell.exe');
+  assert.equal(fbCalls[1].opts.detached, false);
+  assert.equal(fbCalls[1].opts.windowsHide, true);
   assert.equal(fbCalls[1].opts.env.AG_OPEN_URL, testUrl);
   assert.ok(fbCalls[1].args.includes('Start-Process -FilePath $env:AG_OPEN_URL'));
 
