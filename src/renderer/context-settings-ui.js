@@ -6349,8 +6349,11 @@ svg[hidden] {
   word-break: break-word;
 }
 .ag-ns-note-box[hidden] { display: none !important; }
-.ag-ns-note-box.is-error { border-color: rgba(239, 68, 68, 0.35); color: var(--ag-ns-danger); }
-.ag-ns-note-box.is-ok { border-color: rgba(16, 185, 129, 0.35); color: var(--ag-ns-ok); }
+.ag-ns-note-box.is-error,
+.ag-ns-note-box[data-tone="error"],
+.ag-ns-note-box[data-tone="danger"] { border-color: rgba(239, 68, 68, 0.35); color: var(--ag-ns-danger); }
+.ag-ns-note-box.is-ok,
+.ag-ns-note-box[data-tone="ok"] { border-color: rgba(16, 185, 129, 0.35); color: var(--ag-ns-ok); }
 
 .ag-ns-toast {
   position: sticky;
@@ -10401,6 +10404,7 @@ svg[hidden] {
         </div>
         <div class="ag-ns-control ag-ns-control-pair">
           <input type="text" id="ag-ns-input-proxyUrl" class="ag-ns-input" data-ag-ns-input="proxyUrl" placeholder="http://127.0.0.1:7897" autocomplete="off" spellcheck="false" />
+          <button type="button" id="ag-ns-btn-fill-system-proxy" class="ag-ns-btn ag-ns-btn-compact" data-i18n="ns.proxyUrl.useSystemProxy" hidden>填入系统代理</button>
           <button type="button" id="ag-ns-btn-test-proxy" class="ag-ns-btn" data-ag-ns-action="testProxy" data-i18n="ns.proxy.test">测试连通性</button>
           <button type="button" id="ag-ns-btn-apply-proxy" class="ag-ns-btn" data-ag-ns-action="applyProxy" data-i18n="ns.proxyUrl.apply">应用</button>
         </div>
@@ -15269,6 +15273,21 @@ svg[hidden] {
               if (applyProxyBtn && !applyProxyBtn.disabled) applyProxyBtn.click();
             }
           });
+          var fillSysProxyBtn = byId(root, 'ag-ns-btn-fill-system-proxy');
+          if (fillSysProxyBtn && !fillSysProxyBtn.__agNsFillSysProxyBound) {
+            fillSysProxyBtn.__agNsFillSysProxyBound = true;
+            fillSysProxyBtn.addEventListener('click', function () {
+              var targetUrl = String(fillSysProxyBtn.dataset?.suggestedProxyUrl || '').trim();
+              if (!targetUrl) return;
+              inp.value = targetUrl;
+              if (typeof cbs.onChange === 'function') {
+                cbs.onChange('proxyUrl', targetUrl, { sourceEl: inp, eventType: 'fillSystemProxy' });
+              }
+              if (typeof container._agNsSyncProxyUrlButtons === 'function') {
+                container._agNsSyncProxyUrlButtons();
+              }
+            });
+          }
         }
         if (key === 'hostInstallPath') {
           inp.addEventListener('input', function () {
@@ -16264,13 +16283,44 @@ svg[hidden] {
       var savedProxyVal = String(status.savedProxyUrl || '').trim();
       var proxyTestBtn = byId(root, 'ag-ns-btn-test-proxy');
       var proxyApplyBtn = byId(root, 'ag-ns-btn-apply-proxy');
+      var proxySwitch = byId(root, 'ag-ns-sw-proxyEnabled');
+      var proxyFillBtn = byId(root, 'ag-ns-btn-fill-system-proxy');
       var isEmptyProxy = curProxyVal.length === 0;
       var proxyBusy = Boolean(status.proxyBusy);
-      var proxyError = status.proxyFeedbackTone === 'error';
+      var pfToneCur = String(status.proxyFeedbackTone || '').trim();
+      var proxyError = pfToneCur === 'error' || pfToneCur === 'danger';
       var proxyAppliedNow = Boolean(!proxyBusy && !isEmptyProxy && status.proxyEnabled && savedProxyVal && curProxyVal === savedProxyVal && !proxyError);
       var emptyHint = nsT('ns.proxyUrl.desc', null, 'Enter a local HTTP or SOCKS5 proxy address');
       var busyHint = nsT('ns.rehydrate.busyHint', null, 'Checking or applying status, please wait');
       var appliedHint = nsT('btn.appliedHint', null, 'Settings are active. Modify any option to apply again.');
+      if (proxySwitch) {
+        var disSwitch = Boolean(proxyBusy || (isEmptyProxy && !status.proxyEnabled));
+        proxySwitch.disabled = disSwitch;
+        var swHitRow = proxySwitch.closest ? proxySwitch.closest('[data-switch-hit-area], .ag-ns-row') : null;
+        if (swHitRow) swHitRow.setAttribute('data-switch-disabled', disSwitch ? 'true' : 'false');
+        if (disSwitch) {
+          var disSwitchText = proxyBusy ? busyHint : emptyHint;
+          proxySwitch.title = disSwitchText;
+          proxySwitch.setAttribute('data-disabled-hint', disSwitchText);
+        } else {
+          proxySwitch.removeAttribute('title');
+          proxySwitch.removeAttribute('data-disabled-hint');
+        }
+      }
+      if (proxyFillBtn) {
+        var suggestedUrl = String(status.suggestedProxyUrl || '').trim();
+        var isSuggestedValid = /^(https?|socks5h?):\/\/\S+$/i.test(suggestedUrl);
+        var showFillBtn = Boolean(isSuggestedValid && suggestedUrl !== curProxyVal);
+        proxyFillBtn.hidden = !showFillBtn;
+        proxyFillBtn.disabled = Boolean(proxyBusy || !showFillBtn);
+        if (showFillBtn) {
+          proxyFillBtn.dataset.suggestedProxyUrl = suggestedUrl;
+          proxyFillBtn.title = suggestedUrl;
+        } else {
+          delete proxyFillBtn.dataset.suggestedProxyUrl;
+          proxyFillBtn.removeAttribute('title');
+        }
+      }
       if (proxyTestBtn) {
         var disTest = Boolean(proxyBusy || isEmptyProxy);
         var disTestText = proxyBusy ? busyHint : emptyHint;
@@ -17121,13 +17171,17 @@ svg[hidden] {
       var pfText = String(status.proxyFeedbackText || '').trim();
       var pfTone = String(status.proxyFeedbackTone || '').trim();
       if (pfText) {
+        var isPfError = pfTone === 'error' || pfTone === 'danger';
+        var isPfOk = pfTone === 'ok';
         proxyFeedbackBox.hidden = false;
         proxyFeedbackBox.textContent = pfText;
         proxyFeedbackBox.setAttribute('data-tone', pfTone || 'info');
+        proxyFeedbackBox.className = 'ag-ns-note-box' + (isPfError ? ' is-error' : (isPfOk ? ' is-ok' : ''));
       } else {
         proxyFeedbackBox.hidden = true;
         proxyFeedbackBox.textContent = '';
         proxyFeedbackBox.removeAttribute('data-tone');
+        proxyFeedbackBox.className = 'ag-ns-note-box';
       }
     }
 

@@ -22,6 +22,7 @@
   const FILE_EXT_HINT_RE = /\.[a-z0-9]{1,8}$/i;
   const AMBIGUOUS_CLIPBOARD_IMG_RE = /^image\.(?:png|jpe?g|webp|gif)$/i;
   const SAFE_CONVERSATION_ID_RE = /^[A-Za-z0-9._-]{4,128}$/;
+  const REMOTE_CONTROL_CID_RE = /^rc~[A-Za-z0-9._-]{1,96}~[A-Za-z0-9._-]{4,96}$/;
   const FULL_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const HEX_32_RE = /^[0-9a-f]{32}$/i;
   const HEX_OR_DASH_ONLY_RE = /^[0-9a-f-]+$/i;
@@ -120,9 +121,15 @@
   const PLAYABLE_VIDEO = /\.(?:mp4|webm|og[gv])$/i;
   const USER_VIDEO_EXT = /\.(?:mp4|webm|og[gv]|mov|m4v|mkv)$/i;
   const OTHER = /\.(?:mp4|webm|og[gv]|heic|heif|tiff?|psd|raw|dng|cr[23]|nef|arw|raf|orf|rw2|mkv|avi|mov|m4v|wmv|flv)$/i;
-  const IMAGE_MIME = /^image\/(?:png|jpeg|webp|gif|svg\+xml|bmp|avif)$/;
+  const IMAGE_MIME = /^image\/(?:png|jpeg|webp|gif|svg\+xml|bmp|avif|x-icon)$/;
   const VIDEO_MIME = /^video\/(?:mp4|webm|ogg|quicktime|x-m4v|x-matroska)$/;
+  const SVG_UNSAFE_RE = /<script\b|javascript:|vbscript:|data:text\/html|\bon[a-z]+\s*=|<foreignObject\b/i;
   const MAX_BYTES = 20 * 1024 * 1024;
+  const MAX_REMOTE_MEDIA_CACHE = 32;
+  const REMOTE_READ_TIMEOUT_MS = 8000;
+  const REMOTE_READ_DIR_TIMEOUT_MS = 5000;
+  const REMOTE_READ_MAX_CHUNKS = 64;
+  const MAX_REMOTE_SIBLINGS = 200;
   const MAX_VIDEO_FILE_BYTES = 500 * 1024 * 1024;
   const MAX_INLINE_VIDEO_BYTES = 100 * 1024 * 1024;
   const MAX_INLINE_URL_BYTES = 256 * 1024 * 1024;
@@ -751,23 +758,43 @@
     return isMeaningfulAlt(raw) ? raw.toLowerCase() : '';
   }
 
+  function decodeCidCandidate(raw) {
+    if (typeof raw !== 'string') return '';
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    if (trimmed.includes('%')) {
+      try {
+        const decoded = decodeURIComponent(trimmed).trim();
+        if (decoded) return decoded;
+      } catch { }
+    }
+    return trimmed;
+  }
+
+  function isRemoteControlConversationId(raw) {
+    const s = String(raw || '').trim();
+    return Boolean(s && !s.includes('..') && REMOTE_CONTROL_CID_RE.test(s));
+  }
+
   function isSafeConversationId(val) {
     if (typeof val !== 'string') return false;
     const s = val.trim();
-    return Boolean(s && SAFE_CONVERSATION_ID_RE.test(s) && !s.includes('..'));
+    if (!s || s.includes('..')) return false;
+    return SAFE_CONVERSATION_ID_RE.test(s) || REMOTE_CONTROL_CID_RE.test(s);
   }
 
   function isTruncatedHexConversationId(val) {
     if (typeof val !== 'string') return false;
     const s = val.trim();
     if (!s) return false;
-    if (FULL_UUID_RE.test(s) || HEX_32_RE.test(s)) return false;
+    if (FULL_UUID_RE.test(s) || HEX_32_RE.test(s) || REMOTE_CONTROL_CID_RE.test(s)) return false;
     return HEX_OR_DASH_ONLY_RE.test(s);
   }
 
   function isUsableConversationId(val, fromUrl = false) {
     if (!isSafeConversationId(val)) return false;
     const s = val.trim();
+    if (isRemoteControlConversationId(s)) return true;
     if (isTruncatedHexConversationId(s)) return false;
     if (fromUrl && !FULL_UUID_RE.test(s) && !HEX_32_RE.test(s) && s.length < 10) return false;
     return true;
@@ -827,8 +854,8 @@
         obj.routeParams?.conversationId
       ];
       for (let i = 0; i < candidates.length; i++) {
-        const c = candidates[i];
-        if (typeof c === 'string' && isUsableConversationId(c, false)) return c.trim();
+        const c = decodeCidCandidate(candidates[i]);
+        if (c && isUsableConversationId(c, false)) return c;
       }
       const strictUuidCandidates = [
         obj.conversation?.id,
@@ -841,15 +868,36 @@
         obj.value?.sessionId
       ];
       for (let i = 0; i < strictUuidCandidates.length; i++) {
-        const u = strictUuidCandidates[i];
-        if (typeof u === 'string' && FULL_UUID_RE.test(u.trim())) return u.trim();
+        const u = decodeCidCandidate(strictUuidCandidates[i]);
+        if (u && (FULL_UUID_RE.test(u) || isRemoteControlConversationId(u))) return u;
       }
       const locPath = typeof obj.location === 'string'
         ? obj.location
         : (typeof obj.location?.pathname === 'string' ? obj.location.pathname : '');
       if (locPath) {
-        const lm = locPath.match(/\/(?:c|conversation|cascade)\/([0-9a-f-]{32,36})(?:\/|$)/i);
-        if (lm && (FULL_UUID_RE.test(lm[1]) || HEX_32_RE.test(lm[1]))) return lm[1].trim();
+        const lm = locPath.match(/\/(?:c|conversation|cascade)\/([^/?#]+)(?:\/|$)/i);
+        if (lm) {
+          let seg = lm[1];
+          try { seg = decodeURIComponent(seg); } catch { }
+          const parts = seg.split('+');
+          for (let i = 0; i < parts.length; i++) {
+            const part = parts[i].trim();
+            if (FULL_UUID_RE.test(part) || HEX_32_RE.test(part) || isRemoteControlConversationId(part)) return part;
+          }
+        }
+      }
+      const locSearch = typeof obj.location === 'string'
+        ? (obj.location.includes('?') ? obj.location.slice(obj.location.indexOf('?')).split('#')[0] : '')
+        : (typeof obj.location?.search === 'string' ? obj.location.search : '');
+      if (locSearch) {
+        try {
+          const sp = new URLSearchParams(locSearch);
+          const qKeys = ['conversationId', 'cascadeId', 'sessionId', 'focused', 'cid'];
+          for (let i = 0; i < qKeys.length; i++) {
+            const qv = decodeCidCandidate(sp.get(qKeys[i]) || '');
+            if (qv && (FULL_UUID_RE.test(qv) || HEX_32_RE.test(qv) || isRemoteControlConversationId(qv))) return qv;
+          }
+        } catch { }
       }
     } catch {  }
     return '';
@@ -860,7 +908,8 @@
     let bareUuid = '';
     const considerBareString = (raw) => {
       if (typeof raw !== 'string') return '';
-      const trimmed = raw.trim();
+      const trimmed = decodeCidCandidate(raw);
+      if (isRemoteControlConversationId(trimmed)) return trimmed;
       if (!FULL_UUID_RE.test(trimmed)) return '';
       if (urlHexPrefix && trimmed.toLowerCase().startsWith(urlHexPrefix)) return trimmed;
       if (!bareUuid) bareUuid = trimmed;
@@ -922,10 +971,22 @@
     if (!el || typeof el.getAttribute !== 'function') return '';
     const attrs = ['data-cascade-id', 'data-conversation-id', 'data-session-id'];
     for (let i = 0; i < attrs.length; i++) {
-      const val = el.getAttribute(attrs[i]) || '';
-      if (isUsableConversationId(val, false)) return val.trim();
+      const val = decodeCidCandidate(el.getAttribute(attrs[i]) || '');
+      if (isUsableConversationId(val, false)) return val;
     }
     return '';
+  }
+
+  function extractUrlConversationIds(rawPathOrHash) {
+    if (typeof rawPathOrHash !== 'string' || !rawPathOrHash) return [];
+    const splitMatch = rawPathOrHash.match(/\/(?:c|conversation|cascade)\/([^/?#]+)(?:\/|$)/i);
+    if (!splitMatch) return [];
+    let rawSegment = splitMatch[1];
+    try { rawSegment = decodeURIComponent(rawSegment); } catch { }
+    return rawSegment
+      .split('+')
+      .map(part => decodeCidCandidate(part))
+      .filter(part => isUsableConversationId(part, true));
   }
 
   function extractConversationIdFromDomOrUrl(node, getConversationId = null) {
@@ -948,45 +1009,57 @@
         const singleCid = readUsableDomConversationIdAttr(allViews[0]);
         if (singleCid) return singleCid;
       }
-      if (typeof location !== 'undefined' && typeof location.pathname === 'string') {
+      if (typeof location !== 'undefined') {
         let focusedId = '';
-        if (typeof location.search === 'string' && location.search) {
+        let queryCid = '';
+        const searchSources = [];
+        if (typeof location.search === 'string' && location.search) searchSources.push(location.search);
+        if (typeof location.hash === 'string' && location.hash.includes('?')) {
+          searchSources.push(location.hash.slice(location.hash.indexOf('?')));
+        }
+        for (let sIdx = 0; sIdx < searchSources.length; sIdx++) {
           try {
-            const sp = new URLSearchParams(location.search);
-            const focusedParam = String(sp.get('focused') || '').trim();
-            if (isUsableConversationId(focusedParam, true)) focusedId = focusedParam;
+            const sp = new URLSearchParams(searchSources[sIdx]);
+            if (!focusedId) {
+              const focusedParam = decodeCidCandidate(sp.get('focused') || '');
+              if (isUsableConversationId(focusedParam, true)) focusedId = focusedParam;
+            }
+            if (!queryCid) {
+              const qKeys = ['conversationId', 'cascadeId', 'sessionId', 'cid'];
+              for (let k = 0; k < qKeys.length; k++) {
+                const qVal = decodeCidCandidate(sp.get(qKeys[k]) || '');
+                if (isUsableConversationId(qVal, true)) {
+                  queryCid = qVal;
+                  break;
+                }
+              }
+            }
           } catch { }
         }
-        const splitMatch = location.pathname.match(/\/(?:c|conversation|cascade)\/([^/?#]+)(?:\/|$)/i);
-        if (splitMatch) {
-          let rawSegment = splitMatch[1];
-          try { rawSegment = decodeURIComponent(rawSegment); } catch { }
-          const urlIds = rawSegment
-            .split('+')
-            .map(part => part.trim())
-            .filter(part => isUsableConversationId(part, true));
-          if (urlIds.length === 1) return urlIds[0];
-          if (urlIds.length >= 2) {
-            const paneIdx = ownView ? allViews.indexOf(ownView) : -1;
-            if (ownView && allViews.length >= 2 && paneIdx >= 0 && paneIdx < urlIds.length) {
-              return urlIds[paneIdx];
-            }
-            if (focusedId) return focusedId;
-            if (paneIdx >= 0 && paneIdx < urlIds.length) return urlIds[paneIdx];
-            if (allViews.length >= 2) {
-              const focusedViewIdx = allViews.findIndex(v => v.getAttribute?.('data-focused') === 'true');
-              if (focusedViewIdx >= 0 && focusedViewIdx < urlIds.length) return urlIds[focusedViewIdx];
-            }
-            return urlIds[0];
+        let urlIds = typeof location.pathname === 'string' ? extractUrlConversationIds(location.pathname) : [];
+        if (!urlIds.length && typeof location.hash === 'string' && location.hash) {
+          urlIds = extractUrlConversationIds(location.hash);
+        }
+        if (urlIds.length === 1) return urlIds[0];
+        if (urlIds.length >= 2) {
+          const paneIdx = ownView ? allViews.indexOf(ownView) : -1;
+          if (ownView && allViews.length >= 2 && paneIdx >= 0 && paneIdx < urlIds.length) {
+            return urlIds[paneIdx];
           }
+          if (focusedId) return focusedId;
+          if (paneIdx >= 0 && paneIdx < urlIds.length) return urlIds[paneIdx];
+          if (allViews.length >= 2) {
+            const focusedViewIdx = allViews.findIndex(v => v.getAttribute?.('data-focused') === 'true');
+            if (focusedViewIdx >= 0 && focusedViewIdx < urlIds.length) return urlIds[focusedViewIdx];
+          }
+          return urlIds[0];
         }
-        if (focusedId) {
-          const inNonFocusedPane = allViews.length > 1 && ownView && ownView.getAttribute?.('data-focused') !== 'true';
-          if (!inNonFocusedPane) return focusedId;
-        }
+        const inNonFocusedPane = allViews.length > 1 && ownView && ownView.getAttribute?.('data-focused') !== 'true';
+        if (focusedId && !inNonFocusedPane) return focusedId;
+        if (queryCid && !inNonFocusedPane) return queryCid;
       }
       if (typeof getConversationId === 'function') {
-        const external = String(getConversationId() || '').trim();
+        const external = decodeCidCandidate(String(getConversationId() || ''));
         if (isUsableConversationId(external, false)) {
           const urlHexPrefix = extractShortUrlHexPrefix();
           const inMultiPaneOtherView = allViews.length > 1 && ownView && ownView.getAttribute?.('data-focused') !== 'true';
@@ -997,6 +1070,526 @@
       }
     } catch {  }
     return '';
+  }
+
+  function extractConversationIdFromNodeFiber(node) {
+    if (!node || typeof node !== 'object') return '';
+    const urlHexPrefix = extractShortUrlHexPrefix();
+    let bareFallback = '';
+    const probe = (startEl, maxDepth) => {
+      let fiber = safeReadFiber(startEl);
+      for (let d = 0; fiber && d < maxDepth; d++) {
+        const hit = extractConversationIdFromFiber(fiber, urlHexPrefix);
+        if (hit && hit.id) {
+          if (hit.confidence === 'named') return hit.id;
+          if (!bareFallback) bareFallback = hit.id;
+        }
+        let next = fiber.return;
+        if (next && next.alternate) next = resolveCurrentFiber(next);
+        fiber = next;
+      }
+      return '';
+    };
+    const fromNode = probe(node, 28);
+    if (fromNode) return fromNode;
+    const convView = node.closest ? node.closest('[data-testid="conversation-view"]') : null;
+    if (convView && convView !== node) {
+      const fromView = probe(convView, 24);
+      if (fromView) return fromView;
+    }
+    return bareFallback;
+  }
+
+  function resolveMediaConversationId(targetNode, fallbackCid = '', getConversationId = null) {
+    const cleanFallback = decodeCidCandidate(fallbackCid);
+    if (isUsableConversationId(cleanFallback, false)) return cleanFallback;
+    const fromDomOrUrl = extractConversationIdFromDomOrUrl(targetNode, getConversationId);
+    if (fromDomOrUrl) return fromDomOrUrl;
+    return extractConversationIdFromNodeFiber(targetNode);
+  }
+
+  function isViewerWindows() {
+    try {
+      const nav = typeof navigator !== 'undefined' ? navigator : rootScope?.navigator;
+      if (!nav) return false;
+      const platform = String(nav.platform || '').toLowerCase();
+      if (platform) return platform.includes('win');
+      const ua = String(nav.userAgent || '').toLowerCase();
+      if (ua) return ua.includes('windows');
+    } catch { }
+    return false;
+  }
+
+  function isCrossOsPathForViewer(rawPath) {
+    if (typeof rawPath !== 'string' || !rawPath) return false;
+    const s = rawPath.trim();
+    const isWinPath = /^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+\\|file:\/\/\/?[A-Za-z](?:%3A|:)[\\/])/i.test(s);
+    const isPosixHomePath = /^(?:file:\/\/)?\/(?:Users|home)\//i.test(s);
+    const viewerWin = isViewerWindows();
+    if (isWinPath && !viewerWin) return true;
+    if (isPosixHomePath && viewerWin) return true;
+    return false;
+  }
+
+  function encodeUriPathPartPreservePct(part) {
+    return String(part || '').replace(/(%[0-9A-Fa-f]{2})|([^A-Za-z0-9\-._~!$&'()*+,;=:@])/gu, (m, pct, ch) => {
+      if (pct) return pct;
+      return encodeURIComponent(ch);
+    });
+  }
+
+  function toLanguageServerFileUri(rawPath) {
+    if (typeof rawPath !== 'string') return '';
+    const raw = rawPath.trim();
+    if (!raw || raw.length > 32768 || /[\0-\x1f\x7f]/.test(raw)) return '';
+    if (/^file:/i.test(raw)) {
+      const normalizedSlash = raw.replace(/\\/g, '/');
+      const fileMatch = normalizedSlash.match(/^file:\/\/([^/?#]*)(\/.*)$/i);
+      if (!fileMatch) return '';
+      let host = fileMatch[1] || '';
+      let pathPart = fileMatch[2] || '';
+      if (/^localhost$/i.test(host)) host = '';
+      if (/^[A-Za-z](?:%3A|:)$/i.test(host)) {
+        pathPart = '/' + host + pathPart;
+        host = '';
+      }
+      const qhIdx = pathPart.search(/[?#]/);
+      if (qhIdx >= 0) {
+        const beforeQh = pathPart.slice(0, qhIdx);
+        if (IMAGE.test(beforeQh) || OTHER.test(beforeQh)) {
+          pathPart = beforeQh;
+        }
+      }
+      const segments = pathPart.split('/').map((seg, idx) => {
+        if (idx === 0 && seg === '') return '';
+        if (idx === 1 && !host && /^[A-Za-z]%3A$/i.test(seg)) {
+          return seg[0] + ':';
+        }
+        return encodeUriPathPartPreservePct(seg);
+      });
+      const joinedPath = segments.join('/');
+      return 'file://' + host + (joinedPath.startsWith('/') ? joinedPath : '/' + joinedPath);
+    }
+    const uncMatch = raw.match(/^\\\\([^\\/]+)\\([^\\/]+)(?:\\(.*))?$/);
+    if (uncMatch) {
+      const server = uncMatch[1];
+      const share = encodeUriPathPartPreservePct(uncMatch[2]);
+      const restRaw = uncMatch[3] || '';
+      const restParts = restRaw ? restRaw.split(/[\\/]/).map(encodeUriPathPartPreservePct) : [];
+      return 'file://' + server + '/' + share + (restParts.length ? '/' + restParts.join('/') : '');
+    }
+    const winMatch = raw.match(/^([A-Za-z]:)[\\/](.*)$/);
+    if (winMatch) {
+      const drive = winMatch[1];
+      const restParts = winMatch[2] ? winMatch[2].split(/[\\/]/).map(encodeUriPathPartPreservePct) : [];
+      return 'file:///' + drive + '/' + restParts.join('/');
+    }
+    if (raw.startsWith('/')) {
+      if (raw.startsWith('//')) return '';
+      const restParts = raw.slice(1).split('/').map(encodeUriPathPartPreservePct);
+      return 'file:///' + restParts.join('/');
+    }
+    return '';
+  }
+
+  function getParentDirFileUri(fileUri) {
+    if (typeof fileUri !== 'string' || !fileUri) return '';
+    const uri = toLanguageServerFileUri(fileUri);
+    if (!uri) return '';
+    if (uri.startsWith('file:///')) {
+      const rest = uri.slice('file:///'.length).replace(/\/+$/, '');
+      if (!rest || /^[A-Za-z]:$/.test(rest)) return '';
+      const lastSlash = rest.lastIndexOf('/');
+      if (lastSlash < 0) return 'file:///';
+      const parent = rest.slice(0, lastSlash);
+      if (/^[A-Za-z]:$/.test(parent)) return 'file:///' + parent + '/';
+      return 'file:///' + parent;
+    }
+    if (uri.startsWith('file://')) {
+      const afterScheme = uri.slice('file://'.length).replace(/\/+$/, '');
+      const parts = afterScheme.split('/');
+      if (parts.length <= 2) return '';
+      return 'file://' + parts.slice(0, -1).join('/');
+    }
+    return '';
+  }
+
+  function getDecodedBasename(uriOrPath) {
+    if (typeof uriOrPath !== 'string' || !uriOrPath) return '';
+    const raw = uriOrPath.trim();
+    if (!raw) return '';
+    if (/^file:/i.test(raw)) {
+      const normalized = toLanguageServerFileUri(raw) || raw;
+      const trimmed = normalized.replace(/\/+$/, '');
+      const idx = trimmed.lastIndexOf('/');
+      const seg = idx >= 0 ? trimmed.slice(idx + 1) : '';
+      if (!seg || /^[A-Za-z]:$/.test(seg)) return '';
+      try { return decodeURIComponent(seg); } catch { return seg; }
+    }
+    const stripped = raw.replace(/[\\/]+$/, '');
+    const parts = stripped.split(/[\\/]/);
+    const last = parts[parts.length - 1] || '';
+    if (/^[A-Za-z]:$/.test(last)) return '';
+    return last;
+  }
+
+  function normalizeUriCompareKey(uri) {
+    if (typeof uri !== 'string' || !uri) return '';
+    const norm = toLanguageServerFileUri(uri) || uri;
+    if (/^file:\/\/\/[A-Za-z]:\//i.test(norm)) {
+      return norm.toLowerCase();
+    }
+    return norm;
+  }
+
+  function getThumbCacheKey(rawPath, cid) {
+    if (!rawPath) return '';
+    if (isRemoteControlConversationId(cid)) {
+      const normUri = toLanguageServerFileUri(rawPath) || rawPath;
+      return cid.trim() + '\0' + normUri;
+    }
+    return rawPath;
+  }
+
+  function decodeBase64ChunkToUint8Array(b64) {
+    if (typeof b64 !== 'string') return null;
+    let s = b64.replace(/\s+/g, '');
+    if (!s) return new Uint8Array(0);
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    if (s.length % 4 === 1) return null;
+    while (s.length % 4 !== 0) s += '=';
+    try {
+      const bin = atob(s);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    } catch {
+      return null;
+    }
+  }
+
+  function encodeUint8ArrayToBase64(bytes) {
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) return '';
+    const CHUNK = 0x8000;
+    const parts = [];
+    for (let i = 0; i < bytes.byteLength; i += CHUNK) {
+      const slice = bytes.subarray(i, Math.min(i + CHUNK, bytes.byteLength));
+      parts.push(String.fromCharCode.apply(null, slice));
+    }
+    return btoa(parts.join(''));
+  }
+
+  function detectRemoteImageMime(bytes, cleanPath) {
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) return '';
+    if (/\.svg$/i.test(String(cleanPath || ''))) {
+      let text = '';
+      try {
+        if (typeof TextDecoder === 'function') {
+          text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+        } else {
+          let s = '';
+          for (let i = 0; i < bytes.byteLength; i++) s += String.fromCharCode(bytes[i]);
+          text = s;
+        }
+      } catch {
+        return '';
+      }
+      const trimmed = text.replace(/^\uFEFF/, '').trim();
+      if (!/<svg(?:[\s/>]|$)/i.test(trimmed)) return '';
+      if (SVG_UNSAFE_RE.test(trimmed)) return '';
+      return 'image/svg+xml';
+    }
+    const len = bytes.byteLength;
+    if (len >= 8
+      && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+      && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) {
+      return 'image/png';
+    }
+    if (len >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+      return 'image/jpeg';
+    }
+    if (len >= 4 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
+      return 'image/gif';
+    }
+    if (len >= 12
+      && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
+      && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+      return 'image/webp';
+    }
+    if (len >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d) {
+      return 'image/bmp';
+    }
+    if (len >= 4 && bytes[0] === 0x00 && bytes[1] === 0x00
+      && (bytes[2] === 0x01 || bytes[2] === 0x02) && bytes[3] === 0x00) {
+      return 'image/x-icon';
+    }
+    if (len >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+      const boxSize = Math.min(len, ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0 || len);
+      const limit = Math.min(len, Math.max(12, Math.min(boxSize, 64)));
+      for (let off = 8; off + 4 <= limit; off += 4) {
+        if (off === 12) continue;
+        if (bytes[off] === 0x61 && bytes[off + 1] === 0x76 && bytes[off + 2] === 0x69
+          && (bytes[off + 3] === 0x66 || bytes[off + 3] === 0x73)) {
+          return 'image/avif';
+        }
+      }
+    }
+    return '';
+  }
+
+  function readLanguageServerCsrfToken() {
+    try {
+      const cfgToken = rootScope?.__APP_CONFIG__?.csrfToken;
+      if (typeof cfgToken === 'string' && cfgToken.trim()) return cfgToken.trim();
+    } catch { }
+    try {
+      const lsToken = rootScope?.localStorage?.getItem?.('agy_session_csrf_token');
+      if (typeof lsToken === 'string' && lsToken.trim()) return lsToken.trim();
+    } catch { }
+    try {
+      const ssToken = rootScope?.sessionStorage?.getItem?.('agy_session_csrf_token');
+      if (typeof ssToken === 'string' && ssToken.trim()) return ssToken.trim();
+    } catch { }
+    return '';
+  }
+
+  function resolveLanguageServerFetch() {
+    try {
+      if (typeof rootScope?.fetch === 'function') return rootScope.fetch.bind(rootScope);
+    } catch { }
+    if (typeof fetch === 'function') return fetch;
+    return null;
+  }
+
+  function resolveLanguageServerRpcUrl(methodName) {
+    const pathPart = '/exa.language_server_pb.LanguageServerService/' + methodName;
+    try {
+      const loc = typeof location !== 'undefined' ? location : rootScope?.location;
+      if (loc && typeof loc.origin === 'string' && /^https?:/i.test(loc.origin)) {
+        return loc.origin + pathPart;
+      }
+    } catch { }
+    return pathPart;
+  }
+
+  function readRemoteMediaCache(cache, key) {
+    if (!cache || !key) return null;
+    const hit = cache.get(key);
+    if (!hit) return null;
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
+  }
+
+  function writeRemoteMediaCache(cache, key, val) {
+    if (!cache || !key || !val?.ok) return;
+    if (cache.has(key)) cache.delete(key);
+    while (cache.size >= MAX_REMOTE_MEDIA_CACHE) {
+      const oldest = cache.keys().next().value;
+      if (oldest === undefined) break;
+      cache.delete(oldest);
+    }
+    cache.set(key, val);
+  }
+
+  const defaultRemoteMediaCacheState = {
+    cache: new Map(),
+    inFlight: new Map()
+  };
+
+  async function readRemoteImageViaLanguageServer(rawPath, conversationId, cacheState = defaultRemoteMediaCacheState) {
+    const cid = decodeCidCandidate(conversationId);
+    if (!isUsableConversationId(cid, false)) return { ok: false, reason: 'unavailable' };
+    const uri = toLanguageServerFileUri(rawPath);
+    if (!uri) return { ok: false, reason: 'invalid_path' };
+    const name = getDecodedBasename(uri) || getDecodedBasename(rawPath);
+    if (!name || !IMAGE.test(name)) return { ok: false, reason: 'unsupported_type' };
+    const fetchFn = resolveLanguageServerFetch();
+    if (typeof fetchFn !== 'function') return { ok: false, reason: 'unavailable' };
+    const store = cacheState || defaultRemoteMediaCacheState;
+    const cacheKey = cid + '\0' + uri;
+    const cached = readRemoteMediaCache(store.cache, cacheKey);
+    if (cached) return cached;
+    if (store.inFlight.has(cacheKey)) return store.inFlight.get(cacheKey);
+    const endpointUrl = resolveLanguageServerRpcUrl('ReadFile');
+    const flight = (async () => {
+      const chunks = [];
+      let totalBytes = 0;
+      let offset = 0;
+      let chunkCount = 0;
+      while (true) {
+        chunkCount += 1;
+        if (chunkCount > REMOTE_READ_MAX_CHUNKS) {
+          return { ok: false, reason: 'too_large', remoteControl: true };
+        }
+        const headers = {
+          'Content-Type': 'application/json',
+          'Connect-Protocol-Version': '1'
+        };
+        const csrf = readLanguageServerCsrfToken();
+        if (csrf) headers['x-codeium-csrf-token'] = csrf;
+        const body = { uri, conversationId: cid, userInitiated: true };
+        if (offset > 0) body.offset = String(offset);
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => { try { controller.abort(); } catch { } }, REMOTE_READ_TIMEOUT_MS) : null;
+        let res;
+        try {
+          res = await fetchFn(endpointUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+            ...(controller ? { signal: controller.signal } : {})
+          });
+        } catch {
+          return { ok: false, reason: 'unavailable', remoteControl: true };
+        } finally {
+          if (timer != null) clearTimeout(timer);
+        }
+        if (!res || !res.ok) return { ok: false, reason: 'unavailable', remoteControl: true };
+        let json;
+        try {
+          json = await res.json();
+        } catch {
+          return { ok: false, reason: 'unavailable', remoteControl: true };
+        }
+        if (!json || typeof json.content !== 'string') {
+          return { ok: false, reason: 'unavailable', remoteControl: true };
+        }
+        const chunkBytes = decodeBase64ChunkToUint8Array(json.content);
+        if (!chunkBytes) return { ok: false, reason: 'corrupt_or_mismatch', remoteControl: true };
+        if (chunkBytes.byteLength === 0) break;
+        totalBytes += chunkBytes.byteLength;
+        if (totalBytes > MAX_BYTES) {
+          return { ok: false, reason: 'too_large', remoteControl: true };
+        }
+        chunks.push(chunkBytes);
+        offset += chunkBytes.byteLength;
+        if (!json.truncated) break;
+      }
+      if (totalBytes <= 0) return { ok: false, reason: 'unavailable', remoteControl: true };
+      const merged = new Uint8Array(totalBytes);
+      let cursor = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        merged.set(chunks[i], cursor);
+        cursor += chunks[i].byteLength;
+      }
+      const mime = detectRemoteImageMime(merged, name);
+      if (!mime) return { ok: false, reason: 'unsupported_type', remoteControl: true };
+      const base64 = encodeUint8ArrayToBase64(merged);
+      if (!base64 || base64.length > MAX_DATA) {
+        return { ok: false, reason: 'too_large', remoteControl: true };
+      }
+      const result = {
+        ok: true,
+        kind: 'image',
+        name,
+        path: rawPath,
+        uri,
+        bytes: totalBytes,
+        mime,
+        base64,
+        remoteControl: true
+      };
+      writeRemoteMediaCache(store.cache, cacheKey, result);
+      return result;
+    })();
+    store.inFlight.set(cacheKey, flight);
+    try {
+      return await flight;
+    } finally {
+      if (store.inFlight.get(cacheKey) === flight) store.inFlight.delete(cacheKey);
+    }
+  }
+
+  async function listRemoteSiblingsViaLanguageServer(rawPath, conversationId) {
+    const cid = decodeCidCandidate(conversationId);
+    if (!isUsableConversationId(cid, false)) return null;
+    const activeUri = toLanguageServerFileUri(rawPath);
+    if (!activeUri) return null;
+    const parentDirUri = getParentDirFileUri(activeUri);
+    if (!parentDirUri) return null;
+    const fetchFn = resolveLanguageServerFetch();
+    if (typeof fetchFn !== 'function') return null;
+    const endpointUrl = resolveLanguageServerRpcUrl('ReadDir');
+    const headers = {
+      'Content-Type': 'application/json',
+      'Connect-Protocol-Version': '1'
+    };
+    const csrf = readLanguageServerCsrfToken();
+    if (csrf) headers['x-codeium-csrf-token'] = csrf;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => { try { controller.abort(); } catch { } }, REMOTE_READ_DIR_TIMEOUT_MS) : null;
+    let res;
+    try {
+      res = await fetchFn(endpointUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ uri: parentDirUri, conversationId: cid, userInitiated: true }),
+        ...(controller ? { signal: controller.signal } : {})
+      });
+    } catch {
+      return null;
+    } finally {
+      if (timer != null) clearTimeout(timer);
+    }
+    if (!res || !res.ok) return null;
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      return null;
+    }
+    const rawEntries = Array.isArray(data?.entries) ? data.entries : null;
+    if (!rawEntries) return null;
+    const filtered = [];
+    const seen = new Set();
+    for (let i = 0; i < rawEntries.length; i++) {
+      const entry = rawEntries[i];
+      if (!entry || typeof entry !== 'object') continue;
+      const ftStr = String(entry.fileType || '').toUpperCase();
+      if (ftStr.includes('DIRECTORY') || entry.fileType === 2 || entry.isDirectory === true) continue;
+      const entryUri = toLanguageServerFileUri(entry.uri);
+      if (!entryUri) continue;
+      const compareKey = normalizeUriCompareKey(entryUri);
+      if (seen.has(compareKey)) continue;
+      const name = getDecodedBasename(entryUri);
+      if (!name || /^[.$]|^~\$/.test(name) || !IMAGE.test(name)) continue;
+      seen.add(compareKey);
+      filtered.push({
+        name,
+        path: entryUri,
+        mediaKind: 'image',
+        conversationId: cid,
+        remoteControl: true
+      });
+    }
+    if (!filtered.length) return null;
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    filtered.sort((a, b) => collator.compare(a.name, b.name));
+    const activeCompareKey = normalizeUriCompareKey(activeUri);
+    const activeName = getDecodedBasename(activeUri) || getDecodedBasename(rawPath);
+    let activeIdx = filtered.findIndex(it => normalizeUriCompareKey(it.path) === activeCompareKey);
+    if (activeIdx < 0 && activeName) {
+      activeIdx = filtered.findIndex(it => it.name === activeName);
+    }
+    if (activeIdx < 0 && activeName) {
+      const lowerActive = activeName.toLowerCase();
+      activeIdx = filtered.findIndex(it => it.name.toLowerCase() === lowerActive);
+    }
+    if (activeIdx < 0) return null;
+    let truncated = false;
+    let items = filtered;
+    if (items.length > MAX_REMOTE_SIBLINGS) {
+      truncated = true;
+      const activeItem = items[activeIdx];
+      if (activeIdx < MAX_REMOTE_SIBLINGS) {
+        items = items.slice(0, MAX_REMOTE_SIBLINGS);
+      } else {
+        items = items.slice(0, MAX_REMOTE_SIBLINGS - 1).concat(activeItem);
+        activeIdx = MAX_REMOTE_SIBLINGS - 1;
+      }
+    }
+    return { ok: true, index: activeIdx, items, truncated };
   }
 
   function deriveMigratedUploadPaths(rawPath, conversationId = '') {
@@ -1869,7 +2462,9 @@
   function reasonMessage(t, data) {
     const reason = data?.reason || data?.errorCode || '';
     switch (reason) {
-      case 'image_too_large': return t('media.tooLarge');
+      case 'image_too_large':
+      case 'too_large': return t('media.tooLarge');
+      case 'unsupported_type': return t('media.unsupported') || t('media.unavailable');
       case 'file_not_found':
       case 'path_not_found': return t('media.notFound') || t('media.unavailable');
       case 'permission_denied': return t('media.permissionDenied') || t('media.unavailable');
@@ -2531,6 +3126,30 @@
     let upgradePausedState = null;
     let upgradeVisListener = null;
     let activeUpgradeProbe = null;
+    let remoteSiblingsAttempted = false;
+    let currentData = null;
+
+    function isRemoteEntryOrData(item, data) {
+      if (data?.remoteControl === true || item?.remoteControl === true) return true;
+      const cid = resolveMediaConversationId(opener, item?.conversationId, helpers?.probeCtx?.getConversationId);
+      return isRemoteControlConversationId(cid);
+    }
+
+    function maybeLoadRemoteSiblings(item, data) {
+      if (!siblings || remoteSiblingsAttempted || disposed || entries.length > 1) return;
+      if (!item?.path || data?.remoteControl !== true || typeof helpers?.listRemoteSiblings !== 'function') return;
+      const cid = resolveMediaConversationId(opener, item.conversationId, helpers?.probeCtx?.getConversationId);
+      if (!isUsableConversationId(cid, false)) return;
+      remoteSiblingsAttempted = true;
+      const targetPath = item.path;
+      void Promise.resolve().then(() => disposed ? null : helpers.listRemoteSiblings(targetPath, cid)).then(result => {
+        if (disposed || !result?.ok || !result.items?.[result.index]) return;
+        entries = result.items;
+        index = result.index;
+        if (result.truncated) progress.title = t('media.limit');
+        updateProgress();
+      }).catch(() => { });
+    }
 
     function clearUpgradeRetry() {
       if (upgradeTimer != null) {
@@ -2550,26 +3169,51 @@
     }
 
     async function readMediaWithMigration(rawPath, conversationId, allowMigration) {
-      if (!rawPath || typeof readMedia !== 'function') return null;
-      let data = null;
-      try {
-        data = await readMedia({ path: rawPath });
-      } catch {
-        data = null;
-      }
-
-      if (allowMigration && shouldTryMigratedDiskPath(data)) {
-        const migratedPaths = deriveMigratedUploadPaths(rawPath, conversationId);
-        for (let i = 0; i < migratedPaths.length; i++) {
-          const migratedPath = migratedPaths[i];
-          if (!migratedPath || migratedPath === rawPath) continue;
+      if (!rawPath) return null;
+      const cid = resolveMediaConversationId(opener, conversationId, helpers?.probeCtx?.getConversationId);
+      const cleanName = getDecodedBasename(rawPath);
+      const isImg = IMAGE.test(cleanName);
+      const canRemote = isImg && typeof helpers?.readRemoteImage === 'function' && isUsableConversationId(cid, false);
+      if (canRemote && isRemoteControlConversationId(cid)) {
+        const remoteData = await helpers.readRemoteImage(rawPath, cid).catch(() => null);
+        if (remoteData?.ok || remoteData?.reason === 'unsupported_type' || remoteData?.reason === 'too_large') {
+          return remoteData;
+        }
+        if (typeof readMedia === 'function') {
           try {
-            const retryData = await readMedia({ path: migratedPath });
-            if (retryData?.ok) {
-              data = retryData;
-              break;
-            }
-          } catch {  }
+            const localFallback = await readMedia({ path: rawPath });
+            if (localFallback?.ok) return localFallback;
+          } catch { }
+        }
+        return remoteData;
+      }
+      let data = null;
+      if (typeof readMedia === 'function') {
+        try {
+          data = await readMedia({ path: rawPath });
+        } catch {
+          data = null;
+        }
+
+        if (allowMigration && shouldTryMigratedDiskPath(data)) {
+          const migratedPaths = deriveMigratedUploadPaths(rawPath, cid);
+          for (let i = 0; i < migratedPaths.length; i++) {
+            const migratedPath = migratedPaths[i];
+            if (!migratedPath || migratedPath === rawPath) continue;
+            try {
+              const retryData = await readMedia({ path: migratedPath });
+              if (retryData?.ok) {
+                data = retryData;
+                break;
+              }
+            } catch {  }
+          }
+        }
+      }
+      if (!data?.ok && !isPermanentDiskError(data) && canRemote) {
+        const remoteData = await helpers.readRemoteImage(rawPath, cid).catch(() => null);
+        if (remoteData?.ok || remoteData?.reason === 'unsupported_type' || remoteData?.reason === 'too_large') {
+          return remoteData;
         }
       }
       return data;
@@ -2691,9 +3335,10 @@
         btn.setAttribute('role', 'listitem');
         btn.title = entry.name || String(i + 1);
         if (i === index) btn.setAttribute('aria-current', 'true');
+        const entryThumbKey = entry.path ? getThumbCacheKey(entry.path, entry.conversationId) : '';
         const cachedSrc = entry.mediaKind === 'video'
-          ? (entry.posterSrc || (entry.path ? readThumbCache(thumbCache, entry.path) : ''))
-          : (entry.src || (entry.path ? readThumbCache(thumbCache, entry.path) : ''));
+          ? (entry.posterSrc || (entryThumbKey ? readThumbCache(thumbCache, entryThumbKey) : ''))
+          : (entry.src || (entryThumbKey ? readThumbCache(thumbCache, entryThumbKey) : ''));
         if (cachedSrc && /^(?:data:image\/|blob:)/i.test(cachedSrc) && !/["'\\\r\n]/.test(cachedSrc)) {
           const thumb = element('span');
           thumb.className = 'ag-fs-thumb';
@@ -2887,7 +3532,8 @@
       panel.append(element('strong', [ext, sizeText(data?.bytes ?? item.bytes)].filter(Boolean).join(' · ')), element('span', why));
       stage.append(panel);
       const hasExternalPath = Boolean(item.path || item.revealPath);
-      external.hidden = !hasExternalPath || (data && !data.ok && data.reason !== 'image_too_large' && data.reason !== 'corrupt_or_mismatch');
+      const isRemote = isRemoteEntryOrData(item, data);
+      external.hidden = isRemote || !hasExternalPath || (data && !data.ok && data.reason !== 'image_too_large' && data.reason !== 'corrupt_or_mismatch');
     }
 
     function show(position) {
@@ -2896,11 +3542,12 @@
       wakeChrome(false);
       index = (position + entries.length) % entries.length;
       const item = entries[index];
+      currentData = null;
       updateProgress();
       title.title = title.textContent = item.name || t('media.preview');
       info.textContent = status.textContent = '';
       hdBadge.hidden = true;
-      external.hidden = !(item.path || item.revealPath);
+      external.hidden = isRemoteEntryOrData(item, null) || !(item.path || item.revealPath);
       stage.textContent = t('common.loading');
       if (item.src && !item.path) return display(item, { ok: true });
 
@@ -2927,8 +3574,10 @@
       clearUpgradeRetry();
       const displayRev = revision;
       let activeData = data;
+      currentData = activeData;
       actionPath = activeData?.uri || item.path || item.revealPath;
       info.textContent = sizeText(activeData?.bytes ?? item.bytes);
+      if (activeData?.remoteControl === true) maybeLoadRemoteSiblings(item, activeData);
       const isLoopbackVideo = activeData?.kind === 'video' && activeData.ok && /^[a-f0-9]{64}$/.test(activeData.ticket)
         && /^http:\/\/127\.0\.0\.1:\d+\/media\/[0-9a-f]{64}$/.test(activeData.url) && activeData.url.endsWith('/' + activeData.ticket);
       const memVideoSrc = item.mediaKind === 'video'
@@ -2958,7 +3607,8 @@
         usedFallback = !(item.hdSource === 'inline-data' || item.hdSource === 'file-capture' || item.hdSource === 'fiber-url');
       }
       if (diskSrc && item.path) {
-        writeThumbCache(thumbCache, item.path, diskSrc);
+        const activeCid = resolveMediaConversationId(opener, item.conversationId, helpers?.probeCtx?.getConversationId);
+        writeThumbCache(thumbCache, getThumbCacheKey(item.path, activeCid), diskSrc);
         if (entries.length > 1) renderFilmstrip();
       }
       if (isLoopbackVideo) {
@@ -2973,7 +3623,7 @@
       const node = element(isVideo ? 'video' : 'img');
       media = node;
       reset();
-      external.hidden = !(item.path || item.revealPath);
+      external.hidden = isRemoteEntryOrData(item, activeData) || !(item.path || item.revealPath);
 
       const applyUpgradedImage = (nextSrc, nextHdSource, nextData, nextPath) => {
         if (disposed || revision !== displayRev || media !== node || !nextSrc) return false;
@@ -3002,10 +3652,11 @@
         }
         if (Number.isFinite(nextData?.bytes)) item.bytes = nextData.bytes;
         if (nextHdSource === 'disk' && actionPath) {
-          writeThumbCache(thumbCache, actionPath, nextSrc);
+          const upgCid = resolveMediaConversationId(opener, item.conversationId, helpers?.probeCtx?.getConversationId);
+          writeThumbCache(thumbCache, getThumbCacheKey(actionPath, upgCid), nextSrc);
           if (entries.length > 1) renderFilmstrip();
         }
-        external.hidden = !(item.path || item.revealPath || actionPath);
+        external.hidden = isRemoteEntryOrData(item, activeData) || !(item.path || item.revealPath || actionPath);
         updateHdBadge(item, false);
         node.src = nextSrc;
         return true;
@@ -3293,9 +3944,10 @@
               item.revealPath = resolvedPath;
               item.hdSource = 'disk';
               if (Number.isFinite(diskData.bytes)) item.bytes = diskData.bytes;
-              writeThumbCache(thumbCache, resolvedPath, nextDiskSrc);
+              const fbCid = resolveMediaConversationId(opener, item.conversationId, helpers?.probeCtx?.getConversationId);
+              writeThumbCache(thumbCache, getThumbCacheKey(resolvedPath, fbCid), nextDiskSrc);
               if (entries.length > 1) renderFilmstrip();
-              external.hidden = !actionPath;
+              external.hidden = isRemoteEntryOrData(item, activeData) || !actionPath;
               updateHdBadge(item, false);
               node.src = nextDiskSrc;
               return;
@@ -3434,7 +4086,10 @@
       if (action === 'rotate') { angle = (angle + 90) % 360; return transform(); }
       if (['reveal', 'open', 'open_with'].includes(action) && !external.hidden) {
         const item = entries[index];
-        const out = action === 'reveal' ? await revealFile(actionPath) : await openFile(actionPath, action === 'open' ? 'default' : action);
+        if (!actionPath || isRemoteEntryOrData(item, currentData)) return;
+        const out = action === 'reveal'
+          ? (typeof revealFile === 'function' ? await revealFile(actionPath) : null)
+          : (typeof openFile === 'function' ? await openFile(actionPath, action === 'open' ? 'default' : action) : null);
         if (!out?.ok && item === entries[index]) status.textContent = reasonMessage(t, out);
         return;
       }
@@ -3709,15 +4364,40 @@
     dialog.showModal();
     stage.focus({ preventScroll: true });
     show(first);
-    if (siblings && typeof options.listSiblings === 'function' && entries[first]?.path) {
+    if (siblings && entries[first]?.path) {
       const path = entries[first].path;
-      void Promise.resolve().then(() => disposed ? null : options.listSiblings({ path })).then(result => {
-        if (disposed || !result?.ok || !result.items?.[result.index]) return;
-        entries = result.items;
-        index = result.index;
-        if (result.truncated) progress.title = t('media.limit');
-        updateProgress();
-      }).catch(() => {  });
+      const firstCid = resolveMediaConversationId(opener, entries[first]?.conversationId, helpers?.probeCtx?.getConversationId);
+      const isRemoteCid = isRemoteControlConversationId(firstCid);
+      const canListRemote = typeof helpers?.listRemoteSiblings === 'function' && isUsableConversationId(firstCid, false);
+      const canListLocal = typeof options.listSiblings === 'function';
+      if (canListRemote || canListLocal) {
+        void Promise.resolve().then(async () => {
+          if (disposed) return null;
+          if (isRemoteCid && canListRemote) {
+            remoteSiblingsAttempted = true;
+            const remoteRes = await helpers.listRemoteSiblings(path, firstCid);
+            if (remoteRes?.ok) return remoteRes;
+            return canListLocal ? options.listSiblings({ path }) : null;
+          }
+          let localRes = null;
+          if (canListLocal) {
+            try { localRes = await options.listSiblings({ path }); } catch { localRes = null; }
+          }
+          if (localRes?.ok) return localRes;
+          if (canListRemote && (isCrossOsPathForViewer(path) || localRes?.reason === 'invalid_path' || localRes?.reason === 'file_not_found' || currentData?.remoteControl === true)) {
+            remoteSiblingsAttempted = true;
+            const remoteRes = await helpers.listRemoteSiblings(path, firstCid);
+            if (remoteRes?.ok) return remoteRes;
+          }
+          return localRes;
+        }).then(result => {
+          if (disposed || !result?.ok || !result.items?.[result.index]) return;
+          entries = result.items;
+          index = result.index;
+          if (result.truncated) progress.title = t('media.limit');
+          updateProgress();
+        }).catch(() => {  });
+      }
     }
     return {
       dispose,
@@ -3949,6 +4629,12 @@
     const toolbars = new Map();
     const thumbCache = new Map();
     const videoPosterCache = new Map();
+    const remoteMediaState = {
+      cache: new Map(),
+      inFlight: new Map()
+    };
+    const readRemoteImage = (rawPath, cid) => readRemoteImageViaLanguageServer(rawPath, cid, remoteMediaState);
+    const listRemoteSiblings = (rawPath, cid) => listRemoteSiblingsViaLanguageServer(rawPath, cid);
     const capturedByFile = new WeakMap();
     const capturedList = [];
     const inlineDataCache = new WeakMap();
@@ -4357,6 +5043,8 @@
     const dialogHelpers = {
       canReadFiles,
       probeCtx,
+      readRemoteImage,
+      listRemoteSiblings,
       resolveMemoryCandidate(cand, displaySrc = '') {
         if (!cand || typeof cand !== 'object' || cand.mediaKind === 'video' || isFailedMemoryCandidate(cand)) return null;
         if (cand.kind === 'inline-data') {
@@ -4513,7 +5201,10 @@
     function previewFile(path, opener) {
       if (!observer || !lightboxEnabled || !canReadFiles()) return;
       const item = localItem(path);
-      if (item) open([item], 0, opener, true);
+      if (!item) return;
+      const cid = resolveMediaConversationId(opener, '', probeCtx.getConversationId);
+      if (cid) item.conversationId = cid;
+      open([item], 0, opener, true);
     }
 
     function openLocalPath(path, opener) {
@@ -4661,7 +5352,7 @@
       return { mediaBox, meta, caption, extUpper };
     }
 
-    function loadThumbnail(target, item, onAspectKnown) {
+    function loadThumbnail(target, item, onAspectKnown, hostNode = null) {
       const { mediaBox, caption, extUpper } = ensureCardSkeleton(target, item);
 
       if (item.mediaKind === 'video') {
@@ -4730,7 +5421,10 @@
         }
       };
       image.onerror = failed;
-      const cached = readThumbCache(thumbCache, item.path);
+      const cid = resolveMediaConversationId(hostNode || target, item.conversationId, probeCtx.getConversationId);
+      if (cid && !item.conversationId) item.conversationId = cid;
+      const thumbKey = getThumbCacheKey(item.path, cid);
+      const cached = readThumbCache(thumbCache, thumbKey);
       if (cached) {
         if (image.getAttribute('src') !== cached) image.src = cached;
         else if (image.complete && image.naturalHeight > 0) {
@@ -4740,11 +5434,28 @@
         return;
       }
       pending.set(target, async () => {
-        const data = await readMedia({ path: item.path }).catch(() => null);
+        let data = null;
+        const remoteFirst = isRemoteControlConversationId(cid) && IMAGE.test(item.name || item.path);
+        if (remoteFirst) {
+          data = await readRemoteImage(item.path, cid).catch(() => null);
+          if (!data?.ok && data?.reason !== 'unsupported_type' && data?.reason !== 'too_large' && typeof readMedia === 'function') {
+            const localFallback = await readMedia({ path: item.path }).catch(() => null);
+            if (localFallback?.ok) data = localFallback;
+          }
+        } else {
+          data = typeof readMedia === 'function' ? await readMedia({ path: item.path }).catch(() => null) : null;
+          if (!data?.ok && !isPermanentDiskError(data) && cid && isUsableConversationId(cid, false) && IMAGE.test(item.name || item.path)
+            && (isCrossOsPathForViewer(item.path) || data?.reason === 'invalid_path' || data?.reason === 'file_not_found')) {
+            const remoteData = await readRemoteImage(item.path, cid).catch(() => null);
+            if (remoteData?.ok || remoteData?.reason === 'unsupported_type' || remoteData?.reason === 'too_large') {
+              data = remoteData;
+            }
+          }
+        }
         if (!image.isConnected || !target.isConnected) return;
         const src = imageSource(data);
         if (src) {
-          writeThumbCache(thumbCache, item.path, src);
+          writeThumbCache(thumbCache, thumbKey, src);
           if (target.dataset.thumbUnloaded === 'true') return;
           image.src = src;
         } else if (caption) caption.textContent = reasonMessage(t, data);
@@ -5504,7 +6215,9 @@
         target.onclick = ev => {
           ev?.preventDefault?.();
           ev?.stopPropagation?.();
-          if (lightboxEnabled) open([item], 0, target, true);
+          const liveCid = resolveMediaConversationId(host, item.conversationId, probeCtx.getConversationId);
+          const openItem = liveCid && !item.conversationId ? { ...item, conversationId: liveCid } : item;
+          if (lightboxEnabled) open([openItem], 0, target, true);
           else if (item.path && typeof options.openFile === 'function') void options.openFile(item.path, 'default');
           else if (item.path && typeof options.revealFile === 'function') void options.revealFile(item.path);
         };
@@ -5516,7 +6229,7 @@
             if (prevAspect != null && Math.abs(aspect - prevAspect) <= 0.02) return;
             aspectByIndex.set(cardIndex, aspect);
             relayout();
-          });
+          }, host);
         };
         targets.set(target, item);
         cardList.push({ target, item });
@@ -5586,17 +6299,21 @@
       const items = [];
       const seen = new Set();
       if (block.isConnected && mode !== 'off' && block.closest(ASSISTANT) && !block.closest(USER)) {
+        const blockCid = resolveMediaConversationId(block, '', probeCtx.getConversationId);
         for (const link of [block, ...block.querySelectorAll(INLINE)]) {
           if (!link.matches(INLINE) || resolveGalleryBlock(link) !== block) continue;
           const item = link.tagName === 'IMG' ? assistantImage(link) : itemForLink(link, true);
           if (!item || seen.has(item.path)) continue;
           if (link.tagName === 'IMG' ? !IMAGE.test(item.name) : (!IMAGE.test(item.name) && !PLAYABLE_VIDEO.test(item.name))) continue;
+          const linkCid = resolveMediaConversationId(link, blockCid, probeCtx.getConversationId);
+          if (isRemoteControlConversationId(linkCid) && item.mediaKind === 'video') continue;
+          if (linkCid) item.conversationId = linkCid;
           seen.add(item.path);
           items.push(item);
         }
       }
       if (previous?.host.isConnected && previous.items.length === items.length
-        && previous.items.every((item, i) => item.path === items[i].path)) return;
+        && previous.items.every((item, i) => item.path === items[i].path && (item.conversationId || '') === (items[i].conversationId || ''))) return;
       previous?.dispose();
       if (items.length) mountGallery(block, items);
     }
@@ -5727,6 +6444,9 @@
           if (treeHit && !treeHit.isDirectory) {
             const mediaItem = localItem(treeHit.rawUri);
             if (mediaItem) {
+              const treeCid = resolveMediaConversationId(treeHit.rowEl || target, '', probeCtx.getConversationId);
+              if ((mediaItem.mediaKind === 'video' || USER_VIDEO_EXT.test(mediaItem.name || '')) && isRemoteControlConversationId(treeCid)) return;
+              if (treeCid) mediaItem.conversationId = treeCid;
               event.preventDefault();
               event.stopImmediatePropagation();
               open([mediaItem], 0, treeHit.rowEl || target, true);
@@ -5744,6 +6464,8 @@
       if (target.tagName === 'IMG') {
         const local = assistantImage(target);
         if (local && canReadFiles()) {
+          const imgCid = resolveMediaConversationId(target, '', probeCtx.getConversationId);
+          if (imgCid) local.conversationId = imgCid;
           event.preventDefault();
           event.stopImmediatePropagation();
           open([local], 0, anchor || target, true);
@@ -5843,6 +6565,9 @@
       if (!link || (!hit && !link.closest(CHAT))) return;
       const item = hit ? localItem(hit.rawUri) : itemForLink(link);
       if (!item) return;
+      const linkCid = resolveMediaConversationId(link, '', probeCtx.getConversationId);
+      if ((item.mediaKind === 'video' || USER_VIDEO_EXT.test(item.name || '')) && isRemoteControlConversationId(linkCid)) return;
+      if (linkCid) item.conversationId = linkCid;
       event.preventDefault();
       event.stopImmediatePropagation();
       open([item], 0, link, true);
@@ -6259,6 +6984,8 @@
       thumbCache.clear();
       thumbCache._totalBytes = 0;
       videoPosterCache.clear();
+      remoteMediaState.cache.clear();
+      remoteMediaState.inFlight.clear();
       pending.clear();
       posterPending.clear();
       cancelPendingMutationSlice();
@@ -6386,9 +7113,17 @@
   rootScope.AGMediaLightbox = {
     LITE_MODE_ATTR,
     LITE_MODE_EVENT_NAMES,
+    REMOTE_CONTROL_CID_RE,
     dialogCss,
     galleryCss,
     createMediaLightbox,
+    isRemoteControlConversationId,
+    isCrossOsPathForViewer,
+    toLanguageServerFileUri,
+    getParentDirFileUri,
+    getDecodedBasename,
+    readRemoteImageViaLanguageServer,
+    listRemoteSiblingsViaLanguageServer,
     extractConversationIdFromDomOrUrl,
     buildThemedShowcaseHtml,
     planGalleryLayout,
