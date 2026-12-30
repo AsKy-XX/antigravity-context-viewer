@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Soru Gezinme Kapsülü",
   "ns.group.panelRescue": "Donma Kurtarma ve Geri Yükleme",
   "ns.viewFilter.searchResults": "Arama Sonuçları",
+  "ns.viewFilter.searchResultsTitle": "Arama Sonuçları",
+  "ns.viewFilter.useHostSearch": "Tüm ayarlar için istemci aramasını kullan…",
   "topbarUpdatePill.label": "Eklenti ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer eklenti güncellemesi v{ver} mevcut (Antigravity IDE değil eklenti güncellemesi · güncellemek için tıklayın)",
   "topbarUpdatePill.dismissAria": "Bu sürüm için hatırlatıcıyı kapat",

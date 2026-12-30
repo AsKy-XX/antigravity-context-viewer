@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "प्रश्न नेविगेशन कैप्सूल",
   "ns.group.panelRescue": "अटकाव बचाव और पुनर्प्राप्ति",
   "ns.viewFilter.searchResults": "खोज परिणाम",
+  "ns.viewFilter.searchResultsTitle": "खोज परिणाम",
+  "ns.viewFilter.useHostSearch": "सभी सेटिंग्स के लिए क्लाइंट खोज उपयोग करें…",
   "topbarUpdatePill.label": "प्लगइन ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer प्लगइन अपडेट v{ver} उपलब्ध है (प्लगइन अपडेट, Antigravity IDE नहीं · देखने या अपडेट करने के लिए क्लिक करें)",
   "topbarUpdatePill.dismissAria": "इस संस्करण के लिए अनुस्मारक खारिज करें",

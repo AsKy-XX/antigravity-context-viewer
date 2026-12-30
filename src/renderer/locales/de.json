@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Fragen-Navigationskapsel",
   "ns.group.panelRescue": "Hänger-Rettung & Wiederherstellung",
   "ns.viewFilter.searchResults": "Suchergebnisse",
+  "ns.viewFilter.searchResultsTitle": "Suchergebnisse",
+  "ns.viewFilter.useHostSearch": "Client-Suche für alle Einstellungen verwenden…",
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer Plugin-Update v{ver} verfügbar (Plugin-Update, nicht Antigravity IDE · zum Aktualisieren klicken)",
   "topbarUpdatePill.dismissAria": "Erinnerung für diese Version ausblenden",

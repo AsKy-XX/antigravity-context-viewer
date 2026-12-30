@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Capsulă de navigare a întrebărilor",
   "ns.group.panelRescue": "Salvare blocaje și recuperare",
   "ns.viewFilter.searchResults": "Rezultate căutare",
+  "ns.viewFilter.searchResultsTitle": "Rezultate căutare",
+  "ns.viewFilter.useHostSearch": "Folosește căutarea clientului pentru toate setările…",
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Actualizare disponibilă pentru pluginul Context Viewer v{ver} (actualizare plugin, nu Antigravity IDE · clic pentru actualizare)",
   "topbarUpdatePill.dismissAria": "Ascunde memento-ul pentru această versiune",

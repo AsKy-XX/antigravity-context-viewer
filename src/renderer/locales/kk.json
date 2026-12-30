@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Сұрақтар бойынша шарлау капсуласы",
   "ns.group.panelRescue": "Қатып қалудан құтқару және қалпына келтіру",
   "ns.viewFilter.searchResults": "Іздеу нәтижелері",
+  "ns.viewFilter.searchResultsTitle": "Іздеу нәтижелері",
+  "ns.viewFilter.useHostSearch": "Барлық баптаулар үшін клиент іздеуін пайдалану…",
   "topbarUpdatePill.label": "Плагин ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer плагинінің v{ver} жаңартуы қолжетімді (Antigravity IDE емес, плагин жаңартуы · көру немесе жаңарту үшін басыңыз)",
   "topbarUpdatePill.dismissAria": "Осы нұсқа туралы еске салғышты жасыру",

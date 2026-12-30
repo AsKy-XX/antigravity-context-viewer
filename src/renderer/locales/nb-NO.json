@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Spørsmålsnavigasjonskapsel",
   "ns.group.panelRescue": "Heng-redning og gjenoppretting",
   "ns.viewFilter.searchResults": "Søkeresultater",
+  "ns.viewFilter.searchResultsTitle": "Søkeresultater",
+  "ns.viewFilter.useHostSearch": "Bruk klientsøket for alle innstillinger…",
   "topbarUpdatePill.label": "Tillegg ↑ {ver}",
   "topbarUpdatePill.tooltip": "Oppdatering for Context Viewer-tillegget v{ver} er tilgjengelig (tilleggsoppdatering, ikke Antigravity IDE · klikk for å oppdatere)",
   "topbarUpdatePill.dismissAria": "Avvis påminnelse for denne versjonen",

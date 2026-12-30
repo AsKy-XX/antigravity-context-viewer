@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Capsule de navigation des questions",
   "ns.group.panelRescue": "Secours en cas de blocage",
   "ns.viewFilter.searchResults": "Résultats de recherche",
+  "ns.viewFilter.searchResultsTitle": "Résultats de recherche",
+  "ns.viewFilter.useHostSearch": "Utiliser la recherche du client pour tous les paramètres…",
   "topbarUpdatePill.label": "Module ↑ {ver}",
   "topbarUpdatePill.tooltip": "Mise à jour du module Context Viewer v{ver} disponible (module uniquement, pas Antigravity IDE · cliquez pour mettre à jour)",
   "topbarUpdatePill.dismissAria": "Ignorer le rappel pour cette version",

@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Kapsuła nawigacji pytań",
   "ns.group.panelRescue": "Ratunek przy zawieszeniu i odzyskiwanie",
   "ns.viewFilter.searchResults": "Wyniki wyszukiwania",
+  "ns.viewFilter.searchResultsTitle": "Wyniki wyszukiwania",
+  "ns.viewFilter.useHostSearch": "Użyj wyszukiwania klienta dla wszystkich ustawień…",
   "topbarUpdatePill.label": "Wtyczka ↑ {ver}",
   "topbarUpdatePill.tooltip": "Dostępna aktualizacja wtyczki Context Viewer v{ver} (aktualizacja wtyczki, nie Antigravity IDE · kliknij, aby zaktualizować)",
   "topbarUpdatePill.dismissAria": "Ukryj przypomnienie dla tej wersji",

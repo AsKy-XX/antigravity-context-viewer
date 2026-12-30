@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "แคปซูลนำทางคำถาม",
   "ns.group.panelRescue": "กู้คืนอาการค้างและการฟื้นตัว",
   "ns.viewFilter.searchResults": "ผลการค้นหา",
+  "ns.viewFilter.searchResultsTitle": "ผลการค้นหา",
+  "ns.viewFilter.useHostSearch": "ใช้ช่องค้นหาของไคลเอนต์สำหรับทุกการตั้งค่า…",
   "topbarUpdatePill.label": "ปลั๊กอิน ↑ {ver}",
   "topbarUpdatePill.tooltip": "มีอัปเดตปลั๊กอิน Context Viewer v{ver} (อัปเดตปลั๊กอิน ไม่ใช่ Antigravity IDE · คลิกเพื่อดูหรืออัปเดต)",
   "topbarUpdatePill.dismissAria": "ปิดการแจ้งเตือนสำหรับเวอร์ชันนี้",

@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "質問ナビゲーションカプセル",
   "ns.group.panelRescue": "フリーズ復旧と回復",
   "ns.viewFilter.searchResults": "検索結果",
+  "ns.viewFilter.searchResultsTitle": "検索結果",
+  "ns.viewFilter.useHostSearch": "クライアント検索ですべての設定を検索…",
   "topbarUpdatePill.label": "プラグイン ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer プラグインの新バージョン v{ver} が利用可能です（IDE 本体ではなくプラグインの更新・クリックして確認または更新）",
   "topbarUpdatePill.dismissAria": "このバージョンの通知を閉じる",

@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "প্রশ্ন নেভিগেশন ক্যাপসুল",
   "ns.group.panelRescue": "আটকে যাওয়া উদ্ধার ও পুনরুদ্ধার",
   "ns.viewFilter.searchResults": "অনুসন্ধানের ফলাফল",
+  "ns.viewFilter.searchResultsTitle": "অনুসন্ধানের ফলাফল",
+  "ns.viewFilter.useHostSearch": "সব সেটিংসের জন্য ক্লায়েন্ট অনুসন্ধান ব্যবহার করুন…",
   "topbarUpdatePill.label": "প্লাগইন ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer প্লাগইনের নতুন সংস্করণ v{ver} উপলব্ধ (এটি প্লাগইন আপডেট, Antigravity IDE নয় · দেখতে বা আপডেট করতে ক্লিক করুন)",
   "topbarUpdatePill.dismissAria": "এই সংস্করণের রিমাইন্ডার বাদ দিন",

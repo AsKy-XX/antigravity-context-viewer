@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Kapsul Navigasi Pertanyaan",
   "ns.group.panelRescue": "Penyelamatan Macet & Pemulihan",
   "ns.viewFilter.searchResults": "Hasil Pencarian",
+  "ns.viewFilter.searchResultsTitle": "Hasil Pencarian",
+  "ns.viewFilter.useHostSearch": "Gunakan pencarian klien untuk semua pengaturan…",
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Pembaruan plugin Context Viewer v{ver} tersedia (pembaruan plugin, bukan Antigravity IDE · klik untuk memperbarui)",
   "topbarUpdatePill.dismissAria": "Abaikan pengingat untuk versi ini",

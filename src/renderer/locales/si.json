@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "ප්‍රශ්න සංචලන කැප්සියුලය",
   "ns.group.panelRescue": "හිරවීම් මුදාගැනීම සහ ප්‍රතිසාධනය",
   "ns.viewFilter.searchResults": "සෙවුම් ප්‍රතිඵල",
+  "ns.viewFilter.searchResultsTitle": "සෙවුම් ප්‍රතිඵල",
+  "ns.viewFilter.useHostSearch": "සියලු සැකසුම් සඳහා සේවාදායක සෙවුම භාවිත කරන්න…",
   "topbarUpdatePill.label": "ප්ලගිනය ↑ {ver}",
   "topbarUpdatePill.tooltip": "Context Viewer ප්ලගින යාවත්කාලීනය v{ver} ලබා ගත හැක (Antigravity IDE නොව ප්ලගින යාවත්කාලීනයකි · යාවත්කාලීන කිරීමට ක්ලික් කරන්න)",
   "topbarUpdatePill.dismissAria": "මෙම අනුවාදය සඳහා මතක් කිරීම ඉවත් කරන්න",

@@ -6554,6 +6554,8 @@ const PANEL_I18N = {
   'ns.group.questionNav': { 'zh-CN': "提问导航悬浮条", 'zh-TW': "提問導覽懸浮條", en: "Question Navigation Capsule" },
   'ns.group.panelRescue': { 'zh-CN': "卡死救援与恢复", 'zh-TW': "卡死救援與恢復", en: "Stall Rescue & Recovery" },
   'ns.viewFilter.searchResults': { 'zh-CN': "搜索结果", 'zh-TW': "搜尋結果", en: "Search Results" },
+  'ns.viewFilter.searchResultsTitle': { 'zh-CN': "搜索结果", 'zh-TW': "搜尋結果", en: "Search Results" },
+  'ns.viewFilter.useHostSearch': { 'zh-CN': "使用左侧客户端搜索全部设置…", 'zh-TW': "使用左側用戶端搜尋全部設定…", en: "Use client search for all settings…" },
   'topbarUpdatePill.label': { 'zh-CN': "插件 ↑ {ver}", 'zh-TW': "外掛 ↑ {ver}", en: "ACV ↑ {ver}" },
   'topbarUpdatePill.tooltip': { 'zh-CN': "Context Viewer 插件发现新版本 v{ver}（非客户端更新 · 点击查看或更新）", 'zh-TW': "Context Viewer 外掛發現新版本 v{ver}（非用戶端更新 · 點擊查看或更新）", en: "Context Viewer plugin update v{ver} available (plugin update, not Antigravity IDE · click to update)" },
   'topbarUpdatePill.dismissAria': { 'zh-CN': "忽略此版本提醒", 'zh-TW': "忽略此版本提醒", en: "Dismiss reminder for this version" },

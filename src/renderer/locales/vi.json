@@ -9126,6 +9126,8 @@
   "ns.group.questionNav": "Thanh điều hướng câu hỏi",
   "ns.group.panelRescue": "Cứu hộ treo & Khôi phục",
   "ns.viewFilter.searchResults": "Kết quả tìm kiếm",
+  "ns.viewFilter.searchResultsTitle": "Kết quả tìm kiếm",
+  "ns.viewFilter.useHostSearch": "Dùng tìm kiếm của ứng dụng cho mọi cài đặt…",
   "topbarUpdatePill.label": "Plugin ↑ {ver}",
   "topbarUpdatePill.tooltip": "Có bản cập nhật plugin Context Viewer v{ver} (cập nhật plugin, không phải Antigravity IDE · nhấp để xem hoặc cập nhật)",
   "topbarUpdatePill.dismissAria": "Bỏ qua nhắc nhở cho phiên bản này",
