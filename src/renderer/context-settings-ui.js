@@ -33,6 +33,8 @@ const {
   getPluginSettingsSearchIndexCacheStats,
   clearPluginSettingsSearchIndexCacheForTest,
   matchPluginSettingsSearch,
+  resolveHostSearchGuidedPillTarget,
+  focusHostNativeSettingsSearch,
   SETTING_SINCE_VERSIONS,
   SETTING_ROW_SINCE_VERSIONS,
   normalizeSettingVersion,
@@ -13838,6 +13840,74 @@ input[type="range"].ag-cg-range:disabled,
     return hostSearchInp;
   }
 
+  function resolveHostSearchGuidedPillTarget(hostSearchInp) {
+    if (!hostSearchInp || hostSearchInp.nodeType !== 1) return hostSearchInp || null;
+    var winRef = hostSearchInp.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+    var readComputed = function (el) {
+      if (!el || el.nodeType !== 1) return null;
+      try {
+        if (winRef && typeof winRef.getComputedStyle === 'function') return winRef.getComputedStyle(el);
+        if (typeof getComputedStyle === 'function') return getComputedStyle(el);
+      } catch { }
+      return null;
+    };
+    var isStopBoundary = function (el) {
+      if (!el || el.nodeType !== 1) return true;
+      var tag = String(el.tagName || '').toUpperCase();
+      if (tag === 'ASIDE' || tag === 'NAV' || tag === 'BODY' || tag === 'HTML') return true;
+      if (typeof el.getAttribute === 'function') {
+        if (el.getAttribute('data-testid') === 'settings-sidebar' || el.getAttribute('role') === 'dialog') {
+          return true;
+        }
+      }
+      var rectH = 0;
+      if (typeof el.getBoundingClientRect === 'function') {
+        try {
+          var rect = el.getBoundingClientRect();
+          rectH = rect && Number.isFinite(rect.height) ? rect.height : 0;
+        } catch { }
+      }
+      if (rectH > 56) return true;
+      if (tag === 'FORM' && (rectH > 48 || Number(el.childElementCount) > 4)) return true;
+      if (typeof el.querySelector === 'function') {
+        try {
+          if (el.querySelector('[data-testid="settings-search-results"], button[id^="settings-nav-item-"]')) {
+            return true;
+          }
+        } catch { }
+      }
+      return false;
+    };
+    var inpCs = readComputed(hostSearchInp);
+    var inpRadius = parseFloat(inpCs?.borderTopLeftRadius || '0') || 0;
+    var inpBorderW = parseFloat(inpCs?.borderTopWidth || '0') || 0;
+    var cur = hostSearchInp.parentElement;
+    if (inpRadius >= 4 && inpBorderW > 0) {
+      if (inpRadius < 12) {
+        for (var d = 0; cur && d < 3; d += 1, cur = cur.parentElement) {
+          if (isStopBoundary(cur)) break;
+          var ancCs = readComputed(cur);
+          var ancRadius = parseFloat(ancCs?.borderTopLeftRadius || '0') || 0;
+          if (ancRadius >= 12) return cur;
+        }
+      }
+      return hostSearchInp;
+    }
+    for (var depth = 0; cur && depth < 3; depth += 1, cur = cur.parentElement) {
+      if (isStopBoundary(cur)) break;
+      var cs = readComputed(cur);
+      var curRadius = parseFloat(cs?.borderTopLeftRadius || '0') || 0;
+      var curBorderW = parseFloat(cs?.borderTopWidth || '0') || 0;
+      var rawCls = typeof cur.getAttribute === 'function'
+        ? String(cur.getAttribute('class') || cur.className || '')
+        : String(cur.className || '');
+      if (curRadius >= 4 || (inpRadius < 4 && curBorderW > 0) || /\brounded/i.test(rawCls)) {
+        return cur;
+      }
+    }
+    return hostSearchInp;
+  }
+
   function focusHostNativeSettingsSearch(root, container) {
     var targetContainer = container || byId(root, 'ag-ns-root');
     var docRef = targetContainer?.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -13856,11 +13926,26 @@ input[type="range"].ag-cg-range:disabled,
     try { hostSearchInp.select?.(); } catch { }
     try {
       hostSearchInp.setAttribute?.('data-ag-hs-search-guided', 'true');
-      if (hostSearchInp._agHsGuideTimer) clearTimeout(hostSearchInp._agHsGuideTimer);
+      var pillTarget = resolveHostSearchGuidedPillTarget(hostSearchInp) || hostSearchInp;
+      if (hostSearchInp._agHsGuidePillEl && hostSearchInp._agHsGuidePillEl !== pillTarget) {
+        try { hostSearchInp._agHsGuidePillEl.removeAttribute?.('data-ag-hs-search-guided-pill'); } catch { }
+      }
+      var nextPhase = pillTarget._agHsGuidePhase === 'a' ? 'b' : 'a';
+      pillTarget._agHsGuidePhase = nextPhase;
+      pillTarget.setAttribute?.('data-ag-hs-search-guided-pill', nextPhase);
+      hostSearchInp._agHsGuidePillEl = pillTarget;
+      if (hostSearchInp._agHsGuideTimer) {
+        clearTimeout(hostSearchInp._agHsGuideTimer);
+        hostSearchInp._agHsGuideTimer = null;
+      }
       hostSearchInp._agHsGuideTimer = setTimeout(function () {
         hostSearchInp._agHsGuideTimer = null;
         try { hostSearchInp.removeAttribute?.('data-ag-hs-search-guided'); } catch { }
-      }, 950);
+        try { pillTarget.removeAttribute?.('data-ag-hs-search-guided-pill'); } catch { }
+        if (hostSearchInp._agHsGuidePillEl === pillTarget) {
+          hostSearchInp._agHsGuidePillEl = null;
+        }
+      }, 650);
       if (hostSearchInp._agHsGuideTimer && typeof hostSearchInp._agHsGuideTimer.unref === 'function') {
         hostSearchInp._agHsGuideTimer.unref();
       }
@@ -27382,6 +27467,8 @@ input[type="range"].ag-cg-range:disabled,
     getPluginSettingsSearchIndexCacheStats,
     clearPluginSettingsSearchIndexCacheForTest,
     matchPluginSettingsSearch,
+    resolveHostSearchGuidedPillTarget,
+    focusHostNativeSettingsSearch,
     SETTING_SINCE_VERSIONS,
     SETTING_ROW_SINCE_VERSIONS,
     normalizeSettingVersion,
@@ -27439,6 +27526,8 @@ if (typeof module !== 'undefined' && module.exports) {
     getPluginSettingsSearchIndexCacheStats,
     clearPluginSettingsSearchIndexCacheForTest,
     matchPluginSettingsSearch,
+    resolveHostSearchGuidedPillTarget,
+    focusHostNativeSettingsSearch,
     SETTING_SINCE_VERSIONS,
     SETTING_ROW_SINCE_VERSIONS,
     normalizeSettingVersion,
