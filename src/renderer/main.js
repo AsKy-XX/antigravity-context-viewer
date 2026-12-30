@@ -350,6 +350,7 @@
   let sessionFourViewsCtrl = null;
   let sessionBatchUiCtrl = null;
   let sessionRehomeUiCtrl = null;
+  let sidebarFoldersUiCtrl = null;
   let sessionStorageUiCtrl = null;
   let cmdPaletteNavUiCtrl = null;
   try {
@@ -8189,6 +8190,7 @@
     '/session-bookmarks-action': 'sessionBookmarksAction',
     '/skills-manager-action': 'skillsManagerAction',
     '/sidebar-decorations-action': 'sidebarDecorationsAction',
+    '/sidebar-folders-action': 'sidebarFoldersAction',
     '/request-annotations': 'requestAnnotations',
     '/code-snippet-open-editor': 'openCodeSnippetInEditor'
   });
@@ -56260,6 +56262,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   /* @INSERT_MEDIA_LIGHTBOX_MODULE */
   /* @INSERT_SIDEBAR_STATUS_MODULE */
   /* @INSERT_SIDEBAR_RECENT_MODULE */
+  /* @INSERT_SIDEBAR_FOLDERS_MODULE */
   /* @INSERT_CODE_BLOCK_COLLAPSE_MODULE */
   /* @INSERT_WORK_STEPS_TRANSLATOR_MODULE */
   const COMPOSER_GLOW_MOD = (typeof globalThis !== 'undefined' && globalThis.AGComposerGlow)
@@ -87194,6 +87197,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           if (switchedScopeKey) quotaState.accountScopeKey = switchedScopeKey;
         }
         try { sidebarRecentCtrl?.setAccountScopeKey?.(switchedScopeKey || ''); } catch { }
+        try { sidebarFoldersUiCtrl?.setAccountScopeKey?.(switchedScopeKey || ''); } catch { }
         const postSwitchOverview = out.overview || null;
         const postSwitchActiveAcc = Array.isArray(postSwitchOverview?.accounts)
           ? postSwitchOverview.accounts.find(a => a && a.isActive)
@@ -91330,10 +91334,21 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       }
       try { sessionBatchUiCtrl?.dispose?.(); } catch { }
       try { sessionRehomeUiCtrl?.dispose?.(); } catch { }
+      try { sidebarFoldersUiCtrl?.dispose?.(); } catch { }
+      try {
+        if (typeof window !== 'undefined' && window.__agSidebarFoldersCtrl && window.__agSidebarFoldersCtrl !== sidebarFoldersUiCtrl) {
+          window.__agSidebarFoldersCtrl.dispose?.();
+        }
+        if (typeof window !== 'undefined') {
+          window.__agSidebarFoldersCtrl = null;
+          window.__agSetSidebarFoldersCtrl = null;
+        }
+      } catch { }
       try { sessionStorageUiCtrl?.dispose?.(); } catch { }
       try { cmdPaletteNavUiCtrl?.dispose?.(); } catch { }
       sessionBatchUiCtrl = null;
       sessionRehomeUiCtrl = null;
+      sidebarFoldersUiCtrl = null;
       sessionStorageUiCtrl = null;
       cmdPaletteNavUiCtrl = null;
     };
@@ -91533,6 +91548,51 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         }
       } catch { }
       try {
+        if (!sidebarFoldersUiCtrl && typeof globalThis.AGSidebarFolders?.createSidebarFoldersController === 'function') {
+          const invokeFoldersSingleDispatch = async (payload = {}) => {
+            const apiObj = typeof window !== 'undefined' ? window.contextMeterAPI : null;
+            if (typeof apiObj?.sidebarFoldersAction === 'function') {
+              return await apiObj.sidebarFoldersAction(payload || {});
+            }
+            if (typeof hasLiveHttpBridge === 'function' && hasLiveHttpBridge() && typeof postLiveHttpEndpoint === 'function') {
+              return await postLiveHttpEndpoint('/sidebar-folders-action', payload || {});
+            }
+            if (typeof invokeHostTransport === 'function') {
+              return await invokeHostTransport('/sidebar-folders-action', payload || {});
+            }
+            return { ok: false, error: 'backend_unavailable' };
+          };
+          const sfOpts = {
+            document,
+            window: typeof window !== 'undefined' ? window : null,
+            getTheme: getThemeFn,
+            getLang: getLangFn,
+            enabled: true,
+            getAccountScopeKey: () => resolveSidebarDecorationAccountScopeKey(),
+            getCurrentSessionId: () => resolveLiveStorageSessionId() || state.route || '',
+            getArchivedSessionIds: () => resolveKnownArchivedSessionIds(),
+            getQuarantinedSessionIds: () => resolveQuarantinedSessionIds(),
+            invokeAction: invokeFoldersSingleDispatch,
+            onOpenRehome: (sid, _title, opts) => {
+              if (sessionRehomeUiCtrl && typeof sessionRehomeUiCtrl.openRehomeModal === 'function') {
+                return sessionRehomeUiCtrl.openRehomeModal(sid, opts || {});
+              }
+              return null;
+            }
+          };
+          sidebarFoldersUiCtrl = globalThis.AGSidebarFolders.createSidebarFoldersController(sfOpts);
+          if (typeof window !== 'undefined') {
+            window.__agSidebarFoldersOptions = sfOpts;
+            window.__agSidebarFoldersCtrl = sidebarFoldersUiCtrl;
+            window.__agSetSidebarFoldersCtrl = (nextCtrl) => {
+              sidebarFoldersUiCtrl = nextCtrl || null;
+              window.__agSidebarFoldersCtrl = sidebarFoldersUiCtrl;
+            };
+          }
+          sidebarFoldersUiCtrl.mount();
+        }
+      } catch { }
+      try {
         if (!sessionStorageUiCtrl && typeof globalThis.__AGSessionStorageUi?.createSessionStorageUiController === 'function') {
           let cachedHostSummariesObj = null;
           let cachedHostSummariesAtMs = 0;
@@ -91608,6 +91668,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           const refreshSidebarQuarantineConsumers = () => {
             try { sidebarRecentCtrl?.refresh?.(); } catch { }
             try { sidebarStatusCtrl?.refresh?.(); } catch { }
+            try { sidebarFoldersUiCtrl?.refresh?.(); } catch { }
           };
 
           const applyOptimisticLifecycleDeltaToHost = (delta = {}, applyOpts = {}) => {

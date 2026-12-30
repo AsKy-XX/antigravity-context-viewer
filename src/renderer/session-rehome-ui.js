@@ -1177,10 +1177,14 @@
       if (disposed || !activeState || openSeq !== modalOpenSeq) return { ok: false, error: 'disposed' };
       activeState.loadingProjects = false;
       activeState.projects = Array.isArray(projRes?.projects) ? projRes.projects : [];
+      const explicitTargetRequested = Boolean(String(openOpts.targetProjectId || '').trim());
       if (activeState.selectedProjectId && !activeState.projects.some((p) => p.id === activeState.selectedProjectId)) {
         activeState.selectedProjectId = '';
+        if (explicitTargetRequested) {
+          activeState.error = 'Target project is unavailable for migration.';
+        }
       }
-      if (!activeState.selectedProjectId && activeState.projects.length > 0) {
+      if (!explicitTargetRequested && !activeState.selectedProjectId && activeState.projects.length > 0) {
         const firstReal = activeState.projects.find((p) => !p.isOutsideOfProject) || activeState.projects[0];
         activeState.selectedProjectId = firstReal ? firstReal.id : '';
       }

@@ -565,6 +565,7 @@ const TEST_FILES = [
   'tests/meter-star-guide-overlap-and-safety.test.js',
   'tests/meter-w53-pr584-audit-fixes.test.js',
   'tests/meter-sidebar-decorations-persistence-and-gc.test.js',
+  'tests/meter-sidebar-folders.test.js',
   'tests/meter-w53-pr585-audit-fixes.test.js',
   'tests/meter-rehydrate-v2.test.js',
   'tests/meter-w53-pr587-audit-fixes.test.js',

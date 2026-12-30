@@ -177,6 +177,7 @@ export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/session-bookmarks-action',
   '/skills-manager-action',
   '/sidebar-decorations-action',
+  '/sidebar-folders-action',
   '/config-backup-export',
   '/config-backup-preview',
   '/config-backup-import',

@@ -512,6 +512,7 @@
       if (row.getAttribute('data-ag-sb-filtered-out') === 'true') return false;
       if (row.getAttribute('data-ag-filtered-out') === 'true') return false;
       if (row.getAttribute('data-ag-quarantined-hidden') === 'true') return false;
+      if (row.getAttribute('data-ag-sf-filed') === 'true') return false;
       if (row.getAttribute('data-ag-batch-deleted') === 'true') return false;
       if (row.getAttribute('aria-hidden') === 'true') return false;
       if (row.getAttribute('data-ag-sb-covered') === 'true') return false;
@@ -2229,6 +2230,7 @@
       if (!alreadyRegistered && canRegister) {
         const onRowClick = (ev) => {
           if (!selectionMode) return;
+          if (!isRowVisibleInCurrentFilter(row)) return;
           const rawTarget = ev?.target;
           const target = rawTarget && rawTarget.nodeType === 3 ? rawTarget.parentElement : rawTarget;
           if (target && typeof target.closest === 'function') {
