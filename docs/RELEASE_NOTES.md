@@ -1,46 +1,60 @@
-# v1.2.32
+# v1.2.33
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.32_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.32_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.32_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.32.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.33_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.33_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.33_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.33.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **支持删除已保存自定义模型提供商与清理官方预设配置及密钥 (`#657`)**. 在设置页模型提供方工具栏为已保存的自定义提供商新增 32 语种 `删除提供商` 按钮、为已保存的官方预设 (`OpenAI` / `DeepSeek` / `Claude`) 新增 `清除配置与密钥` 按钮, 自动回收主模型与多档思考 `levelSlots` 槽位、清除子代理模型路由中的已删提供商引用、在底栏展示明确的待应用提醒, 点击应用后将 `context-viewer-models.json` 中的提供商条目、地址、自定义请求头与 API Key 永久清除.
-- **修复 Windows PowerShell 5.1 兜底打开外链在 `DETACHED_PROCESS` 下静默退出 (`#658`, 感谢 `@wlkaqw`)**. 将 `lib/meter-accounts.js` 中 `spawnPowerShellFallback()` 由 `detached: true` 切换为 `detached: false`, 同时保留 `windowsHide: true`、`stdio: 'ignore'`、`AG_OPEN_URL` 环境变量透传与 `unref()`, 确保在 `rundll32.exe` 失败时 Windows 仍可稳定唤起默认浏览器, 继续优化.
+- **修复额度倒计时悬停弹出额外白色原生提示框并闪烁 (`#659`, 感谢 `@TimeseekerKK`)**. 移除额度面板倒计时表盘及概览额度行自定义浮层上重复的原生 `title` 属性, 无自定义浮层时按需保留回退提示并持续通过 `aria-label` 提供无障碍信息, 持续悬停与每秒刷新期间仅展示深色自定义提示框, 不再闪现浏览器原生白色提示框.
+- **修复桌面端通过 Remote Control 查看配对远程设备对话时图片无法预览 (`#660`, 感谢 `@huaqian888`)**. 放行并识别 `rc~<instanceId>~<uuid>` 配对远程会话 ID (覆盖 URL 路由、DOM 属性与分屏 React Fiber 上下文), 在识别到远程会话或跨操作系统路径时通过本机 `language_server` 的 `LanguageServerService/ReadFile` (含 `offset` 分块拼接与 SVG 安全过滤) 与 `ReadDir` 拉取远端图片及同目录相册, 修复跨设备内联图片卡片与全屏灯箱提示「暂时无法预览或完成操作」的问题.
+- **修复 Windows 下运行中应用「免 TUN 代理」被 `app.asar` 占用失败、草稿回滚与旧测试状态残留 (`#661`, 感谢 `@China-xiaoluo`)**. 应用免 TUN 代理时先持久化 `modules.json`, 检测到 Windows 下 `app.asar` 被运行中的宿主占用时自动转为退出后延迟补丁 (`pending-asar-update`) 并给出明确重启提示; 仅保存成功后强制回刷输入框, 失败时保留用户输入草稿; 修改代理地址即清空旧测试状态并按目标 URL 绑定展示、统一开关说明与反馈框优先级及 `error` / `danger` 错误态, 空地址时禁用启用开关避免静默回退旧地址, 并在检测到系统代理不一致时新增 32 语种 `填入系统代理` 一键填入按钮, 继续优化.
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者以及本次贡献修复的 `@wlkaqw`.
+- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者以及本次反馈定位问题的 `@TimeseekerKK`、`@huaqian888` 与 `@China-xiaoluo`.
 
 </details>
 
-<details id="v1232-en">
+<details id="v1233-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.32_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.32_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.32_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.32.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.33_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.33_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.33_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.33.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Delete Saved Custom Model Providers & Purge Saved Preset Configs/API Keys (`#657`)**. Added 32-locale `Delete Provider` action for saved custom providers and `Clear Config & Key` for saved official presets (`OpenAI` / `DeepSeek` / `Claude`), automatically retiring saved primary and multi-level thinking `levelSlots`, scrubbing deleted provider references from Subagent Model Routing, showing a clear pending-apply footer notice, and completely purging provider endpoints, custom headers, and API keys from `context-viewer-models.json` upon applying.
-- **Fix Windows PowerShell 5.1 Fallback URL Opener Silent Exit Under `DETACHED_PROCESS` (`#658`, thanks `@wlkaqw`)**. Switched `spawnPowerShellFallback()` in `lib/meter-accounts.js` from `detached: true` to `detached: false` while preserving `windowsHide: true`, `stdio: 'ignore'`, `AG_OPEN_URL` environment variable passing, and `unref()`, ensuring browser launch succeeds reliably when `rundll32.exe` fails on Windows, with continued optimizations.
+- **Fix Flickering Extra White Native Tooltip When Hovering Quota Countdowns (`#659`, thanks `@TimeseekerKK`)**. Removed duplicate native `title` attributes on Quota Board countdown dials and compact Overview quota rows whenever custom hover tooltips are active while preserving fallback titles and `aria-label` accessibility text, preventing browser white tooltips from flashing over the dark custom tooltip during 1s countdown ticks.
+- **Fix Remote Control Paired-Device Inline & Lightbox Image Preview (`#660`, thanks `@huaqian888`)**. Recognized `rc~<instanceId>~<uuid>` paired Remote Control conversation IDs across URL routes, DOM attributes, and split-pane React Fiber context, and proxied remote images and directory listings via local `language_server` `LanguageServerService/ReadFile` (with chunked `offset` assembly and SVG safety filtering) and `ReadDir`, resolving preview failures across cross-platform Remote Control sessions.
+- **Fix Windows Running-Host `app.asar` Lock on No-TUN Proxy Apply, Draft Rollback & Stale Test State (`#661`, thanks `@China-xiaoluo`)**. Persisted `modules.json` first and automatically staged a deferred `pending-asar-update` patch when Windows `app.asar` is locked by the running host; limited `forceProxySync` to successful saves so errors preserve the user's draft URL; bound connectivity test results to their target URL and cleared stale results on input edits; unified description/feedback precedence and `error`/`danger` states; blocked enabling with an empty input instead of silently probing stale saved URLs; and added a 32-locale one-click `Use System Proxy` fill button when the detected system proxy differs, with continued optimizations.
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and `@wlkaqw` for this release's fix.
+- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and `@TimeseekerKK`, `@huaqian888`, and `@China-xiaoluo` for reporting and diagnosing these issues.
 
 </details>
+
+## v1.2.33 - 2026-12-30
+
+### 简体中文
+- 修复额度倒计时悬停弹出额外白色原生提示框并闪烁 (`#659`, 感谢 `@TimeseekerKK`). 移除额度面板倒计时表盘及概览额度行自定义浮层上重复的原生 `title` 属性并保留 `aria-label`, 持续悬停与每秒刷新期间仅展示深色自定义提示框.
+- 修复桌面端通过 Remote Control 查看配对远程设备对话时图片无法预览 (`#660`, 感谢 `@huaqian888`). 放行 `rc~<instanceId>~<uuid>` 远程会话 ID, 检测到远程会话或跨平台路径时通过本机 `language_server` 的 `LanguageServerService/ReadFile` 与 `ReadDir` 加载远端图片及同目录相册, 修复内联卡片与全屏灯箱预览失败.
+- 修复 Windows 下运行中应用「免 TUN 代理」被 `app.asar` 占用失败、草稿回滚与旧测试状态残留 (`#661`, 感谢 `@China-xiaoluo`). 应用代理时先写入 `modules.json` 并在 Windows `app.asar` 被占用时自动暂存退出后延迟补丁, 失败时保留输入草稿、修改地址即清旧测试结果并绑定目标 URL、统一反馈优先级与错误态、空输入阻止回退旧地址, 并新增 32 语种 `填入系统代理` 一键填入按钮, 继续优化.
+
+### English
+- Fix flickering extra white native tooltip when hovering quota countdowns (`#659`, thanks `@TimeseekerKK`). Removed duplicate native `title` attributes on Quota Board countdown dials and compact Overview quota rows with custom hover tooltips while keeping `aria-label`, leaving only the dark custom tooltip visible during 1s countdown updates.
+- Fix Remote Control paired-device inline and lightbox image preview (`#660`, thanks `@huaqian888`). Allowed `rc~<instanceId>~<uuid>` conversation IDs and proxied remote images and sibling directory listings through local `language_server` `LanguageServerService/ReadFile` and `ReadDir` for remote sessions and cross-OS paths.
+- Fix Windows running-host `app.asar` lock on No-TUN proxy apply, draft rollback, and stale test state (`#661`, thanks `@China-xiaoluo`). Persisted `modules.json` and staged deferred `pending-asar-update` patches when Windows `app.asar` is locked, preserved draft URLs on save failure, bound connectivity results to target URLs and cleared stale state on edits, aligned feedback precedence and `error`/`danger` tones, blocked empty-input enable fallback, and added a 32-locale `Use System Proxy` button, with continued optimizations.
 
 ## v1.2.32 - 2026-12-30
 
