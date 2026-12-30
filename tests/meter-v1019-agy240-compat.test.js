@@ -87,6 +87,8 @@ test('Windows URL 打开器首选 rundll32.exe 且 100% 保留 OAuth 多参数 &
   assert.equal(okFb, true);
   assert.equal(fallbackCalls.length, 2);
   assert.equal(fallbackCalls[1].cmd, 'powershell.exe');
+  assert.equal(fallbackCalls[1].opts.detached, false);
+  assert.equal(fallbackCalls[1].opts.windowsHide, true);
   assert.equal(fallbackCalls[1].opts.env.AG_OPEN_URL, oauthUrl);
   assert.ok(fallbackCalls[1].args.includes('Start-Process -FilePath $env:AG_OPEN_URL'));
 
