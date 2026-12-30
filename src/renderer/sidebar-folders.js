@@ -21,6 +21,7 @@
   const EDGE_SCROLL_PX = 28;
   const CLICK_SUPPRESS_MS = 350;
   const IME_END_GUARD_MS = 50;
+  const REFRESH_SPIN_CYCLE_MS = 560;
 
   const SIDEBAR_LIST_SELECTOR = '[data-testid="conversation-list-sidebar"]';
   const NATIVE_ROW_SELECTOR = '[data-testid="conversation-row-sidebar"]';
@@ -452,15 +453,39 @@
 
   function buildSidebarFoldersCss() {
     return `
+      @keyframes ag-sf-spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes ag-sf-pop-in {
+        from {
+          opacity: 0;
+          transform: scale(0.96) translateY(-2px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
       .ag-sf-root {
+        --ag-sf-row-hover-bg: var(--sidebar-muted, color-mix(in srgb, var(--ag-host-fg) 6.5%, transparent));
+        --ag-sf-row-active-bg: var(--sidebar-secondary, color-mix(in srgb, var(--ag-host-fg) 10.5%, transparent));
+        --ag-sf-muted-fg: var(--muted-foreground, var(--ag-host-fg-muted, var(--ag-host-fg-secondary, var(--ag-host-fg))));
+        --ag-sf-sec-fg: var(--secondary-foreground, var(--ag-host-fg-secondary, var(--ag-host-fg)));
+        --ag-sf-guide-line: color-mix(in srgb, var(--ag-host-border) 58%, transparent);
+        --ag-sf-scroll-thumb: color-mix(in srgb, var(--ag-host-fg) 16%, transparent);
         display: flex;
         flex-direction: column;
         gap: 2px;
-        margin: 4px 6px 6px;
-        padding: 4px;
-        border-radius: 9px;
-        background: var(--ag-panel-row-bg, var(--ag-host-surface, transparent));
-        border: 1px solid var(--ag-host-border);
+        margin: 0 0 6px;
+        padding: 2px 2px 4px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
         color: var(--ag-host-fg);
         font-size: 12px;
         line-height: 1.35;
@@ -468,17 +493,22 @@
         -webkit-app-region: no-drag;
         app-region: no-drag;
       }
+      .ag-sf-root[data-theme="light"] {
+        --ag-sf-row-hover-bg: var(--sidebar-muted, color-mix(in srgb, var(--ag-host-fg) 5%, transparent));
+        --ag-sf-row-active-bg: var(--sidebar-secondary, color-mix(in srgb, var(--ag-host-fg) 8.5%, transparent));
+        --ag-sf-scroll-thumb: color-mix(in srgb, var(--ag-host-fg) 20%, transparent);
+      }
       .ag-sf-root.is-drag-active {
-        border-color: var(--ag-host-accent-border, var(--ag-host-accent));
-        box-shadow: 0 0 0 1px var(--ag-host-accent-soft-bg);
+        border-radius: 8px;
+        box-shadow: inset 0 0 0 1px var(--ag-host-accent-border, var(--ag-host-accent));
       }
       .ag-sf-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 4px;
-        min-height: 26px;
-        padding: 2px 4px;
+        min-height: 30px;
+        padding: 0 4px 0 6px;
       }
       .ag-sf-header-toggle {
         display: inline-flex;
@@ -486,32 +516,45 @@
         gap: 5px;
         min-width: 0;
         flex: 1;
-        padding: 2px 4px;
+        padding: 2px 2px;
         border: 0;
-        border-radius: 6px;
+        border-radius: 5px;
         background: transparent;
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
+        color: var(--ag-sf-muted-fg);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0;
         cursor: pointer;
         text-align: left;
+        transition: color 140ms ease;
       }
       .ag-sf-header-toggle:hover {
         color: var(--ag-host-fg);
-        background: var(--ag-host-surface-elevated, var(--ag-panel-elevated));
+        background: transparent;
       }
-      .ag-sf-header-toggle > span:last-child {
+      .ag-sf-header-title {
         min-width: 0;
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
+      }
+      .ag-sf-header-count {
+        font-size: 11px;
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
       }
       .ag-sf-header-actions {
         display: inline-flex;
         align-items: center;
         gap: 2px;
         flex-shrink: 0;
+        opacity: 0.72;
+        transition: opacity 150ms ease;
+      }
+      .ag-sf-header:hover .ag-sf-header-actions,
+      .ag-sf-header:focus-within .ag-sf-header-actions {
+        opacity: 1;
       }
       .ag-sf-icon-btn {
         display: inline-flex;
@@ -523,19 +566,34 @@
         border: 0;
         border-radius: 5px;
         background: transparent;
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+        color: var(--ag-sf-muted-fg);
         cursor: pointer;
         flex-shrink: 0;
         -webkit-app-region: no-drag;
         app-region: no-drag;
+        transition: background-color 130ms ease, color 130ms ease, transform 100ms ease;
       }
-      .ag-sf-icon-btn:hover {
+      .ag-sf-icon-btn:hover:not(:disabled) {
+        background: var(--ag-sf-row-hover-bg);
         color: var(--ag-host-fg);
-        background: var(--ag-host-surface-elevated, var(--ag-panel-elevated));
+      }
+      .ag-sf-icon-btn:active:not(:disabled) {
+        transform: scale(0.94);
       }
       .ag-sf-icon-btn:disabled {
         cursor: not-allowed;
-        color: var(--ag-host-fg-secondary);
+        color: var(--ag-sf-muted-fg);
+      }
+      .ag-sf-icon-btn.is-refreshing {
+        color: var(--ag-host-fg);
+        background: var(--ag-sf-row-hover-bg);
+      }
+      .ag-sf-icon-btn.is-refreshing svg {
+        animation: ag-sf-spin 560ms cubic-bezier(0.36, 0, 0.24, 1) infinite;
+        transform-origin: 50% 50%;
+      }
+      html[data-ag-page-hidden="true"] .ag-sf-icon-btn.is-refreshing svg {
+        animation-play-state: paused !important;
       }
       .ag-sf-header-toggle:focus-visible,
       .ag-sf-icon-btn:focus-visible,
@@ -557,10 +615,40 @@
         width: 14px;
         height: 14px;
         flex-shrink: 0;
-        transition: transform 140ms ease;
+        transition: transform 185ms cubic-bezier(0.22, 1, 0.36, 1);
       }
       .ag-sf-chev.is-open {
         transform: rotate(90deg);
+      }
+      .ag-sf-section-drawer {
+        display: grid;
+        grid-template-rows: 1fr;
+        opacity: 1;
+        transition: grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 155ms ease;
+      }
+      .ag-sf-section-drawer.is-collapsed {
+        grid-template-rows: 0fr;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .ag-sf-section-drawer-inner {
+        min-height: 0;
+        overflow: hidden;
+      }
+      .ag-sf-folder-drawer {
+        display: grid;
+        grid-template-rows: 1fr;
+        opacity: 1;
+        transition: grid-template-rows 185ms cubic-bezier(0.22, 1, 0.36, 1), opacity 145ms ease;
+      }
+      .ag-sf-folder-drawer.is-collapsed {
+        grid-template-rows: 0fr;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .ag-sf-folder-drawer-inner {
+        min-height: 0;
+        overflow: hidden;
       }
       .ag-sf-drag-banner {
         display: flex;
@@ -579,10 +667,21 @@
         display: flex;
         flex-direction: column;
         gap: 1px;
-        max-height: 360px;
+        max-height: 340px;
         overflow-y: auto;
         overflow-x: hidden;
-        padding-right: 1px;
+        padding: 0 4px 0 2px;
+      }
+      [data-testid="ag-sidebar-folders-section"] .ag-sf-tree[data-native-scrollbar="true"]::-webkit-scrollbar {
+        width: 4px !important;
+        height: 4px !important;
+      }
+      [data-testid="ag-sidebar-folders-section"] .ag-sf-tree[data-native-scrollbar="true"]::-webkit-scrollbar-track {
+        background: transparent !important;
+      }
+      [data-testid="ag-sidebar-folders-section"] .ag-sf-tree[data-native-scrollbar="true"]::-webkit-scrollbar-thumb {
+        background: var(--ag-sf-scroll-thumb) !important;
+        border-radius: 999px !important;
       }
       .ag-sf-folder-wrap {
         display: flex;
@@ -605,13 +704,13 @@
         align-items: center;
         gap: 2px;
         min-height: 28px;
-        padding: 1px 3px;
+        padding: 1px 6px 1px 4px;
         border-radius: 6px;
-        transition: background-color 120ms ease;
+        transition: background-color 130ms ease;
       }
       .ag-sf-folder-row:hover,
       .ag-sf-folder-row:focus-within {
-        background: var(--ag-host-surface-elevated, var(--ag-panel-elevated));
+        background: var(--ag-sf-row-hover-bg);
       }
       .ag-sf-folder-btn {
         display: flex;
@@ -623,17 +722,26 @@
         border: 0;
         border-radius: 5px;
         background: transparent;
-        color: var(--ag-host-fg);
-        font-size: 12px;
-        font-weight: 500;
+        color: var(--ag-sf-sec-fg);
+        font-size: 12.5px;
+        font-weight: 450;
         cursor: pointer;
         text-align: left;
+        transition: color 130ms ease, transform 100ms ease;
+      }
+      .ag-sf-folder-row:hover .ag-sf-folder-btn,
+      .ag-sf-folder-row:focus-within .ag-sf-folder-btn,
+      .ag-sf-folder-btn[aria-expanded="true"] {
+        color: var(--ag-host-fg);
+      }
+      .ag-sf-folder-btn:active:not(:disabled) {
+        transform: scale(0.99);
       }
       .ag-sf-folder-icon {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+        color: var(--ag-sf-muted-fg);
         flex-shrink: 0;
       }
       .ag-sf-folder-icon[data-color="blue"] { color: var(--ag-accent-blue, var(--ag-host-accent)); }
@@ -654,25 +762,29 @@
         padding: 1px 4px;
         border-radius: 4px;
         border: 1px solid var(--ag-host-border);
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+        color: var(--ag-sf-muted-fg);
         flex-shrink: 0;
         line-height: 1.25;
       }
       .ag-sf-pin-mark {
         display: inline-flex;
-        color: var(--ag-host-accent, var(--ag-host-fg-secondary));
+        color: var(--ag-host-accent, var(--ag-sf-muted-fg));
         flex-shrink: 0;
       }
       .ag-sf-count {
-        font-size: 10px;
+        background: transparent;
+        border: 0;
+        padding: 0 2px;
+        min-width: 12px;
+        text-align: right;
+        font-size: 11px;
+        font-weight: 400;
         font-variant-numeric: tabular-nums;
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
-        padding: 0 5px;
-        min-width: 18px;
-        text-align: center;
-        border-radius: 999px;
-        background: var(--ag-panel-inset, var(--ag-host-surface-inset, transparent));
+        color: var(--ag-sf-muted-fg);
         flex-shrink: 0;
+      }
+      .ag-sf-count.is-zero {
+        display: none;
       }
       .ag-sf-row-actions {
         display: inline-flex;
@@ -687,28 +799,29 @@
         display: flex;
         flex-direction: column;
         gap: 1px;
-        margin-left: 11px;
+        margin-left: 13px;
         padding-left: 7px;
-        border-left: 1px solid var(--ag-host-border);
+        border-left: 1px solid var(--ag-sf-guide-line);
       }
       .ag-sf-conv-row {
         display: flex;
         align-items: center;
         gap: 2px;
-        min-height: 26px;
-        padding: 1px 3px;
-        border-radius: 5px;
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+        min-height: 27px;
+        padding: 1px 6px 1px 4px;
+        border-radius: 6px;
+        color: var(--ag-sf-sec-fg);
+        transition: background-color 130ms ease, color 130ms ease;
       }
       .ag-sf-conv-row:hover,
       .ag-sf-conv-row:focus-within {
-        background: var(--ag-host-surface-elevated, var(--ag-panel-elevated));
+        background: var(--ag-sf-row-hover-bg);
         color: var(--ag-host-fg);
       }
       .ag-sf-conv-row.is-active {
-        background: var(--ag-host-accent-soft-bg);
-        color: var(--ag-host-accent-on-soft, var(--ag-host-fg));
-        box-shadow: inset 0 0 0 1px var(--ag-host-accent-border, var(--ag-host-border));
+        background: var(--ag-sf-row-active-bg);
+        color: var(--ag-host-fg);
+        box-shadow: none;
       }
       .ag-sf-is-drag-source {
         box-shadow: inset 3px 0 0 0 var(--ag-host-accent, var(--ag-host-accent-border)) !important;
@@ -757,7 +870,7 @@
       .ag-sf-conv-time {
         font-size: 10px;
         font-variant-numeric: tabular-nums;
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+        color: var(--ag-sf-muted-fg);
         flex-shrink: 0;
       }
       .ag-sf-dot {
@@ -771,9 +884,9 @@
         display: none;
       }
       .ag-sf-empty {
-        padding: 4px 8px;
+        padding: 3px 6px 4px;
         font-size: 11px;
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+        color: var(--ag-sf-muted-fg);
       }
       .ag-sf-more-link {
         align-self: flex-start;
@@ -782,12 +895,12 @@
         border: 0;
         border-radius: 4px;
         background: transparent;
-        color: var(--ag-host-accent-on-soft, var(--ag-host-fg-secondary));
+        color: var(--ag-host-accent-on-soft, var(--ag-sf-muted-fg));
         font-size: 10.5px;
         cursor: pointer;
       }
       .ag-sf-more-link:hover {
-        background: var(--ag-host-surface-elevated, var(--ag-panel-elevated));
+        background: var(--ag-sf-row-hover-bg);
         color: var(--ag-host-fg);
       }
       .ag-sf-notice {
@@ -831,7 +944,6 @@
         display: flex;
         flex-direction: column;
         gap: 3px;
-        will-change: transform;
       }
       .ag-sf-drag-ghost-title {
         display: flex;
@@ -878,6 +990,8 @@
         display: flex;
         flex-direction: column;
         gap: 1px;
+        animation: ag-sf-pop-in 135ms cubic-bezier(0.22, 1, 0.36, 1);
+        transform-origin: top left;
       }
       .ag-sf-menu-sep {
         height: 1px;
@@ -931,6 +1045,7 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
+        animation: ag-sf-pop-in 135ms cubic-bezier(0.22, 1, 0.36, 1);
       }
       .ag-sf-dialog-title {
         font-size: 13.5px;
@@ -1031,10 +1146,18 @@
         user-select: none !important;
       }
       @media (prefers-reduced-motion: reduce) {
-        .ag-sf-chev,
-        .ag-sf-folder-row {
+        .ag-sf-root *,
+        .ag-sf-menu,
+        .ag-sf-dialog {
           transition: none !important;
+          animation: none !important;
         }
+      }
+      html[data-ag-lite-mode="true"] .ag-sf-root *,
+      html[data-ag-lite-mode="true"] .ag-sf-menu,
+      html[data-ag-lite-mode="true"] .ag-sf-dialog {
+        transition: none !important;
+        animation: none !important;
       }
       ${NATIVE_ROW_SELECTOR}[${FILED_NATIVE_ATTR}="true"] {
         display: none !important;
@@ -1257,7 +1380,6 @@
         continue;
       }
       if (!projMap.has(s.projectId)) {
-        // Never fabricate excluded/sidecar/deleted projects once authoritative disk projects are loaded
         if (Array.isArray(projects) && projects.length > 0) {
           continue;
         }
@@ -1406,8 +1528,13 @@
     let suppressedClickSessionId = '';
     let suppressedClickUntil = 0;
 
+    let refreshSpinActive = false;
+    let refreshSpinStartMs = 0;
+    let refreshSpinTimer = null;
+
     const g = typeof globalThis !== 'undefined' ? globalThis : (win || {});
     const copy = () => getCopy(getLang());
+    const readClockMs = () => (win?.performance && typeof win.performance.now === 'function' ? win.performance.now() : Date.now());
 
     function markOwned(el) {
       if (!el || typeof el.setAttribute !== 'function') return el;
@@ -1708,7 +1835,6 @@
         : {};
       const nextConfirmed = { ...serverOverrides };
       if (isLegacyServerState) {
-        // Pre-restart backend only persists fld_* virtual folder overrides; preserve local real-project / outside-of-project overrides until restart
         const clearedSid = String(opts.clearedSid || '').trim();
         for (const [k, v] of Object.entries(confirmedOverrides)) {
           if (k === clearedSid) continue;
@@ -1771,13 +1897,82 @@
       }
     }
 
+    function syncRefreshButtonDom(targetBtn = null) {
+      const btn = targetBtn || rootEl?.querySelector?.('[data-ag-sf-refresh="true"]') || null;
+      if (!btn) return;
+      const svg = btn.querySelector?.('svg') || null;
+      if (refreshSpinActive) {
+        btn.classList.add('is-refreshing');
+        btn.setAttribute('aria-busy', 'true');
+        if (svg && svg.style) {
+          const elapsed = Math.max(0, readClockMs() - refreshSpinStartMs);
+          const phase = Math.round(elapsed % REFRESH_SPIN_CYCLE_MS);
+          svg.style.animationDelay = phase > 0 ? `-${phase}ms` : '';
+        }
+      } else {
+        btn.classList.remove('is-refreshing');
+        btn.removeAttribute('aria-busy');
+        if (svg && svg.style) {
+          svg.style.animationDelay = '';
+        }
+      }
+    }
+
+    function stopRefreshSpinNow() {
+      if (refreshSpinTimer) {
+        clearTimeout(refreshSpinTimer);
+        refreshSpinTimer = null;
+      }
+      refreshSpinActive = false;
+      refreshSpinStartMs = 0;
+      syncRefreshButtonDom();
+    }
+
+    function scheduleRefreshSpinCheck() {
+      if (!refreshSpinActive || disposed) return;
+      if (refreshSpinTimer) {
+        clearTimeout(refreshSpinTimer);
+        refreshSpinTimer = null;
+      }
+      const elapsed = Math.max(0, readClockMs() - refreshSpinStartMs);
+      const completedCycles = Math.floor(elapsed / REFRESH_SPIN_CYCLE_MS);
+      if (!loadInFlight && completedCycles >= 1) {
+        stopRefreshSpinNow();
+        return;
+      }
+      const nextBoundaryMs = (Math.max(1, completedCycles + (loadInFlight ? 1 : 0))) * REFRESH_SPIN_CYCLE_MS;
+      const waitMs = Math.max(4, Math.ceil(nextBoundaryMs - elapsed));
+      refreshSpinTimer = setTimeout(() => {
+        refreshSpinTimer = null;
+        if (disposed || !refreshSpinActive) return;
+        scheduleRefreshSpinCheck();
+      }, waitMs);
+    }
+
+    function triggerHeaderRefresh() {
+      if (disposed || !enabled) return;
+      if (!refreshSpinActive) {
+        refreshSpinActive = true;
+        refreshSpinStartMs = readClockMs();
+      }
+      syncRefreshButtonDom();
+      scheduleRefreshSpinCheck();
+      void loadFromBackend();
+    }
+
     async function loadFromBackend() {
-      if (disposed || loadInFlight || !invokeAction) return;
+      if (disposed || loadInFlight || !invokeAction) {
+        if (refreshSpinActive) scheduleRefreshSpinCheck();
+        return;
+      }
       loadInFlight = true;
       const reqEpoch = scopeEpoch;
       const res = await callBackend({ action: 'load' });
       loadInFlight = false;
-      if (disposed || reqEpoch !== scopeEpoch) return;
+      if (disposed || reqEpoch !== scopeEpoch) {
+        if (refreshSpinActive) stopRefreshSpinNow();
+        return;
+      }
       if (res.ok) {
         loadedOnce = true;
         if (Array.isArray(res.projects)) projects = res.projects;
@@ -1808,9 +2003,13 @@
         }
         showNotice(formatCopy(copy().loadFailed, { err: res.error || res.code || 'unknown' }), { alert: true });
       }
+      if (refreshSpinActive) {
+        scheduleRefreshSpinCheck();
+      }
     }
 
-    async function savePartialState(patch) {
+    async function savePartialState(patch, opts = {}) {
+      const skipRender = opts && opts.skipRender === true;
       const reqEpoch = scopeEpoch;
       const mySeq = ++stateOpSeq;
       stateInFlightCount += 1;
@@ -1830,7 +2029,9 @@
       if (patch.collapsedPatch) {
         prevValues.collapsedPatch = {};
         for (const k of Object.keys(patch.collapsedPatch)) {
-          prevValues.collapsedPatch[k] = folderState.collapsedById[k];
+          prevValues.collapsedPatch[k] = Object.hasOwn(folderState.collapsedById, k)
+            ? folderState.collapsedById[k]
+            : undefined;
         }
         folderState.collapsedById = { ...folderState.collapsedById, ...patch.collapsedPatch };
       }
@@ -1841,7 +2042,9 @@
         else folderState.pinnedFolderIds.push(patch.togglePinId);
       }
       writeLocalMirror();
-      render();
+      if (!skipRender) {
+        render();
+      }
       if (!invokeAction) {
         stateInFlightCount = Math.max(0, stateInFlightCount - 1);
         return;
@@ -1855,7 +2058,9 @@
           explicitHideFiled: Object.hasOwn(patch, 'hideFiledFromNativeList') ? patch.hideFiledFromNativeList : undefined
         });
         writeLocalMirror();
-        render();
+        if (!skipRender) {
+          render();
+        }
       } else if (!res.ok) {
         if (mySeq === stateOpSeq) {
           if (Object.hasOwn(prevValues, 'sectionCollapsed')) folderState.sectionCollapsed = prevValues.sectionCollapsed;
@@ -1994,7 +2199,6 @@
         render();
         return true;
       }
-      // Graceful fallback only when running against older live backend before restart (ERR_INVALID_FOLDER_ID on real projectId or outside-of-project)
       if (res.code === 'ERR_INVALID_FOLDER_ID' && (tid === OUTSIDE_OF_PROJECT_ID || projects.some((p) => p.id === tid && !p.isOutsideOfProject))) {
         confirmedOverrides[sid] = tid;
         writeLocalMirror();
@@ -2069,7 +2273,6 @@
         render();
         return true;
       }
-      // Graceful fallback when running against pre-restart backend that does not yet allow outside-of-project assign
       if (isNativeProjectSession && res.code === 'ERR_INVALID_FOLDER_ID') {
         confirmedOverrides[sid] = OUTSIDE_OF_PROJECT_ID;
         writeLocalMirror();
@@ -2852,8 +3055,6 @@
       return row;
     }
 
-    // ==================== POINTER DRAG ENGINE ====================
-
     function clearHoverExpandTimer() {
       if (hoverExpandTimer) {
         clearTimeout(hoverExpandTimer);
@@ -2910,7 +3111,7 @@
     function ensureDragBanner() {
       if (!rootEl) return;
       rootEl.classList.add('is-drag-active');
-      const hdrLabel = rootEl.querySelector('.ag-sf-header-toggle > span:last-child');
+      const hdrLabel = rootEl.querySelector('.ag-sf-header-title');
       if (hdrLabel) {
         if (!hdrLabel.dataset.agOrigText) hdrLabel.dataset.agOrigText = hdrLabel.textContent || '';
         hdrLabel.textContent = copy().dragBanner;
@@ -2931,7 +3132,6 @@
         ? doc.elementsFromPoint(clientX, clientY)
         : (typeof doc.elementFromPoint === 'function' ? [doc.elementFromPoint(clientX, clientY)] : []);
 
-      // 1. Prefer innermost folder wrap inside rootEl
       if (rootEl) {
         const rootRect = rootEl.getBoundingClientRect?.();
         const withinX = !rootRect || (clientX >= rootRect.left - 8 && clientX <= rootRect.right + 8);
@@ -2940,6 +3140,9 @@
             if (!el || el.closest?.(`.${'ag-sf-drag-ghost'}`)) continue;
             const wrap = el.closest?.(`[${FOLDER_ROW_ATTR}]`);
             if (wrap && rootEl.contains(wrap)) {
+              if (wrap.parentElement?.closest?.('.ag-sf-folder-drawer.is-collapsed, .ag-sf-section-drawer.is-collapsed')) {
+                continue;
+              }
               const meta = wrap.__agSfFolderMeta || {};
               return {
                 kind: 'folder',
@@ -2952,12 +3155,15 @@
               };
             }
           }
-          // 6px boundary snap only within rootEl X/Y bounds
-          if (rootRect && clientY >= rootRect.top && clientY <= rootRect.bottom) {
+          if (rootRect && !folderState.sectionCollapsed && clientY >= rootRect.top && clientY <= rootRect.bottom) {
             const wraps = Array.from(rootEl.querySelectorAll(`[${FOLDER_ROW_ATTR}]`));
             for (let i = wraps.length - 1; i >= 0; i--) {
               const w = wraps[i];
-              const rowRect = (w.querySelector(':scope > .ag-sf-folder-row') || w).getBoundingClientRect?.();
+              if (w.parentElement?.closest?.('.ag-sf-folder-drawer.is-collapsed, .ag-sf-section-drawer.is-collapsed')) {
+                continue;
+              }
+              const directRow = Array.from(w.children || []).find((ch) => ch.classList?.contains('ag-sf-folder-row')) || w;
+              const rowRect = directRow.getBoundingClientRect?.();
               if (!rowRect || rowRect.height === 0) continue;
               if (clientY >= rowRect.top - 6 && clientY <= rowRect.bottom + 6) {
                 const meta = w.__agSfFolderMeta || {};
@@ -2976,7 +3182,6 @@
         }
       }
 
-      // 2. Check if dropped back onto native sidebar list (Area 1) and distinguish Pinned vs Idle
       for (const el of stack) {
         if (!el || el.closest?.('.ag-sf-drag-ghost')) continue;
         if (rootEl && rootEl.contains(el)) return null;
@@ -3056,7 +3261,7 @@
       if (ev.deltaMode === 1) dy *= 16;
       else if (ev.deltaMode === 2) dy *= (outer.clientHeight || 360);
 
-      const inTree = rootEl ? target.closest('.ag-sf-tree') : null;
+      const inTree = (!folderState.sectionCollapsed && rootEl) ? target.closest('.ag-sf-tree') : null;
       const inList = listEl.contains(target);
       const inFolders = Boolean(rootEl && rootEl.contains(target));
       const outerMax = Math.max(0, outer.scrollHeight - outer.clientHeight);
@@ -3142,7 +3347,7 @@
       }
       if (rootEl) {
         rootEl.classList.remove('is-drag-active');
-        const hdrLabel = rootEl.querySelector('.ag-sf-header-toggle > span:last-child');
+        const hdrLabel = rootEl.querySelector('.ag-sf-header-title');
         if (hdrLabel && hdrLabel.dataset.agOrigText) {
           hdrLabel.textContent = hdrLabel.dataset.agOrigText;
           delete hdrLabel.dataset.agOrigText;
@@ -3153,8 +3358,15 @@
         try { dragState.source.sourceEl.classList.remove('ag-sf-is-drag-source'); } catch { }
       }
       if (restoreAutoExpanded && dragState?.autoExpandedIds?.size > 0) {
+        const prevMap = dragState.autoExpandedPrevMap;
         for (const fid of dragState.autoExpandedIds) {
-          folderState.collapsedById[fid] = true;
+          if (prevMap && prevMap.has(fid)) {
+            const prevVal = prevMap.get(fid);
+            if (prevVal === undefined) delete folderState.collapsedById[fid];
+            else folderState.collapsedById[fid] = prevVal;
+          } else {
+            folderState.collapsedById[fid] = true;
+          }
         }
       }
       dragState = null;
@@ -3175,7 +3387,6 @@
       if (!target || typeof target.closest !== 'function') return null;
       if (target.closest(DRAG_EXCLUDE_SELECTOR)) return null;
 
-      // Area 2: folder conversation row (explicitly allow .ag-sf-conv-btn!)
       const convRow = target.closest(`[${CONV_ROW_ATTR}]`);
       if (convRow && rootEl && rootEl.contains(convRow)) {
         const sid = String(convRow.getAttribute(CONV_ROW_ATTR) || '').trim();
@@ -3193,10 +3404,8 @@
         };
       }
 
-      // Area 1: native sidebar row (even when clicking <a draggable="false">)
       const nativeRow = target.closest(NATIVE_ROW_SELECTOR);
       if (nativeRow) {
-        // Skip buttons inside native row except the full-row <a>
         const hitBtn = target.closest('button');
         if (hitBtn && nativeRow.contains(hitBtn)) return null;
         const statusMod = g?.AGSidebarStatus || win?.AGSidebarStatus || null;
@@ -3240,7 +3449,8 @@
         active: false,
         source,
         lastTarget: null,
-        autoExpandedIds: new Set()
+        autoExpandedIds: new Set(),
+        autoExpandedPrevMap: new Map()
       };
     }
 
@@ -3291,11 +3501,23 @@
             hoverExpandTimer = setTimeout(() => {
               hoverExpandTimer = null;
               if (!dragState?.active || hoverExpandTargetId !== expandId) return;
+              if (!dragState.autoExpandedPrevMap.has(expandId)) {
+                dragState.autoExpandedPrevMap.set(
+                  expandId,
+                  Object.hasOwn(folderState.collapsedById, expandId) ? folderState.collapsedById[expandId] : undefined
+                );
+              }
               folderState.collapsedById[expandId] = false;
               dragState.autoExpandedIds.add(expandId);
-              render({ allowDuringDrag: true });
-              const refreshedWrap = rootEl?.querySelector?.(`[${FOLDER_ROW_ATTR}="${expandId}"]`);
-              if (refreshedWrap) refreshedWrap.classList.add('is-drop-target');
+              const liveWrap = rootEl?.querySelector?.(`[${FOLDER_ROW_ATTR}="${expandId}"]`);
+              if (liveWrap) {
+                applyFolderWrapCollapsedDom(liveWrap, false);
+                liveWrap.classList.add('is-drop-target');
+              } else {
+                render({ allowDuringDrag: true });
+                const refreshedWrap = rootEl?.querySelector?.(`[${FOLDER_ROW_ATTR}="${expandId}"]`);
+                if (refreshedWrap) refreshedWrap.classList.add('is-drop-target');
+              }
             }, HOVER_EXPAND_MS);
           } else if (!target.collapsed) {
             clearHoverExpandTimer();
@@ -3337,7 +3559,16 @@
       const wasAutoExpanded = Boolean(state.autoExpandedIds && keepExpandedId && state.autoExpandedIds.has(keepExpandedId));
       if (state.autoExpandedIds && state.autoExpandedIds.size > 0) {
         for (const fid of state.autoExpandedIds) {
-          if (fid !== keepExpandedId) folderState.collapsedById[fid] = true;
+          if (fid === keepExpandedId) continue;
+          if (state.autoExpandedPrevMap && state.autoExpandedPrevMap.has(fid)) {
+            const prevVal = state.autoExpandedPrevMap.get(fid);
+            if (prevVal === undefined) delete folderState.collapsedById[fid];
+            else folderState.collapsedById[fid] = prevVal;
+          } else {
+            folderState.collapsedById[fid] = true;
+          }
+          const wrapToClose = rootEl?.querySelector?.(`[${FOLDER_ROW_ATTR}="${fid}"]`);
+          if (wrapToClose) applyFolderWrapCollapsedDom(wrapToClose, true);
         }
       }
       cleanupPointerDragVisuals({ restoreAutoExpanded: false });
@@ -3383,7 +3614,99 @@
       }
     }
 
-    // ==================== FOLDER RENDERING ====================
+    function isProjectFolderCollapsed(proj, currentSid) {
+      void currentSid;
+      if (
+        folderState.collapsedById &&
+        Object.hasOwn(folderState.collapsedById, proj.id) &&
+        typeof folderState.collapsedById[proj.id] === 'boolean'
+      ) {
+        return folderState.collapsedById[proj.id];
+      }
+      return (Number(proj?.totalCount) || 0) === 0;
+    }
+
+    function applyDrawerCollapsedDom(drawerEl, isCollapsed) {
+      if (!drawerEl) return;
+      const collapsed = Boolean(isCollapsed);
+      drawerEl.classList.toggle('is-collapsed', collapsed);
+      drawerEl.inert = collapsed;
+      if (collapsed) {
+        drawerEl.setAttribute('inert', '');
+        drawerEl.setAttribute('aria-hidden', 'true');
+      } else {
+        drawerEl.removeAttribute('inert');
+        drawerEl.removeAttribute('aria-hidden');
+      }
+    }
+
+    function applyFolderWrapCollapsedDom(wrap, isCollapsed) {
+      if (!wrap) return false;
+      const collapsed = Boolean(isCollapsed);
+      if (wrap.__agSfFolderMeta) {
+        wrap.__agSfFolderMeta.collapsed = collapsed;
+      }
+      const directChildren = Array.from(wrap.children || []);
+      const row = directChildren.find((ch) => ch.classList?.contains('ag-sf-folder-row')) || null;
+      const drawer = directChildren.find((ch) => ch.classList?.contains('ag-sf-folder-drawer')) || null;
+      const mainBtn = row?.querySelector?.('.ag-sf-folder-btn') || null;
+      if (mainBtn) {
+        mainBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        const chev = mainBtn.querySelector?.('.ag-sf-chev');
+        if (chev) chev.classList.toggle('is-open', !collapsed);
+        const icon = mainBtn.querySelector?.('.ag-sf-folder-icon');
+        if (icon) icon.innerHTML = collapsed ? SVG_FOLDER : SVG_FOLDER_OPEN;
+      }
+      if (collapsed && drawer && doc?.activeElement && drawer.contains?.(doc.activeElement)) {
+        try { mainBtn?.focus?.(); } catch { }
+      }
+      applyDrawerCollapsedDom(drawer, collapsed);
+      return true;
+    }
+
+    function toggleFolderWrapCollapsedInPlace(folderId, wrap, fallbackCollapsedFn) {
+      const currentCollapsed = wrap?.__agSfFolderMeta
+        ? Boolean(wrap.__agSfFolderMeta.collapsed)
+        : Boolean(fallbackCollapsedFn());
+      const nextCollapsed = !currentCollapsed;
+      if (wrap && wrap.isConnected !== false) {
+        applyFolderWrapCollapsedDom(wrap, nextCollapsed);
+        void savePartialState({ collapsedPatch: { [folderId]: nextCollapsed } }, { skipRender: true });
+      } else {
+        void savePartialState({ collapsedPatch: { [folderId]: nextCollapsed } });
+      }
+    }
+
+    function toggleSectionCollapsedInPlace() {
+      const nextCollapsed = !folderState.sectionCollapsed;
+      if (rootEl && rootEl.isConnected !== false) {
+        const toggleBtn = rootEl.querySelector('.ag-sf-header-toggle');
+        if (toggleBtn) {
+          toggleBtn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+          const chev = toggleBtn.querySelector('.ag-sf-chev');
+          if (chev) chev.classList.toggle('is-open', !nextCollapsed);
+        }
+        const sectionDrawer = rootEl.querySelector('.ag-sf-section-drawer');
+        if (nextCollapsed && sectionDrawer && doc?.activeElement && sectionDrawer.contains?.(doc.activeElement)) {
+          try { toggleBtn?.focus?.(); } catch { }
+        }
+        applyDrawerCollapsedDom(sectionDrawer, nextCollapsed);
+        void savePartialState({ sectionCollapsed: nextCollapsed }, { skipRender: true });
+      } else {
+        void savePartialState({ sectionCollapsed: nextCollapsed });
+      }
+    }
+
+    function buildFolderDrawerElement(childrenEl, collapsed) {
+      const drawer = doc.createElement('div');
+      drawer.className = 'ag-sf-folder-drawer';
+      const inner = doc.createElement('div');
+      inner.className = 'ag-sf-folder-drawer-inner';
+      inner.appendChild(childrenEl);
+      drawer.appendChild(inner);
+      applyDrawerCollapsedDom(drawer, collapsed);
+      return drawer;
+    }
 
     function renderVirtualFolderNode(node, currentSid) {
       const t = copy();
@@ -3401,10 +3724,13 @@
       mainBtn.className = 'ag-sf-folder-btn';
       mainBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
       mainBtn.addEventListener('click', () => {
-        savePartialState({ collapsedPatch: { [node.id]: !collapsed } });
+        toggleFolderWrapCollapsedInPlace(node.id, wrap, () => folderState.collapsedById[node.id] === true);
       });
 
       const openFolderMenu = (anchor) => {
+        const liveCollapsed = wrap.__agSfFolderMeta
+          ? Boolean(wrap.__agSfFolderMeta.collapsed)
+          : (folderState.collapsedById[node.id] === true);
         openMenuAt(anchor, [
           {
             label: node.pinned ? t.unpinFolder : t.pinFolder,
@@ -3413,6 +3739,10 @@
           {
             label: t.renameFolder,
             onClick: () => openFolderDialog({ mode: 'rename', folder: node })
+          },
+          {
+            label: liveCollapsed ? t.expandFolder : t.collapseFolder,
+            onClick: () => toggleFolderWrapCollapsedInPlace(node.id, wrap, () => liveCollapsed)
           },
           { sep: true },
           {
@@ -3479,9 +3809,10 @@
         openFolderMenu(moreBtn);
       });
 
+      const itemCount = node.items.length;
       const count = doc.createElement('span');
-      count.className = 'ag-sf-count';
-      count.textContent = String(node.items.length);
+      count.className = itemCount === 0 ? 'ag-sf-count is-zero' : 'ag-sf-count';
+      count.textContent = String(itemCount);
 
       actions.appendChild(addBtn);
       actions.appendChild(moreBtn);
@@ -3491,29 +3822,25 @@
       row.appendChild(actions);
       wrap.appendChild(row);
 
-      if (!collapsed) {
-        const children = doc.createElement('div');
-        children.className = 'ag-sf-children';
-        if (node.items.length === 0) {
-          const empty = doc.createElement('div');
-          empty.className = 'ag-sf-empty';
-          empty.textContent = t.emptyFolder;
-          children.appendChild(empty);
-        } else {
-          for (const s of node.items) {
-            children.appendChild(renderConversationRow(s, currentSid, node.id));
-          }
+      const children = doc.createElement('div');
+      children.className = 'ag-sf-children';
+      if (node.items.length === 0) {
+        const empty = doc.createElement('div');
+        empty.className = 'ag-sf-empty';
+        empty.textContent = t.emptyFolder;
+        children.appendChild(empty);
+      } else {
+        for (const s of node.items) {
+          children.appendChild(renderConversationRow(s, currentSid, node.id));
         }
-        wrap.appendChild(children);
       }
+      wrap.appendChild(buildFolderDrawerElement(children, collapsed));
       return wrap;
     }
 
     function renderProjectFolderNode(proj, currentSid) {
       const t = copy();
-      const collapsed = Object.hasOwn(folderState.collapsedById, proj.id)
-        ? folderState.collapsedById[proj.id] === true
-        : false;
+      const collapsed = isProjectFolderCollapsed(proj, currentSid);
       const blocked = !proj.rehomeEligible;
       const wrap = doc.createElement('div');
       wrap.className = `ag-sf-folder-wrap${blocked ? '' : ' is-drop-eligible'}`;
@@ -3528,10 +3855,13 @@
       mainBtn.className = 'ag-sf-folder-btn';
       mainBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
       mainBtn.addEventListener('click', () => {
-        savePartialState({ collapsedPatch: { [proj.id]: !collapsed } });
+        toggleFolderWrapCollapsedInPlace(proj.id, wrap, () => isProjectFolderCollapsed(proj, currentSid));
       });
 
       const openProjMenu = (anchor) => {
+        const liveCollapsed = wrap.__agSfFolderMeta
+          ? Boolean(wrap.__agSfFolderMeta.collapsed)
+          : isProjectFolderCollapsed(proj, currentSid);
         openMenuAt(anchor, [
           {
             label: proj.pinned ? t.unpinFolder : t.pinFolder,
@@ -3542,8 +3872,8 @@
             onClick: () => openFolderDialog({ mode: 'create', defaultParentProjectId: proj.id })
           },
           {
-            label: collapsed ? t.expandFolder : t.collapseFolder,
-            onClick: () => savePartialState({ collapsedPatch: { [proj.id]: !collapsed } })
+            label: liveCollapsed ? t.expandFolder : t.collapseFolder,
+            onClick: () => toggleFolderWrapCollapsedInPlace(proj.id, wrap, () => liveCollapsed)
           }
         ], mainBtn);
       };
@@ -3609,9 +3939,10 @@
         openProjMenu(moreBtn);
       });
 
+      const totalCount = proj.totalCount;
       const count = doc.createElement('span');
-      count.className = 'ag-sf-count';
-      count.textContent = String(proj.totalCount);
+      count.className = totalCount === 0 ? 'ag-sf-count is-zero' : 'ag-sf-count';
+      count.textContent = String(totalCount);
 
       actions.appendChild(addBtn);
       actions.appendChild(moreBtn);
@@ -3621,25 +3952,23 @@
       row.appendChild(actions);
       wrap.appendChild(row);
 
-      if (!collapsed) {
-        const children = doc.createElement('div');
-        children.className = 'ag-sf-children';
-        for (const sf of proj.subfolders) {
-          children.appendChild(renderVirtualFolderNode(sf, currentSid));
-        }
-        const items = proj.directItems;
-        if (items.length === 0 && proj.subfolders.length === 0) {
-          const empty = doc.createElement('div');
-          empty.className = 'ag-sf-empty';
-          empty.textContent = t.emptyFolder;
-          children.appendChild(empty);
-        } else {
-          for (const s of items) {
-            children.appendChild(renderConversationRow(s, currentSid, proj.id));
-          }
-        }
-        wrap.appendChild(children);
+      const children = doc.createElement('div');
+      children.className = 'ag-sf-children';
+      for (const sf of proj.subfolders) {
+        children.appendChild(renderVirtualFolderNode(sf, currentSid));
       }
+      const items = proj.directItems;
+      if (items.length === 0 && proj.subfolders.length === 0) {
+        const empty = doc.createElement('div');
+        empty.className = 'ag-sf-empty';
+        empty.textContent = t.emptyFolder;
+        children.appendChild(empty);
+      } else {
+        for (const s of items) {
+          children.appendChild(renderConversationRow(s, currentSid, proj.id));
+        }
+      }
+      wrap.appendChild(buildFolderDrawerElement(children, collapsed));
       return wrap;
     }
 
@@ -3733,17 +4062,25 @@
       toggleBtn.className = 'ag-sf-header-toggle';
       toggleBtn.setAttribute('aria-expanded', folderState.sectionCollapsed ? 'false' : 'true');
       toggleBtn.addEventListener('click', () => {
-        savePartialState({ sectionCollapsed: !folderState.sectionCollapsed });
+        toggleSectionCollapsedInPlace();
       });
+
+      const projectCount = grouped.projectFolders.filter((p) => !p.isOutsideOfProject).length;
+
+      const titleSpan = doc.createElement('span');
+      titleSpan.className = 'ag-sf-header-title';
+      titleSpan.textContent = t.heading;
+      toggleBtn.appendChild(titleSpan);
+
+      const countSpan = doc.createElement('span');
+      countSpan.className = 'ag-sf-header-count';
+      countSpan.textContent = String(projectCount);
+      toggleBtn.appendChild(countSpan);
 
       const chev = doc.createElement('span');
       chev.className = `ag-sf-chev${folderState.sectionCollapsed ? '' : ' is-open'}`;
       chev.innerHTML = SVG_CHEVRON;
       toggleBtn.appendChild(chev);
-
-      const label = doc.createElement('span');
-      label.textContent = `${t.heading} (${grouped.projectFolders.filter((p) => !p.isOutsideOfProject).length})`;
-      toggleBtn.appendChild(label);
 
       const hActions = doc.createElement('div');
       hActions.className = 'ag-sf-header-actions';
@@ -3759,10 +4096,12 @@
       const refreshBtn = doc.createElement('button');
       refreshBtn.type = 'button';
       refreshBtn.className = 'ag-sf-icon-btn';
+      refreshBtn.setAttribute('data-ag-sf-refresh', 'true');
       refreshBtn.title = t.refresh;
       refreshBtn.setAttribute('aria-label', t.refresh);
       refreshBtn.innerHTML = SVG_REFRESH;
-      refreshBtn.addEventListener('click', () => loadFromBackend());
+      syncRefreshButtonDom(refreshBtn);
+      refreshBtn.addEventListener('click', () => triggerHeaderRefresh());
 
       const optsBtn = doc.createElement('button');
       optsBtn.type = 'button';
@@ -3803,10 +4142,14 @@
         rootEl.appendChild(buildNoticeElement(noticeObj));
       }
 
-      if (folderState.sectionCollapsed) return;
+      const sectionDrawer = doc.createElement('div');
+      sectionDrawer.className = 'ag-sf-section-drawer';
+      const sectionDrawerInner = doc.createElement('div');
+      sectionDrawerInner.className = 'ag-sf-section-drawer-inner';
 
       const tree = doc.createElement('div');
       tree.className = 'ag-sf-tree';
+      tree.setAttribute('data-native-scrollbar', 'true');
 
       for (const vf of grouped.topVirtualFolders) {
         tree.appendChild(renderVirtualFolderNode(vf, currentSid));
@@ -3817,7 +4160,10 @@
         tree.appendChild(renderProjectFolderNode(pf, currentSid));
       }
 
-      rootEl.appendChild(tree);
+      sectionDrawerInner.appendChild(tree);
+      sectionDrawer.appendChild(sectionDrawerInner);
+      applyDrawerCollapsedDom(sectionDrawer, folderState.sectionCollapsed === true);
+      rootEl.appendChild(sectionDrawer);
       if (prevTreeScroll > 0) tree.scrollTop = prevTreeScroll;
     }
 
@@ -3868,7 +4214,6 @@
     function mount() {
       if (disposed || mounted || !doc) return;
       mounted = true;
-      // Clean any legacy draggable attributes written by older versions
       doc.querySelectorAll?.('[data-ag-sf-set-draggable="true"], [data-ag-sf-drag-bound="true"]')?.forEach?.((r) => {
         if (r.getAttribute('data-ag-sf-set-draggable') === 'true') {
           r.removeAttribute('draggable');
@@ -3917,6 +4262,7 @@
     function setEnabled(next) {
       enabled = Boolean(next);
       if (!enabled) {
+        stopRefreshSpinNow();
         cancelPointerDrag();
         editingSessionId = '';
         editingDraft = '';
@@ -3940,6 +4286,7 @@
       pendingNav = null;
       editingSessionId = '';
       editingDraft = '';
+      stopRefreshSpinNow();
       cancelPointerDrag();
       if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
       if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
@@ -3978,6 +4325,7 @@
     function setAccountScopeKey(nextScopeKey) {
       const normalized = String(nextScopeKey || '').trim();
       if (normalized === accountScopeOverride && loadedOnce) return;
+      stopRefreshSpinNow();
       accountScopeOverride = normalized;
       scopeEpoch += 1;
       loadInFlight = false;
