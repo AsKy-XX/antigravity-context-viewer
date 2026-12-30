@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "กรอกลงช่องแชตเรียบร้อยแล้ว (ไม่ส่งอัตโนมัติ) ตรวจสอบแล้วส่งได้ทันที",
   "usageReport.handoffRetryFailed": "ยังไม่สามารถกรอกอัตโนมัติได้ คลิกช่องแชตด้านล่างแล้วกด {shortcut} เพื่อวางด้วยตนเอง",
   "usageReport.confirmLockedFloorSummary": "เส้นทางไฟล์ในเครื่อง ชื่อเซสชัน ชื่อโปรเจกต์ และค่าใช้จ่าย API จะถูกซ่อนเสมอใน HTML สาธารณะ",
+  "compactRightPane.fallbackOverviewRowFiles": "ไฟล์",
+  "compactRightPane.fallbackOverviewRowBrowser": "เบราว์เซอร์",
+  "compactRightPane.fallbackOverviewRowPlugins": "ปลั๊กอิน",
   "__phrases__": {
     "Unknown error": "ข้อผิดพลาดที่ไม่รู้จัก",
     "Invalid settings payload": "เพย์โหลดการตั้งค่าไม่ถูกต้อง",

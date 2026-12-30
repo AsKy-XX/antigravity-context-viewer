@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Preenchido no campo do chat (nunca enviado automaticamente). Revise e envie quando estiver pronto.",
   "usageReport.handoffRetryFailed": "Ainda não foi possível preencher automaticamente. Clique no campo do chat abaixo e pressione {shortcut} para colar manualmente.",
   "usageReport.confirmLockedFloorSummary": "Caminhos locais, títulos de sessão, nomes de projeto e custos de API ficam sempre ocultos no HTML público",
+  "compactRightPane.fallbackOverviewRowFiles": "Arquivos",
+  "compactRightPane.fallbackOverviewRowBrowser": "Navegador",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plugins",
   "__phrases__": {
     "Unknown error": "Erro desconhecido",
     "Invalid settings payload": "Carga útil de configurações inválidas",

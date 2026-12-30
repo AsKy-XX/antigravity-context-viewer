@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Forhåndsutfylt i chatfeltet (sendes aldri automatisk). Se over og send.",
   "usageReport.handoffRetryFailed": "Kunne fortsatt ikke fylle ut automatisk. Klikk i chatfeltet under og trykk {shortcut} for å lime inn manuelt.",
   "usageReport.confirmLockedFloorSummary": "Lokale baner, økttitler, prosjektnavn og API-kostnader er alltid skjult i offentlig HTML",
+  "compactRightPane.fallbackOverviewRowFiles": "Filer",
+  "compactRightPane.fallbackOverviewRowBrowser": "Nettleser",
+  "compactRightPane.fallbackOverviewRowPlugins": "Tillegg",
   "__phrases__": {
     "Unknown error": "Ukjent feil",
     "Invalid settings payload": "Ugyldig innstillingsnyttelast",

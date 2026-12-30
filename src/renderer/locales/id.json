@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Berhasil diisikan ke kolom chat (tidak pernah dikirim otomatis). Tinjau lalu kirim.",
   "usageReport.handoffRetryFailed": "Masih belum dapat mengisi otomatis. Klik kolom chat di bawah dan tekan {shortcut} untuk menempel manual.",
   "usageReport.confirmLockedFloorSummary": "Jalur lokal, judul sesi, nama proyek, dan biaya API selalu disembunyikan di HTML publik",
+  "compactRightPane.fallbackOverviewRowFiles": "File",
+  "compactRightPane.fallbackOverviewRowBrowser": "Peramban",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plugin",
   "__phrases__": {
     "Unknown error": "Kesalahan tidak diketahui",
     "Invalid settings payload": "Pengaturan payload tidak valid",

@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Wypełniono pole czatu (bez automatycznego wysłania). Sprawdź i wyślij.",
   "usageReport.handoffRetryFailed": "Nadal nie udało się automatycznie wypełnić. Kliknij pole czatu poniżej i naciśnij {shortcut}, aby wkleić ręcznie.",
   "usageReport.confirmLockedFloorSummary": "Lokalne ścieżki, tytuły sesji, nazwy projektów i koszty API są zawsze ukryte w publicznym HTML",
+  "compactRightPane.fallbackOverviewRowFiles": "Pliki",
+  "compactRightPane.fallbackOverviewRowBrowser": "Przeglądarka",
+  "compactRightPane.fallbackOverviewRowPlugins": "Wtyczki",
   "__phrases__": {
     "Unknown error": "Nieznany błąd",
     "Invalid settings payload": "Nieprawidłowy ładunek ustawień",

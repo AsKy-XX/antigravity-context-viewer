@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Förifylld i chattfältet (skickas aldrig automatiskt). Granska och skicka.",
   "usageReport.handoffRetryFailed": "Kunde fortfarande inte fylla i automatiskt. Klicka i chattfältet nedan och tryck {shortcut} för att klistra in manuellt.",
   "usageReport.confirmLockedFloorSummary": "Lokala sökvägar, sessionstitlar, projektnamn och API-kostnader döljs alltid i den publika HTML-filen",
+  "compactRightPane.fallbackOverviewRowFiles": "Filer",
+  "compactRightPane.fallbackOverviewRowBrowser": "Webbläsare",
+  "compactRightPane.fallbackOverviewRowPlugins": "Tillägg",
   "__phrases__": {
     "Unknown error": "Okänt fel",
     "Invalid settings payload": "Ogiltig inställningsdata",

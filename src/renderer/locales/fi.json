@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Esitäytetty viestikenttään (ei lähetetä automaattisesti). Tarkista ja lähetä.",
   "usageReport.handoffRetryFailed": "Automaattinen täyttö ei vieläkään onnistunut. Napsauta alla olevaa keskustelukenttää ja liitä manuaalisesti näppäimillä {shortcut}.",
   "usageReport.confirmLockedFloorSummary": "Paikalliset polut, istuntojen otsikot, projektien nimet ja API-kustannukset pysyvät aina piilossa julkisessa HTML:ssä",
+  "compactRightPane.fallbackOverviewRowFiles": "Tiedostot",
+  "compactRightPane.fallbackOverviewRowBrowser": "Selain",
+  "compactRightPane.fallbackOverviewRowPlugins": "Lisäosat",
   "__phrases__": {
     "Unknown error": "Tuntematon virhe",
     "Invalid settings payload": "Virheellinen asetuskuorma",

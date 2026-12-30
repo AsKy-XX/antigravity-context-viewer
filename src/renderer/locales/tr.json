@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Sohbet girişine dolduruldu (asla otomatik gönderilmez). İnceleyip gönderin.",
   "usageReport.handoffRetryFailed": "Yine otomatik doldurulamadı. Aşağıdaki sohbet alanına tıklayın ve {shortcut} ile manuel yapıştırın.",
   "usageReport.confirmLockedFloorSummary": "Yerel yollar, oturum başlıkları, proje adları ve API maliyetleri genel HTML’de her zaman gizli kalır",
+  "compactRightPane.fallbackOverviewRowFiles": "Dosyalar",
+  "compactRightPane.fallbackOverviewRowBrowser": "Tarayıcı",
+  "compactRightPane.fallbackOverviewRowPlugins": "Eklentiler",
   "__phrases__": {
     "Unknown error": "Bilinmeyen hata",
     "Invalid settings payload": "Geçersiz ayar yükü",

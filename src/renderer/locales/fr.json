@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Prérempli dans le champ du chat (jamais envoyé automatiquement). Vérifiez et envoyez.",
   "usageReport.handoffRetryFailed": "Impossible de préremplir automatiquement. Cliquez dans le champ du chat ci-dessous et appuyez sur {shortcut} pour coller manuellement.",
   "usageReport.confirmLockedFloorSummary": "Les chemins locaux, titres de session, noms de projet et coûts API sont toujours masqués dans le HTML public",
+  "compactRightPane.fallbackOverviewRowFiles": "Fichiers",
+  "compactRightPane.fallbackOverviewRowBrowser": "Navigateur",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plugins",
   "__phrases__": {
     "Unknown error": "Erreur inconnue",
     "Invalid settings payload": "Données de paramètres invalides",

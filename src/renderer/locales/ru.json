@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Успешно подставлено в поле чата (автоотправка отключена). Проверьте и отправьте.",
   "usageReport.handoffRetryFailed": "Автозаполнение снова не удалось. Нажмите в поле чата ниже и вставьте вручную с помощью {shortcut}.",
   "usageReport.confirmLockedFloorSummary": "Локальные пути, заголовки сессий, названия проектов и расходы API всегда скрыты в публичном HTML",
+  "compactRightPane.fallbackOverviewRowFiles": "Файлы",
+  "compactRightPane.fallbackOverviewRowBrowser": "Браузер",
+  "compactRightPane.fallbackOverviewRowPlugins": "Плагины",
   "__phrases__": {
     "Unknown error": "Неизвестная ошибка",
     "Invalid settings payload": "Неверные полезные данные настроек",

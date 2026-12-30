@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Chat maydoniga to‘ldirildi (avtomatik yuborilmaydi). Tekshirib yuboring.",
   "usageReport.handoffRetryFailed": "Hali ham avtoto‘ldirib bo‘lmadi. Quyidagi chat maydonini bosib {shortcut} orqali qo‘lda joylang.",
   "usageReport.confirmLockedFloorSummary": "Mahalliy yo‘llar, sessiya sarlavhalari, loyiha nomlari va API xarajatlari ommaviy HTML-da har doim yashirin qoladi",
+  "compactRightPane.fallbackOverviewRowFiles": "Fayllar",
+  "compactRightPane.fallbackOverviewRowBrowser": "Brauzer",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plaginlar",
   "__phrases__": {
     "Unknown error": "Nomaʼlum xato",
     "Invalid settings payload": "Yaroqsiz sozlamalar yuklamasi",

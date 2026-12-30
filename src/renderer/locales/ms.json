@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Dipraisi ke dalam ruangan sembang (tidak pernah dihantar automatik). Semak dan hantar.",
   "usageReport.handoffRetryFailed": "Masih tidak dapat mengisi automatik. Klik ruangan sembang di bawah dan tekan {shortcut} untuk tampal secara manual.",
   "usageReport.confirmLockedFloorSummary": "Laluan tempatan, tajuk sesi, nama projek dan kos API sentiasa disembunyikan dalam HTML awam",
+  "compactRightPane.fallbackOverviewRowFiles": "Fail",
+  "compactRightPane.fallbackOverviewRowBrowser": "Penyemak Imbas",
+  "compactRightPane.fallbackOverviewRowPlugins": "Pemalam",
   "__phrases__": {
     "Unknown error": "Ralat tidak diketahui",
     "Invalid settings payload": "Muatan tetapan tidak sah",

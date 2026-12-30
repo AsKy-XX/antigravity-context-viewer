@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Precargado en el cuadro del chat (no se envía automáticamente). Revisa y envía cuando quieras.",
   "usageReport.handoffRetryFailed": "Todavía no se pudo autollenar. Haz clic en el cuadro del chat abajo y presiona {shortcut} para pegar manualmente.",
   "usageReport.confirmLockedFloorSummary": "Las rutas locales, títulos de sesión, nombres de proyecto y costos de API siempre se ocultan en el HTML público",
+  "compactRightPane.fallbackOverviewRowFiles": "Archivos",
+  "compactRightPane.fallbackOverviewRowBrowser": "Navegador",
+  "compactRightPane.fallbackOverviewRowPlugins": "Complementos",
   "__phrases__": {
     "Unknown error": "Error desconocido",
     "Invalid settings payload": "Carga útil de ajustes no válida",

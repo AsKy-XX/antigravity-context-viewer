@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "تمت التعبئة في مربع الدردشة (لن يُرسل تلقائيًا). راجع الأمر وأرسله.",
   "usageReport.handoffRetryFailed": "تعذرت التعبئة التلقائية مجددًا. انقر مربع الدردشة أدناه واضغط {shortcut} للصق يدويًا.",
   "usageReport.confirmLockedFloorSummary": "المسارات المحلية وعناوين الجلسات وأسماء المشاريع وتكاليف API مخفية دائمًا في ملف HTML العام",
+  "compactRightPane.fallbackOverviewRowFiles": "ملفات",
+  "compactRightPane.fallbackOverviewRowBrowser": "المتصفح",
+  "compactRightPane.fallbackOverviewRowPlugins": "الإضافات",
   "__phrases__": {
     "Unknown error": "خطأ غير معروف",
     "Invalid settings payload": "حمولة الإعدادات غير صالحة",

@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "චැට් ආදානයට පෙර-පිරවීය (ස්වයංක්‍රීයව නොයැවේ). පරීක්ෂා කර යවන්න.",
   "usageReport.handoffRetryFailed": "තවමත් ස්වයංක්‍රීයව පිරවිය නොහැකි විය. පහත චැට් ආදානය ක්ලික් කර {shortcut} ඔබා අතින් අලවන්න.",
   "usageReport.confirmLockedFloorSummary": "දේශීය මාර්ග, සැසි මාතෘකා, ව්‍යාපෘති නම් සහ API පිරිවැය ප්‍රසිද්ධ HTML තුළ සැමවිටම සැඟවී පවතී",
+  "compactRightPane.fallbackOverviewRowFiles": "ගොනු",
+  "compactRightPane.fallbackOverviewRowBrowser": "බ්‍රවුසරය",
+  "compactRightPane.fallbackOverviewRowPlugins": "ප්ලගින",
   "__phrases__": {
     "Unknown error": "නොදන්නා දෝෂය",
     "Invalid settings payload": "වලංගු නොවන සැකසුම් දත්ත බර",

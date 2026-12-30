@@ -584,9 +584,14 @@ test(
       const exportCtrl = window.__AGSessionExport?.createSessionExportController;
       const reportCssCheck = {
         skillsDialogUsesHostBorder:
-          /\\.ag-sm-dialog\\s*\\{[^}]*border:\\s*1px solid (?:var\\(--ag-host-border|color-mix\\([^;]*var\\(--ag-host-border)/.test(
+          (/\\.ag-sm-dialog\\s*\\{[^}]*border:\\s*1px solid (?:var\\(--ag-host-border|color-mix\\([^;]*var\\(--ag-host-border)/.test(
             skillsCss
-          ) && !/\\.ag-sm-dialog\\s*\\{[^}]*border:[^;]*--ag-host-control-border/.test(skillsCss),
+          ) ||
+            (/\\.ag-sm-dialog\\s*\\{[^}]*border:\\s*1px solid var\\(--sm-border\\)/.test(
+              skillsCss
+            ) &&
+              /--sm-border:\\s*var\\(--ag-host-border\\b/.test(skillsCss))) &&
+          !/\\.ag-sm-dialog\\s*\\{[^}]*border:[^;]*--ag-host-control-border/.test(skillsCss),
         exportAvailable: typeof exportCtrl === 'function'
       };
 

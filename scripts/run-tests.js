@@ -634,7 +634,9 @@ const TEST_FILES = [
   'tests/meter-w88-bookmark-theme-nav-preview-skills-modal.test.js',
   'tests/meter-w88-settings-sidebar-active-isolation.test.js',
   'tests/meter-w89-unattributed-db-context-and-loading.test.js',
-  'tests/meter-w89-sidebar-skills-page-and-dualmode-ipc.test.js'
+  'tests/meter-w89-sidebar-skills-page-and-dualmode-ipc.test.js',
+  'tests/meter-w90-skills-tab-instant-switch.test.js',
+  'tests/meter-w90-unified-native-overview-pane.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);
@@ -732,7 +734,8 @@ const SERIAL_PERF_TESTS = new Set([
   'tests/meter-splitter-geometry-browser.test.js',
   'tests/meter-ui-feedback-audit.test.js',
   'tests/meter-usage-report-export-v2.test.js',
-  'tests/meter-issue445-dynbg-webgl-loop.test.js'
+  'tests/meter-issue445-dynbg-webgl-loop.test.js',
+  'tests/meter-w90-skills-tab-instant-switch.test.js'
 ]);
 
 function selectShard(files, spec) {

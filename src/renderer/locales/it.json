@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Precompilato nel campo chat (mai inviato automaticamente). Controlla e invia.",
   "usageReport.handoffRetryFailed": "Impossibile compilare automaticamente. Clicca nel campo chat qui sotto e premi {shortcut} per incollare manualmente.",
   "usageReport.confirmLockedFloorSummary": "Percorsi locali, titoli delle sessioni, nomi dei progetti e costi API restano sempre nascosti nell’HTML pubblico",
+  "compactRightPane.fallbackOverviewRowFiles": "File",
+  "compactRightPane.fallbackOverviewRowBrowser": "Browser",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plugin",
   "__phrases__": {
     "Unknown error": "Errore sconosciuto",
     "Invalid settings payload": "Payload delle impostazioni non valido",

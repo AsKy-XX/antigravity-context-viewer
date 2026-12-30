@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Успішно підставлено в поле чату (автонадсилання вимкнено). Перевірте й надішліть.",
   "usageReport.handoffRetryFailed": "Автозаповнення знову не спрацювало. Клацніть поле чату нижче й вставте вручну через {shortcut}.",
   "usageReport.confirmLockedFloorSummary": "Локальні шляхи, заголовки сесій, назви проєктів та витрати API завжди приховані в публічному HTML",
+  "compactRightPane.fallbackOverviewRowFiles": "Файли",
+  "compactRightPane.fallbackOverviewRowBrowser": "Браузер",
+  "compactRightPane.fallbackOverviewRowPlugins": "Плагіни",
   "__phrases__": {
     "Unknown error": "Невідома помилка",
     "Invalid settings payload": "Недійсне корисне навантаження налаштувань",

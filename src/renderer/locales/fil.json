@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Na-prefill sa chat input (hindi awtomatikong ipapadala). Suriin at ipadala.",
   "usageReport.handoffRetryFailed": "Hindi pa rin ma-auto-fill. I-click ang chat input sa ibaba at pindutin ang {shortcut} para manu-manong i-paste.",
   "usageReport.confirmLockedFloorSummary": "Ang mga lokal na path, pamagat ng session, pangalan ng proyekto at gastos sa API ay laging nakatago sa pampublikong HTML",
+  "compactRightPane.fallbackOverviewRowFiles": "Mga File",
+  "compactRightPane.fallbackOverviewRowBrowser": "Browser",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plugins",
   "__phrases__": {
     "Unknown error": "Hindi alam na error",
     "Invalid settings payload": "Hindi wastong payload ng mga setting",

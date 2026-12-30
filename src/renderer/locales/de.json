@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "In das Chat-Eingabefeld vorbefüllt (nie automatisch gesendet). Prüfen und senden.",
   "usageReport.handoffRetryFailed": "Automatisches Einfügen weiterhin nicht möglich. Klicke unten ins Chatfeld und drücke {shortcut} zum manuellen Einfügen.",
   "usageReport.confirmLockedFloorSummary": "Lokale Pfade, Sitzungstitel, Projektnamen und API-Kosten bleiben im öffentlichen HTML immer verborgen",
+  "compactRightPane.fallbackOverviewRowFiles": "Dateien",
+  "compactRightPane.fallbackOverviewRowBrowser": "Browser",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plugins",
   "__phrases__": {
     "Unknown error": "Unbekannter Fehler",
     "Invalid settings payload": "Ungültige Einstellungsdaten",

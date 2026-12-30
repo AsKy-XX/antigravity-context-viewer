@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Precompletat în câmpul chatului (nu se trimite automat). Verifică și trimite.",
   "usageReport.handoffRetryFailed": "Completarea automată tot nu a reușit. Fă clic în câmpul chatului de mai jos și apasă {shortcut} pentru lipire manuală.",
   "usageReport.confirmLockedFloorSummary": "Căile locale, titlurile sesiunilor, numele proiectelor și costurile API rămân mereu ascunse în HTML-ul public",
+  "compactRightPane.fallbackOverviewRowFiles": "Fișiere",
+  "compactRightPane.fallbackOverviewRowBrowser": "Browser",
+  "compactRightPane.fallbackOverviewRowPlugins": "Pluginuri",
   "__phrases__": {
     "Unknown error": "Eroare necunoscută",
     "Invalid settings payload": "Date de setări invalide",

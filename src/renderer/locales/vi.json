@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Đã điền sẵn vào khung chat (không tự gửi). Kiểm tra và gửi khi sẵn sàng.",
   "usageReport.handoffRetryFailed": "Vẫn chưa thể tự điền. Nhấn vào khung chat bên dưới và nhấn {shortcut} để dán thủ công.",
   "usageReport.confirmLockedFloorSummary": "Đường dẫn cục bộ, tiêu đề phiên, tên dự án và chi phí API luôn được ẩn trong HTML công khai",
+  "compactRightPane.fallbackOverviewRowFiles": "Tập tin",
+  "compactRightPane.fallbackOverviewRowBrowser": "Trình duyệt",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plugin",
   "__phrases__": {
     "Unknown error": "Lỗi không xác định",
     "Invalid settings payload": "Tải trọng cài đặt không hợp lệ",

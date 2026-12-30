@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Předvyplněno v poli chatu (nikdy se neodesílá automaticky). Zkontrolujte a odešlete.",
   "usageReport.handoffRetryFailed": "Automatické vyplnění se stále nezdařilo. Klikněte níže do pole chatu a vložte ručně pomocí {shortcut}.",
   "usageReport.confirmLockedFloorSummary": "Místní cesty, názvy relací, názvy projektů a náklady API zůstávají ve veřejném HTML vždy skryty",
+  "compactRightPane.fallbackOverviewRowFiles": "Soubory",
+  "compactRightPane.fallbackOverviewRowBrowser": "Prohlížeč",
+  "compactRightPane.fallbackOverviewRowPlugins": "Pluginy",
   "__phrases__": {
     "Unknown error": "Neznámá chyba",
     "Invalid settings payload": "Neplatná data nastavení",

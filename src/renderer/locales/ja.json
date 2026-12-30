@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "チャット入力欄へ自動入力しました（自動送信しません）。確認後に送信してください。",
   "usageReport.handoffRetryFailed": "自動入力できませんでした。下のチャット入力欄をクリックし {shortcut} を押して手動で貼り付けてください。",
   "usageReport.confirmLockedFloorSummary": "ローカルパス・セッションタイトル・プロジェクト名・API 費用は公開 HTML で常に非表示に固定されます",
+  "compactRightPane.fallbackOverviewRowFiles": "ファイル",
+  "compactRightPane.fallbackOverviewRowBrowser": "ブラウザー",
+  "compactRightPane.fallbackOverviewRowPlugins": "プラグイン",
   "__phrases__": {
     "Unknown error": "不明なエラー",
     "Invalid settings payload": "無効な設定ペイロードです",

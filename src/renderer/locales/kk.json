@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Чат өрісіне толтырылды (автоматты жіберілмейді). Тексеріп жіберіңіз.",
   "usageReport.handoffRetryFailed": "Автотолтыру әлі де орындалмады. Төмендегі чат өрісін басып {shortcut} арқылы қолмен қойыңыз.",
   "usageReport.confirmLockedFloorSummary": "Жергілікті жолдар, сеанс атаулары, жоба атаулары және API шығындары ашық HTML-де әрқашан жасырын болады",
+  "compactRightPane.fallbackOverviewRowFiles": "Файлдар",
+  "compactRightPane.fallbackOverviewRowBrowser": "Браузер",
+  "compactRightPane.fallbackOverviewRowPlugins": "Плагиндер",
   "__phrases__": {
     "Unknown error": "Белгісіз қате",
     "Invalid settings payload": "Жарамсыз баптаулар жүктемесі",

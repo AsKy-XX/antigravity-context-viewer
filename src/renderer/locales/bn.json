@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "চ্যাট ইনপুটে প্রিফিল হয়েছে (স্বয়ংক্রিয়ভাবে পাঠানো হবে না)। যাচাই করে পাঠান।",
   "usageReport.handoffRetryFailed": "এখনও অটো-ফিল করা যায়নি। নিচের চ্যাট ইনপুটে ক্লিক করে {shortcut} চেপে ম্যানুয়ালি পেস্ট করুন।",
   "usageReport.confirmLockedFloorSummary": "লোকাল পাথ, সেশন শিরোনাম, প্রজেক্টের নাম ও API খরচ পাবলিক HTML-এ সর্বদা গোপন থাকে",
+  "compactRightPane.fallbackOverviewRowFiles": "ফাইল",
+  "compactRightPane.fallbackOverviewRowBrowser": "ব্রাউজার",
+  "compactRightPane.fallbackOverviewRowPlugins": "প্লাগইন",
   "__phrases__": {
     "Unknown error": "অজানা সমস্যা",
     "Invalid settings payload": "অবৈধ সেটিংস পেলোড",

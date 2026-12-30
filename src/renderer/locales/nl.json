@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "Vooringevuld in het chatveld (nooit automatisch verzonden). Controleer en verzend.",
   "usageReport.handoffRetryFailed": "Automatisch invullen lukt nog steeds niet. Klik in het chatveld hieronder en druk op {shortcut} om handmatig te plakken.",
   "usageReport.confirmLockedFloorSummary": "Lokale paden, sessietitels, projectnamen en API-kosten blijven altijd verborgen in de openbare HTML",
+  "compactRightPane.fallbackOverviewRowFiles": "Bestanden",
+  "compactRightPane.fallbackOverviewRowBrowser": "Browser",
+  "compactRightPane.fallbackOverviewRowPlugins": "Plug-ins",
   "__phrases__": {
     "Unknown error": "Onbekende fout",
     "Invalid settings payload": "Ongeldige instellingenpayload",

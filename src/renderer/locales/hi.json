@@ -8935,6 +8935,9 @@
   "usageReport.handoffRetrySuccess": "चैट इनपुट में प्रीफ़िल हो गया (स्वतः नहीं भेजा जाएगा)। जांचें और भेजें।",
   "usageReport.handoffRetryFailed": "अभी भी ऑटो-फ़िल नहीं हो सका। नीचे चैट इनपुट पर क्लिक करें और {shortcut} दबाकर मैन्युअल पेस्ट करें।",
   "usageReport.confirmLockedFloorSummary": "लोकल पाथ, सेशन शीर्षक, प्रोजेक्ट नाम और API लागत सार्वजनिक HTML में हमेशा छिपे रहते हैं",
+  "compactRightPane.fallbackOverviewRowFiles": "फ़ाइलें",
+  "compactRightPane.fallbackOverviewRowBrowser": "ब्राउज़र",
+  "compactRightPane.fallbackOverviewRowPlugins": "प्लगइन",
   "__phrases__": {
     "Unknown error": "अज्ञात त्रुटि",
     "Invalid settings payload": "अमान्य सेटिंग्स पेलोड",
