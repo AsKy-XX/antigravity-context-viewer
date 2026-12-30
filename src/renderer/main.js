@@ -91550,6 +91550,9 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       try {
         if (!sidebarFoldersUiCtrl && typeof globalThis.AGSidebarFolders?.createSidebarFoldersController === 'function') {
           const invokeFoldersSingleDispatch = async (payload = {}) => {
+            if (typeof invokePluginBackendRoute === 'function') {
+              return await invokePluginBackendRoute('/sidebar-folders-action', payload || {});
+            }
             const apiObj = typeof window !== 'undefined' ? window.contextMeterAPI : null;
             if (typeof apiObj?.sidebarFoldersAction === 'function') {
               return await apiObj.sidebarFoldersAction(payload || {});

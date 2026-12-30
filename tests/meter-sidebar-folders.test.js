@@ -17,7 +17,9 @@ function makeTempEnv() {
   fs.mkdirSync(projectsDir, { recursive: true });
   const env = { ...process.env, AG_METER_TEST_MODE: '1' };
   const cleanup = () => {
-    try { fs.rmSync(root, { recursive: true, force: true }); } catch { }
+    try {
+      fs.rmSync(root, { recursive: true, force: true });
+    } catch {}
   };
   return { root, stateDir, projectsDir, env, cleanup };
 }
@@ -49,16 +51,16 @@ test('listVisibleProjectsFromDisk filters sidecar projects, handles BOM/corrupt 
       JSON.stringify({ id: 'sidecar-1', name: '66', sidecar: { sidecarId: 'swarm/swarm_board' } }),
       'utf8'
     );
-    fs.writeFileSync(
-      path.join(tmp.projectsDir, 'corrupt.json'),
-      '{ not valid json',
-      'utf8'
-    );
+    fs.writeFileSync(path.join(tmp.projectsDir, 'corrupt.json'), '{ not valid json', 'utf8');
 
     const res = foldersBackend.listVisibleProjectsFromDisk({ projectsConfigDir: tmp.projectsDir });
     assert.equal(res.ok, true);
     const ids = res.projects.map((p) => p.id);
-    assert.equal(ids.includes('sidecar-1'), false, 'sidecar project must be filtered by sidecarId, not name');
+    assert.equal(
+      ids.includes('sidecar-1'),
+      false,
+      'sidecar project must be filtered by sidecarId, not name'
+    );
     assert.equal(ids.includes('proj-eng-1'), true);
     assert.equal(ids.includes('proj-local-1'), true);
     assert.equal(ids.includes('default-cli-project'), true);
@@ -85,20 +87,45 @@ test('listVisibleProjectsFromDisk filters sidecar projects, handles BOM/corrupt 
 test('dispatchSidebarFoldersAction enforces account scope isolation, switch guard, and refuses corrupt overwrite', async () => {
   const tmp = makeTempEnv();
   try {
-    const optsA = { stateDir: tmp.stateDir, projectsConfigDir: tmp.projectsDir, env: tmp.env, profileKey: 'desktop', backendAccountScopeKey: 'acct-a' };
-    const optsB = { stateDir: tmp.stateDir, projectsConfigDir: tmp.projectsDir, env: tmp.env, profileKey: 'desktop', backendAccountScopeKey: 'acct-b' };
+    const optsA = {
+      stateDir: tmp.stateDir,
+      projectsConfigDir: tmp.projectsDir,
+      env: tmp.env,
+      profileKey: 'desktop',
+      backendAccountScopeKey: 'acct-a'
+    };
+    const optsB = {
+      stateDir: tmp.stateDir,
+      projectsConfigDir: tmp.projectsDir,
+      env: tmp.env,
+      profileKey: 'desktop',
+      backendAccountScopeKey: 'acct-b'
+    };
 
-    const createdA = await foldersBackend.dispatchSidebarFoldersAction({ action: 'upsert_custom_folder', name: 'Exam Prep', color: 'green' }, optsA);
+    const createdA = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'upsert_custom_folder', name: 'Exam Prep', color: 'green' },
+      optsA
+    );
     assert.equal(createdA.ok, true);
     assert.equal(createdA.state.customFolders.length, 1);
     const fldId = createdA.folder.id;
 
-    const assignA = await foldersBackend.dispatchSidebarFoldersAction({ action: 'assign_session', cascadeId: '11111111-2222-3333-4444-555555555555', folderId: fldId }, optsA);
+    const assignA = await foldersBackend.dispatchSidebarFoldersAction(
+      {
+        action: 'assign_session',
+        cascadeId: '11111111-2222-3333-4444-555555555555',
+        folderId: fldId
+      },
+      optsA
+    );
     assert.equal(assignA.ok, true);
     assert.equal(assignA.state.hideFiledFromNativeList, true);
     assert.equal(assignA.state.showUnassignedFolder, false);
 
-    const toggleHide = await foldersBackend.dispatchSidebarFoldersAction({ action: 'save_state', hideFiledFromNativeList: false }, optsA);
+    const toggleHide = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'save_state', hideFiledFromNativeList: false },
+      optsA
+    );
     assert.equal(toggleHide.ok, true);
     assert.equal(toggleHide.state.hideFiledFromNativeList, false);
 
@@ -121,25 +148,42 @@ test('dispatchSidebarFoldersAction enforces account scope isolation, switch guar
     assert.equal(mismatch.code, 'ERR_ACCOUNT_SCOPE_MISMATCH');
 
     const remap = await foldersBackend.dispatchSidebarFoldersAction(
-      { action: 'remap_session', oldSessionId: '11111111-2222-3333-4444-555555555555', newSessionId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' },
+      {
+        action: 'remap_session',
+        oldSessionId: '11111111-2222-3333-4444-555555555555',
+        newSessionId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+      },
       optsA
     );
     assert.equal(remap.ok, true);
     assert.equal(remap.remapped, true);
     assert.equal(remap.state.sessionFolderOverrides['aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'], fldId);
-    assert.equal(remap.state.sessionFolderOverrides['11111111-2222-3333-4444-555555555555'], undefined);
+    assert.equal(
+      remap.state.sessionFolderOverrides['11111111-2222-3333-4444-555555555555'],
+      undefined
+    );
 
-    const del = await foldersBackend.dispatchSidebarFoldersAction({ action: 'delete_custom_folder', id: fldId }, optsA);
+    const del = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'delete_custom_folder', id: fldId },
+      optsA
+    );
     assert.equal(del.ok, true);
     assert.equal(del.state.customFolders.length, 0);
     assert.deepEqual(del.state.sessionFolderOverrides, {});
 
     const storePath = foldersBackend.resolveFoldersFilePath(optsA);
     fs.writeFileSync(storePath, '{corrupt', 'utf8');
-    const writeOnCorrupt = await foldersBackend.dispatchSidebarFoldersAction({ action: 'save_state', sectionCollapsed: true }, optsA);
+    const writeOnCorrupt = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'save_state', sectionCollapsed: true },
+      optsA
+    );
     assert.equal(writeOnCorrupt.ok, false);
     assert.equal(writeOnCorrupt.code, 'ERR_FOLDERS_CORRUPT_FILE');
-    assert.equal(fs.readFileSync(storePath, 'utf8'), '{corrupt', 'corrupt store must never be overwritten');
+    assert.equal(
+      fs.readFileSync(storePath, 'utf8'),
+      '{corrupt',
+      'corrupt store must never be overwritten'
+    );
   } finally {
     tmp.cleanup();
   }
@@ -155,7 +199,11 @@ test('dispatchSidebarFoldersAction strips untrusted request fields and separates
     );
     fs.writeFileSync(
       path.join(tmp.projectsDir, 'sc.json'),
-      JSON.stringify({ id: 'sidecar-x', name: 'Internal', sidecar: { sidecarId: 'context-viewer/panel' } }),
+      JSON.stringify({
+        id: 'sidecar-x',
+        name: 'Internal',
+        sidecar: { sidecarId: 'context-viewer/panel' }
+      }),
       'utf8'
     );
 
@@ -178,7 +226,12 @@ test('dispatchSidebarFoldersAction strips untrusted request fields and separates
 
     const sidecarReject = await foldersBackend.dispatchSidebarFoldersAction(
       { action: 'create_conversation', projectId: 'sidecar-x' },
-      { stateDir: tmp.stateDir, projectsConfigDir: tmp.projectsDir, env: tmp.env, lsApi: { call: async () => ({ cascadeId: 'never' }) } }
+      {
+        stateDir: tmp.stateDir,
+        projectsConfigDir: tmp.projectsDir,
+        env: tmp.env,
+        lsApi: { call: async () => ({ cascadeId: 'never' }) }
+      }
     );
     assert.equal(sidecarReject.ok, false);
     assert.equal(sidecarReject.code, 'ERR_PROJECT_NOT_FOUND');
@@ -197,8 +250,20 @@ test('dispatchSidebarFoldersAction strips untrusted request fields and separates
       }
     };
     const createOk = await foldersBackend.dispatchSidebarFoldersAction(
-      { action: 'create_conversation', projectId: 'proj-eng', folderId: createdFld.folder.id, prompt: 'ignored', model: 'ignored' },
-      { stateDir: tmp.stateDir, projectsConfigDir: tmp.projectsDir, env: tmp.env, clientRequest: true, lsApi }
+      {
+        action: 'create_conversation',
+        projectId: 'proj-eng',
+        folderId: createdFld.folder.id,
+        prompt: 'ignored',
+        model: 'ignored'
+      },
+      {
+        stateDir: tmp.stateDir,
+        projectsConfigDir: tmp.projectsDir,
+        env: tmp.env,
+        clientRequest: true,
+        lsApi
+      }
     );
     assert.equal(createOk.ok, true);
     assert.equal(createOk.conversationId, '99999999-8888-7777-6666-555555555555');
@@ -217,8 +282,22 @@ test('dispatchSidebarFoldersAction strips untrusted request fields and separates
 test('groupConversationsForFolders supports Redux projectId variants, hides archived/subagents, and nests custom folders', () => {
   const grouped = foldersUi.groupConversationsForFolders({
     projects: [
-      { id: 'proj-eng', name: '英语学习', isOutsideOfProject: false, isCliProject: false, hasLocalFolders: false, rehomeEligible: true },
-      { id: 'default-cli-project', name: 'CLI Project', isOutsideOfProject: false, isCliProject: true, hasLocalFolders: false, rehomeEligible: false }
+      {
+        id: 'proj-eng',
+        name: '英语学习',
+        isOutsideOfProject: false,
+        isCliProject: false,
+        hasLocalFolders: false,
+        rehomeEligible: true
+      },
+      {
+        id: 'default-cli-project',
+        name: 'CLI Project',
+        isOutsideOfProject: false,
+        isCliProject: true,
+        hasLocalFolders: false,
+        rehomeEligible: false
+      }
     ],
     folderState: {
       pinnedFolderIds: ['proj-eng'],
@@ -227,18 +306,43 @@ test('groupConversationsForFolders supports Redux projectId variants, hides arch
         { id: 'fld_top456', name: '随手整理', parentProjectId: '', color: 'blue' }
       ],
       sessionFolderOverrides: {
-        'c2': 'fld_abc123',
-        'c4': 'fld_top456'
+        c2: 'fld_abc123',
+        c4: 'fld_top456'
       }
     },
     summaries: {
-      c1: { trajectoryMetadata: { projectId: 'proj-eng' }, annotations: { title: 'Daily Reading' }, lastModifiedTime: { seconds: 3000 } },
-      c2: { project_id: 'proj-eng', annotations: { title: 'TED Shadowing' }, lastModifiedTime: 2000 },
+      c1: {
+        trajectoryMetadata: { projectId: 'proj-eng' },
+        annotations: { title: 'Daily Reading' },
+        lastModifiedTime: { seconds: 3000 }
+      },
+      c2: {
+        project_id: 'proj-eng',
+        annotations: { title: 'TED Shadowing' },
+        lastModifiedTime: 2000
+      },
       c3: { annotations: { projectId: 'proj-eng', title: 'Grammar' }, lastModifiedTime: 1000 },
-      c4: { projectId: 'outside-of-project', annotations: { title: 'Temp note' }, lastModifiedTime: 4000 },
-      c5: { projectId: 'proj-eng', annotations: { title: 'Archived', archived: true }, lastModifiedTime: 5000 },
-      c6: { projectId: 'proj-eng', parentConversationId: 'c1', annotations: { title: 'Child agent' }, lastModifiedTime: 6000 },
-      c7: { projectId: 'outside-of-project', annotations: { title: 'Quarantined' }, lastModifiedTime: 7000 }
+      c4: {
+        projectId: 'outside-of-project',
+        annotations: { title: 'Temp note' },
+        lastModifiedTime: 4000
+      },
+      c5: {
+        projectId: 'proj-eng',
+        annotations: { title: 'Archived', archived: true },
+        lastModifiedTime: 5000
+      },
+      c6: {
+        projectId: 'proj-eng',
+        parentConversationId: 'c1',
+        annotations: { title: 'Child agent' },
+        lastModifiedTime: 6000
+      },
+      c7: {
+        projectId: 'outside-of-project',
+        annotations: { title: 'Quarantined' },
+        lastModifiedTime: 7000
+      }
     },
     quarantinedIds: new Set(['c7'])
   });
@@ -269,23 +373,42 @@ test('assign_session accepts direct real project id and rejects sidecar project 
     );
     fs.writeFileSync(
       path.join(tmp.projectsDir, 'p-sidecar.json'),
-      JSON.stringify({ id: 'proj-sc', name: 'Internal', sidecar: { sidecarId: 'swarm/swarm_board' } }),
+      JSON.stringify({
+        id: 'proj-sc',
+        name: 'Internal',
+        sidecar: { sidecarId: 'swarm/swarm_board' }
+      }),
       'utf8'
     );
-    const opts = { stateDir: tmp.stateDir, projectsConfigDir: tmp.projectsDir, env: tmp.env, profileKey: 'desktop', backendAccountScopeKey: 'u1' };
-    const okRes = await foldersBackend.dispatchSidebarFoldersAction({
-      action: 'assign_session',
-      cascadeId: '22222222-3333-4444-5555-666666666666',
-      folderId: 'proj-eng'
-    }, opts);
+    const opts = {
+      stateDir: tmp.stateDir,
+      projectsConfigDir: tmp.projectsDir,
+      env: tmp.env,
+      profileKey: 'desktop',
+      backendAccountScopeKey: 'u1'
+    };
+    const okRes = await foldersBackend.dispatchSidebarFoldersAction(
+      {
+        action: 'assign_session',
+        cascadeId: '22222222-3333-4444-5555-666666666666',
+        folderId: 'proj-eng'
+      },
+      opts
+    );
     assert.equal(okRes.ok, true);
-    assert.equal(okRes.state.sessionFolderOverrides['22222222-3333-4444-5555-666666666666'], 'proj-eng');
+    assert.equal(
+      okRes.state.sessionFolderOverrides['22222222-3333-4444-5555-666666666666'],
+      'proj-eng'
+    );
 
-    const badRes = await foldersBackend.dispatchSidebarFoldersAction({
-      action: 'assign_session',
-      cascadeId: '22222222-3333-4444-5555-666666666666',
-      folderId: 'proj-sc'
-    }, opts);
+    const badRes = await foldersBackend.dispatchSidebarFoldersAction(
+      {
+        action: 'assign_session',
+        cascadeId: '22222222-3333-4444-5555-666666666666',
+        folderId: 'proj-sc'
+      },
+      opts
+    );
     assert.equal(badRes.ok, false);
     assert.equal(badRes.code, 'ERR_PROJECT_NOT_FOUND');
   } finally {
@@ -295,7 +418,9 @@ test('assign_session accepts direct real project id and rejects sidecar project 
 
 test('resolveNativeRowSessionId extracts cascade id from attribute, host extractor, or link href', () => {
   assert.equal(
-    foldersUi.resolveNativeRowSessionId({ getAttribute: (k) => (k === 'data-cascade-id' ? 'abc-1234' : '') }),
+    foldersUi.resolveNativeRowSessionId({
+      getAttribute: (k) => (k === 'data-cascade-id' ? 'abc-1234' : '')
+    }),
     'abc-1234'
   );
   assert.equal(
@@ -320,31 +445,59 @@ test('resolveNativeRowSessionId extracts cascade id from attribute, host extract
 
 test('resolvePointerDropIntent covers Area 1->2, Area 2->2, Area 2->1 unassign, blocked CLI, and noop', () => {
   const fromNative = { origin: 'native', sessionId: 's1', currentFolderId: '', hasOverride: false };
-  const fromFolderOverride = { origin: 'folder', sessionId: 's2', currentFolderId: 'p1', hasOverride: true };
-  const fromFolderNativeProj = { origin: 'folder', sessionId: 's3', currentFolderId: 'p1', hasOverride: false };
+  const fromFolderOverride = {
+    origin: 'folder',
+    sessionId: 's2',
+    currentFolderId: 'p1',
+    hasOverride: true
+  };
+  const fromFolderNativeProj = {
+    origin: 'folder',
+    sessionId: 's3',
+    currentFolderId: 'p1',
+    hasOverride: false
+  };
 
   assert.deepEqual(
-    foldersUi.resolvePointerDropIntent({ source: fromNative, target: { kind: 'folder', id: 'p1', name: '英语学习', blocked: false } }),
+    foldersUi.resolvePointerDropIntent({
+      source: fromNative,
+      target: { kind: 'folder', id: 'p1', name: '英语学习', blocked: false }
+    }),
     { type: 'assign', targetId: 'p1', targetName: '英语学习' }
   );
   assert.deepEqual(
-    foldersUi.resolvePointerDropIntent({ source: fromNative, target: { kind: 'folder', id: 'default-cli-project', name: 'CLI', blocked: true } }),
+    foldersUi.resolvePointerDropIntent({
+      source: fromNative,
+      target: { kind: 'folder', id: 'default-cli-project', name: 'CLI', blocked: true }
+    }),
     { type: 'blocked', targetId: 'default-cli-project', targetName: 'CLI' }
   );
   assert.deepEqual(
-    foldersUi.resolvePointerDropIntent({ source: fromFolderOverride, target: { kind: 'folder', id: 'p1', name: '英语学习', blocked: false } }),
+    foldersUi.resolvePointerDropIntent({
+      source: fromFolderOverride,
+      target: { kind: 'folder', id: 'p1', name: '英语学习', blocked: false }
+    }),
     { type: 'noop', targetId: 'p1', targetName: '英语学习' }
   );
   assert.deepEqual(
-    foldersUi.resolvePointerDropIntent({ source: fromFolderOverride, target: { kind: 'folder', id: 'fld_1', name: '精读', blocked: false } }),
+    foldersUi.resolvePointerDropIntent({
+      source: fromFolderOverride,
+      target: { kind: 'folder', id: 'fld_1', name: '精读', blocked: false }
+    }),
     { type: 'assign', targetId: 'fld_1', targetName: '精读' }
   );
   assert.deepEqual(
-    foldersUi.resolvePointerDropIntent({ source: fromFolderOverride, target: { kind: 'native-list', section: 'idle' } }),
+    foldersUi.resolvePointerDropIntent({
+      source: fromFolderOverride,
+      target: { kind: 'native-list', section: 'idle' }
+    }),
     { type: 'unassign', targetSection: 'idle', isNativeProject: false }
   );
   assert.deepEqual(
-    foldersUi.resolvePointerDropIntent({ source: fromFolderNativeProj, target: { kind: 'native-list', section: 'idle' } }),
+    foldersUi.resolvePointerDropIntent({
+      source: fromFolderNativeProj,
+      target: { kind: 'native-list', section: 'idle' }
+    }),
     { type: 'unassign', targetSection: 'idle', isNativeProject: true }
   );
   assert.deepEqual(
@@ -357,8 +510,14 @@ test('shouldIgnoreRenameKey guards IME composition and post-compositionend windo
   assert.equal(foldersUi.shouldIgnoreRenameKey({ isComposing: true }, {}, 1000), true);
   assert.equal(foldersUi.shouldIgnoreRenameKey({ keyCode: 229 }, {}, 1000), true);
   assert.equal(foldersUi.shouldIgnoreRenameKey({}, { isComposing: true }, 1000), true);
-  assert.equal(foldersUi.shouldIgnoreRenameKey({}, { isComposing: false, lastCompositionEndAt: 970 }, 1000), true);
-  assert.equal(foldersUi.shouldIgnoreRenameKey({}, { isComposing: false, lastCompositionEndAt: 900 }, 1000), false);
+  assert.equal(
+    foldersUi.shouldIgnoreRenameKey({}, { isComposing: false, lastCompositionEndAt: 970 }, 1000),
+    true
+  );
+  assert.equal(
+    foldersUi.shouldIgnoreRenameKey({}, { isComposing: false, lastCompositionEndAt: 900 }, 1000),
+    false
+  );
 });
 
 test('buildConversationMenuItems exposes full native actions and SIDEBAR_FOLDERS_I18N has 3-locale key & placeholder parity', () => {
@@ -377,48 +536,107 @@ test('buildConversationMenuItems exposes full native actions and SIDEBAR_FOLDERS
     }
   );
   const ids = items.filter((i) => i.id).map((i) => i.id);
-  for (const req of ['rename', 'pin-conv', 'copy-name', 'split-right', 'split-down', 'assign', 'unassign', 'rehome', 'archive', 'delete']) {
+  for (const req of [
+    'rename',
+    'pin-conv',
+    'copy-name',
+    'split-right',
+    'split-down',
+    'assign',
+    'unassign',
+    'rehome',
+    'archive',
+    'delete'
+  ]) {
     assert.equal(ids.includes(req), true, `missing menu action: ${req}`);
   }
   const assignTargets = items.filter((i) => i.id === 'assign').map((i) => i.targetId);
-  assert.deepEqual(assignTargets, ['p2', 'fld_1'], 'current folder and CLI project must be excluded from move targets');
+  assert.deepEqual(
+    assignTargets,
+    ['p2', 'fld_1'],
+    'current folder and CLI project must be excluded from move targets'
+  );
 
   const zhKeys = Object.keys(foldersUi.SIDEBAR_FOLDERS_I18N['zh-CN']).sort();
   const twKeys = Object.keys(foldersUi.SIDEBAR_FOLDERS_I18N['zh-TW']).sort();
   const enKeys = Object.keys(foldersUi.SIDEBAR_FOLDERS_I18N.en).sort();
   assert.deepEqual(twKeys, zhKeys);
   assert.deepEqual(enKeys, zhKeys);
-  const extractVars = (s) => Array.from(String(s).matchAll(/\{([a-zA-Z0-9_]+)\}/g)).map((m) => m[1]).sort();
+  const extractVars = (s) =>
+    Array.from(String(s).matchAll(/\{([a-zA-Z0-9_]+)\}/g))
+      .map((m) => m[1])
+      .sort();
   for (const k of zhKeys) {
-    assert.deepEqual(extractVars(foldersUi.SIDEBAR_FOLDERS_I18N['zh-TW'][k]), extractVars(foldersUi.SIDEBAR_FOLDERS_I18N['zh-CN'][k]), `placeholder mismatch zh-TW.${k}`);
-    assert.deepEqual(extractVars(foldersUi.SIDEBAR_FOLDERS_I18N.en[k]), extractVars(foldersUi.SIDEBAR_FOLDERS_I18N['zh-CN'][k]), `placeholder mismatch en.${k}`);
+    assert.deepEqual(
+      extractVars(foldersUi.SIDEBAR_FOLDERS_I18N['zh-TW'][k]),
+      extractVars(foldersUi.SIDEBAR_FOLDERS_I18N['zh-CN'][k]),
+      `placeholder mismatch zh-TW.${k}`
+    );
+    assert.deepEqual(
+      extractVars(foldersUi.SIDEBAR_FOLDERS_I18N.en[k]),
+      extractVars(foldersUi.SIDEBAR_FOLDERS_I18N['zh-CN'][k]),
+      `placeholder mismatch en.${k}`
+    );
   }
 });
 
 test('isHiddenConversationRecord accepts Arrays for archived/quarantined ids and full subagent fields', () => {
-  assert.equal(foldersUi.isHiddenConversationRecord({ annotations: { title: 'A' } }, 's-arch', { archivedIds: ['s-arch'] }), true);
-  assert.equal(foldersUi.isHiddenConversationRecord({ annotations: { title: 'B' } }, 'S-QUAR', { quarantinedIds: ['s-quar'] }), true);
-  assert.equal(foldersUi.isHiddenConversationRecord({ parent_conversation_id: 'p1' }, 's-sub1'), true);
+  assert.equal(
+    foldersUi.isHiddenConversationRecord({ annotations: { title: 'A' } }, 's-arch', {
+      archivedIds: ['s-arch']
+    }),
+    true
+  );
+  assert.equal(
+    foldersUi.isHiddenConversationRecord({ annotations: { title: 'B' } }, 'S-QUAR', {
+      quarantinedIds: ['s-quar']
+    }),
+    true
+  );
+  assert.equal(
+    foldersUi.isHiddenConversationRecord({ parent_conversation_id: 'p1' }, 's-sub1'),
+    true
+  );
   assert.equal(foldersUi.isHiddenConversationRecord({ nestingDepth: 1 }, 's-sub2'), true);
   assert.equal(foldersUi.isHiddenConversationRecord({ nesting_depth: 2 }, 's-sub3'), true);
   assert.equal(foldersUi.isHiddenConversationRecord({ isSubagent: true }, 's-sub4'), true);
-  assert.equal(foldersUi.isHiddenConversationRecord({ annotations: { title: 'Normal' } }, 's-ok', { archivedIds: [], quarantinedIds: [] }), false);
+  assert.equal(
+    foldersUi.isHiddenConversationRecord({ annotations: { title: 'Normal' } }, 's-ok', {
+      archivedIds: [],
+      quarantinedIds: []
+    }),
+    false
+  );
 });
 
 test('groupConversationsForFolders never fabricates excluded/sidecar projects when disk projects are loaded', () => {
   const grouped = foldersUi.groupConversationsForFolders({
     projects: [
       { id: 'proj-eng', name: '英语学习', isOutsideOfProject: false, rehomeEligible: true },
-      { id: 'outside-of-project', name: 'Outside of project', isOutsideOfProject: true, rehomeEligible: true }
+      {
+        id: 'outside-of-project',
+        name: 'Outside of project',
+        isOutsideOfProject: true,
+        rehomeEligible: true
+      }
     ],
     folderState: { customFolders: [], sessionFolderOverrides: {} },
     summaries: {
       c1: { trajectoryMetadata: { projectId: 'proj-eng' }, annotations: { title: 'Keep' } },
-      c2: { trajectoryMetadata: { projectId: 'sidecar-hidden-proj' }, annotations: { title: 'Internal' } }
+      c2: {
+        trajectoryMetadata: { projectId: 'sidecar-hidden-proj' },
+        annotations: { title: 'Internal' }
+      }
     }
   });
-  assert.equal(grouped.projectFolders.some((p) => p.id === 'sidecar-hidden-proj'), false);
-  assert.deepEqual(grouped.projectFolders.filter((p) => !p.isOutsideOfProject).map((p) => p.id), ['proj-eng']);
+  assert.equal(
+    grouped.projectFolders.some((p) => p.id === 'sidecar-hidden-proj'),
+    false
+  );
+  assert.deepEqual(
+    grouped.projectFolders.filter((p) => !p.isOutsideOfProject).map((p) => p.id),
+    ['proj-eng']
+  );
 });
 
 test('outside-of-project override explicitly unfiles native project sessions in backend and frontend', async () => {
@@ -429,24 +647,41 @@ test('outside-of-project override explicitly unfiles native project sessions in 
       JSON.stringify({ id: 'proj-eng', name: '英语学习', projectResources: {} }),
       'utf8'
     );
-    const opts = { stateDir: tmp.stateDir, projectsConfigDir: tmp.projectsDir, env: tmp.env, profileKey: 'desktop', backendAccountScopeKey: 'u1' };
+    const opts = {
+      stateDir: tmp.stateDir,
+      projectsConfigDir: tmp.projectsDir,
+      env: tmp.env,
+      profileKey: 'desktop',
+      backendAccountScopeKey: 'u1'
+    };
     const sid = '33333333-4444-5555-6666-777777777777';
-    const res = await foldersBackend.dispatchSidebarFoldersAction({
-      action: 'assign_session',
-      cascadeId: sid,
-      folderId: 'outside-of-project'
-    }, opts);
+    const res = await foldersBackend.dispatchSidebarFoldersAction(
+      {
+        action: 'assign_session',
+        cascadeId: sid,
+        folderId: 'outside-of-project'
+      },
+      opts
+    );
     assert.equal(res.ok, true);
     assert.equal(res.state.sessionFolderOverrides[sid], 'outside-of-project');
 
     const grouped = foldersUi.groupConversationsForFolders({
       projects: [
         { id: 'proj-eng', name: '英语学习', isOutsideOfProject: false, rehomeEligible: true },
-        { id: 'outside-of-project', name: 'Outside of project', isOutsideOfProject: true, rehomeEligible: true }
+        {
+          id: 'outside-of-project',
+          name: 'Outside of project',
+          isOutsideOfProject: true,
+          rehomeEligible: true
+        }
       ],
       folderState: res.state,
       summaries: {
-        [sid]: { trajectoryMetadata: { projectId: 'proj-eng' }, annotations: { title: 'Extracted Chat' } }
+        [sid]: {
+          trajectoryMetadata: { projectId: 'proj-eng' },
+          annotations: { title: 'Extracted Chat' }
+        }
       }
     });
     assert.equal(grouped.filedSessionIds.has(sid), false);
@@ -461,7 +696,9 @@ test('backend resolves AG_METER_STATE_DIR, handles corrupt project json during c
   try {
     // 1. AG_METER_STATE_DIR respected when stateDir option omitted
     const envDir = path.join(tmp.root, 'custom-env-state');
-    const resolvedPath = foldersBackend.resolveFoldersFilePath({ env: { ...process.env, AG_METER_STATE_DIR: envDir } });
+    const resolvedPath = foldersBackend.resolveFoldersFilePath({
+      env: { ...process.env, AG_METER_STATE_DIR: envDir }
+    });
     assert.equal(path.dirname(resolvedPath), path.resolve(envDir));
 
     // 2. Corrupt JSON sorted before valid project does not break workspace URI extraction
@@ -485,21 +722,37 @@ test('backend resolves AG_METER_STATE_DIR, handles corrupt project json during c
         return {};
       }
     };
-    const opts = { stateDir: tmp.stateDir, projectsConfigDir: tmp.projectsDir, env: tmp.env, profileKey: 'desktop', backendAccountScopeKey: 'u1', lsApi: fakeLsApi };
-    const created = await foldersBackend.dispatchSidebarFoldersAction({ action: 'create_conversation', projectId: 'proj-work' }, opts);
+    const opts = {
+      stateDir: tmp.stateDir,
+      projectsConfigDir: tmp.projectsDir,
+      env: tmp.env,
+      profileKey: 'desktop',
+      backendAccountScopeKey: 'u1',
+      lsApi: fakeLsApi
+    };
+    const created = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'create_conversation', projectId: 'proj-work' },
+      opts
+    );
     assert.equal(created.ok, true);
     assert.deepEqual(capturedWsUris, ['file:///C:/workspace/demo']);
 
     // 3. remap_session with keepOld: true keeps original mapping for undo
     const oldSid = '11111111-2222-3333-4444-555566667777';
     const newSid = '99999999-2222-3333-4444-555566667777';
-    await foldersBackend.dispatchSidebarFoldersAction({ action: 'assign_session', cascadeId: oldSid, folderId: 'proj-work' }, opts);
-    const remapped = await foldersBackend.dispatchSidebarFoldersAction({
-      action: 'remap_session',
-      oldSessionId: oldSid,
-      newSessionId: newSid,
-      keepOld: true
-    }, opts);
+    await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'assign_session', cascadeId: oldSid, folderId: 'proj-work' },
+      opts
+    );
+    const remapped = await foldersBackend.dispatchSidebarFoldersAction(
+      {
+        action: 'remap_session',
+        oldSessionId: oldSid,
+        newSessionId: newSid,
+        keepOld: true
+      },
+      opts
+    );
     assert.equal(remapped.ok, true);
     assert.equal(remapped.state.sessionFolderOverrides[oldSid], 'proj-work');
     assert.equal(remapped.state.sessionFolderOverrides[newSid], 'proj-work');
@@ -510,6 +763,54 @@ test('backend resolves AG_METER_STATE_DIR, handles corrupt project json during c
     const badLoad = await foldersBackend.dispatchSidebarFoldersAction({ action: 'load' }, opts);
     assert.equal(badLoad.ok, false);
     assert.equal(badLoad.code, 'ERR_FOLDERS_UNSUPPORTED_VERSION');
+  } finally {
+    tmp.cleanup();
+  }
+});
+
+test('sandbox guards reject out-of-temp overrides, path traversal project ids, and main.js routes via invokePluginBackendRoute', async () => {
+  const tmp = makeTempEnv();
+  try {
+    const outOfTempOpts = foldersBackend.resolveRuntimeFolderOptions(
+      { stateDir: path.resolve(path.sep, 'non-temp-acv-dir') },
+      { env: tmp.env }
+    );
+    assert.equal(outOfTempOpts.invalidTestStateDir, true);
+    const sandboxErr = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'load' },
+      outOfTempOpts
+    );
+    assert.equal(sandboxErr.ok, false);
+    assert.equal(sandboxErr.code, 'SANDBOX_VIOLATION');
+
+    const traversalAssign = await foldersBackend.dispatchSidebarFoldersAction(
+      {
+        action: 'assign_session',
+        cascadeId: '44444444-5555-6666-7777-888888888888',
+        folderId: '../../../etc/passwd'
+      },
+      {
+        stateDir: tmp.stateDir,
+        projectsConfigDir: tmp.projectsDir,
+        env: tmp.env,
+        clientRequest: true
+      }
+    );
+    assert.equal(traversalAssign.ok, false);
+    assert.equal(traversalAssign.code, 'ERR_PROJECT_NOT_FOUND');
+
+    const mainSrc = fs.readFileSync(
+      path.resolve(__dirname, '..', 'src', 'renderer', 'main.js'),
+      'utf8'
+    );
+    const dispatchIdx = mainSrc.indexOf('const invokeFoldersSingleDispatch');
+    assert.notEqual(dispatchIdx, -1, 'invokeFoldersSingleDispatch must exist in main.js');
+    const dispatchBlock = mainSrc.slice(dispatchIdx, dispatchIdx + 900);
+    assert.match(
+      dispatchBlock,
+      /typeof invokePluginBackendRoute === 'function'[\s\S]*invokePluginBackendRoute\('\/sidebar-folders-action'/,
+      'invokeFoldersSingleDispatch must prioritize invokePluginBackendRoute'
+    );
   } finally {
     tmp.cleanup();
   }

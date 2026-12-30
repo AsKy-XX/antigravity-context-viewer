@@ -7,11 +7,22 @@ const path = require('node:path');
 
 function readCdpPort() {
   const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-  const dtpPath = process.platform === 'win32'
-    ? path.join(appData, 'Antigravity', 'DevToolsActivePort')
-    : process.platform === 'darwin'
-      ? path.join(os.homedir(), 'Library', 'Application Support', 'Antigravity', 'DevToolsActivePort')
-      : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'Antigravity', 'DevToolsActivePort');
+  const dtpPath =
+    process.platform === 'win32'
+      ? path.join(appData, 'Antigravity', 'DevToolsActivePort')
+      : process.platform === 'darwin'
+        ? path.join(
+            os.homedir(),
+            'Library',
+            'Application Support',
+            'Antigravity',
+            'DevToolsActivePort'
+          )
+        : path.join(
+            process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'),
+            'Antigravity',
+            'DevToolsActivePort'
+          );
   const lines = fs.readFileSync(dtpPath, 'utf8').trim().split(/\r?\n/);
   const port = Number(lines[0]);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -22,13 +33,21 @@ function readCdpPort() {
 
 function getJson(url) {
   return new Promise((resolve, reject) => {
-    http.get(url, (res) => {
-      let body = '';
-      res.on('data', (c) => { body += c; });
-      res.on('end', () => {
-        try { resolve(JSON.parse(body)); } catch (err) { reject(err); }
-      });
-    }).on('error', reject);
+    http
+      .get(url, (res) => {
+        let body = '';
+        res.on('data', (c) => {
+          body += c;
+        });
+        res.on('end', () => {
+          try {
+            resolve(JSON.parse(body));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      })
+      .on('error', reject);
   });
 }
 
@@ -36,15 +55,19 @@ function evalInPage(wsUrl, expression) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(wsUrl);
     const timer = setTimeout(() => {
-      try { ws.close(); } catch { }
+      try {
+        ws.close();
+      } catch {}
       reject(new Error('CDP eval timed out'));
     }, 8000);
     ws.onopen = () => {
-      ws.send(JSON.stringify({
-        id: 1,
-        method: 'Runtime.evaluate',
-        params: { expression, awaitPromise: true, returnByValue: true }
-      }));
+      ws.send(
+        JSON.stringify({
+          id: 1,
+          method: 'Runtime.evaluate',
+          params: { expression, awaitPromise: true, returnByValue: true }
+        })
+      );
     };
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
@@ -52,7 +75,13 @@ function evalInPage(wsUrl, expression) {
       clearTimeout(timer);
       ws.close();
       if (msg.result?.exceptionDetails) {
-        reject(new Error(msg.result.exceptionDetails.exception?.description || msg.result.exceptionDetails.text || 'Eval exception'));
+        reject(
+          new Error(
+            msg.result.exceptionDetails.exception?.description ||
+              msg.result.exceptionDetails.text ||
+              'Eval exception'
+          )
+        );
         return;
       }
       resolve(msg.result?.result?.value);
@@ -70,7 +99,12 @@ async function main() {
   const sfCode = fs.readFileSync(srcPath, 'utf8');
   const port = readCdpPort();
   const pages = await getJson(`http://127.0.0.1:${port}/json/list`);
-  const targets = pages.filter((p) => p.type === 'page' && /^https?:\/\/127\.0\.0\.1:/i.test(String(p.url || '')) && p.webSocketDebuggerUrl);
+  const targets = pages.filter(
+    (p) =>
+      p.type === 'page' &&
+      /^https?:\/\/127\.0\.0\.1:/i.test(String(p.url || '')) &&
+      p.webSocketDebuggerUrl
+  );
   if (targets.length === 0) {
     throw new Error(`No Antigravity renderer window found on CDP port ${port}`);
   }
@@ -134,7 +168,9 @@ async function main() {
     const r = await evalInPage(t.webSocketDebuggerUrl, expr);
     results.push({ id: t.id, title: t.title, result: r });
   }
-  console.log(JSON.stringify({ ok: true, cdpPort: port, elapsedMs: Date.now() - startedAt, results }, null, 2));
+  console.log(
+    JSON.stringify({ ok: true, cdpPort: port, elapsedMs: Date.now() - startedAt, results }, null, 2)
+  );
 }
 
 main().catch((err) => {
