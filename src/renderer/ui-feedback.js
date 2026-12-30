@@ -2245,7 +2245,7 @@ html[data-theme="light"]:not([data-ag-popover-tone="dark"]) .ag-se-alert-title,
             ? (isSubagentAbortFailed
               ? (copy.titleSubagentAbortFailed || 'Targeted subagent abort did not unblock parent')
               : (isPreSpawnSubagent
-                ? (copy.titleSubagentPreSpawn || 'Subagent failed to spawn (pre-spawn stall)')
+                ? (copy.titleSubagentPreSpawn || 'Subagent failed to spawn')
                 : (copy.titleSubagentStalled || 'Background subagent stuck in Starting')))
             : (alertKind === 'ls_rpc_unresponsive'
               ? (copy.titleRpcUnresponsive || copy.title || 'Language server is unresponsive')

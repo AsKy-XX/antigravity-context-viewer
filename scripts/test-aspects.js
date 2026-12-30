@@ -700,11 +700,16 @@ function resolveDefaultDiffBase(cwd) {
 }
 
 function collectChangedRepoFiles(cwd, explicitBase = '') {
-  const base = explicitBase ? String(explicitBase).trim() : resolveDefaultDiffBase(cwd);
+  const rawExplicit = explicitBase ? String(explicitBase).trim() : '';
+  const base = rawExplicit
+    ? !rawExplicit.startsWith('-')
+      ? rawExplicit
+      : ''
+    : resolveDefaultDiffBase(cwd);
   const files = new Set();
-  if (base) {
+  if (base && !base.startsWith('-')) {
     try {
-      const diffOut = execFileSync('git', ['diff', '--name-only', base], {
+      const diffOut = execFileSync('git', ['diff', '--name-only', base, '--'], {
         cwd,
         encoding: 'utf8',
         windowsHide: true,
@@ -744,8 +749,9 @@ function inspectHubDiffAspects(cwd, base, hubFiles) {
   );
   if (inspectTargets.length === 0) return matched;
   try {
-    const args = base
-      ? ['diff', '-U0', base, '--', ...inspectTargets]
+    const safeBase = base && !String(base).trim().startsWith('-') ? String(base).trim() : '';
+    const args = safeBase
+      ? ['diff', '-U0', safeBase, '--', ...inspectTargets]
       : ['diff', '-U0', '--', ...inspectTargets];
     const diffText = execFileSync('git', args, {
       cwd,

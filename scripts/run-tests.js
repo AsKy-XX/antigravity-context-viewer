@@ -657,7 +657,8 @@ const TEST_FILES = [
   'tests/meter-issue657-custom-provider-delete-and-key-purge.test.js',
   'tests/meter-issue659-quota-countdown-tooltip-no-flicker.test.js',
   'tests/meter-issue660-remote-control-media-preview.test.js',
-  'tests/meter-issue661-windows-proxy-lock-and-draft-state.test.js'
+  'tests/meter-issue661-windows-proxy-lock-and-draft-state.test.js',
+  'tests/meter-issue667-smooth-blur-slider-and-settings-search.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);
@@ -719,7 +720,10 @@ for (let i = 0; i < rawArgs.length; i += 1) {
   }
   if (arg.startsWith('--changed=')) {
     changedMode = true;
-    changedBase = arg.slice('--changed='.length).trim();
+    const val = arg.slice('--changed='.length).trim();
+    if (val && !val.startsWith('-')) {
+      changedBase = val;
+    }
     continue;
   }
   if (arg === '--aspect' || arg === '--aspects') {

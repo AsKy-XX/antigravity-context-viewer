@@ -3481,8 +3481,8 @@ const {
     geminiResetAnnouncementEnabled: '1.1.40',
     litePerformanceMode: '1.1.81',
     lsHealthWatchdogEnabled: '1.2.23',
-    lsWatchdogDesktopNotifyMode: '1.2.33',
-    lsWatchdogAutoAbortStartingSubagent: '1.2.33'
+    lsWatchdogDesktopNotifyMode: '1.2.34',
+    lsWatchdogAutoAbortStartingSubagent: '1.2.34'
   });
 
   function resolveSettingSinceVersionFromKey(rawKey) {

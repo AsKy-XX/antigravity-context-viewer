@@ -1,48 +1,64 @@
-# v1.2.33
+# v1.2.34
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.33_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.33_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.33_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.33.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.34_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.34_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.34_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.34.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复额度倒计时悬停弹出额外白色原生提示框并闪烁 (`#659`, 感谢 `@TimeseekerKK`)**. 移除额度面板倒计时表盘及概览额度行自定义浮层上重复的原生 `title` 属性, 无自定义浮层时按需保留回退提示并持续通过 `aria-label` 提供无障碍信息, 持续悬停与每秒刷新期间仅展示深色自定义提示框, 不再闪现浏览器原生白色提示框.
-- **修复桌面端通过 Remote Control 查看配对远程设备对话时图片无法预览 (`#660`, 感谢 `@huaqian888`)**. 放行并识别 `rc~<instanceId>~<uuid>` 配对远程会话 ID (覆盖 URL 路由、DOM 属性与分屏 React Fiber 上下文), 在识别到远程会话或跨操作系统路径时通过本机 `language_server` 的 `LanguageServerService/ReadFile` (含 `offset` 分块拼接与 SVG 安全过滤) 与 `ReadDir` 拉取远端图片及同目录相册, 修复跨设备内联图片卡片与全屏灯箱提示「暂时无法预览或完成操作」的问题.
-- **修复 Windows 下运行中应用「免 TUN 代理」被 `app.asar` 占用失败、草稿回滚与旧测试状态残留 (`#661`, 感谢 `@China-xiaoluo`)**. 应用免 TUN 代理时先持久化 `modules.json`, 检测到 Windows 下 `app.asar` 被运行中的宿主占用时自动转为退出后延迟补丁 (`pending-asar-update`) 并给出明确重启提示; 仅保存成功后强制回刷输入框, 失败时保留用户输入草稿; 修改代理地址即清空旧测试状态并按目标 URL 绑定展示、统一开关说明与反馈框优先级及 `error` / `danger` 错误态, 空地址时禁用启用开关避免静默回退旧地址, 并在检测到系统代理不一致时新增 32 语种 `填入系统代理` 一键填入按钮, 继续优化.
+- **Watchdog 卡死看门狗与二期救援升级 (`PR #663`, 关闭 `#662`, 感谢 `@Leon40818`)**. 为 `/compact <prompt>` 长压缩阶段引入宽限窗口以消除正常压缩期间的误报; 新增 `/boost` L2 `Starting` 阶段子代理卡死检测与定点中止能力 (内置 3 级防风暴熔断及可选自动中止开关); 将恢复入口合并为统一的 `卡死救援` 菜单并附带 3 段式作用域确认弹窗; 新增后台系统桌面通知 (默认仅窗口最小化或切至后台时提醒, 点击直达会话, 恢复后自动撤回), 同步补齐 32 语种翻译.
+- **桌面端左侧栏项目文件夹与指针拖拽归类 (`PR #666`, 感谢 `@liujunchao-nju`)**. 左侧栏新增 `项目文件夹` 分区, 支持工作区项目自动分组与自定义虚拟文件夹; 支持原生会话列表 (已固定 / 运行中 / 空闲) 与项目文件夹之间的双向指针拖拽 (含光标幽灵浮卡, 悬停 600ms 自动展开, 边缘滚屏与原生项目移出回原列表); 归类后在原生列表非破坏性隐藏并加固批量选择防误选与侧栏统一滚轮滚动; 提供完整 9 项文件夹会话菜单 (输入法安全行内重命名, 置顶, 复制标题, 右侧/下方分屏打开, 移动, 移出带撤销, 迁移工作区, 归档带撤销与删除确认), 且已排除出 VS Code 精简包.
+- **毛玻璃模糊度与色调连续滑块拖动及设置页搜索增强 (`#667`, 感谢 `@FUSHENRUMENG0227`)**. 将模糊度与色调范围滑块升级为 `step="0.1"` 连续亚像素拖动并扩大 24px 垂直触控热区, 配合 `requestAnimationFrame` 节流与右侧悬浮导航实时预览实现顺滑拖拽反馈; 在宿主原生设置页内提供一键引导至客户端全局搜索的入口按钮, 独立设置页则支持跨 13 分类统一检索结果展示并修复搜索框重复清除按钮 `×` 问题.
+- **15 维度测试切片引擎与硬件自适应并行运行器 (`PR #665`, 关闭 `#664`, 感谢 `@Leon40818`)**. 将全部 639 项注册自动化测试划分为 15 个功能切片且全覆盖无遗漏, 按主机 CPU 核心数与可用内存自动调节并行度并开放 `--profile`, `--concurrency`, `--batch-size`, `--changed` 及防挂死超时护栏, 同时保持原有 3 分片 CI 流水线兼容, 继续优化.
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者以及本次反馈定位问题的 `@TimeseekerKK`、`@huaqian888` 与 `@China-xiaoluo`.
+- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者以及本次贡献代码与反馈问题的 `@Leon40818`、`@liujunchao-nju` 与 `@FUSHENRUMENG0227`.
 
 </details>
 
-<details id="v1233-en">
+<details id="v1234-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.33_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.33_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.33_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.33.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.34_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.34_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.34_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.34.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fix Flickering Extra White Native Tooltip When Hovering Quota Countdowns (`#659`, thanks `@TimeseekerKK`)**. Removed duplicate native `title` attributes on Quota Board countdown dials and compact Overview quota rows whenever custom hover tooltips are active while preserving fallback titles and `aria-label` accessibility text, preventing browser white tooltips from flashing over the dark custom tooltip during 1s countdown ticks.
-- **Fix Remote Control Paired-Device Inline & Lightbox Image Preview (`#660`, thanks `@huaqian888`)**. Recognized `rc~<instanceId>~<uuid>` paired Remote Control conversation IDs across URL routes, DOM attributes, and split-pane React Fiber context, and proxied remote images and directory listings via local `language_server` `LanguageServerService/ReadFile` (with chunked `offset` assembly and SVG safety filtering) and `ReadDir`, resolving preview failures across cross-platform Remote Control sessions.
-- **Fix Windows Running-Host `app.asar` Lock on No-TUN Proxy Apply, Draft Rollback & Stale Test State (`#661`, thanks `@China-xiaoluo`)**. Persisted `modules.json` first and automatically staged a deferred `pending-asar-update` patch when Windows `app.asar` is locked by the running host; limited `forceProxySync` to successful saves so errors preserve the user's draft URL; bound connectivity test results to their target URL and cleared stale results on input edits; unified description/feedback precedence and `error`/`danger` states; blocked enabling with an empty input instead of silently probing stale saved URLs; and added a 32-locale one-click `Use System Proxy` fill button when the detected system proxy differs, with continued optimizations.
+- **Watchdog & Rescue v2 (`PR #663`, closes `#662`, thanks `@Leon40818`)**. Added a `/compact <prompt>` grace window to eliminate false-positive stall alerts during long compactions; introduced `/boost` L2 `Starting` subagent stall detection and targeted abort with a 3-tier storm circuit breaker and opt-in auto-abort toggle; consolidated recovery entry points into a unified `Stall Rescue` dropdown with a 3-section scope confirmation dialog; and added native background desktop notifications (background-only by default, click-to-focus, auto-dismiss on recovery) across all 32 locales.
+- **Desktop Sidebar Project Folders with Pointer Drag-and-Drop (`PR #666`, thanks `@liujunchao-nju`)**. Added a `Project Folders` section in the desktop left sidebar supporting workspace auto-grouping and custom virtual folders; enabled bidirectional pointer drag-and-drop between native lists (Pinned / Running / Idle) and project folders (cursor ghost card, 600ms hover auto-expand, edge scroll, and `outside-of-project` extraction); added non-destructive native-list hiding with batch-selection guards and unified sidebar wheel scrolling; and shipped a 9-item folder session menu (IME-safe inline rename, pin, copy title, split open, move, remove with undo, workspace rehome, archive with undo, and delete confirmation), excluded from the VS Code bundle.
+- **Smooth Subpixel Blur/Tone Slider Dragging & Settings Search Enhancements (`#667`, thanks `@FUSHENRUMENG0227`)**. Upgraded blur and tone sliders to continuous `step="0.1"` subpixel dragging with an expanded 24px vertical hit zone, rAF coalescing, and live right-side navigation capsule preview; added a one-click guide to Antigravity's native client search when inside host settings; and enabled standalone cross-tab search results across all 13 categories while deduplicating the duplicate `×` clear button into a single control.
+- **15-Aspect Test Slicing & Hardware-Adaptive Parallel Runner (`PR #665`, closes `#664`, thanks `@Leon40818`)**. Partitioned all 639 registered automated tests into 15 explicit domain aspects with complete coverage, added CPU + free-RAM adaptive concurrency profiles (`--profile`, `--concurrency`, `--batch-size`, `--changed`) and timeout guards (`--test-timeout`, `--batch-timeout`, `--force-exit`), and preserved 100% CI 3-shard parity, with continued optimizations.
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and `@TimeseekerKK`, `@huaqian888`, and `@China-xiaoluo` for reporting and diagnosing these issues.
+- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and `@Leon40818`, `@liujunchao-nju`, and `@FUSHENRUMENG0227` for contributing code and reporting issues.
 
 </details>
+
+## v1.2.34 - 2026-12-31
+
+### 简体中文
+- Watchdog 卡死看门狗与二期救援升级 (`PR #663`, 关闭 `#662`, 感谢 `@Leon40818`). 新增 `/compact <prompt>` 宽限期防误报、`/boost` L2 `Starting` 子代理定点中止与 3 级熔断、合并式 `卡死救援` 菜单及 3 段式确认弹窗、后台系统原生桌面通知 (点击直达会话、恢复自动撤回) 与 32 语种翻译.
+- 桌面端左侧栏项目文件夹与指针拖拽归类 (`PR #666`, 感谢 `@liujunchao-nju`). 新增工作区项目分组与自定义虚拟文件夹、原生列表与文件夹双向指针拖拽、归类后原列表非破坏性隐藏与统一滚轮协调, 以及 9 项完整文件夹会话右键菜单并排除出 VS Code 包.
+- 毛玻璃模糊度与色调连续滑块拖动及设置页搜索增强 (`#667`, 感谢 `@FUSHENRUMENG0227`). 升级 `step="0.1"` 连续亚像素拖动与 24px 垂直触控区及右侧实时导航预览, 宿主设置页新增一键引导客户端搜索按钮, 独立设置页支持跨 13 分类统一检索并修复重复 `×` 清除按钮.
+- 15 维度测试切片引擎与硬件自适应并行运行器 (`PR #665`, 关闭 `#664`, 感谢 `@Leon40818`). 将全部 639 项注册测试显式划入 15 个功能切片, 新增 CPU+RAM 自适应并发策略、`--changed` 差异映射加固与防挂死超时护栏, 并兼容既有 3 分片 CI 流程, 继续优化.
+
+### English
+- Watchdog & Rescue v2 (`PR #663`, closes `#662`, thanks `@Leon40818`). Added `/compact <prompt>` grace window against false stall alerts, `/boost` L2 `Starting` subagent targeted abort with 3-tier circuit breaker, merged `Stall Rescue` menu with 3-section scope confirmation dialog, native background desktop notifications with click-to-focus and auto-dismiss, and 32-locale strings.
+- Desktop Sidebar Project Folders with Pointer Drag-and-Drop (`PR #666`, thanks `@liujunchao-nju`). Added workspace auto-grouping and custom virtual folders, bidirectional pointer drag-and-drop with ghost card and edge scroll, non-destructive native-list hiding with batch guards and unified wheel scroll, and a 9-item folder session context menu excluded from the VS Code bundle.
+- Smooth subpixel blur/tone slider dragging and Settings search enhancements (`#667`, thanks `@FUSHENRUMENG0227`). Upgraded range sliders to `step="0.1"` subpixel dragging with 24px vertical hit zones and live right-side nav preview, added one-click host native search guidance, and enabled standalone cross-tab search across all 13 categories with a single deduplicated `×` clear button.
+- 15-Aspect test slicing and hardware-adaptive parallel runner (`PR #665`, closes `#664`, thanks `@Leon40818`). Partitioned all 639 registered tests across 15 domain aspects with zero orphans, added CPU + free-RAM adaptive concurrency, `--changed` diff-ref hardening, and timeout guards while preserving full 3-shard CI parity, with continued optimizations.
 
 ## v1.2.33 - 2026-12-30
 
