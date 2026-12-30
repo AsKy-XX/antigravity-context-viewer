@@ -637,7 +637,8 @@ const TEST_FILES = [
   'tests/meter-w89-sidebar-skills-page-and-dualmode-ipc.test.js',
   'tests/meter-w90-skills-tab-instant-switch.test.js',
   'tests/meter-w90-unified-native-overview-pane.test.js',
-  'tests/meter-issue656-ledger-delta-and-cost-memo.test.js'
+  'tests/meter-issue656-ledger-delta-and-cost-memo.test.js',
+  'tests/meter-issue657-custom-provider-delete-and-key-purge.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);
