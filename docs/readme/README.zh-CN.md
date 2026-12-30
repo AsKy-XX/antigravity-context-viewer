@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.31 (2026-12-30)</b> · 大账本增量 Delta 合并与 WAL 缓存保活 (#656), 写锁内校验 callsWriteRev 与 JSON stat 状态令牌、严格守卫 JSON→SQLite 自动迁移阈值与 migrated===true 条件并保留 coldArchiveCallsMap 优先级, 单次 +1 刷新全量读账本从 2 次降至冷启 1 次 / 热态 0 次 (4 万条账本省 422–853ms); 单次刷新级 WeakMap API 成本记忆化贯穿 summarizeApiCost、buildDailyModelCostMaps 与 buildAccountUsageBreakdown, 4 万条账本成本计算次数从 276,018 降至 40,001 (分桶聚合提速 3.51x, 核心热路径提速 2.74x 冷启 / 5.54x 热态) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.32 (2026-12-30)</b> · 支持删除已保存自定义模型提供商与清理官方预设配置及密钥 (#657)，新增 32 语种「删除提供商」与「清除配置与密钥」入口，自动回收主模型与多档思考槽位、清理子代理模型路由引用并在应用后永久清除地址、自定义请求头与 API Key；修复 Windows PowerShell 5.1 兜底打开外链在 DETACHED_PROCESS 下静默退出 (#658，感谢 @wlkaqw) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
