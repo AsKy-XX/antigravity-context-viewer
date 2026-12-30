@@ -1,20 +1,19 @@
-# v1.2.29
+# v1.2.30
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.29_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.29_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.29_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.29.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.30_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.30_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.30_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.30.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **上下文 100% 未归因根治与切换首帧防闪屏**. 修复无外层 step 编号的 `gen_metadata` 数据库记录被丢弃以及尾部轻量行覆盖前序多分类分组的问题, 扩展尾部扫描与富分组结转回填并随 `turnState` 直出 `contextFromDb`, 同步在精简右侧栏补齐会话级富上下文缓存、`compositionFromSteps` 兜底与 `breakdownPending` 加载守护, 消除切换会话瞬间闪现假 100% 未归因.
-- **左侧栏同级技能与插件常驻页及双通道 IPC 2.5s 故障切换**. 在左侧主导航新增与上下文汇总、社区讨论同级的 `技能与插件` 独立入口与 32 语种本地化, 适配 `<126px` 窄图标轨并与设置页 `打开管理面板` 无缝联动, 提供缓存瞬开与宿主主题对齐的暗/浅色全页管理视图; 同步修正 `native-sidecar` 与 `electron-ipc` 双通道优先级并加入 2.5 秒超时自动故障切换与超时重试按钮, 避免加载卡死.
-- **精简概览底栏金色 GitHub 编号单行排版与 7D 重置文案防裁切**. 将精简概览底栏已领创世铭牌精简为金色 GitHub 图标加 `NO.{num}` 并在悬停提示保留完整铭牌信息, 去除刷新按钮前多余圆点并锁定单行 `nowrap` 排布避免陈旧状态折行错位, 同时补足 7D 重置倒计时行高与底边距消除底部裁切, 继续优化.
+- **技能与插件管理页 420+ 项瞬时切换标签 (<2ms 首帧响应)**. 引入行节点池缓存 `rowCacheByKey`、标签与统计卡原地属性更新、首帧 28 行同步挂载加 rAF 分帧增量补齐以及 CSS `content-visibility: auto` 与布局隔离, 并为技能与插件页面及弹窗标记 `ag-i18n-skip-editor-instance` 和 `i18n-runtime.js` O(1) 跳过白名单, 彻底消除 450 项切换标签卡顿与重复重扫.
+- **无工作区纯对话概览面板 1:1 原生视觉统一与底栏防裁切**. 将兜底概览顶栏图标统一为圆角三行文档图标, 移除内嵌关闭按钮并改为无分隔线 `概览` 标题、32 语种可交互 `文件 / 浏览器 / 插件 >` 操作行及全高 `right: 8px; bottom: 8px; border-radius: 12px` 暗/浅原生表面, 同步支持右侧提问导航胶囊 `.ag-nav-capsule` 自动左移避让, 并在原生与兜底双概览面板底部留足 `15px` 呼吸留白消除底栏贴边裁切, 继续优化.
 
 ### 致谢
 
@@ -22,27 +21,36 @@
 
 </details>
 
-<details id="v1229-en">
+<details id="v1230-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.29_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.29_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.29_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.29.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.30_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.30_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.30_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.30.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Root Fix for 100% Unattributed Context & First-Frame Switch Guard**. Retained stepless `gen_metadata` context breakdown rows via inner step hints, carried forward rich multi-category groups past lightweight tail rows with deep fallback lookup, attached fast `contextFromDb` directly on `turnState`, and added per-session rich DB caching, `compositionFromSteps` fallback, and `breakdownPending` protection in the compact right pane so switching sessions never flashes a fake 100% Unattributed bar.
-- **Left-Sidebar Peer Skills & Plugins Full Page & 2.5s Dual-Mode IPC Failover**. Added a left-sidebar peer `Skills & Plugins` entry alongside Context Insights and Community Lounge across all 32 locales with `<126px` narrow icon-rail support, mutual exclusion, instant cached re-open, host-theme dark/light surfaces, and seamless jump from Settings; fixed `native-sidecar` vs `electron-ipc` transport priority with 2.5s failover and actionable timeout retry to eliminate stuck loading states.
-- **Single-Row Golden GitHub Serial Footer & Unclipped 7D Reset Line**. Condensed the claimed compact footer founder pill to the golden GitHub Octocat icon plus `NO.{num}` while preserving the full nameplate in tooltip and `aria-label`, removed the stray middot before the refresh button with strict single-row `nowrap` alignment under stale quota timestamps, and increased 7D reset countdown line-height and spacing to prevent bottom glyph clipping, with continued optimizations.
+- **Sub-2ms Instant Tab Switching for 420+ Skills & Plugins**. Added a `rowCacheByKey` DOM row pool with targeted mutation invalidation, in-place tab attribute flips without tearing down tabs or stats, synchronous 28-row first-frame mount with budgeted rAF chunking, CSS `content-visibility: auto` containment, and O(1) `ag-i18n-skip-editor-instance` / `i18n-runtime.js` MutationObserver fast-skip to eliminate lag when switching tabs across 450+ entries.
+- **1:1 Native Visual Parity for Workspaceless Overview Panel & Footer Clearance**. Unified the fallback Overview topbar toggle to the rounded three-line document icon, replaced the close-button header with a borderless `Overview` title, interactive 32-locale `Files / Browser / Plugins >` action rows, and a full-height `right: 8px; bottom: 8px; border-radius: 12px` native dark/light inset surface, wired `.ag-nav-capsule` automatic left-shift avoidance, and added 15px bottom `.ag-cp-foot` clearance across both native and fallback Overview panels, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.30 - 2026-12-30
+
+### 简体中文
+- 技能与插件管理页 420+ 项瞬时切换标签 (<2ms 首帧响应). 新增行节点池缓存、标签原地切换、首帧 28 行同步挂载加 rAF 分帧补齐、CSS `content-visibility: auto` 隔离及 `i18n-runtime.js` O(1) 跳过白名单, 彻底消除 450 项切标签卡顿.
+- 无工作区纯对话概览面板 1:1 原生视觉统一与底栏防裁切. 统一顶栏圆角文档三行图标、无分隔线 `概览` 标题、32 语种可交互 `文件 / 浏览器 / 插件 >` 行、全高 `8px` 缩进 `12px` 圆角原生暗/浅面板与 `.ag-nav-capsule` 自动左移避让, 并在原生及兜底概览面板补足底部 `15px` 留白, 继续优化.
+
+### English
+- Sub-2ms instant tab switching for 420+ Skills & Plugins. Added `rowCacheByKey` DOM row pooling, in-place tab attribute switching, synchronous 28-row first-frame mount plus rAF chunking, CSS `content-visibility: auto`, and O(1) `i18n-runtime.js` observer skip.
+- 1:1 native visual parity for workspaceless Overview panel and footer clearance. Unified the rounded 3-line document icon, borderless Overview header, interactive 32-locale `Files / Browser / Plugins >` rows, full-height `8px`-inset `12px`-rounded native surface, `.ag-nav-capsule` left-shift avoidance, and 15px bottom footer clearance across both native and fallback Overview panels, with continued optimizations.
 
 ## v1.2.29 - 2026-12-30
 
