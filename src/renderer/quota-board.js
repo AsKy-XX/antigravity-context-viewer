@@ -2637,6 +2637,11 @@
       qbSetAttrIfChanged(d.stopEnd, 'stop-color', spec.dialEnd);
       qbSetAttrIfChanged(d.orbital, 'stroke', spec.orbitalStroke);
       qbSetAttrIfChanged(d.arc, 'stroke', `url(#${d.gradId})`);
+      if (d.wrapper.hasAttribute?.('title')) {
+        d.wrapper.removeAttribute('title');
+      } else if (typeof d.wrapper.hasAttribute !== 'function' && d.wrapper.getAttribute?.('title') != null) {
+        d.wrapper.removeAttribute?.('title');
+      }
 
       if (isPendingDial) {
         qbSetAttrIfChanged(d.wrapper, 'data-dial-pending', 'true');
@@ -2648,7 +2653,6 @@
         qbToggleClass(d.digits, 'is-three-digits', false);
         const pendingTip = spec.isNoPermission ? t('quota.state.no_permission') : t('quota.dial.pending');
         qbSetTextIfChanged(d.tooltip, pendingTip);
-        if (d.wrapper.title !== pendingTip) d.wrapper.title = pendingTip;
         qbSetAttrIfChanged(d.wrapper, 'aria-label', `${row.committed?.title || ''} ${pendingTip}`);
         row.dialVisualPct = 0;
         return;
@@ -2682,7 +2686,6 @@
         ? `${baseTipStr} · ${row.committed.weeklyPacingWarnText}`
         : baseTipStr;
       qbSetTextIfChanged(d.tooltip, tipStr);
-      if (d.wrapper.title !== tipStr) d.wrapper.title = tipStr;
       qbSetAttrIfChanged(d.wrapper, 'aria-label', `${row.committed?.title || ''} ${t('quota.dial.aria', { time: `${left}:${right}` })} · ${tipStr}`);
       row.dialVisualPct = clamped;
     }

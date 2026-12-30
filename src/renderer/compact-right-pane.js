@@ -11670,6 +11670,7 @@
 
       const patchOrBuildQuotaWindowRow = (w, existingRow = null) => {
         const row = existingRow || mk('div', 'ag-cp-q');
+        const hasCustomQuotaTip = Boolean(w.forecast?.hasDetail);
         setAttrIfChanged(row, 'data-testid', `ag-compact-quota-${w.windowKey}`);
         setAttrIfChanged(row, 'data-pool-theme', w.poolTheme || qModel.poolTheme || 'gemini');
         setAttrIfChanged(row, 'data-usage-tier', w.usageTier || 'unknown');
@@ -11682,14 +11683,19 @@
         if (w.forecast?.tooltipText) rowAriaParts.push(w.forecast.tooltipText);
         else if (w.resetText) rowAriaParts.push(w.resetText);
         setAttrIfChanged(row, 'aria-label', rowAriaParts.join(' · '));
-        if (w.forecast?.tooltipText) {
-          row.title = w.weeklyPacingText ? `${w.weeklyPacingText} · ${w.forecast.tooltipText}` : w.forecast.tooltipText;
-        } else if (w.resetText) {
-          row.title = w.weeklyPacingText
-            ? `${w.label} · ${w.resetText} · ${w.weeklyPacingText}`
-            : `${w.label} · ${w.resetText}`;
+        if (hasCustomQuotaTip) {
+          removeAttrIfPresent(row, 'title');
         } else {
-          row.title = '';
+          let rowTitleText = '';
+          if (w.forecast?.tooltipText) {
+            rowTitleText = w.weeklyPacingText ? `${w.weeklyPacingText} · ${w.forecast.tooltipText}` : w.forecast.tooltipText;
+          } else if (w.resetText) {
+            rowTitleText = w.weeklyPacingText
+              ? `${w.label} · ${w.resetText} · ${w.weeklyPacingText}`
+              : `${w.label} · ${w.resetText}`;
+          }
+          if (rowTitleText) setAttrIfChanged(row, 'title', rowTitleText);
+          else removeAttrIfPresent(row, 'title');
         }
 
         const resolvedBarColorDark = w.barColors
@@ -11713,7 +11719,8 @@
           if (typeof lbl.replaceChildren === 'function') lbl.replaceChildren();
           else lbl.textContent = '';
         }
-        lbl.title = w.label;
+        if (hasCustomQuotaTip || !w.label) removeAttrIfPresent(lbl, 'title');
+        else setAttrIfChanged(lbl, 'title', w.label);
         if (w.isClaudePool || qModel.isClaudePool) {
           const pDot = mk('span', 'ag-cp-q-pool-dot');
           pDot.setAttribute('aria-hidden', 'true');
@@ -11824,7 +11831,8 @@
         } else {
           setTextIfChanged(subTxtSpan, subText);
         }
-        subTxtSpan.title = subText || '';
+        if (hasCustomQuotaTip || !subText) removeAttrIfPresent(subTxtSpan, 'title');
+        else setAttrIfChanged(subTxtSpan, 'title', subText);
         let pwEl = subEl.querySelector?.(`[data-testid="ag-compact-quota-pacing-${w.windowKey}"]`);
         if (w.weeklyPacingText) {
           if (!pwEl) {
@@ -11834,14 +11842,15 @@
           } else {
             setTextIfChanged(pwEl, w.weeklyPacingText);
           }
-          pwEl.title = w.weeklyPacingText;
+          if (hasCustomQuotaTip) removeAttrIfPresent(pwEl, 'title');
+          else setAttrIfChanged(pwEl, 'title', w.weeklyPacingText);
         } else if (pwEl) {
           pwEl.remove?.();
         }
 
         const oldTip = row.querySelector?.(`[data-testid="ag-compact-quota-tip-${w.windowKey}"]`);
         if (oldTip) oldTip.remove?.();
-        if (w.forecast?.hasDetail) {
+        if (hasCustomQuotaTip) {
           const tip = mk('div', 'ag-cp-q-tip');
           tip.setAttribute('role', 'tooltip');
           tip.setAttribute('data-testid', `ag-compact-quota-tip-${w.windowKey}`);
