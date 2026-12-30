@@ -1902,7 +1902,7 @@ const {
       syncSaveButtonEl(saveBtn);
       const fb = container?.querySelector?.('#ctx-ext-feedback');
       if (fb && feedbackTone === '') {
-        fb.textContent = '';
+        fb.textContent = feedbackText || '';
         fb.className = 'ctx-ext-feedback';
       }
       lastRenderSignature = computeRenderSignature();
@@ -1985,6 +1985,60 @@ const {
         }
       }
       return { mode, targetModelId, slotOverrides };
+    }
+
+    function retireSavedProviderModelSlots(provider) {
+      if (!provider || typeof provider !== 'object') return;
+      const existingSlots = new Set();
+      for (const rec of removedRecords) {
+        if (rec && rec.slot != null) existingSlots.add(Number(rec.slot));
+      }
+      const list = Array.isArray(provider.models) ? provider.models : [];
+      for (const rm of list) {
+        if (rm && rm.slot != null) {
+          const slotNum = Number(rm.slot);
+          if (!existingSlots.has(slotNum)) {
+            removedRecords.push({ provider: provider.id, id: rm.id, slot: slotNum });
+            existingSlots.add(slotNum);
+          }
+        }
+      }
+      const keyPrefix = `${provider._key}:`;
+      for (const ek of Array.from(expandedModelKeys)) {
+        if (String(ek).startsWith(keyPrefix)) expandedModelKeys.delete(ek);
+      }
+      for (const pk of Array.from(expandedPricingKeys)) {
+        if (String(pk).startsWith(keyPrefix)) expandedPricingKeys.delete(pk);
+      }
+    }
+
+    function scrubDeletedProviderFromSubagentRouting(providerId, remainingProviders) {
+      draftConfig.subagentRouting = normalizeSubagentDraft(draftConfig.subagentRouting);
+      const prefix = String(providerId || '').trim() + '::';
+      if (prefix === '::') return;
+      for (const slotKey of ['flash_lite', 'flash', 'pro']) {
+        if (String(draftConfig.subagentRouting.slotOverrides[slotKey] || '').startsWith(prefix)) {
+          delete draftConfig.subagentRouting.slotOverrides[slotKey];
+        }
+      }
+      if (String(draftConfig.subagentRouting.targetModelId || '').startsWith(prefix)) {
+        draftConfig.subagentRouting.targetModelId = '';
+        if (draftConfig.subagentRouting.mode === 'custom') {
+          const list = Array.isArray(remainingProviders) ? remainingProviders : [];
+          let fallbackTarget = '';
+          for (const rp of list) {
+            if (!rp || rp.enabled === false) continue;
+            for (const rm of (Array.isArray(rp.models) ? rp.models : [])) {
+              const mid = String(rm?.id || '').trim();
+              if (!mid || rm.enabled === false) continue;
+              fallbackTarget = `${rp.id}::${mid}`;
+              break;
+            }
+            if (fallbackTarget) break;
+          }
+          draftConfig.subagentRouting.targetModelId = fallbackTarget;
+        }
+      }
     }
 
     function computeCrossProviderModelContext() {
@@ -3222,19 +3276,8 @@ const {
         clearAllBtn.addEventListener('click', () => {
           const list = Array.isArray(cur.models) ? cur.models : [];
           if (list.length === 0) return;
-          for (const rm of list) {
-            if (rm && rm.slot != null) {
-              removedRecords.push({ provider: cur.id, id: rm.id, slot: rm.slot });
-            }
-          }
+          retireSavedProviderModelSlots(cur);
           cur.models = [];
-          const keyPrefix = `${cur._key}:`;
-          for (const ek of Array.from(expandedModelKeys)) {
-            if (String(ek).startsWith(keyPrefix)) expandedModelKeys.delete(ek);
-          }
-          for (const pk of Array.from(expandedPricingKeys)) {
-            if (String(pk).startsWith(keyPrefix)) expandedPricingKeys.delete(pk);
-          }
           syncProviderCountInPlace(container, cur);
           renderModelsListInPlace();
           if (subCfg.mode === 'custom') renderSubagentBodyInPlace();
@@ -3243,20 +3286,88 @@ const {
         });
         toolbar.appendChild(clearAllBtn);
 
-        if (!cur._preset && cur._unsaved) {
+        if (!cur._preset) {
           const delProvBtn = doc.createElement('button');
           delProvBtn.type = 'button';
           delProvBtn.className = 'ctx-ext-btn ctx-ext-btn-danger';
-          delProvBtn.textContent = trExt('extModels.btn.removeDraft', null, 'Remove Draft');
+          if (cur._unsaved) {
+            delProvBtn.id = 'ctx-ext-btn-remove-draft';
+            delProvBtn.setAttribute('data-action', 'remove-draft-provider');
+            delProvBtn.textContent = trExt('extModels.btn.removeDraft', null, 'Remove Draft');
+          } else {
+            delProvBtn.id = 'ctx-ext-btn-delete-provider';
+            delProvBtn.setAttribute('data-action', 'delete-provider');
+            delProvBtn.textContent = trExt('extModels.btn.deleteProvider', null, 'Delete Provider');
+          }
           delProvBtn.addEventListener('click', () => {
+            const wasSaved = !cur._unsaved;
+            const removedDisplayName = String(cur.name || extractCompactHostClient(cur.baseUrl) || cur.id || '').trim();
+            const prevIdx = workingProviders.findIndex((x) => x._key === cur._key);
             invalidatePendingDetect();
+            cancelDetectSearchRaf();
+            resetDetectFilterMemo();
             detectState = { providerKey: null, loading: false, query: '', entries: null, error: '' };
+            retireSavedProviderModelSlots(cur);
             workingProviders = workingProviders.filter((x) => x._key !== cur._key);
-            activeProviderKey = workingProviders[0]?._key || 'deepseek';
+            scrubDeletedProviderFromSubagentRouting(cur.id, workingProviders);
+            const nextIdx = prevIdx >= 0 && workingProviders.length > 0 ? Math.min(prevIdx, workingProviders.length - 1) : 0;
+            activeProviderKey = workingProviders[nextIdx]?._key || workingProviders[0]?._key || 'deepseek';
             markDirty();
-            render();
+            if (wasSaved) {
+              feedbackTone = '';
+              feedbackText = trExt(
+                'extModels.msg.pendingDeleteApply',
+                { name: removedDisplayName },
+                'Removed "' + removedDisplayName + '". Click Apply External Model Settings to permanently delete its endpoint and API key.'
+              );
+            }
+            render({ force: true });
           });
           toolbar.appendChild(delProvBtn);
+        } else if (!cur._unsaved) {
+          const clearProvBtn = doc.createElement('button');
+          clearProvBtn.type = 'button';
+          clearProvBtn.id = 'ctx-ext-btn-clear-provider';
+          clearProvBtn.className = 'ctx-ext-btn ctx-ext-btn-danger';
+          clearProvBtn.setAttribute('data-action', 'clear-saved-provider');
+          clearProvBtn.textContent = trExt('extModels.btn.clearSavedProvider', null, 'Clear Config & Key');
+          clearProvBtn.addEventListener('click', () => {
+            const presetObj = cur._preset;
+            const clearedName = String(cur.name || presetObj?.name || cur.id || '').trim();
+            const curIdx = workingProviders.findIndex((x) => x._key === cur._key);
+            invalidatePendingDetect();
+            cancelDetectSearchRaf();
+            resetDetectFilterMemo();
+            detectState = { providerKey: null, loading: false, query: '', entries: null, error: '' };
+            retireSavedProviderModelSlots(cur);
+            const resetDraft = {
+              id: 'official_' + presetObj.preset,
+              name: presetObj.name,
+              preset: presetObj.preset,
+              protocol: presetObj.protocol,
+              baseUrl: presetObj.baseUrl,
+              enabled: true,
+              allowLanHttp: false,
+              apiKey: '',
+              models: [],
+              _preset: presetObj,
+              _key: presetObj.preset,
+              _unsaved: true
+            };
+            if (curIdx >= 0) {
+              workingProviders[curIdx] = resetDraft;
+            }
+            scrubDeletedProviderFromSubagentRouting(cur.id, workingProviders);
+            markDirty();
+            feedbackTone = '';
+            feedbackText = trExt(
+              'extModels.msg.pendingDeleteApply',
+              { name: clearedName },
+              'Removed "' + clearedName + '". Click Apply External Model Settings to permanently delete its endpoint and API key.'
+            );
+            render({ force: true });
+          });
+          toolbar.appendChild(clearProvBtn);
         }
         panel.appendChild(toolbar);
 
