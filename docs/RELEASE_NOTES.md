@@ -1,62 +1,82 @@
-# v1.2.35
+# v1.2.36
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.35_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.35_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.35_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.35.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.36_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.36_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.36_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.36.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **精简概览底栏刷新按钮去重 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 在精简概览面板的快速复用、底栏增量同步及重建路径中按唯一标识清理重复残留的 `刷新` 按钮节点, 确保「自动查询已关闭」旁及反复切换刷新周期后始终仅保留 1 枚刷新按钮.
-- **请求行单击优先行内展开与浅色抽屉背景调柔和 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 在全量会话面板请求列表中单击请求行时优先展开行内精简视图 (「Token 对照 / 耗时拆解 / 费用与省费」) 而不再直接弹出覆盖抽屉; 将行内右上角切换按钮改为符合纵向表格顺序的 `↑ 上一条` / `下一条 ↓` (严格跟随当前排序方向) 并新增 `详情 ↗` 按钮按需打开完整下钻抽屉; 将浅色模式下 `#fsp-drawer-backdrop` 与 `.fsp-drawer-backdrop` 的遮罩不透明度调柔至 `rgba(15, 23, 42, 0.08)`, 缓解浅色卡片与暗色背板间的色差割裂.
-- **右侧辅助栏「新建标签页」完整居左铺满 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 修复右侧辅助栏并存 `Context Viewer` 与其他原生标签页时点击 `+` 进入「新建标签页」整体右偏且右半部分被截断的问题: 同步标记并隔离三层分栏中已关闭插槽, 为非激活状态的插件宿主节点收拢 `display: none` 与 `0px` 宽度占位, 并在离开或恢复原生兄弟节点时按原样式完整还原 `display` / `visibility` / `order`.
-- **多图查看器左右边缘悬浮切图箭头 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 在保留左上角 `< N / M >` 紧凑切换条的基础上, 于大图画布左中、右中两侧边缘新增 44px 悬浮上一张 / 下一张箭头按钮, 支持单图自动隐藏、异步加载同目录相册后自动显示, 并适配深浅主题与轻量模式.
-- **侧边栏「已开启归档箱」按钮中文字体顶部防裁切 (`#668`, 感谢 `@FUSHENRUMENG0227`)**. 将归档箱按钮与标签行高由 `1` 放宽至 `1.4` 并将标签裁切调整为 `overflow-x: hidden; overflow-y: visible`, 消除 Windows 中文字体顶部笔画被裁切的问题同时保留窄栏省略号截断, 继续优化.
+- **技能与插件管理页刷新旋转与筛选胶囊滑动指示器**. 为技能与插件管理页的 `刷新` 按钮补足完整 560ms 单圈旋转动效 (即使本地 10ms 内返回也走完完整一圈再停转), 并为筛选标签栏引入原地 DOM 复用与平滑滑动胶囊指示器及列表入场过渡.
+- **左侧栏项目文件夹原生无框融合、空目录默认折叠与原地抽屉动效**. 移除左侧栏 `项目文件夹` 分区顶底分割线与外层卡片底色使其与原生分区同宽齐平, 去除空目录黑色 `0` 计数胶囊并在首次挂载时默认折叠全部空目录 (保留当前活动会话所在目录展开), 同时将展开收起升级为原地 CSS Grid 抽屉过渡并挂载 4px 细滚动条.
+- **媒体灯箱对齐官方表格中性色、四周高斯模糊/全透明切换与全屏查看**. 将媒体预览灯箱深浅主题统一对齐客户端官方表格中性灰阶 (`#151515` / `#282828`, 无蓝紫或棕黄偏色), 默认保留四周对话可见并在顶栏新增 `模糊背景 / 透明背景` 切换按钮 (支持 `B` 键与持久化记忆) 与 `全屏查看` 按钮 (`F` 键切换、两段式 `Esc` 退出), 同步覆盖 32 种界面语言.
+- **设置页搜索胶囊圆角内嵌回弹、移除冗余标题与更新卡片无位移反馈**. 修复设置页点击引导客户端搜索时在左侧圆角搜索框外层出现直角方框的问题, 改为圆角胶囊内嵌描边回弹渐隐; 隐藏设置分类栏顶部冗余 `Context Viewer` 标题使搜索栏顶齐; 将 `运行版本与在线更新` 卡片收敛为稳定双行高度, 点击 `检查更新` 期间保持卡片高度与按钮宽度不变且完成后即时恢复可点击态.
+- **精简模式仅挂载官方概览面板、清爽单圈额度刷新、隐藏每轮 `[|]` 图标与 500Hz 平滑跳转**. 默认停用自定义兜底概览外壳与按钮并自动清理残留节点, 仅联动客户端官方 `概览` 面板; 移除精简概览底栏额度刷新 8 秒冷却锁定与刷新后二次打勾动画, 点击后旋转一圈即回到空闲态; 在精简模式下隐藏每轮消息底栏 `[|]` 侧栏快捷开关并向左贴齐; 将提问导航胶囊与书签跳转统一升级为基于时间轴的连续平滑滚动插值, 适配 60Hz 至 500Hz 高刷新率屏幕, 继续优化.
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者以及本次详细反馈全部 5 项 UI / 交互问题并提供代码线索的 `@FUSHENRUMENG0227`.
+- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
 
 </details>
 
-<details id="v1235-en">
+<details id="v1236-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.35_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.35_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.35_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.35.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.36_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.36_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.36_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.36.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Compact Overview Footer Refresh Button Deduplication (`#668`, thanks `@FUSHENRUMENG0227`)**. Deduplicated stray `Refresh` button nodes across equivalence fast-paths, in-place footer sync, and full footer rebuilds in the compact overview pane so only a single clickable refresh control remains beside the auto-query status.
-- **Inline-First Request Breakdown, Up/Down Navigation, Details Button & Soft Light Drawer Backdrop (`#668`, thanks `@FUSHENRUMENG0227`)**. Single-clicking a request row in the Full Session Panel now expands the inline breakdown (Token Breakdown / Latency / Cost & Savings) first without popping the overlay drawer immediately; replaced horizontal `‹` / `›` buttons with table-order vertical `↑ Prev` / `Next ↓` arrows and added a `Details ↗` button to open the full drill-down drawer on demand; and softened the light-theme `#fsp-drawer-backdrop` / `.fsp-drawer-backdrop` scrim to `rgba(15, 23, 42, 0.08)` for balanced light-mode contrast.
-- **Full-Width Left-Aligned Auxiliary Sidebar New-Tab View (`#668`, thanks `@FUSHENRUMENG0227`)**. Fixed an issue where clicking `+` to open the New Tab view while `Context Viewer` coexisted with native tabs could shift content to the right and clip the right half: isolated closed split slots inside three-layer aux splits, collapsed inactive plugin host flex/width occupation (`display: none`, `flex: 0 0 0px`, `width: 0px`), and preserved original `display` / `visibility` / `order` values when restoring native siblings.
-- **Media Lightbox Floating Left/Right Edge Navigation Arrows (`#668`, thanks `@FUSHENRUMENG0227`)**. Added 44px floating previous/next arrows centered along the left and right canvas edges alongside the compact top-left `< N / M >` counter, auto-hiding for single images, revealing automatically after async sibling discovery, and adapting to dark/light themes and lite mode.
-- **Sidebar Archive Box Active CJK Vertical Clearance (`#668`, thanks `@FUSHENRUMENG0227`)**. Relaxed the archive box button and label `line-height` from `1` to `1.4` and switched label overflow clipping to `overflow-x: hidden; overflow-y: visible`, preventing top-stroke clipping on Windows CJK glyphs while preserving single-line ellipsis truncation in narrow sidebars, with continued optimizations.
+- **Skills & Plugins Refresh Spin & Sliding Filter Capsule Motion**. Added a full 560ms minimum single-turn refresh spin cycle on fast local IPC responses alongside an in-place sliding filter capsule indicator and subtle list transition across 420+ items.
+- **Native Flush Sidebar Project Folders, Default Empty-Folder Collapse & In-Place Drawer Motion**. Aligned `Project Folders` flush with native sidebar sections without outer card borders or backgrounds, removed dark `0` count pills, collapsed empty folders by default while keeping the active conversation folder open, and upgraded expand/collapse to in-place CSS Grid drawer motion with a 4px native scrollbar.
+- **Official Table-Neutral Media Lightbox Palette, Blur/Transparent Backdrop Toggle & Fullscreen View**. Matched dark and light lightbox surfaces to the official client neutral table palette (`#151515` / `#282828` with zero blue or brown tint), kept surrounding conversation context visible around all four sides, and added 32-locale Blur/Transparent backdrop toggling (`B` shortcut, persisted) plus Fullscreen toggling (`F` shortcut, two-step `Escape`).
+- **Rounded Inset Settings Search Pill Pop, Flush Category Rail & Stable Update Card**. Replaced the rectangular 4-corner focus outline on host settings search guidance with a rounded inset pill pop-and-fade animation, hid the redundant `Context Viewer` rail heading so the search bar sits flush at the top, and stabilized the 2-line version/update card height and check-button width with immediate clickable recovery on completion.
+- **Official-Only Overview Panel, Clean Single-Spin Quota Refresh, Hidden Compact `[|]` Button & 500Hz Smooth Nav Glide**. Disabled the custom fallback overview shell by default in favor of the official Antigravity Overview panel, removed the 8s quota refresh cooldown lock and post-spin checkmark bounce, hid the per-turn `[|]` sidebar quick toggle in Compact mode, and upgraded question-capsule and bookmark jumps to refresh-rate-independent smooth scroll interpolation across 60Hz–500Hz displays, with continued optimizations.
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and `@FUSHENRUMENG0227` for reporting and diagnosing all five UI and interaction issues.
+- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.36 (2026-12-31)
+
+### 中文说明
+
+- 技能与插件管理页刷新旋转与筛选胶囊滑动指示器. 为 `刷新` 按钮补足完整 560ms 单圈旋转动效, 并为筛选标签栏引入原地 DOM 复用、平滑滑动胶囊指示器与列表过渡.
+- 左侧栏项目文件夹原生无框融合、空目录默认折叠与原地抽屉动效. 对齐原生侧栏无框齐平视觉并去除空目录黑色 `0` 胶囊, 首次加载默认折叠空目录同时保留活动会话目录展开, 升级原地 CSS Grid 抽屉过渡与 4px 细滚动条.
+- 媒体灯箱官方表格中性色、四周高斯模糊/全透明切换与全屏查看. 对齐客户端 `#151515` / `#282828` 表格中性灰阶并在四周保留对话上下文可见, 顶栏新增 32 语种 `模糊背景 / 透明背景` 切换 (`B` 键) 与 `全屏查看` 切换 (`F` 键、两段式 `Esc`).
+- 设置页圆角搜索胶囊内嵌回弹、分类栏顶齐与更新卡片稳定双行高度. 将左侧搜索框引导动效改为圆角胶囊内嵌描边回弹渐隐, 隐藏分类栏顶部冗余 `Context Viewer` 标题, 并消除 `检查更新` 期间的卡片高度跳动与按钮延迟恢复.
+- 精简模式仅挂载官方概览面板、无冷却单圈额度刷新、隐藏每轮 `[|]` 图标与 500Hz 平滑跳转. 默认停用自定义兜底概览外壳并移除精简额度刷新 8 秒冷却锁定与二次打勾动画, 精简模式下隐藏每轮消息底栏 `[|]` 侧栏开关, 并将提问导航胶囊与书签跳转升级为适配 60Hz–500Hz 的时间轴平滑滚动插值, 继续优化.
+
+### English
+
+- Skills & Plugins refresh spin and sliding filter capsule motion. Added a full 560ms minimum single-turn refresh spin on fast IPC responses alongside an in-place sliding filter capsule indicator and subtle list transition.
+- Native flush Sidebar Project Folders, smart empty-folder collapse, and in-place drawer motion. Removed outer section borders/backgrounds and dark `0` pills, collapsed empty project folders by default while keeping the active folder open, and added in-place CSS Grid drawer motion with a 4px native scrollbar.
+- Official table-neutral Media Lightbox palette, Blur/Transparent backdrop toggle, and Fullscreen view. Aligned lightbox surfaces to the official `#151515` / `#282828` neutral table palette with visible surrounding conversation context, adding 32-locale Blur/Transparent backdrop (`B`) and Fullscreen (`F`, two-step `Escape`) header controls.
+- Rounded inset Settings search pill pop, flush category rail, and stable update card. Switched host search guidance to a rounded inset pill pop-fade without rectangular 4-corner outlines, hid the redundant `Context Viewer` rail heading, and kept the update card height and check button width constant with immediate post-check recovery.
+- Official-only Overview panel, single-spin quota refresh, hidden Compact `[|]` button, and 500Hz smooth nav scroll glide. Disabled the custom fallback overview shell by default, removed the 8s quota refresh cooldown lock and post-spin checkmark bounce, hid the per-turn `[|]` sidebar quick toggle in Compact mode, and upgraded question-capsule and bookmark navigation to time-based smooth scroll interpolation across 60Hz–500Hz displays, with continued optimizations.
 
 ## v1.2.35 - 2026-12-31
 
 ### 简体中文
+
 - 精简概览底栏刷新按钮去重 (`#668`, 感谢 `@FUSHENRUMENG0227`). 在复用、增量同步及重建底栏路径中按唯一标识清理重复残留刷新按钮, 保证「自动查询已关闭」旁始终仅显示 1 枚刷新按钮.
 - 全量会话面板请求行单击优先行内展开与浅色抽屉遮罩调柔 (`#668`, 感谢 `@FUSHENRUMENG0227`). 单击请求行先展开行内精简视图, 右上角切换升级为跟随表格排序的 `↑ 上一条` / `下一条 ↓` 并新增 `详情 ↗` 按钮按需打开完整下钻抽屉, 同时将浅色模式抽屉遮罩调柔至 `rgba(15, 23, 42, 0.08)`.
 - 右侧辅助栏「新建标签页」完整居左铺满 (`#668`, 感谢 `@FUSHENRUMENG0227`). 隔离三层分栏中已关闭插槽并收拢非激活宿主挂载占位, 同时恢复原生兄弟节点原始 `display` / `visibility` / `order`, 消除新建标签页右偏与右半截断.
 - 多图查看器左右边缘悬浮切图箭头与归档箱中文字体防顶部裁切 (`#668`, 感谢 `@FUSHENRUMENG0227`). 灯箱画布左中、右中新增 44px 悬浮上一张 / 下一张箭头按钮 (支持异步相册与深浅/轻量主题); 左侧栏归档箱按钮与标签行高调至 `1.4` 并改用 `overflow-x: hidden; overflow-y: visible` 修复中文顶部笔画裁切, 继续优化.
 
 ### English
+
 - Deduplicate Compact Overview footer refresh button (`#668`, thanks `@FUSHENRUMENG0227`). Pruned stray duplicate refresh button nodes across fast-path, in-place sync, and rebuild paths so only a single refresh button renders beside auto-query status.
 - Inline-first FSP request expand, vertical navigation, Details trigger, and soft light drawer backdrop (`#668`, thanks `@FUSHENRUMENG0227`). Single-clicking a request row now expands the inline breakdown first with sort-aligned `↑ Prev` / `Next ↓` buttons and a `Details ↗` drawer button, while softening the light-theme drawer scrim to `rgba(15, 23, 42, 0.08)`.
 - Full-width left-aligned auxiliary sidebar New Tab view (`#668`, thanks `@FUSHENRUMENG0227`). Isolated closed split slots, collapsed inactive plugin host flex/width layout space, and restored native sibling original `display` / `visibility` / `order` so New Tab stays left-aligned without right-side clipping.
@@ -65,12 +85,14 @@
 ## v1.2.34 - 2026-12-31
 
 ### 简体中文
+
 - Watchdog 卡死看门狗与二期救援升级 (`PR #663`, 关闭 `#662`, 感谢 `@Leon40818`). 新增 `/compact <prompt>` 宽限期防误报、`/boost` L2 `Starting` 子代理定点中止与 3 级熔断、合并式 `卡死救援` 菜单及 3 段式确认弹窗、后台系统原生桌面通知 (点击直达会话、恢复自动撤回) 与 32 语种翻译.
 - 桌面端左侧栏项目文件夹与指针拖拽归类 (`PR #666`, 感谢 `@liujunchao-nju`). 新增工作区项目分组与自定义虚拟文件夹、原生列表与文件夹双向指针拖拽、归类后原列表非破坏性隐藏与统一滚轮协调, 以及 9 项完整文件夹会话右键菜单并排除出 VS Code 包.
 - 毛玻璃模糊度与色调连续滑块拖动及设置页搜索增强 (`#667`, 感谢 `@FUSHENRUMENG0227`). 升级 `step="0.1"` 连续亚像素拖动与 24px 垂直触控区及右侧实时导航预览, 宿主设置页新增一键引导客户端搜索按钮, 独立设置页支持跨 13 分类统一检索并修复重复 `×` 清除按钮.
 - 15 维度测试切片引擎与硬件自适应并行运行器 (`PR #665`, 关闭 `#664`, 感谢 `@Leon40818`). 将全部 639 项注册测试显式划入 15 个功能切片, 新增 CPU+RAM 自适应并发策略、`--changed` 差异映射加固与防挂死超时护栏, 并兼容既有 3 分片 CI 流程, 继续优化.
 
 ### English
+
 - Watchdog & Rescue v2 (`PR #663`, closes `#662`, thanks `@Leon40818`). Added `/compact <prompt>` grace window against false stall alerts, `/boost` L2 `Starting` subagent targeted abort with 3-tier circuit breaker, merged `Stall Rescue` menu with 3-section scope confirmation dialog, native background desktop notifications with click-to-focus and auto-dismiss, and 32-locale strings.
 - Desktop Sidebar Project Folders with Pointer Drag-and-Drop (`PR #666`, thanks `@liujunchao-nju`). Added workspace auto-grouping and custom virtual folders, bidirectional pointer drag-and-drop with ghost card and edge scroll, non-destructive native-list hiding with batch guards and unified wheel scroll, and a 9-item folder session context menu excluded from the VS Code bundle.
 - Smooth subpixel blur/tone slider dragging and Settings search enhancements (`#667`, thanks `@FUSHENRUMENG0227`). Upgraded range sliders to `step="0.1"` subpixel dragging with 24px vertical hit zones and live right-side nav preview, added one-click host native search guidance, and enabled standalone cross-tab search across all 13 categories with a single deduplicated `×` clear button.
@@ -79,11 +101,13 @@
 ## v1.2.33 - 2026-12-30
 
 ### 简体中文
+
 - 修复额度倒计时悬停弹出额外白色原生提示框并闪烁 (`#659`, 感谢 `@TimeseekerKK`). 移除额度面板倒计时表盘及概览额度行自定义浮层上重复的原生 `title` 属性并保留 `aria-label`, 持续悬停与每秒刷新期间仅展示深色自定义提示框.
 - 修复桌面端通过 Remote Control 查看配对远程设备对话时图片无法预览 (`#660`, 感谢 `@huaqian888`). 放行 `rc~<instanceId>~<uuid>` 远程会话 ID, 检测到远程会话或跨平台路径时通过本机 `language_server` 的 `LanguageServerService/ReadFile` 与 `ReadDir` 加载远端图片及同目录相册, 修复内联卡片与全屏灯箱预览失败.
 - 修复 Windows 下运行中应用「免 TUN 代理」被 `app.asar` 占用失败、草稿回滚与旧测试状态残留 (`#661`, 感谢 `@China-xiaoluo`). 应用代理时先写入 `modules.json` 并在 Windows `app.asar` 被占用时自动暂存退出后延迟补丁, 失败时保留输入草稿、修改地址即清旧测试结果并绑定目标 URL、统一反馈优先级与错误态、空输入阻止回退旧地址, 并新增 32 语种 `填入系统代理` 一键填入按钮, 继续优化.
 
 ### English
+
 - Fix flickering extra white native tooltip when hovering quota countdowns (`#659`, thanks `@TimeseekerKK`). Removed duplicate native `title` attributes on Quota Board countdown dials and compact Overview quota rows with custom hover tooltips while keeping `aria-label`, leaving only the dark custom tooltip visible during 1s countdown updates.
 - Fix Remote Control paired-device inline and lightbox image preview (`#660`, thanks `@huaqian888`). Allowed `rc~<instanceId>~<uuid>` conversation IDs and proxied remote images and sibling directory listings through local `language_server` `LanguageServerService/ReadFile` and `ReadDir` for remote sessions and cross-OS paths.
 - Fix Windows running-host `app.asar` lock on No-TUN proxy apply, draft rollback, and stale test state (`#661`, thanks `@China-xiaoluo`). Persisted `modules.json` and staged deferred `pending-asar-update` patches when Windows `app.asar` is locked, preserved draft URLs on save failure, bound connectivity results to target URLs and cleared stale state on edits, aligned feedback precedence and `error`/`danger` tones, blocked empty-input enable fallback, and added a 32-locale `Use System Proxy` button, with continued optimizations.
@@ -91,41 +115,49 @@
 ## v1.2.32 - 2026-12-30
 
 ### 简体中文
+
 - 支持删除已保存自定义模型提供商与清理官方预设配置及密钥 (`#657`). 为已保存自定义提供商提供 32 语种 `删除提供商` 按钮、为已保存官方预设 (`OpenAI` / `DeepSeek` / `Claude`) 提供 `清除配置与密钥` 按钮, 自动回收主模型与多档思考 `levelSlots` 槽位、清理子代理模型路由残留引用并展示待应用提示, 应用后永久从 `context-viewer-models.json` 删除地址、自定义请求头与 API Key.
 - 修复 Windows PowerShell 5.1 兜底打开外链在 `DETACHED_PROCESS` 下静默退出 (`#658`, 感谢 `@wlkaqw`). 将 `lib/meter-accounts.js` 中 `spawnPowerShellFallback()` 改为 `detached: false` 并保留 `windowsHide: true`、`stdio: 'ignore'`、`AG_OPEN_URL` 环境变量与 `unref()`, 确保 `rundll32.exe` 失败时仍可稳定唤起浏览器, 继续优化.
 
 ### English
+
 - Delete saved custom model providers and clear saved official preset configs/API keys (`#657`). Added 32-locale `Delete Provider` on saved custom providers and `Clear Config & Key` on saved official presets (`OpenAI` / `DeepSeek` / `Claude`), retiring primary and thinking `levelSlots`, scrubbing deleted references from Subagent Model Routing, displaying a pending-apply footer prompt, and purging saved endpoints, custom headers, and API keys from `context-viewer-models.json` on apply.
 - Fix Windows PowerShell 5.1 fallback URL opener silent exit under `DETACHED_PROCESS` (`#658`, thanks `@wlkaqw`). Switched `spawnPowerShellFallback()` in `lib/meter-accounts.js` to `detached: false` while preserving `windowsHide: true`, `stdio: 'ignore'`, `AG_OPEN_URL` env passing, and `unref()`, keeping browser launch reliable when `rundll32.exe` fails on Windows, with continued optimizations.
 
 ## v1.2.31 - 2026-12-30
 
 ### 简体中文
+
 - 大账本增量 Delta 合并与 WAL 缓存保活 (`#656`, 感谢 `@skypinglost`). 在 `collectTokenHistoryCoreAsync` 中引入写锁内 `callsWriteRev` / JSON stat 状态令牌校验、JSON→SQLite 自动迁移阈值与 `migrated === true` 守卫、`coldArchiveCallsMap` 优先级保持以及建库前 SQLite 签名捕获, 消除写盘后重复全量反序列化账本与 WAL 建文件误驱逐缓存, 单次 `+1` 刷新全量读次数由 `2` 次降至冷启 `1` 次 / 热态 `0` 次 (4 万条账本节省 `422–853 ms`).
 - 单次刷新级 `WeakMap` API 成本记忆化 (`#656`). 在 `summarizeApiCost`、`buildDailyModelCostMaps` 与 `buildAccountUsageBreakdown` 间共享刷新局部 `WeakMap`, 将 4 万条账本单次刷新内的 `calculateRequestApiCost` 计算次数由 `276,018` 降至 `40,001`, 多维度分桶成本聚合提速 `3.51x` (`1,477 ms -> 420.5 ms`), 核心刷新热路径提速 `2.74x` 冷启 / `5.54x` 热态, 继续优化.
 
 ### English
+
 - Incremental ledger delta merge and WAL cache preservation (`#656`, thanks `@skypinglost`). Added lock-guarded SQLite `callsWriteRev` / JSON stat token checks, JSON-to-SQLite auto-migration threshold and `migrated === true` guards, `coldArchiveCallsMap` precedence, and pre-open SQLite signature capture in `collectTokenHistoryCoreAsync` to eliminate redundant second full ledger deserialization and WAL cache eviction, cutting `ledgerFullReads` per `+1` refresh from `2` to `1` cold / `0` warm (`422–853 ms` saved on a 40k-call ledger).
 - Per-refresh `WeakMap` API cost memoization (`#656`). Shared a refresh-scoped `WeakMap` across `summarizeApiCost`, `buildDailyModelCostMaps`, and `buildAccountUsageBreakdown`, reducing `calculateRequestApiCost` evaluations on a 40k-call ledger from `276,018` to `40,001`, speeding multi-bucket cost aggregation by `3.51x` (`1,477 ms -> 420.5 ms`), and accelerating the core refresh hot path by `2.74x` cold / `5.54x` warm, with continued optimizations.
 
 ## v1.2.30 - 2026-12-30
 
 ### 简体中文
+
 - 技能与插件管理页 420+ 项瞬时切换标签 (<2ms 首帧响应). 新增行节点池缓存、标签原地切换、首帧 28 行同步挂载加 rAF 分帧补齐、CSS `content-visibility: auto` 隔离及 `i18n-runtime.js` O(1) 跳过白名单, 彻底消除 450 项切标签卡顿.
 - 无工作区纯对话概览面板 1:1 原生视觉统一与底栏防裁切. 统一顶栏圆角文档三行图标、无分隔线 `概览` 标题、32 语种可交互 `文件 / 浏览器 / 插件 >` 行、全高 `8px` 缩进 `12px` 圆角原生暗/浅面板与 `.ag-nav-capsule` 自动左移避让, 并在原生及兜底概览面板补足底部 `15px` 留白, 继续优化.
 
 ### English
+
 - Sub-2ms instant tab switching for 420+ Skills & Plugins. Added `rowCacheByKey` DOM row pooling, in-place tab attribute switching, synchronous 28-row first-frame mount plus rAF chunking, CSS `content-visibility: auto`, and O(1) `i18n-runtime.js` observer skip.
 - 1:1 native visual parity for workspaceless Overview panel and footer clearance. Unified the rounded 3-line document icon, borderless Overview header, interactive 32-locale `Files / Browser / Plugins >` rows, full-height `8px`-inset `12px`-rounded native surface, `.ag-nav-capsule` left-shift avoidance, and 15px bottom footer clearance across both native and fallback Overview panels, with continued optimizations.
 
 ## v1.2.29 - 2026-12-30
 
 ### 简体中文
+
 - 上下文 100% 未归因根治与切换首帧防闪屏. 保留无外层 step 的 `gen_metadata` 分段行并结转尾部轻量行前序富分组, 随 `turnState` 直出 `contextFromDb` 并配合精简右栏会话级缓存与 `breakdownPending` 护栏彻底消除切会话瞬闪假 100% 未归因.
 - 左侧栏同级技能与插件常驻页及双通道 IPC 2.5s 故障切换. 新增 32 语种左栏同级 `技能与插件` 全页视图、`<126px` 窄图标轨适配、设置页无缝跳转与暗/浅宿主主题重设计, 同步修复 `native-sidecar` 与 `electron-ipc` 双通道优先级及 2.5 秒超时切回与重试引导.
 - 精简概览底栏金色 GitHub 编号单行排版与 7D 重置文案防裁切. 将底栏创世铭牌精简为金色 GitHub 图标加 `NO.{num}` 并在悬停保留完整信息, 去除刷新按钮前圆点与陈旧状态双行折行并消除 7D 重置倒计时底部裁切, 继续优化.
 
 ### English
+
 - Root fix for 100% unattributed context and first-frame switch guard. Retained stepless `gen_metadata` rows, carried rich groups past lightweight tail rows, attached `contextFromDb` to `turnState`, and guarded first-frame switching with per-session caching and `breakdownPending`.
 - Left-sidebar peer Skills & Plugins full page and 2.5s dual-mode IPC failover. Added a 32-locale sidebar peer Skills & Plugins full page with `<126px` narrow rail, Settings jump, and host-aligned dark/light styling alongside 2.5s `native-sidecar`/`electron-ipc` failover and timeout retry.
 - Single-row golden GitHub serial footer and unclipped 7D reset line. Condensed the compact founder badge to golden GitHub icon plus `NO.{num}` with full tooltip, removed the middot before refresh for strict single-row stale-footer alignment, and fixed bottom clipping on the 7D reset line, with continued optimizations.
@@ -133,11 +165,13 @@
 ## v1.2.28 - 2026-12-30
 
 ### 简体中文
+
 - 左下角快捷切号等宽一体化向上展开 & 右侧浮动圆角概览卡片. 快捷切号面板与底部账号卡 0px 无缝融合并实时跟随 `240px`/`300px+` 侧栏宽度等宽展开, 同步将精简概览面板升级为距右边 `10px`、内容自适应高度的 `12px` 圆角浮动卡片, 修复未按下原生概览按钮时的重复开关并确保底栏 `刚刚更新` 与 `✦ 创世铭牌` 零截断.
 - 书签抽屉原生暗色重构、设置页实时导航胶囊预览与技能管理弹窗修复. 重设计消息书签抽屉深色表面与圆角行卡片并收轻清空/移除幽灵按钮, 在设置页调节提问导航参数时于右侧实时显示展开态胶囊参考, 并通过 `[data-base-ui-portal]` 顶层挂载与作用域提升修复技能与插件管理弹窗打不开的问题.
 - 设置页左侧导航激活态严格隔离. 点击插件设置入口时仅精准取消原激活官方项高亮, 保持所有未选中官方导航项原生暗灰配色零泛白, 继续优化.
 
 ### English
+
 - Equal-width docked account switcher and floating rounded Overview card. Seamlessly docked the upward quick account switcher at `0px` onto the account bar with live `240px`/`300px+` sidebar width tracking, converted the compact Overview pane into a `10px`-inset `12px`-rounded content-hugging floating card, fixed duplicate unpressed native toggles, and eliminated footer founder badge truncation.
 - Native-palette Bookmark drawer, live Settings nav capsule preview, and Skills Manager modal fix. Redesigned Message Bookmarks with a deep native surface, accent add button, ghost clear/remove buttons, and rounded rows; surfaced a live expanded Question Navigation capsule in the right margin during Settings tuning; and fixed Skills & Plugins Manager opening via `[data-base-ui-portal]` stacking and Esc isolation.
 - Settings sidebar active-highlight isolation. Preserved sampled inactive muted colors across official Settings sidebar tabs when clicking plugin tabs so zero official items brighten unexpectedly, with continued optimizations.
@@ -145,11 +179,13 @@
 ## v1.2.27 - 2026-12-30
 
 ### 简体中文
+
 - Smooth 风格 13 分类短页设置、极简更新卡与全页面布尔开关强调色对齐. 重构左侧 13 分类短页导航且完整保留所有设置项与跨类搜索, 折叠默认运行通道技术详情, 并将全站布尔开关与客户端自定义强调色对齐.
 - 修复 Antigravity 2.43.1 概览面板与顶栏开关缺失并新增右上角插件更新提醒. 适配 `group/sidebar-wrapper` 拓扑与折叠态 `0px` 概览宿主以恢复右侧精简概览与顶栏开关, 新增带双环图标与按版本忽略的 Context Viewer 专属插件更新胶囊.
 - 图片视频 `20px` 极简展开图标、弹窗弱边框深阴影与左侧快捷切号 `226px` 紧凑收窄. 聊天媒体触发器收轻为无边框 `20px` 幽灵图标, 弱化存储清理中心等弹窗及左下角快捷切号边框并加深悬浮阴影、对齐客户端底色与强调色, 弹窗宽度锁定于 `240px` 左侧栏分界线内, 继续优化.
 
 ### English
+
 - Smooth 13-category Settings rail, slim update card, and host-accent boolean switches. Rebuilt Settings into 13 focused left-rail categories with all switches and cross-category search intact, collapsed technical update details by default, and aligned all boolean switches to the client's custom accent color.
 - Antigravity 2.43.1 Overview panel and topbar toggle fix plus top-right plugin update reminder pill. Fixed `group/sidebar-wrapper` exclusion and collapsed `0px` overview host detection to restore the compact right pane and toggle, and added a distinct ACV plugin update pill with per-version dismiss.
 - Minimal `20px` ghost media triggers, softened modal borders with layered elevation shadows, and `226px` clamped sidebar account popover. Replaced pill media triggers with borderless `20px` ghost icons, softened borders across Storage Cleanup Center and sibling modals plus the bottom-left account switcher with host-aligned surface tone and deep shadows, and clamped the account popover strictly inside the `240px` left sidebar, with continued optimizations.
@@ -157,11 +193,13 @@
 ## v1.2.26 - 2026-12-30
 
 ### 简体中文
+
 - 提问导航悬浮条纯图标胶囊样式、毛玻璃与底色深浅微调. 新增 `36px` 纯图标竖向胶囊模式、`0–24px` 毛玻璃模糊度滑块与 `-20` 至 `+25` 底色深浅微调滑块, 重校准默认底色为比聊天背景浅一度并接入 32 语种与实时同步.
 - 无工作区纯对话会话顶栏概览开关与右侧精简概览面板兜底. 在缺少原生概览按钮与面板的无工作区会话中自动挂载顶栏概览开关与右侧 `310px` 精简概览外壳, 支持开关持久化、提问导航自动避让与原生概览出现时无缝让位.
 - 主进程 `getMeterSource` 优先加载新版 `live-runtime` 运行时包与打包语言. 在 Electron / `app.asar` 场景自动核验并优先读取版本号更新且完整的 `live-runtime` 文件, 避免锁盘更新后的版本漂移, 继续优化.
 
 ### English
+
 - Floating Question Navigation icon-only vertical pill, frosted-glass blur, and subtle canvas tone sliders. Added the `36px` icon-only pill mode, `0–24px` blur slider, and `-20` to `+25` tone slider with a recalibrated one-step-distinct default surface, 32-language localization, and instant live sync.
 - Workspaceless chat fallback Overview toggle and `310px` right-hand compact pane shell. Automatically provides a topbar Overview toggle and right-hand compact shell for detached conversations without a native overview panel, with persistent open/close state, nav-capsule avoidance, and instant yield to native Overview or Settings.
 - Newer `live-runtime` bundle priority in `getMeterSource` and packed-locale loading. Automatically loads valid newer `live-runtime` bundles when running inside Electron / `app.asar` to prevent version drift while `app.asar` is locked, with continued optimizations.
@@ -169,6 +207,7 @@
 ## v1.2.25 - 2026-12-29
 
 ### 简体中文
+
 - 精简右侧栏底栏单行 `22px` 重构与纯图标快捷 Issue / PR 入口. 重构精简底栏与快捷反馈图标按钮布局并修复冷启动样式拆分门控漏加载问题.
 - 悬浮提问导航胶囊 32 语种实时同步、宿主主题对齐与平滑强调色锁定框. 接入 32 语种即时切换与宿主表面配色引擎, 跳转目标高亮改为强调色平滑淡入淡出锁定框.
 - 插件与宿主客户端双向免重启语言同步. 打通 32 语种滚轮与 Antigravity 原生 `I18nProvider` 客户端界面语言及运行时 DOM 汉化层实时联动.
@@ -176,6 +215,7 @@
 - 思考链路容器免折叠与免快捷操作条排除 (`PR #654`, 关闭 `#653`, 感谢 `@Leon40818`). 将 Thinking / Thought 思考容器排除出长代码块折叠与快捷操作条作用域并补齐增量自愈回收, 继续优化.
 
 ### English
+
 - Compact right-pane single-row `22px` footer redesign and crisp icon-only Quick Issue / PR buttons. Rebuilt the compact footer layout with icon-only action buttons and fixed cold-start lazy stylesheet split gating.
 - Floating Question Navigation Capsule 32-language live sync, host surface theme alignment, and client-accent smooth fade lock frame. Connected the navigation capsule to live 32-language switching, host surface theme tokens, and smooth accent fade-in/fade-out target locks.
 - Bidirectional zero-restart host/plugin language sync. Unified the plugin 32-language wheel with Antigravity's native `I18nProvider` language state and runtime DOM translation overlay.
@@ -185,12 +225,14 @@
 ## v1.2.24 - 2026-12-29
 
 ### 简体中文
+
 - 原生插件模式宿主模型选单发现与 Redux 自愈 (`#161`, 感谢 `@2746785916-max`). 在纯插件与实时注入模式下从 React Fiber 发现宿主 ConnectRPC 客户端, 并在外部模型缺失时带冷却保护刷新 `GetUserStatus` 并同步写回 Redux 模型列表.
 - 多插件共存场景 Language Server 实时目录巡检与劫持自愈 (`#161`). 启用外部模型时按 12s 节流核验本地内存级 `GetUserStatus({})` 目录, 检测到共存插件冲刷外部模型时立即重绑并刷新目录, 不依赖额外手动开启自动重连开关.
 - Sidecar `/api/custom-models` 补齐 `ensureBound` 与外部模型防失绑默认护航 (`#161`). 补齐 Sidecar 路由 `ensureBound: true` 启动与强制目录刷新逻辑, 并在启用外部模型时默认启用反代防失绑保护.
 - 本插件宿主反代探活与第三方 `--cloud_code_endpoint` 识别区分 (`#161`). 新增 `/__acv_cloudcode_proxy_ping` 与 `X-ACV-CloudCode-Proxy: 1` 探活头, 仅对本插件宿主固定反代礼让, 避免第三方包装器导致已启用自定义模型代理失效, 继续优化.
 
 ### English
+
 - Native plugin host model picker discovery and Redux self-heal (`#161`, thanks `@2746785916-max`). Discovers the host ConnectRPC client via React Fiber in pure Native Plugin mode and runs cooldown-guarded `GetUserStatus` refresh and Redux sync when custom models are missing.
 - Coexisting-plugin live LS catalog verification and hijack recovery (`#161`). Runs throttled 12s in-memory `GetUserStatus({})` checks when custom models are enabled, automatically rebinding and refreshing the catalog if another plugin wipes custom models from Language Server cache.
 - Sidecar `/api/custom-models` `ensureBound` support and custom-model auto-rebind protection (`#161`). Added `ensureBound: true` proxy startup and forced catalog refresh to the Sidecar panel API and enabled auto-rebind protection by default when custom models are active.
@@ -199,6 +241,7 @@
 ## v1.2.23 - 2026-12-29
 
 ### 简体中文
+
 - 本地技能与插件管理器与冷库收纳 (`#643`, 感谢 `@w819334680`). 新增本地 Skills 与 Plugins 扫描、筛选、排序及可逆冷库收纳能力, 接入 32 语种与宿主主题引擎.
 - T3 Code `antigravity-acp` 会话自动发现与只读解析 (`#649`, 感谢 `@fantasticzd`). 自动发现 T3 Code `antigravity-acp` 会话目录并采用只读 `immutable` SQLite 通道汇总统计、搜索与导出.
 - Language Server 看门狗定时巡检豁免与独立开关・一键静音 (`#650`, 感谢 `@lingweiliang2510579032`). 豁免定时与后台巡检尾部 `PLANNER_RESPONSE(DONE)` 后附带 `SYSTEM_MESSAGE(DONE)` 或 `GENERIC(DONE)` 产生的误报, 新增设置页独立开关与横幅一键「不再提示」按钮.
@@ -207,6 +250,7 @@
 - 本地项目内记忆作用域与开关灰显修复 (`#642`, 感谢 `@awasllll0317`). 修复本地 CDP 桥接远端标记与增量缓存丢失 `memoryScope`, 恢复本地项目内记忆开关与管理入口, 继续优化.
 
 ### English
+
 - Local Skills & Plugins Manager with Cold Vault (`#643`, thanks `@w819334680`). Added local Skills and Plugins discovery, filtering, sorting, and reversible cold-vault archiving with 32-language and host theme-token support.
 - T3 Code `antigravity-acp` auto-discovery and immutable SQLite reads (`#649`, thanks `@fantasticzd`). Automatically discovers T3 Code `antigravity-acp` sessions and aggregates stats, search indexing, and exports via immutable read-only SQLite reads.
 - LS watchdog scheduled-session exemption and independent toggle / mute (`#650`, thanks `@lingweiliang2510579032`). Exempted scheduled/patrol sessions ending in `PLANNER_RESPONSE(DONE)` followed by `SYSTEM_MESSAGE(DONE)` or `GENERIC(DONE)` from false `fleet_sessions_stalled` alerts, and added a Settings toggle plus a banner Mute button.
@@ -217,12 +261,14 @@
 ## v1.2.22 - 2026-12-29
 
 ### 简体中文
+
 - 用量报告与分享工坊、闭合分享图标与单账号认领加固 (`#639` / `PR #640`, 感谢 `@Leon40818`). 新增 32 语种用量报告与分享工坊、SHA-256 CSP 隔离预览与离线 PNG/PDF 导出, 统一闭合分享图标, 补齐冷归档多账号 Fail-Closed 校验、冷热双层认领回滚、IDE 桥接与 Sidecar 路由脱敏及 VS Code 清单一致.
 - Language Server 看门狗流式零增长复检与 `/boost`・`/swarm` 派生子树活性 (`#637` / `PR #638`, 感谢 `@Leon40818`). 新增生成期跨轮零增长基线复检与过期 `stepSig` 防覆盖保护, 补齐派生子树活性判定、死锁父会话与单子代理告警修复及粘滞 `backgroundTaskCount` 分离.
 - 休眠唤醒 CDP Bridge 自愈与跨重置额度同步 (`PR #636`, 感谢 `@liujunchao-nju`). 引入三态直连探测、`everBridgedPageIds` 自动重连、Sidecar 休眠跳变回调与跨重置未满桶自动升级一次 `forceRefresh`, 并加固恢复冷却与无权限桶过滤.
 - 外部自定义模型自动探测、SenseNova 元数据同步与选单自愈 (`#641` / `#161`). 修复孤立 DOM 探测冻结、完善 SenseNova `/v1/models` 解析与元数据同步、强化模型选单自动重绑与 Sidecar 暗色下拉对比度, 继续优化.
 
 ### English
+
 - Usage Report & Share Studio, closed Share icon, and single-account claim hardening (`#639` / `PR #640`, thanks `@Leon40818`). Added the 32-language Usage Report & Share Studio with SHA-256 CSP sandboxed preview and offscreen PNG/PDF export, unified the closed Share icon, and hardened fail-closed cold-archive checks, hot/cold claim rollback, IDE Bridge/Sidecar transport sanitization, and VS Code manifest coverage.
 - LS watchdog streaming zero-growth recheck and `/boost`・`/swarm` derived subtree liveness (`#637` / `PR #638`, thanks `@Leon40818`). Added cross-probe generating zero-growth baseline verification with stale `stepSig` protection, derived subtree liveness, deadlocked parent and sole-subagent alert fixes, and sticky `backgroundTaskCount` separation.
 - Laptop sleep/wake CDP bridge recovery and passed-reset quota sync (`PR #636`, thanks `@liujunchao-nju`). Added tri-state loopback probing, bounded `everBridgedPageIds` reattachment, Sidecar sleep-jump recovery, single `forceRefresh` upgrades for passed unfull buckets, and stricter recovery cooldown and permission guards.
@@ -231,11 +277,13 @@
 ## v1.2.21 - 2026-12-28
 
 ### 简体中文
+
 - 多会话 Language Server 静默卡死看门狗升级与托管水合热升级 (`#632` / `PR #633`, 感谢 `@Leon40818`). 新增进程树分层识别、按会话多路并发计时、历史对话冷加载卡死检测 `trajectory_load_stalled`、StartCascade/SendUserCascadeMessage SLA 追踪、2.43.1 二进制 WebSocket 帧解析与两阶段热重启安全保护.
 - SQLite 账本紧凑存储、冷归档自愈与定价签名隔离 (`#634` / `PR #635`, 感谢 `@Leon40818`). 引入 `calls.payload` 无损列压缩与透明水合、空冷归档自愈、占位符 `pricingSig` 零重建防互搏及增量写库 Rollup 元数据同步, 修复原地热路径增量补丁失效与 `calls_write_rev` 跳增问题.
 - 面板 29 语种按需外置、DOM/IME 低延迟与轻量模式对比度加固 (`#634` / `PR #635`). 外置 29 语种打包字典并加固 `/api/panel-locale` 鉴权与热注入首帧预载, 合并 DOM 总线与共享 Shadow 样式表, 消除中文输入法合成卡顿并关闭轻量模式下导出弹窗卡片过渡延迟, 继续优化.
 
 ### English
+
 - Multi-session Language Server watchdog overhaul and managed rehydrate auto-upgrade (`#632` / `PR #633`, thanks `@Leon40818`). Added process-tree classification, per-cascade stall tracking, `trajectory_load_stalled` cold-load deadlock detection, StartCascade/SendUserCascadeMessage SLA tracking, Antigravity 2.43.1 binary WebSocket frame extraction, and 2-phase hot-restart guards.
 - SQLite ledger compaction, cold-archive self-heal, and placeholder `pricingSig` isolation (`#634` / `PR #635`, thanks `@Leon40818`). Added lossless `calls.payload` column compaction with transparent hydration, empty cold-archive self-healing, placeholder `pricingSig` ping-pong elimination, and incremental rollup metadata persistence to keep in-place token-history patches active.
 - Externalized 29-locale loading, DOM/IME latency hardening, and Lite Mode contrast fix (`#634` / `PR #635`). Externalized 29 locales with authenticated `/api/panel-locale` delivery and hot-inject preloading, consolidated DOM buses and shared Shadow stylesheets, coalesced IME composition latency, and disabled export-card transitions in Lite Mode, with continued optimizations.
@@ -243,6 +291,7 @@
 ## v1.2.20 - 2026-12-28
 
 ### 简体中文
+
 - 子代理配额归并父任务与成本加权分摊 (`#621` / `PR #624`, 感谢 `@AsKy-XX`): 建立父子任务树同树并发豁免、活跃子代理延迟封账与 `costUSD` 权重分摊, 并加固自指过滤、多层孙代理环路防护、等待期 RPC 抖动防误封账与跨账号同域校验.
 - 4 路并行分屏重放与上下文水合 (`PR #629`, 感谢 `@creep-crow`): 新增主进程 `hydrate-context` IPC、4 路并行变体对比、行级 Diff 与标准 Token 归一化, 并加固 `cascadeId` 字符白名单与水合默认脱敏.
 - SQLite 账本索引分页、OTLP 高水位游标与作用域批注 (`PR #628`, 感谢 `@creep-crow`): 引入复合索引分页、高水位热写回退追踪与共享 `AnnotationStateController`, 并优化分块 SQL 参数绑定、移除冗余 `idx_calls_ts` 与 CAS 回退续跑.
@@ -251,6 +300,7 @@
 - 集中修复 6 项社区反馈 (`#619`、`#620`、`#622`、`#623`、`#625`、`#626`): 扩充 Windows 宿主占用锁定检测并保留 CLI 错误码, 修复 SenseNova 思考开关与多字段思考提取, 隐藏冗余宿主汉化入口并默认停用宿主 DOM 汉化, 设置中心新增常用/全部筛选与页内搜索, 修复 NTFS Junction 下 Sidecar 与 MCP 入口守卫, 新增自定义模型自定义 HTTP 请求头与免 API Key 接入, 继续优化.
 
 ### English
+
 - Subagent parent quota rollup and cost-weighted apportionment (`#621` / `PR #624`, thanks `@AsKy-XX`): added same-tree concurrency exemption, deferred settlement for running subagents, and `costUSD` apportionment with root self-ref, multi-hop cycle, RPC jitter, and cross-account hardening.
 - 4-pane split request replay and context hydration (`PR #629`, thanks `@creep-crow`): added `hydrate-context` IPC, 4-way parallel replay with inline line diff, unified token normalization, strict `cascadeId` allowlist checks, and default hydration secret redaction.
 - Indexed SQLite ledger pagination, OTLP high-water cursor, and scoped annotations (`PR #628`, thanks `@creep-crow`): added composite ledger indexes, OTLP high-water rewind tracking, shared `AnnotationStateController`, chunked annotation SQL binding, redundant `idx_calls_ts` cleanup, and CAS rewind continuation.
@@ -261,11 +311,13 @@
 ## v1.2.19 - 2026-12-28
 
 ### 简体中文
+
 - 修复存储清理中心内容截断、原生滚动条缺失与 Tab 2 底栏遮挡 (`#617` / `PR #618`): 将状态持久化与留存备份卡片归位至 Tab 3 滚动区, 补齐 `data-native-scrollbar="true"` 与高权重 6px 细滚动条并提升滑块与回退态边框对比度; 引入 `.ag-scc-all-body-scroll` 与固定 `.ag-scc-footer` 物理隔离, 常规桌面消除双滚动条且矮视口下末行零遮挡.
 - 拆分 Tab 3 保留策略复选框为独立类名 `.ag-scc-retention-checkbox` 并与 `.ag-scc-row-checkbox` 共用主题样式, 保持 Tab 2 会话批量勾选契约完整.
 - 加固侧栏救援单列挂载与边界防线 (`#617` / `PR #618`): 过滤横向 flex 类与强制单列全宽样式, 补全 `.ag-panel-rescue-dock-btn` 样式兜底与三项自有白名单属性, 穿透单按钮包装层、跳过插件自有行并守卫外层 `<aside>` 根边界精准插入, 同步强化浮层与原生导航按钮去重防误伤, 致谢 `@Leon40818`, 继续优化.
 
 ### English
+
 - Fixed Storage Cleanup Center truncation, hidden scrollbars, and Tab 2 footer occlusion (`#617` / `PR #618`) by moving status/retention cards into the Tab 3 scroll pane, restoring `data-native-scrollbar="true"` 6px thin scrollbars with stronger thumb/fallback contrast, and decoupling `.ag-scc-all-body-scroll` from fixed `.ag-scc-footer` for single-scrollbar desktop layouts and zero-occlusion short-viewport scrolling.
 - Split Tab 3 retention checkboxes into `.ag-scc-retention-checkbox` sharing custom checkbox styles with `.ag-scc-row-checkbox` to preserve Tab 2 session row checkbox contracts.
 - Hardened sidebar rescue single-column mounting and boundaries (`#617` / `PR #618`) with horizontal row class sanitization, `.ag-panel-rescue-dock-btn` class fallbacks, full plugin allowlist attributes, single-button wrapper penetration, plugin-row skipping, `<aside>` root-boundary `insertBefore`, and overlay/native-nav dedupe protection. Thanks to `@Leon40818`, with continued optimizations.
@@ -273,11 +325,13 @@
 ## v1.2.18 - 2026-12-28
 
 ### 简体中文
+
 - 修复 Antigravity 2.43.1 冷启动首帧单锚点分阶段渲染导致「上下文汇总」落入横向 `flex-row` 容器并排挤压的问题: 升级纵向列表容器向上判定与单列全宽行包裹 CSS, 自动过滤行包裹中的横向 flex 类.
 - 加固 React 水合属性剥离与跨隔离世界并发挂载保护: 类选择器双兜底同步明暗主题与布局样式, 全特征清扫无 ID 克隆节点并补全属性与挤压健康校验, 新增 `data-ag-si-ctrl-owner` / `data-ag-cl-ctrl-owner` 与 `ag-context-meter:cross-world-supersede` 跨 World 自毁接管.
 - 补齐冷启动「社区讨论」必达挂载与顺序自愈: 外层侧栏根节点门控 `bodyAnchorObserver` 防过早断开, 节流补发 `ag-sidebar-insights-mounted` 事件, 并为 `main.js` 补齐重复/几何校验与有界冷启动自愈脉冲, 无需 `Ctrl+R` 即可稳定单列显示, 继续优化.
 
 ### English
+
 - Fixed cold-start squeezed duplicate Insights buttons on Antigravity 2.43.1 by promoting single-anchor and horizontal `flex-row` wrappers into the vertical navigation list with dedicated single-column row CSS and horizontal class sanitization.
 - Hardened React hydration recovery and cross-world takeover by mirroring styles onto button class selectors, sweeping attribute-stripped hydration clones, validating health in `fastStableMount` and observers, and adding `data-ag-si-ctrl-owner` / `data-ag-cl-ctrl-owner` plus `ag-context-meter:cross-world-supersede` self-disposal.
 - Closed cold-start missing Community entry and ordering gaps by gating `bodyAnchorObserver` disconnect on outer sidebar roots, throttling `ag-sidebar-insights-mounted` re-dispatch when absent, and adding duplicate/geometry checks plus bounded cold-start heal pulses in `main.js`, with continued optimizations.
@@ -285,11 +339,13 @@
 ## v1.2.17 - 2026-12-28
 
 ### 简体中文
+
 - 修复个人用量主页套餐设置页签被 `:host-context(html[data-om-fullpage-active="true"])` 规则隐藏的问题, 补齐 Portal 豁免、高特异性可见样式及自定义模式自动展开逻辑, 修复已处于自定义模式时点击自定义实付按钮被短路无法展开 `#plan-custom-form` 的联动缺陷.
 - 新增 Electron 主进程 SQLite 非阻塞渐进分片回填 (`#616`): `asar` 主进程首次打开旧大库单次最多同步回填 4,000 行, 持久化 `calls_cache_saved_backfill_rowid` 单调续跑游标并通过 `scheduleIdleLedgerBackfill` 在后台空闲分批补完后启用两级汇总, 非 Electron 独立进程与测试保持立即完整回填.
 - 强化轻量省内存模式主线程减负 (`#616`): 渲染层主循环改用自适应降频调度 (轻量空闲 2,800ms / 失焦 5,000ms / 隐藏 6,000ms) 并放宽空闲轮询退避, 同时为 `src/renderer/typing-predictor.js` 接入 `ag-lite-mode-change` 自动断开 `MutationObserver` 与输入监听的动态休眠恢复机制, 继续优化.
 
 ### English
+
 - Fixed Personal Stats Plan Settings being hidden under `:host-context(html[data-om-fullpage-active="true"])` by exempting `[data-om-plan-portal="true"]`, reinforcing portal visibility styles, auto-expanding `#plan-custom-form` under custom mode, and removing the short-circuit when clicking Custom Paid while already in custom mode.
 - Added non-blocking progressive SQLite backfill chunking for Electron main processes (`#616`), capping initial synchronous backfills to 4,000 rows with a persisted monotonic `calls_cache_saved_backfill_rowid` cursor and finishing remaining chunks via `scheduleIdleLedgerBackfill` while keeping `twoTierReady = false` safely until completion.
 - Upgraded Lite Low-Memory Mode for main-thread CPU relief (`#616`) by switching the renderer main loop to adaptive scheduling (2,800ms idle / 5,000ms blurred / 6,000ms hidden), relaxing idle poll/scan backoff, and dynamically suspending `src/renderer/typing-predictor.js` listeners and `MutationObserver` on `ag-lite-mode-change`, with continued optimizations.
@@ -297,21 +353,25 @@
 ## v1.2.16 - 2026-12-28
 
 ### 简体中文
+
 - 修复官方原生插件 Sidecar 与外部 `watch` 守护进程互让死锁: `reinjectMissingCdpPagesIfNeeded` 对原生插件调用豁免外部 `watch` 锁并在 `sidecars/panel/main.mjs` 显式传入 `nativeSidecarMode: true`, 解决含旧版 `app.asar` 补丁客户端无法热升级旧版渲染器的问题.
 - 在 `inspectPageInjectionState` 与 `evaluatePageNeedsReinject` 中分离 `nativeTransportPresent` 与 `uiMounted` 判定: 空白页或 DOM 被移除后仅存在原生桥接标记时, 外部 `watch` 与 `live-host` 继续退让, 原生插件 Sidecar 正常执行首次注入与补注并平滑升级旧版 `preload` 渲染器, 继续优化.
 
 ### English
+
 - Fixed mutual-yield deadlock between the official native plugin Sidecar and external `watch` daemons by exempting native-sidecar callers from watch-lock skipping in `reinjectMissingCdpPagesIfNeeded` and passing `nativeSidecarMode: true` from `sidecars/panel/main.mjs`, enabling hot-upgrades over older `app.asar` renderers.
 - Separated `nativeTransportPresent` from `uiMounted` across `inspectPageInjectionState` and `evaluatePageNeedsReinject` so blank or DOM-cleared windows with pre-synced native transport still make external `watch`/`live-host` yield while allowing native Sidecar initial injection, recovery, and smooth `preload` renderer upgrades, with continued optimizations.
 
 ## v1.2.15 - 2026-12-28
 
 ### 简体中文
+
 - 新增 SQLite `daily_account_rollup` 两级汇总快路径、覆盖与局部索引及空闲防抖 WAL 自动截断, 并将价格目录签名纳入 `schemaInitMemoByPath` 缓存校验以确保运行态调价后自动重建汇总恢复两级快路径 (`#615` / `#614`, 感谢 @Leon40818).
 - 升级宿主原生设置弹窗超轻空壳与 `hydratePageElement()` 懒水合机制, 实现打开设置零预热 IPC 与 `focusAndScrollTarget` 自动前置挂载, 同步消除左下角账号菜单强制重排与非必要回写 (`#615` / `#614`).
 - 迁移扫描缓存至增量 `scan_cache_v1.sqlite` 并接入保留期清理与 WAL 非阻塞截断, 对 `safeWriteJson` 实施 `<= 64 KB` 小配置写后读回校验与大缓存 O(1) 边界校验分层, 补齐 `lib/meter-storage.js`、Native Sidecar、`mcp-entry.mjs` 与 `live-host.js` 退出路径热写同步刷盘与 200ms 非阻塞 WAL 截断, 并将 5 模块接入带版本戳校验的 `window.__AGSharedDomBus` 共享观察总线, 继续优化 (`#615` / `#614`).
 
 ### English
+
 - Added SQLite `daily_account_rollup` two-tier fast paths, covering/partial indexes, debounced idle WAL auto-truncation, and pricing-signature invalidation in `schemaInitMemoByPath` so live pricing updates automatically restore two-tier rollups (`#615` / `#614`, thanks to @Leon40818).
 - Upgraded host native Settings to an ultra-light shell with on-demand `hydratePageElement()` lazy hydration, zero warmup IPC on modal open, and automatic pre-mount in `focusAndScrollTarget`, while removing forced layout reflows and redundant writes in the account menu (`#615` / `#614`).
 - Migrated scan caches to incremental `scan_cache_v1.sqlite` with retention reclamation and non-blocking WAL checkpoints, added `<= 64 KB` readback vs `> 64 KB` O(1) FD verification in `safeWriteJson`, wired synchronous exit hot-write flushes and 200ms non-blocking WAL checkpoints across `lib/meter-storage.js`, Native Sidecar, `mcp-entry.mjs`, and `live-host.js`, and consolidated 5 renderer modules onto a version-checked `window.__AGSharedDomBus`, with continued optimizations (`#615` / `#614`).
@@ -319,11 +379,13 @@
 ## v1.2.14 - 2026-12-28
 
 ### 简体中文
+
 - 修复紧凑模式下个人用量主页套餐设置页签丢失套餐规格、地区、币种与实付编辑器的问题, 改用跨全根查找、旧 Portal 先行归还、来源根与重设计样式克隆及同步挂载展开态保障, 销毁时原路归还节点.
 - 新增外部 `live-host` 与 `watch` 对官方原生插件窗口的主动退让保护及 `--path` 安装目录归属校验, 避免跨端串门重绑引发 `CDP_BRIDGE_REBOUND` 与重复注入.
 - 加固渲染层原生单例锁与 `data-ag-native-plugin` 标识、在 `ensureComposerStatusBarMounted()` 自动清扫重复 `#composer-status-bar` 与冲突克隆条, 并为 `sidebar-account.js` 补齐已识别活跃账号 Last-Known-Good 稳态保持防止瞬态闪烁降级为未识别当前账号, 继续优化.
 
 ### English
+
 - Fixed missing plan tier, region, currency, and custom payment editor under Personal Stats Plan Settings in Compact Mode via cross-root lookup, prior portal teardown, source and redesign style cloning, synchronous mounting, and clean origin restoration.
 - Added active `native-sidecar` window yielding and `--path` install-root ownership checks across `lib/live-host.js`, `lib/install.js`, and `cli.js` to prevent cross-client CDP bridge rebinding (`CDP_BRIDGE_REBOUND`) and duplicate injections.
 - Hardened the renderer native-plugin singleton lock (`data-ag-native-plugin`), added orphan `#composer-status-bar` and conflicting pane-clone cleanup in `ensureComposerStatusBarMounted()`, and added Last-Known-Good active account retention in `sidebar-account.js` to prevent transient empty snapshots from flashing to an unrecognized account state, with continued optimizations.
@@ -331,11 +393,13 @@
 ## v1.2.13 - 2026-12-27
 
 ### 简体中文
+
 - 移除个人用量主页顶部重复的新统计大面板, 恢复原版四周期卡片与多视角热力图在第一屏正位展示, 并在原版顶栏原生集成极简分享按钮, 支持 32 语种文案、自动注入弹窗样式表与四材质导出弹窗.
 - 修复 Antigravity 2.43.1 与原生插件模式下左栏社区讨论入口偶发漏挂问题, 补齐新版侧栏按钮文案与 `[data-testid="plugin-sidebar-item"]` 锚点识别、放宽 `ensureSidebarCustomNavEntriesMounted()` 放行条件并新增 `ag-sidebar-insights-mounted` 自愈联动.
 - 统一 `AGY-Context` 原生插件 Sidecar 面板及渲染层请求重放抽屉、命令面板和请求台账下拉框为圆角主题弹出菜单, 保留原生代理双向同步并支持完整键盘交互、近底翻转与深浅双极性 `>= 4.5:1` 高对比度, 继续优化.
 
 ### English
+
 - Removed the duplicate top activity block on Personal Stats to restore the original four-period cards and heatmap on the first screen, and integrated a concise topbar Share button with 32-locale copy, auto-injected modal styles, and four-finish export support.
 - Fixed intermittent missing Community sidebar entries on Antigravity 2.43.1 and native plugin mode by adding multilingual label and `[data-testid="plugin-sidebar-item"]` anchor matching, relaxing `ensureSidebarCustomNavEntriesMounted()`, and wiring `ag-sidebar-insights-mounted` self-healing.
 - Upgraded native selects in the `AGY-Context` Sidecar panel plus renderer replay drawer, command palette, and requests table to rounded themed dropdowns with native-proxy sync, keyboard navigation, upward flipping, and `>= 4.5:1` dark/light contrast, with continued optimizations.
@@ -343,11 +407,13 @@
 ## v1.2.12 - 2026-12-27
 
 ### 简体中文
+
 - 修复请求异常中断 6 处检测盲区与状态误判, 补齐 `currentError.text` 提取、`CORTEX_STEP_TYPE_ERROR_MESSAGE` 采集、结构化步骤签名、同总步数落错刷新、显式 5xx/EOF 与配额归零区分、后台退出沿探针、Send RPC 失败回调、跨轮次旧错隔离及 `retrying` 优先判定 (`#613` / `#612`, 感谢 @Leon40818).
 - 新增主进程单例 `SessionRecoveryCoordinator` 多窗口去重提醒与失焦 OS 原生通知 (点击聚焦并跳转会话), 升级统一 Top-Layer 四极性高对比双横幅告警栈避免与看门狗横幅遮挡, 并新增纯枚举不外泄敏感内容的 Webhook `session_error` 事件 (`#613`).
 - 新增默认 Opt-In 关闭的 Fail-Closed 只读安全自动重试, 仅限未触发写入/命令/未知工具的瞬时可恢复错误生效, 具备跨步数固定重试预算防循环、`429` 与配额耗尽熔断、4.5 秒可取消倒计时及草稿/附件/语音/用户取消状态完整保护, 继续优化 (`#613`).
 
 ### English
+
 - Fixed 6 request-error detection gaps and status misclassifications covering `currentError.text` extraction, `CORTEX_STEP_TYPE_ERROR_MESSAGE` capture, structured step signatures, same-step `RUNNING -> IDLE` cache refresh, explicit 5xx/EOF separation from `quotaZeroEvidence`, background exit-edge probes, Send RPC failure callbacks, stale cross-turn error isolation, and `retrying` status precedence (`#613` / `#612`, thanks to @Leon40818).
 - Added main-process singleton `SessionRecoveryCoordinator` for deduplicated multi-window alerting and unfocused OS native notifications (click to focus and open session), upgraded the unified Top-Layer four-polarity high-contrast dual-banner alert stack alongside Language Server watchdog banners, and added privacy-safe enum-only `session_error` Webhook events (`#613`).
 - Added opt-in (default-off) Fail-Closed read-only safe auto-retry gated to transient recoverable errors with read-only tool verification, featuring fixed cross-step retry budgets against loops, `429`/quota-exhausted circuit breaking, a 4.5s cancellable countdown, split-pane atomic guards, and draft/attachment/voice/user-cancel state protection, with continued optimizations (`#613`).
@@ -355,21 +421,25 @@
 ## v1.2.11 - 2026-12-27
 
 ### 简体中文
+
 - 修复安装流程重复复制相同 `preinstall` 快照及宿主锁占用/失败重试路径未执行清理导致磁盘空间持续暴涨的问题. 现已改为宿主可写锁前置拦截、按版本与完整 SHA-256 哈希去重复用, 并在写入前及失败/重试退出路径 (`finally`) 执行 `pruneUnreferencedBackupSnapshots` 兜底去重修剪 (同哈希最多保留 1 份, 默认未引用上限收紧至 3 份), 完整保护 `installation.json` 受引用路径与 `backups/` 顶层基准备份.
 - 同步在 `host-recovery` 与 `host-guard` 非健康恢复分支接入目标 `app.asar` 可写锁前置探测, 遇锁直接等待解锁避免反复触发无效写入重试, 继续优化.
 
 ### English
+
 - Fixed continuous disk space growth caused by repeated copying of identical `preinstall` snapshots and skipped cleanup on locked-host or failed retry paths. Install now preflights host occupancy and writable file locks before copying, reuses existing snapshots by version and full SHA-256 hash, and runs `pruneUnreferencedBackupSnapshots` both before writes and in the outer `finally` exit path (keeping at most 1 per hash with a default unreferenced cap of 3) while preserving all `installation.json` referenced paths and top-level `backups/` base archives.
 - Added target `app.asar` writable-handle lock preflight checks to `host-recovery` and the `host-guard` non-healthy recovery branch so locked targets wait cleanly for unlock without wasteful retry writes, with continued optimizations.
 
 ## v1.2.10 - 2026-12-27
 
 ### 简体中文
+
 - 修复个人统计 Activity 2.0 工作流特征将常规子代理通信工具 `send_message` 误判为 `Swarm` 的问题, 避免未启用 `/swarm` 的普通子代理会话被误标 (`#611` / `#610`, 感谢 @AsKy-XX).
 - 修复回复浮窗漏处理 `reconciled_real` 与 `estimated` 状态及小数值精度问题, 补齐观测 `-X%` 与估算 `≈-X%` (缺值时显示等待同步) 渲染, 支持 `-0.04%` 与 `<0.01%` 小跌幅展示, 并在并发观测已含有效实测值时避免被未校准估算覆盖 (`#611` / `#610`, 感谢 @AsKy-XX).
 - 新增安装快照备份目录 `backups/snapshots` 有界自动修剪, 读取 `installation.json` 保留全部受引用快照与 `backups/` 顶层基准备份, 并按修改时间保留最新 5 份未引用 `.asar` 快照以防止长期升级占满磁盘, 继续优化.
 
 ### English
+
 - Fixed Activity 2.0 workflow tag classification by removing the regular subagent tool `send_message` from `Swarm` matching so standard subagent sessions without `/swarm` are not misclassified (`#611` / `#610`, thanks to @AsKy-XX).
 - Fixed turn hover quota popover rendering for `reconciled_real` (`-X%`) and `estimated` (`≈-X%`, falling back to pending sync when uncalibrated), added sub-0.1% delta formatting (e.g. `-0.04%`, `<0.01%`), and prevented uncalibrated estimates from overwriting valid measured `concurrent_ambiguous` snapshots (`#611` / `#610`, thanks to @AsKy-XX).
 - Added manifest-aware bounded pruning for `backups/snapshots` after install manifest persistence, preserving all `installation.json` referenced snapshots, top-level `backups/` base archives, and non-`.asar` files while capping unreferenced `.asar` snapshots to the latest 5 by modification time, with continued optimizations.
@@ -377,11 +447,13 @@
 ## v1.2.9 - 2026-12-27
 
 ### 简体中文
+
 - 升级 SQLite v2 权威记账自愈、分页水合与单账号未归属历史认领, 覆盖热库与冷归档库联合唯一性校验、认领与回滚、洞察页按需探测恢复入口及分块游标自愈 (`#609` / `#608`, 感谢 @Leon40818).
 - 加固跨进程原生加密凭据保险库 (Encrypted Vault) 互通能力, 统一优先采用 `win32-dpapi` / `darwin-keychain` / `linux-libsecret` 原生系统凭据后端并按信封后端路由解包与平滑迁移, 补齐 SID 级 Windows 权限保护、主密钥会话缓存与同毫秒双状态文件 SHA-256 同步感知 (`#609`).
 - 新增存储保留期二阶段确认清理与核心历史总账永久硬锁守卫, 将 `pricing_ledger_v1.sqlite*` 与 `token_history_archive_v2.json` 纳入永久只读保护白名单, 补齐独立插件 Sidecar 与 IDE 桥接路由, 并升级安全确认弹窗四极性 `>= 4.5:1` 高对比度与无障碍焦点陷阱, 继续优化 (`#609`).
 
 ### English
+
 - Upgraded SQLite v2 authoritative ledger self-healing, paginated hydration, and single-account unattributed history claiming with joint hot/cold-archive uniqueness checks, claim and rollback support, on-demand Insights recovery probing, and chunked cursor repair (`#609` / `#608`, thanks to @Leon40818).
 - Hardened cross-process native Encrypted Vault interoperability by preferring `win32-dpapi` / `darwin-keychain` / `linux-libsecret` native OS credential backends with envelope-routed unwrapping and smooth migration, plus Windows SID ACL protection, master-key session caching, and sub-millisecond dual-state SHA-256 change detection (`#609`).
 - Added two-phase storage retention cleanup and permanent hard-lock protection for `pricing_ledger_v1.sqlite*` and `token_history_archive_v2.json`, completed standalone Sidecar and IDE bridge routes, and upgraded safety confirmation modals with four-polarity `>= 4.5:1` high contrast and accessible focus traps, with continued optimizations (`#609`).
@@ -389,11 +461,13 @@
 ## v1.2.8 - 2026-12-27
 
 ### 简体中文
+
 - 新增 Language Server 冻结检测与作用域热重启恢复, 引入单调时钟防休眠误报、目标窗口定向横幅提醒、新端口双协议 ConnectRPC 实机验活与 `cloudcode-proxy` 即时重绑, 并通过同用户进程身份安全校验避免误伤外部进程 (`#607` / `#606`, 感谢 @Leon40818).
 - 加固待发送草稿保险箱 (Pending-Send Vault) 隐私与生命周期保护, 严格遵循草稿持久化与附件隐私开关, 引入高熵指纹防跨会话误清, 并在发送成功与过期时同步回收二进制载荷 (`#607`).
 - 适配 Desktop 2.0 侧边栏位置参数 RPC 兼容调用与乐观回滚保护, 同步升级本地账本异步文件锁、孤儿心跳清理与非阻塞分区同步, 继续优化 (`#607`).
 
 ### English
+
 - Added Language Server freeze detection and scoped hot-restart recovery with a monotonic-clock sleep-safe watchdog, targeted window recovery banners, dual-protocol ConnectRPC liveness verification on the rebound port, immediate `cloudcode-proxy` rebinding, and same-user process identity checks (`#607` / `#606`, thanks to @Leon40818).
 - Hardened Pending-Send Vault privacy and lifecycle management by enforcing draft persistence and attachment privacy toggles, adding high-entropy fingerprinting against cross-session mis-clearing, and reclaiming binary payloads on send completion and expiry (`#607`).
 - Added Desktop 2.0 sidebar positional-argument RPC compatibility with optimistic rollback protection alongside async ledger file locking, orphan heartbeat cleanup, and non-blocking partition sync, with continued optimizations (`#607`).
@@ -401,11 +475,13 @@
 ## v1.2.7 - 2026-12-27
 
 ### 简体中文
+
 - 新增安全跨项目会话改属 (Session Rehome) 与侧栏右键四段原生菜单融合, 支持预检分轨 (Lane A / B1 / B2)、`PREPARED` 事务日志与子代理及产物目录无损迁移、一键撤销回滚, 并统一最近对话与完整列表右键菜单一致性及原生视觉对齐 (`#605` / `#602`, 感谢 @Leon40818).
 - 加固跨项目改属事务与写围栏安全, 覆盖宿主表结构漂移与流式热态会话 Fail-Closed 保护、与存储隔离箱协同防撕裂的跨进程双锁互斥、UUID 与符号链接链路径围栏、macOS 系统目录大小写不敏感禁区与 AutoGuard G-08 写工具相对路径围栏扩展, 以及主题化无障碍下拉框与四极性 `>= 4.5:1` 对比度校准 (`#605`).
 - 优化窗口右缘提问导航胶囊布局, 在右上角悬浮概览卡片越过中线时优先下方垂直避让停靠并保持紧贴右缘, 空间不足时自动回退横向避让且保障书签抽屉独立安全右距, 继续优化 (`#604` / `#603`, 感谢 @Leon40818).
 
 ### English
+
 - Added safe cross-project Session Rehome and four-segment native sidebar context menu fusion with preflight lane routing (Lane A / B1 / B2), `PREPARED` transaction logs, lossless subagent and artifact directory migration, one-click undo rollback, and recent-vs-full list menu parity with native visual alignment (`#605` / `#602`, thanks to @Leon40818).
 - Hardened rehome transaction and write-fence security with Fail-Closed guards for host schema drift and live-streaming sessions, cross-process dual-lock exclusion coordinated with the storage quarantine vault, UUID and symlink chain path fences, case-insensitive macOS system root exclusions, AutoGuard G-08 relative write-tool path fence expansion, and themed accessible dropdowns calibrated to four-polarity `>= 4.5:1` contrast (`#605`).
 - Docked the right-edge question navigation capsule vertically below floating overview cards when they cross the viewport midline while remaining flush with the window right edge, with automatic horizontal fallback and independent bookmark drawer clearance, with continued optimizations (`#604` / `#603`, thanks to @Leon40818).
@@ -413,16 +489,19 @@
 ## v1.2.6 - 2026-12-27
 
 ### 简体中文
+
 - 重构存储清理中心 v2 三页签工作台并对齐侧栏原生归档箱, 整合会话空间分析、重媒体明细抽屉、可逆隔离箱管理与 32 语种支持, 同步落地侧栏归档入口 `O(1)` 零回流增量同步 (`#601` / `#600`, 感谢 @Leon40818).
 - 加固隔离箱与生命周期数据安全, 引入 `previewEmptyVault` 与 `agcap_v2_` 单次状态化确认令牌、仅限已删除隔离项清理及活跃/置顶/归档会话零误伤围栏, 补齐 `brain` 根目录路径与符号链接链全异步非阻塞防护、护盾单行锁定与后端校验, 并完成四极性 `>= 4.5:1` 高对比度校准与 IDE 轻量构建体积控制, 继续优化 (`#601`).
 
 ### English
+
 - Redesigned Storage Cleanup Center v2 with a three-tab workspace and aligned the native sidebar archive box, integrating session storage analytics, a heavy media drawer, reversible quarantine vault management across 32 locales, and `O(1)` reflow-free sidebar archive sync (`#601` / `#600`, thanks to @Leon40818).
 - Hardened quarantine vault and session lifecycle safety with `previewEmptyVault` / `agcap_v2_` one-shot stateful confirmation tokens, strict deleted-item-only cleanup with zero-collateral fences for active/pinned/archived sessions, async non-blocking `brain` root and symlink chain guards, single-row shield locking with backend validation, four-polarity `>= 4.5:1` contrast calibration, and IDE lightweight build budget control, with continued optimizations (`#601`).
 
 ## v1.2.5 - 2026-12-27
 
 ### 简体中文
+
 - 支持官方原生多语言共存让位并将推理深度档位文案对齐官方基准, 补强 React Fiber `enabled=false` 防误判与 `meter-core` 新旧档位双向解析 (`#598`, 感谢 @zhanghf170-dotcom).
 - 加固与 `agy-dart` 等第三方原生插件并存时的冷启动挂载, Sidecar 前 20 秒维持 `1.2s` 快扫、兼容 `vscode-webview://` 扩展面板并存匹配与双模启动守护 (`#161`).
 - 修复顶栏胶囊与右栏页签点击时的事件冒泡抢焦回跳问题, 点击额度或完整/热力图按钮后自动展开并锁定目标页签 (`#161`).
@@ -430,6 +509,7 @@
 - 为可选视觉增强模块在关闭态与轻量省内存模式下引入全局 `MutationObserver` 动态断开休眠, 降低空闲遍历开销, 继续优化 (`#572`).
 
 ### English
+
 - Added native host i18n coexistence yield and aligned reasoning effort labels with the official baseline, hardened with React Fiber `enabled=false` detection guards and bidirectional `meter-core` effort parsing (`#598`, thanks to @zhanghf170-dotcom).
 - Hardened cold-start coexistence alongside third-party native plugins such as `agy-dart` with a `1.2s` fast-scan Sidecar window for the first 20s, `vscode-webview://` pane coexistence matching, and dual-mode startup guards (`#161`).
 - Fixed titlebar capsule and right-pane tab focus-steal bounce-backs by blocking host bubbling and automatically expanding and locking the target tab on click (`#161`).
@@ -439,41 +519,49 @@
 ## v1.2.4 - 2026-12-27
 
 ### 简体中文
+
 - 加固社区讨论页与悬浮卡性能, 引入前置自有节点过滤与 6 处全局 `MutationObserver` 白名单消除宿主紧急重排回环, 落地 256KB/240KB/1.2MB 多级有界缓存与异步单飞快照落盘, 并实现首屏 24 帖 + 5ms 帧预算分片追加与卡片 DOM 节点瞬时复用 (`#590`, 感谢 @jasonslg).
 - 加固多客户端并发安装清单与守护进程可靠性, 引入跨进程指数退避文件锁与单目标回滚保留兄弟客户端记录、事务式备份暂存与干净源归档哈希前置核验, 以及死亡 PID 与 PID 复用陈旧守护锁自动回收, 继续优化.
 
 ### English
+
 - Hardened Community Lounge and floating card performance with own-node pre-filtering and 6 global `MutationObserver` allowlists to eliminate host urgent reflow loops, 256KB/240KB/1.2MB tiered bounded caches with async single-flight snapshot persistence, and 24-post first-paint plus 5ms frame-budget chunked rendering with card DOM node reuse (`#590`, thanks to @jasonslg).
 - Hardened multi-client concurrent install manifests and daemon reliability with cross-process exponential-backoff file locking and sibling-preserving single-target rollback, transactional backup staging with clean source-archive hash pre-verification, and automatic reclamation of stale daemon locks from dead or reused PIDs, with continued optimizations.
 
 ## v1.2.3 - 2026-12-27
 
 ### 简体中文
+
 - 加固请求账本复制可靠性与反馈生命周期, 跨流式重绘与语种切换延续复制状态, 在受限 Webview 与 HTTP Live Host 环境提供无损保焦剪贴板回退, 并在表格销毁或按钮移除后拦截过期回调 (`#597`, 感谢 @XMbht).
 - 接入双极性高对比度成功/失败状态令牌与无障碍 `aria-live` 播报, 补齐 32 语种 `reqTable.copyFailed` 独立词条, 并修复详情面板与嵌套浮层的 `Escape` 关闭顺序, 继续优化.
 
 ### English
+
 - Hardened Request Ledger copy reliability and feedback lifecycle across streaming rerenders and locale switches, added a focus-preserving clipboard fallback for restricted Webview and HTTP Live Host environments, and guarded late completions after teardown (`#597`, thanks to @XMbht).
 - Wired dual-polarity high-contrast success/failure status tokens with accessible `aria-live` announcements, added dedicated `reqTable.copyFailed` translations across all 32 locales, and fixed detail panel vs. nested popover `Escape` dismissal order, with continued optimizations.
 
 ## v1.2.2 - 2026-12-27
 
 ### 简体中文
+
 - 为洞察入口、会话视图栏、快速提单门户、配置备份同步与辅助文件标签栏完成双极性 WCAG AA (`>= 4.5:1`) 对比度校准, 补齐轻量模式合成层卸载与跨重绘焦点、滚动及反向选区保护.
 - 完成原生 Rust `acv-native` 全量 Clippy / Rustfmt 规范对齐与 Python Hook 运行时精确异常收敛, 同步双端 SHA-256 校验锁定并补齐端到端回归覆盖, 继续优化.
 
 ### English
+
 - Calibrated dual-polarity WCAG AA (`>= 4.5:1`) contrast across Insights, Session View Bar, Quick Issue/PR Portal, Config Backup Sync, and Aux File Tabs, while adding Lite Mode compositor layer unloading and preserving focus, scroll offsets, and backward selections across rerenders.
 - Aligned the native Rust `acv-native` crate with strict Clippy and Rustfmt checks, narrowed Python Hook runtime exception handling, and synchronized dual-engine SHA-256 parity pins with regression coverage, with continued optimizations.
 
 ## v1.2.1 - 2026-12-27
 
 ### 简体中文
+
 - 为 Rust `acv-native` 与 Python V2 压缩水合双端引入跨进程非阻塞会话状态锁以防止并发重复注入, 并升级 Hook 配置为事务补偿回滚与精确归属识别, 保护并发外部修改与用户追加的第三方 Hook 命令.
 - 统一双端对未终止尾行的增量读取与 Windows 64 位 `FileIdInfo` 文件标识扫描逻辑, 消除半行写入或文件切换导致的偏移错位.
 - 对齐单行委派简报的 2400 字节硬预算有界截断与 POSIX 原生路径词法匹配, 补齐双端一致性回归覆盖, 并继续优化.
 
 ### English
+
 - Added cross-process non-blocking session state locking across Rust `acv-native` and Python V2 post-compaction rehydration to prevent concurrent duplicate injections, alongside transactional Hook config rollback and exact ownership matching that preserve concurrent external edits and user-appended third-party Hook commands.
 - Aligned unterminated trailing-line handling and Windows 64-bit `FileIdInfo` identity tracking across incremental scans to prevent partial-line drift and rotation mismatches.
 - Enforced bounded 2400B single-line delegated-task truncation and native POSIX lexical path matching across both engines with parity test coverage, with continued optimizations.
@@ -481,11 +569,13 @@
 ## v1.2.0 - 2026-12-27
 
 ### 简体中文
+
 - 优化会话切换时的顶栏定位并消除重复正文测量, 统一前后台会话快照容量裁剪并为入账记录引入有界 LRU 以收紧长运行内存占用.
 - 加固 VS Code 扩展桥接与 CLI 适配器, 隔离禁用反代账号后台配额探测, 改用单轮联合会话列举与代次防回退机制, 支持 CLI 指定单会话按需尾读, 并将 Webview 断线横幅对齐跨极性 `>= 4.5:1` 对比度.
 - 统一个人统计 Activity 面板 32 种语言的极简「分享 / Share」文案, 并修复 Windows CI 换行判定作用域, 继续优化.
 
 ### English
+
 - Eliminated duplicate message-body measurements during session-switch header positioning, unified foreground/background session snapshot pruning, and added bounded LRU eviction for accounted usage entries to cap long-running memory growth.
 - Hardened the VS Code IDE bridge and CLI adapter with disabled reverse-proxy account quota isolation, single-pass combined session enumeration with stale-rollback generation guards, on-demand tail reads for targeted CLI sessions, and cross-polarity WCAG AA (`>= 4.5:1`) disconnect banner contrast.
 - Standardized Personal Stats Activity share labels to minimal "Share" wording across 32 locales and fixed Windows CI CRLF lint scope handling, with continued optimizations.
@@ -493,11 +583,13 @@
 ## v1.1.99 - 2026-12-27
 
 ### 简体中文
+
 - 个人统计升级为 Activity 2.0 控制台, 支持 `1Y` / `90D` / `30D` / `7D` 拖拽刷选热力与柱状趋势、全账号合并总账与单号切换、Surfaces / Models / Workflows 反向点击过滤, 以及 24h Build Rhythm 作息峰值与最高产项目统计.
 - 新增等价 API 省钱账单与 5 分钟缓存保温 / 静置冷启动重传诊断, 并内置 Onyx / Paper / Phosphor / Amber 四材质、16:9 与 4:5 双画幅的隐私脱敏分享战报 PNG 生成器, 接入双极性 WCAG AA 主题令牌、轻量模式与 32 种语言.
 - 新增 `gemini-4-neon-s` 全链路原生识别、配额池归属、参考定价与测速分列对比支持, 并继续优化.
 
 ### English
+
 - Upgraded Personal Stats to Activity 2.0 with brushable `1Y` / `90D` / `30D` / `7D` heatmap and bar trends, all-account and single-account ledger scopes, Surfaces / Models / Workflows reverse cross-filtering, and 24h Build Rhythm peak-hour analytics.
 - Added Estimated API savings and 5-minute warm cache vs. cold-start resend diagnostics, plus a 4-finish (Onyx / Paper / Phosphor / Amber) 16:9 & 4:5 privacy-redacted PNG Share Activity generator aligned with dual-polarity WCAG AA theme tokens, Lite Mode, and 32 locales.
 - Added native `gemini-4-neon-s` recognition, shared quota pool mapping, reference pricing, and side-by-side speed comparison support, with continued optimizations.
@@ -505,11 +597,13 @@
 ## v1.1.98 - 2026-12-27
 
 ### 简体中文
+
 - 为请求账本新增模型、会话、日期与批注多维统一筛选导出及 SQLite 首屏分页加速, 支持请求与执行步骤本地评分、标签和备注并补齐未保存草稿保护与容量上限回收管理 (`#596`, 感谢 @creep-crow).
 - 新增显式触发的桌面请求重放抽屉, 默认启用敏感凭据脱敏并统一收敛单次重放绝对时间截止上限与中止清理, 支持原始指标对比及切换/关闭时的过期结果丢弃 (`#596`).
 - 新增默认关闭的可选 OTLP/HTTP JSON 遥测导出、按请求投递追踪与关闭即刻中止保护, 并将新增筛选栏、批注控件与重放抽屉统一接入 `colors.js` 双极性 WCAG AA (`>= 4.5:1`) 主题令牌与 32 种语言, 并继续优化 (`#596`).
 
 ### English
+
 - Added unified model, session, date, and annotation filtering across Request Ledger queries and exports with accelerated SQLite first-page pagination, plus local request/step ratings, tags, and notes with unsaved draft preservation and bounded capacity management (`#596`, thanks to @creep-crow).
 - Added an explicit user-triggered desktop Request Replay drawer with default credential redaction, non-resetting absolute deadline enforcement, side-by-side original metric diffing, and stale-result disposal on switch or close (`#596`).
 - Added opt-in (default-off) OTLP/HTTP JSON telemetry export with per-request delivery tracking and instant disable abort protection, while aligning all new filter, annotation, and replay controls to `colors.js` dual-polarity WCAG AA (`>= 4.5:1`) theme tokens across 32 locales, with continued optimizations (`#596`).
@@ -517,11 +611,13 @@
 ## v1.1.97 - 2026-12-27
 
 ### 简体中文
+
 - 新增 `lib/runtime-manifest.js` 与 `lib/runtime-utils.js` 统一桌面安装、恢复、实时注入、原生插件、VS Code 扩展与发行打包共六端运行时文件清单及公共辅助函数, 并加强传递依赖可达性与六端一致性门禁 (`#595`, 感谢 @creep-crow).
 - 抽离 `composer-dom-heuristics.js` 统一六处输入框调用方的工具卡片过滤与主输入框识别, 并将祖先链工具栏按钮探测收敛为每跳单次 DOM 查询与有界节点扫描 (`#595`).
 - 新增增量格式检查 (`check-changed-format`)、未引用函数扫描 (`check-dead-functions`) 与按变更范围分流的 Lint CI 工作流, 统一 `Object.hasOwn` 规范并加固 JS 词法器正则/模板嵌套花括号解析, 并继续优化 (`#595`).
 
 ### English
+
 - Added `lib/runtime-manifest.js` and `lib/runtime-utils.js` to unify runtime file lists and shared helpers across desktop install, restore, live host, native plugin, VS Code extension, and release packaging with transitive dependency and six-target parity gates (`#595`, thanks to @creep-crow).
 - Extracted `composer-dom-heuristics.js` across six composer callers for inline tool-card filtering and main-composer detection with single-query per-hop toolbar inspection and bounded badge scans (`#595`).
 - Added incremental format checking (`check-changed-format`), dead-function detection (`check-dead-functions`), and path-scoped Lint CI workflows while enforcing `Object.hasOwn` and hardening JS lexer regex/template-brace tokenization, with continued optimizations (`#595`).
@@ -529,21 +625,25 @@
 ## v1.1.96 - 2026-12-27
 
 ### 简体中文
+
 - 为会话批量删除、归档清理与迁移引入 64 KiB 有界流式管道、`tx-wal.json` 预写中断恢复、同卷隔离区增量补齐与回滚新建文件无损保留保护, 并同步升级异步会话搜索与存储统计并发池收尾控制 (`#594`, 感谢 @creep-crow).
 - 为单条与批量会话导出新增先脱敏后截断的全字段敏感信息遮罩 (覆盖正文、结构化敏感键值、多段 Cookie、标签、项目、标题与文件名) 与命中统计闭合, 改为按目标格式按需流式落盘, 并将导出勾选框统一接入 `colors.js` 主题令牌, 并继续优化 (`#594`).
 
 ### English
+
 - Upgraded batch session deletion, archive cleanup, and migration with bounded 64 KiB streaming pools, pre-mutation `tx-wal.json` crash recovery, same-volume quarantine delta sync, and conflict-safe rollback preservation alongside drained search/storage worker pools (`#594`, thanks to @creep-crow).
 - Added pre-truncation full-field conversation export redaction (covering body text, structured sensitive keys, multi-part Cookies, tags, project names, titles, and filenames) with complete hit accounting, on-demand per-format batch streaming, and `colors.js` theme-token checkbox alignment, with continued optimizations (`#594`).
 
 ## v1.1.95 - 2026-12-27
 
 ### 简体中文
+
 - 统一拦截非实时配额快照与跨账号/跨池误结算, 将候选账号刷新并发限制在 `[1, 4]` 并在出队请求前实时复核候选身份与 `authInvalid` / `suspended` / `disabled` 禁查短路, 同时为直查路径补齐同账号单调时间戳校验 (`#593`, 感谢 @creep-crow).
 - 统一核心、CLI 监控与账本导出的 Token 及缓存命中率口径, 修复混合副本合并时跨午夜估算基准丢失并新增历史配额按池二分索引, 同时对齐全屏面板卡片 01/12 与内核透视计时口径 (`#593`).
 - 为 VS Code Webview 连接状态横幅与文件抽屉补齐双极性 WCAG AA 对比度校正 (`>= 4.5:1`) 与轻量模式动效停用, 并将 POSIX CLI 状态栏受管判定升级为受管路径与脚本标记双核验以保护第三方脚本备份与附加参数透传, 并继续优化 (`#593`).
 
 ### English
+
 - Blocked non-live quota snapshots and cross-account/pool transitions from premature settlement, clamped candidate refresh concurrency to `[1, 4]` with pre-dispatch membership and `authInvalid` / `suspended` / `disabled` short-circuiting, and enforced monotonic same-account timestamps on direct queries (`#593`, thanks to @creep-crow).
 - Unified token and cache hit-rate formulas across core, CLI monitor, and ledger exports, preserved `midnightEstimated` baselines across mixed-replica merges with pool-indexed billing history lookup, and aligned Full Session Panel Cards 01/12 and Kernel X-Ray timings (`#593`).
 - Added dual-polarity WCAG AA contrast calibration (`>= 4.5:1`) and Lite Mode animation unloading to VS Code Webview banners and file drawers, and hardened POSIX CLI `statusLine` ownership checks with managed path + marker verification and `sh -c` argument forwarding, with continued optimizations (`#593`).
@@ -551,21 +651,25 @@
 ## v1.1.94 - 2026-12-27
 
 ### 简体中文
+
 - 为 AutoGuard 补齐同一安全根词法与真实路径归属校验 (覆盖软链接、NTFS Junction、循环链接、`\\?\` 前缀、空目标回退确认与 `.gemini/config/hooks` 自保护)、有界线性耗时的命令分段/嵌套替换/子 Shell 启动器 (`bash -c`、`powershell -Command`/`-EncodedCommand`、`cmd /c`) 解析、以及切换 Turbo 前的 Hook 激活核验与高对比可关闭提示条 (`#592`, 感谢 @creep-crow).
 - 解耦透明宿主侧栏账号胶囊与双顶层实色浮层极性并提升宿主设置 6 子页、最近会话计数与草稿恢复弹窗的跨极性对比度 (`>= 4.5:1`), 为 6 个设置子页 ShadowHost 与草稿横幅同步轻量省内存模式并卸载语言滚轮/浮层 3D 合成层, 同时在轮询刷新期间保护聚焦输入框、`backward` 反向选区、`scrollLeft`/`scrollTop` 及隐藏页/弹层背景 `inert` 隔离, 并继续优化.
 
 ### English
+
 - Hardened AutoGuard with same-root lexical and canonical `realpath` boundary checks (covering symlinks, NTFS junctions, loops, Windows `\\?\` prefixes, fail-closed empty targets, and `.gemini/config/hooks` self-protection), linear-time command segment, nested substitution, and sub-shell launcher (`bash -c`, `powershell -Command`/`-EncodedCommand`, `cmd /c`) parsing, and pre-Turbo Hook verification with high-contrast dismissible toasts (`#592`, thanks to @creep-crow).
 - Decoupled transparent sidebar account capsules from solid popover portals while raising cross-polarity contrast (`>= 4.5:1`) across all 6 Host Settings subpages, Sidebar Recent counts, and Composer Draft dialogs, synchronized Lite Mode across Settings ShadowHosts and draft banners to unload embedded wheel and popover 3D layers, and preserved input focus, `backward` selection direction, scroll offsets, and `inert` isolation across background polls, with continued optimizations.
 
 ## v1.1.93 - 2026-12-27
 
 ### 简体中文
+
 - 为侧边栏「最近会话」新增主会话与 `byParent` 子代理多 PR `+N` 角标聚合、带 FQDN 端点白名单校验与 `r1_<16-hex>` 脱敏状态的前台低频主动刷新器、以及侧栏令牌实底折叠/展开极速通道与虚拟列表净位移预补偿 (`#591`, 感谢 @Leon40818).
 - 修复多原生插件 (如 `agy-dart`) 共存时的启动掉线问题 (`#161`), 拆分 CloudCode 代理 `1s` 回声屏蔽窗与 `15s` 防环冷却并补齐 `8s` 启动稳定期复核与 `45s` 共存恢复, 支持右侧栏停留第三方插件时桌面主窗口 `0ms` 快速挂载及 MCP 入口单飞唤醒与正式实例无损交接.
 - 收口社区讨论页、悬浮卡及全仓十余类自有 `body` 面板的 `hostDomObserver` 白名单隔离 (`#590`), 将 `community_hub_threads_cache_v1.json` 去重瘦身至 `~0.85 MB` (`-84%`) 并异步落盘, 为百楼评论引入首屏 `40` 楼同步窗口与 `6ms` `rAF` 切片并在非活跃态释放双轨弹幕 GPU 合成层, 并继续优化.
 
 ### English
+
 - Added primary and `byParent` subagent multi-PR `+N` aggregation, FQDN-validated foreground low-frequency PR status refresh with `r1_<16-hex>` hashed persistence, and a solid-surface fast-path collapse/expand channel with net-delta virtualizer pre-compensation (`#591`, thanks to @Leon40818).
 - Resolved multi-plugin (`agy-dart`) startup detach issues (`#161`) by decoupling the `1s` bind-echo window from the `15s` post-auth cooldown, adding an `8s` boot-settle rebind and `45s` coexistence recovery, enabling `0ms` desktop workbench ownership matching alongside third-party Aux Pane panels, and adding lock-guarded MCP Sidecar wake with lossless handover.
 - Isolated Community Lounge and all body-mounted plugin overlays from `hostDomObserver` urgent flushes (`#590`), deduplicated `community_hub_threads_cache_v1.json` (`5.46 MB -> ~0.85 MB`) with async atomic writes, added a 40-comment first-paint window with `c.id` row reuse and `6ms` `rAF` slicing, and released inactive marquee GPU compositor layers, with continued optimizations.
@@ -573,12 +677,14 @@
 ## v1.1.92 - 2026-12-26
 
 ### 简体中文
+
 - 移除精简概览在右侧概览滚动容器中强制抢占末尾节点的重排写入 (`#589`, 感谢 @XMbht), 依托 CSS Flexbox 槽位层级完整保留其他插件新增兄弟节点顺序并消除跨扩展反复重排与输入框失焦.
 - 修复紧凑右栏宿主透明容器、设置中心轻量徽标/流光预览舞台及全屏面板 WizTree 的跨极性对比度 (`>= 4.5:1`), 在轻量省内存模式下真正停用设置流光页 WebGL 预览循环与 4 类循环动画, 并保护 `{ force: true }` 刷新和异步模型探测下的输入草稿、`backward` 反向选区方向与 `scrollLeft`.
 - 提升代码块折叠居中小箭头/复制胶囊、请求账本表、执行轨迹与多代理协同面板的跨极性对比度 (`>= 5.2:1`), 卸载轻量模式下协同脉冲点、请求表滑块与轨迹关闭态抽屉 3D 合成层, 并修复协同搜索防抖轮询闪回、展开行焦点接续与轨迹抽屉 `inert` 回焦闭环.
 - 新增 `modules.json` 跨进程文件锁原子字段合并与子模块级局部归一化并补齐全部写入路由自动同步通知, 支持免改盘热汉化关闭时原地还原已译文本/属性/思考档位英文原值, 并将 `hooks.json` 升级为事件数组元素级无损共存托管, 并继续优化.
 
 ### English
+
 - Preserved third-party sibling node sequence inside the Compact Overview scroll container without tail `appendChild` re-appends (`#589`, thanks to @XMbht), preventing cross-extension `MutationObserver` loops and input focus loss.
 - Decoupled transparent Compact Right Pane surfaces from custom-panel foregrounds while aligning Dual-Mode badges, Settings Lite banners, Composer Glow preview stages, and WizTree `detectTheme` (`>= 4.5:1`), halted the Settings Composer Glow WebGL rAF loop in Lite Mode, and preserved uncommitted input drafts, `backward` selection direction, and `scrollLeft` across `{ force: true }` refreshes and async probes.
 - Raised cross-polarity contrast (`>= 5.2:1`) across Code-Collapse chevrons, Request Ledger, Execution Trace, and Agent Collab, unloaded Lite Mode Collab pulses, Request Ledger sliders, and closed Trace drawer 3D layers, and closed Collab search-debounce flash-backs, expanded-row focus continuity, and `inert` Trace drawer focus return.
@@ -587,11 +693,13 @@
 ## v1.1.91 - 2026-12-26
 
 ### 简体中文
+
 - 修复从会话菜单打开导出对话框后关闭回焦原触发按钮的焦点链, 为独立 Portal 语言/币种滚轮、会话导出弹层、右键确认框及按钮加载态伪元素补齐轻量模式模糊与动画层卸载, 并提升跨极性自定义面板下多处徽章与危险按钮对比度至 `>= 4.5:1`.
 - 重构原生插件跨卷迁移为同卷暂存改名 + SHA-256 目录树摘要校验发布以防遇文件锁时误删原件与备份, 强制预检与写标复核全部 82 项静态导入必需模块, 并将单次 GitHub Star 查询全阶段收敛至共享唯一总截止时间.
 - 修复跨极性自定义面板下社区休息室主操作按钮 (`15.0:1+`)、未读胶囊及配额看板进度胶囊可读性, 保护编辑态输入框在 `304` 静默轮询与同帖增量刷新下的同一节点、`backward` 反向选区方向与双轴滚动, 并卸载轻量模式下社区弹幕与测速隐藏等待动画层, 并继续优化.
 
 ### English
+
 - Restored deep focus return to session kebab triggers after closing menu-launched Export modals, unloaded Lite Mode backdrop blurs and `::before` spinner layers across standalone ShadowRoot wheel portals, modals, and feedback buttons, and raised cross-polarity contrast (`>= 4.5:1`) on wheel chips, export badges, and danger confirmations.
 - Hardened cross-volume legacy plugin migration with same-volume staging and SHA-256 manifest verification so locked files never destroy source and backup, enforced 82-file required-module preflight/commit verification, and unified GitHub Star queries under a shared non-resetting deadline.
 - Raised cross-polarity Community Lounge primary action (`15.0:1+`), unread pill, and Quota Board `.pace-pill` contrast, preserved active composer DOM identity, `backward` selection direction, and dual-axis scroll across `304` silent polls, and unloaded marquee and hidden Speed Arena waiting-dot compositor layers in Lite Mode, with continued optimizations.
@@ -599,11 +707,13 @@
 ## v1.1.90 - 2026-12-26
 
 ### 简体中文
+
 - 修复侧边栏批量管理模式下会话行 DOM 重挂后的点击穿透并为 `>1,500` 行补充捕获兜底, 为关闭态批量操作条启用原生 `inert` 焦点隔离、智能回焦及轻量模式 `14px` 毛玻璃卸载, 并修复浅色宿主配深色自定义面板下右栏快捷切换胶囊对比度 (`10.84:1`).
 - 为本地 CloudCode 外部模型代理引入独立停止周期代次阻断停机后旧巡检反向重绑, 支持 Claude 流式 `message_stop` 即时收敛输出终帧而不等待上游连接关闭, 并新增同账号宿主配额时间戳单调校验防止跨重置期慢回包覆盖新余量与最快重置排序.
 - 为历史 JSONL 增量扫描补齐循环精确补读与会话库 `-wal` 感知待补全签名, 加固本地回环 HTTP 断流幂等终结与 Worker 单任务超时隔离 (禁止写命令盲重放), 并将 SQLite 冷归档升级为 256 行先热后冷分批持锁保护并发热更新, 并继续优化.
 
 ### English
+
 - Eliminated sidebar batch-row click bleed across DOM detach/re-attach cycles with `1,500+` row capture fallback, added native `inert` focus isolation and `14px` Lite Mode blur unloading to the batch dock, and raised right-pane Aux Quick-Switch hover contrast to `10.84:1` on cross-polarity custom panels.
 - Added a dedicated CloudCode proxy stop-epoch to block stale rebind probes after `stop()`, finalized Claude SSE streams immediately on `message_stop` without waiting for HTTP EOF, and enforced monotonic same-account host quota timestamps to prevent post-reset `99%` rollback.
 - Looped partial incremental `FileHandle` reads to completion with `v2wal` pending-DB signatures, hardened loopback HTTP mid-stream abort settlement and per-task Worker timeout isolation without blind write replays, and upgraded SQLite cold archiving to 256-row hot-first `BEGIN IMMEDIATE` batches, with continued optimizations.
@@ -611,11 +721,13 @@
 ## v1.1.89 - 2026-12-26
 
 ### 简体中文
+
 - 升级压缩后水合至 V2 锚定 `O(delta)` 增量引擎并 1:1 同步原生 `acv-native` Rust 引擎 (`#586`, `#587`), 新增失败/安全只读 Git/范围轨迹、重读活锁提醒、多模态 `Stop` 空输出守护及 `/boost` 与 `/swarm` 委派任务跨检查点身份隔离 (感谢 @Leon40818).
 - 新增侧边栏「最近会话」PR 徽标按工作区隔离持久化、白名单净化、Redux 引用级缓存与存储清理中心 GC 联动 (`#585`), 并将二级子菜单与五行 Token 浮层接入配色引擎令牌、轻量模式卸载及 `check:ui-theme` 静态门禁 (`#588`, 感谢 @Leon40818).
 - 修复对话节点星标收藏引导气泡与输入框/底栏重叠并补齐 8 秒自动消失、非焦点态按键零误拦与引导已读水位保留 (`#583`, `#584`, 感谢 @Leon40818), 并继续优化.
 
 ### English
+
 - Upgraded post-compaction rehydration to a V2 anchored `O(delta)` engine with 1:1 native `acv-native` Rust parity (`#586`, `#587`), adding failure/safe-Git/line-range trails, reread livelock alerts, multimodal `Stop` empty-response protection, and `/boost` & `/swarm` delegated turn isolation across checkpoints (thanks to @Leon40818).
 - Added workspace-scoped Sidebar Recent PR badge persistence with allowlist sanitization, reference-memoized Redux selectors, and Storage GC integration (`#585`), while wiring sidebar submenus and the five-line token card into `colors.js` theme tokens, Lite Mode blur unloading, and the `check:ui-theme` precondition gate (`#588`, thanks to @Leon40818).
 - Prevented star-bookmark guide popover overlap against the composer and bottom bars with focus-aware 8s auto-dismiss, non-intrusive `Escape` handling, and `guideSeen` watermark preservation (`#583`, `#584`, thanks to @Leon40818), with continued optimizations.
@@ -623,11 +735,13 @@
 ## v1.1.88 - 2026-12-26
 
 ### 简体中文
+
 - 为左上角三态主题开关、状态胶囊、形态工具栏、侧栏账号浮卡及命令导航、存储清理中心、媒体灯箱共 7 大模块全面接入轻量省内存模式 (`#572`), 即时卸载 69 处毛玻璃合成层并切换为双主题高对比实色底板, 同时对齐 32 语国旗滚轮无障碍与指针失焦保护.
 - 加固存储清理中心后台回包时的搜索框实例/选区/IME 组词与分类图例焦点原地保护及 Tab 闭环, 并修复媒体灯箱双指捏合锚点缩放与松手光标恢复.
 - 升级热力图零分配键序无关对称哈希与 `cacheWrite` 总分闭合, 恢复双分屏 60 层流式子树打字特效隔离, 并加固批量翻译 Single-Flight 锚点异常防串污染与 64 层 `WeakMap` 祖先缓存, 并继续优化.
 
 ### English
+
 - Linked 4 persistent shell widgets (tri-state theme switch, status pill, morph toolbar, sidebar account popovers) and 3 fullscreen overlays (command palette, storage center, media lightbox) to Lite Low-Memory Mode (`#572`), unloading 69 `backdrop-filter` layers into high-contrast opaque surfaces and aligning 32-locale wheel accessibility.
 - Preserved storage-center search input DOM identity, selection, IME state, and legend focus across background refreshes, and fixed media-lightbox cursor-anchored pinch zoom and drag-release cursor recovery.
 - Upgraded heatmap fingerprinting to a zero-allocation order-independent accumulator with `cacheWrite` total closure, restored 60-layer split-pane streaming typing-FX isolation, and hardened Single-Flight translation anchor isolation with 64-level `WeakMap` ancestor caching, with continued optimizations.
@@ -635,11 +749,13 @@
 ## v1.1.87 - 2026-12-26
 
 ### 简体中文
+
 - 修复开启外部自定义模型与自动重连时 `GetUserStatus` 引发的自解绑循环 (`#582`), 补齐默认 `autoRebind=false` 首次目录刷新后的无条件重绑闭环、并发停用 `bindGeneration` 死端口防护及回声免疫指数退避.
 - 为代码块折叠栏居中小箭头手柄补齐轻量省内存模式联动、`320px` 窄分屏防碰撞居中 Grid、深浅双主题高对比度 (`> 7.0:1`) 与双击/拖拽防误选文本保护.
 - 对齐 CloudCode 双窗配额 `Orchestrator (Neon)` 模型合成与过滤回归校验, 并收紧 `acv-native` 条件编译边界实现零警告 Release 构建, 并继续优化.
 
 ### English
+
 - Fixed the custom-model `GetUserStatus` self-unbind loop (`#582`), ensuring unconditional post-refresh `SetCloudCodeURL` re-assertion even when `autoRebind` is off, `bindGeneration` liveness guards against dead-port rebinds during `stop()`, and echo-immune exponential backoff.
 - Added Lite Low-Memory Mode linkage, a `320px` collision-free three-track Grid, `> 7.0:1` dual-theme contrast, and drag text-selection guards to the code-block collapse center chevron handle.
 - Aligned CloudCode dual-window quota pool contracts with `Orchestrator (Neon)` synthesis and gated test-only `acv-native` helpers for zero-warning release builds, with continued optimizations.
@@ -647,21 +763,25 @@
 ## v1.1.86 - 2026-12-26
 
 ### 简体中文
+
 - 重构侧边栏「最近会话」分区对齐宿主原生单流滚动、字号、PR/固定/磁盘徽标与单一菜单入口, 新增「最近发送 (`last_user_prompt`)」默认排序及支持自动解冻与轻量模式联动的 `Order-Frozen, Data-Live` 原地防跳刷新 (`#578`, `#579`).
 - 将压缩后水合升级为 `14,000 B` 指针模式与 `[Tool streak]` 折叠并 1:1 同步原生 `acv-native` Rust 引擎, 新增内置防死循环硬熔断与异步子代理/后台任务唤醒豁免的 `Stop` 空输出 1-shot 守护及历史托管脚本无损自动升级 (`#580`, `#581`), 并继续优化.
 
 ### English
+
 - Rebuilt Sidebar Recent Sessions with native single-stream scrolling, typography tokens, mirrored PR/pin/disk badges, default `Last Sent (last_user_prompt)` sorting, and auto-unfreezing / Lite-Mode-aware `Order-Frozen, Data-Live` in-place DOM updates (`#578`, `#579`).
 - Slimmed post-compaction rehydration to a `14,000 B` pointer mode with `[Tool streak]` folding across both Python and native `acv-native` Rust engines, added a loop-safe / async-wakeup-exempt 1-shot `Stop` empty-response guard, and enabled lossless background managed hook upgrades (`#580`, `#581`), with continued optimizations.
 
 ## v1.1.85 - 2026-12-26
 
 ### 简体中文
+
 - 修复默认 Node 22/24 无 `node:ffi` 运行时下 Windows 媒体同级图库的 `+H` / `+S` 隐藏系统属性过滤与 `>4000` 超大目录单遍流式居中窗口, 对 `>=248` 超长路径及受限环境平滑回退 `opendir`.
 - 调和自定义模型多档退化单模型时的孤儿 `baseEffort` / `levelSlots` 清理与干净单槽位模型内联切至 `none` 的 `slug` 恒定锚定, 并支持冲突子槽位自动重分配自愈.
 - 对齐独立 `proto-pack-c` 与 `full-session-panel` 内嵌副本的文件热点原处二次点击 Toggle 收起逻辑, 并完善命令面板导航布局切换按钮的单链早停节流校验, 并继续优化.
 
 ### English
+
 - Restored Windows `+H` / `+S` hidden/system media filtering and `>4000` single-pass UTF-16LE streaming sibling windows on default Node 22/24 runtimes without `node:ffi`, with seamless `opendir` fallback on `>=248` long paths.
 - Reconciled custom-model orphan `baseEffort` / `levelSlots` cleanup on grouped-to-single downgrades with stable `baseEffort` slug anchoring across inline `none` switches and automatic sub-slot conflict healing.
 - Synchronized second-click in-place preview toggle dismissal between standalone `proto-pack-c` and `full-session-panel`, and aligned single-timer chained early-stop layout calibration in `command-palette-and-nav`, with continued optimizations.
@@ -669,11 +789,13 @@
 ## v1.1.84 - 2026-12-26
 
 ### 简体中文
+
 - 为实时工作步骤翻译器的 `0ms` 思考/工作秒表、动作前缀、子代理消息与动态思考折叠头补齐全部 31 种非英语语言母语级自然语序本地化, 消除非中文界面语言下误回退简体中文的问题并修复同原文重写重翻.
 - 协调 HTTPS 代理隧道下官方公网 Webhook 平台域名的本地无外网 DNS 穿透与私网/元数据 IP SSRF 拦截, 补齐冷启动首次告警系统代理异步预热及全路径 `tunnelSocket` 销毁保护.
 - 统一收紧 `live-i18n` 与 `live-host` 本地 CDP WebSocket 校验为严格明文 `ws:`、无账密凭据、显式合法端口与精确 IPv4/IPv6 回环地址, 并加固隔离上下文异常/超时分支清理, 并继续优化.
 
 ### English
+
 - Added native word-order localization across all 31 non-English languages for `0ms` live thinking/working timers, action prefixes, subagent messages, and collapsible thought headers in `work-steps-translator`, eliminating Simplified Chinese fallback on non-Chinese UIs.
 - Reconciled HTTPS proxy tunnel DNS SSRF prechecks for trusted public Webhook platforms under restricted local DNS while blocking private/loopback/metadata IPs and untrusted host errors, paired with cold-start system proxy warmup and full-path `tunnelSocket` teardown.
 - Enforced strict plaintext `ws:`, credential-free, explicit-port IPv4/IPv6 loopback validation across `live-i18n` and `live-host` CDP endpoints and hardened isolated-context error/timeout cleanup, with continued optimizations.
@@ -681,11 +803,13 @@
 ## v1.1.83 - 2026-12-26
 
 ### 简体中文
+
 - 加固存储清理保险箱两阶段 `staging` 事务在磁盘 I/O 或 `ENOSPC` 中断下的保留列举与原子防覆盖还原闭环, 并补齐 `unlink` 前逐级无软链接、`realpath` 与文件指纹二次 TOCTOU 复核.
 - 为后台 Node 运行时探测内联锁定 `windowsHide: true`, 并为插件延迟 `app.asar` 恢复与常驻守护补齐 `.asar` 虚拟路径拦截、外部脚本回退及 `spawn` 异常监听防护.
 - 为悬浮球、主会话面板与紧凑右侧栏补齐 Windows `<= -30000` 最小化离屏零样式写入停帧、`focus` 单帧唤醒补绘及轻量省内存模式 (`#572`) 深度联动, 并继续优化.
 
 ### English
+
 - Preserved signed two-phase `staging` vault manifests across mid-reclaim I/O or `ENOSPC` interruptions for lossless `COPYFILE_EXCL` recovery of missing files, paired with pre-`unlink` TOCTOU symlink/junction, `realpath`, and file-identity re-verification.
 - Enforced inline `windowsHide: true` on background runtime probes and hardened deferred ASAR restore and host-guard daemons with `.asar` virtual-path rejection, external script fallback, and `spawn` error guards.
 - Suspended DOM style writes and rAF loops while minimized (`<= -30000`) with single-frame `focus` wake recovery across the floating orb, Full Session Panel, and Compact Right Pane, and linked both panels into `Lite Low-Memory Mode` (`#572`), with continued optimizations.
@@ -693,11 +817,13 @@
 ## v1.1.82 - 2026-12-26
 
 ### 简体中文
+
 - 修复 `live-i18n` 通过 CDP 热更新或关闭客户端汉化时未销毁 Electron 隔离上下文 `preload` 旧观察器导致动态文案闪回旧翻译的问题 (`#577`), 并补齐 Antigravity 2.42+ 模型选择器推理档位与 Orchestrator 边界 (`#576`).
 - 为实时思考与工作计时标题增加 `0ms` 有界同步本地翻写快路径, 消除读秒更新时的 `240ms` 英文闪烁 (`#574`).
 - 加固侧边栏「上下文汇总」锚点防误挂会话行与定位类剥离自愈 (`#573`), 支持透明毛玻璃输入卡 `.surface-composer-card` 流光识别与热重载单例守护 (`#575`), 并继续优化.
 
 ### English
+
 - Disposed Electron Isolated Context preload `i18n-runtime.js` observers during CDP hot-updates and disables to stop cross-world translation reverts (`#577`), and added Antigravity 2.42+ model-selector effort/orchestrator boundaries (`#576`).
 - Added a bounded `0ms` synchronous local translation fast-path for live thinking/working timer headers to eliminate `240ms` debounce flashes (`#574`).
 - Guarded Sidebar Insights anchor mounting against conversation rows and positioning class bleed (`#573`), added glassmorphic `.surface-composer-card` detection and hot-reload singleton cleanup in `composer-glow` (`#575`), with continued optimizations.
@@ -705,11 +831,13 @@
 ## v1.1.81 - 2026-12-26
 
 ### 简体中文
+
 - 重构 29 个扩展语言包为共享键表与按需单语种 LRU 懒解析 (`#572`), 桌面渲染包体积缩减约 `5.2 MiB`、国际化模块 V8 常驻堆内存下降 `40%+`, 默认简繁英三语零扩展包解析.
 - 为主进程、Sidecar、运行时汉化与 Collector 增加大体积源码瞬态释放、字典空闲回收与历史会话重型缓存主动裁剪 (`#572`).
 - 在设置页「外观与主题」顶部新增一键「轻量省内存模式 (关闭动效)」开关 (32 语种覆盖), 一键卸载三大画布光效显存、关闭全局毛玻璃合成层并收紧快照槽位, 同时引入 `120ms` 会话切换错峰防掉帧与 VS Code 小组件作用域修复, 并继续优化.
 
 ### English
+
 - Packed 29 extension locale bundles with a shared key table and lazy 2-slot LRU hydration (`#572`), shrinking the desktop renderer bundle by `~5.2 MiB`, cutting i18n V8 resident heap by `40%+`, and keeping default `zh-CN` / `zh-TW` / `en` startup at zero extension `JSON.parse` calls.
 - Added transient TTL release for large renderer source buffers, idle eviction for runtime localization bundles, and periodic Sidecar/Collector idle memory trimming (`#572`).
 - Added a one-click 32-language `Lite Low-Memory Mode (Disable Motion & Blur)` switch in Appearance settings to unload canvas effects, disable `backdrop-filter` blur layers, and trim frontend snapshot caches, paired with `120ms` view-switch frame coalescing and a VS Code Execution Trace widget scoping fix, with continued optimizations.
@@ -717,11 +845,13 @@
 ## v1.1.80 - 2026-12-26
 
 ### 简体中文
+
 - 优化 52/53 周活跃热力图与用量计费中心跨年分桶精度及全部 32 语种月份标题防碰撞布局, 引入 20,000+ 历史账本记录 `O(1)` 签名短路、371 格单一事件委托与零回流复用浮窗.
 - 为执行轨迹 `Turn Clips` 新增三级像素宽度文字适配以消除窄块半截数字裁剪, 并为多代理协同面板引入 60+ 代理编队 FNV-1a 短路、事件委托与隐藏容器惰性补绘.
 - 为模型测速竞技场与洞察视图新增休眠畸变及离群噪声样本清洗, 配套 FNV-1a 轮询短路与原地无闪烁 DOM 复用, 并继续优化.
 
 ### English
+
 - Hardened cross-year 52/53-week Heatmap bucketing and 32-language month header collision avoidance, adding midnight-aware `O(1)` 20,000-entry short-circuits, zero per-cell listeners, and zero-reflow delegated tooltips across Heatmap and Usage & Billing Center.
 - Added three-tier pixel-width label fitting on Execution Trace `Turn Clips` to eliminate partial digit clipping, alongside `O(1)` FNV-1a poll short-circuits, event delegation, and hidden/`0x0` deferral for 60+ agent fleets in Agent Collaboration Hub.
 - Added physical outlier sample sanitization and FNV-1a in-place flicker-free DOM reuse across Model Speed Arena and Insights views, with continued optimizations.
@@ -729,11 +859,13 @@
 ## v1.1.79 - 2026-12-26
 
 ### 简体中文
+
 - 修复长跨度会话下执行轨迹瀑布流时间标尺刻度重叠与同轮次峰值标记重复刷屏问题, 支持多小时 `h:mm:ss` 自适应像素间距、全量保留压缩事件及轨道胶囊优先级防碰撞布局.
 - 加固配额看板与左下角侧栏账号浮层数值解析, 严格区分真实 `0%` 耗尽与未采样/瞬态失败空值, 按账号稳态保留上次有效百分比或展示中性 `--` 占位符.
 - 消除 Founders Gold 星标解锁卡片五态视觉歧义并防止瞬态网络限流撤销已解锁状态, 保护设置页与账号备注编辑框 (含 IME 组词期) 在后台刷新时的焦点与选区, 并继续优化.
 
 ### English
+
 - Eliminated Execution Trace ruler label overlaps and duplicate per-turn cost spike flags on multi-hour sessions via width-aware `h:mm:ss` tick stepping, full compaction retention, and priority-based horizontal flag collision avoidance.
 - Hardened Quota Board and Sidebar Account popover parsing to distinguish genuine `0%` exhaustion from unhydrated or transient null payloads, retaining per-account last-valid stale snapshots or neutral `--` placeholders.
 - Disambiguated Founders Gold five-state badge visuals so transient network/rate-limit errors never downgrade unlocked status, and preserved active input focus, IME composition, and selection ranges across background settings refreshes, with continued optimizations.
@@ -741,11 +873,13 @@
 ## v1.1.78 - 2026-12-26
 
 ### 简体中文
+
 - 为请求账本表、执行轨迹瀑布流与 WizTree 上下文树图引入 2,000+ 步长会话 `O(1)` 签名短路、容器事件委托、隐藏容器惰性跳过与有界缓存回收, 大幅降低稳态轮询重绘开销.
 - 为代码折叠居中折线小箭头新增键盘方向键渐进高度步进、`Home`/`End` 快捷开合、AI 流式追加代码期原地平滑更新 (不打断活跃拖拽与已复制绿色胶囊反馈) 以及失焦安全收敛.
 - 支持通过 `DevToolsActivePort` Browser WebSocket 管道回退发现主工作台窗口并跳过 `data:` 启动冻结页, 修复系统锁屏或窗口休眠冻结时 `cli.js live` 与 `status` 的诊断提示, 并继续优化.
 
 ### English
+
 - Optimized Request Ledger, Execution Trace Waterfall, and WizTree Context Inspector for 2,000+ step sessions with `O(1)` FNV-1a signature short-circuits, container event delegation, hidden/`0x0` lazy deferral, and bounded caches.
 - Added keyboard progressive height stepping (`ArrowDown`/`ArrowUp`, `Shift+Arrow`, `Home`, `End`), uninterrupted in-place updates during live AI code streaming, and safe `pointercancel`/`blur` drag recovery on collapsed code block chevrons.
 - Added `DevToolsActivePort` Browser WebSocket target discovery fallback, skipped `data:`/splash placeholder pages, and reported accurate `pageFrozen` diagnostics when the desktop window is suspended under OS screen lock, with continued optimizations.
@@ -753,11 +887,13 @@
 ## v1.1.77 - 2026-12-26
 
 ### 简体中文
+
 - 合入输入框草稿备份磁盘占用分析与快速清理 (PR #569, #568), 支持顶栏浮层与存储清理中心清理当前会话草稿、孤儿草稿及二次确认清空全部草稿, 配套 SHA-256 回收保险箱一键还原与原地平滑刷新.
 - 合入会话书签磁盘持久化与存储 GC 管控 (PR #571, #570), 支持跨随机端口留存、配置同步、Sidecar 路由白名单、WSL2 多根目录离线防误删、跨会话 DOM 隔离与书签抽屉窄屏防溢出布局.
 - 补齐存储清理中心草稿、书签及保险箱事务提示的全部 32 种界面语言母语译文, 微调代码折叠小箭头半展开停靠朝向, 并继续优化.
 
 ### English
+
 - Merged composer draft backup disk usage inspection and quick cleanup (PR #569, #568) across the topbar storage popover and Storage Cleanup Center with current-session/orphan/clear-all actions, SHA-256 vault undo, and in-place smooth row updates.
 - Merged disk-persisted session bookmarks and storage GC governance (PR #571, #570) with port-rotation survival, config sync, Sidecar route allowlisting, WSL2 multi-root offline safety guards, cross-session DOM isolation, and responsive drawer layout polish.
 - Completed 32-language native localization parity across Storage Cleanup Center draft, bookmark, and vault transaction notices, refined partial drag-stop chevron orientation on collapsed code blocks, with continued optimizations.
@@ -765,11 +901,13 @@
 ## v1.1.76 - 2026-12-26
 
 ### 简体中文
+
 - 将代码折叠栏右侧文字胶囊按钮升级为水平居中的纯折线小箭头手柄, 同时支持轻点一键完整展开/收回与按住上下实时跟手拖拽调节代码高度 (支持中间高度停靠与首尾锁态).
 - 优化千步长会话切换延迟 (#516): 净化时间线热缓存指纹并按会话隔离账本纪元, 后台 History Worker 空闲保活延长至 10 分钟并支持单 `.db` 增量索引, 前端快照扩容至 64 槽 6 小时并优化压缩横幅有界检测、星标分片与回合尾标线性对齐.
 - 对齐会话视口底部渐隐遮罩全宽边界, 消除出血宽表格滚至输入框上方时的左右两翼露白断层, 并继续优化.
 
 ### English
+
 - Replaced the collapsed code block text button with a horizontally centered polyline chevron handle supporting both single-click full toggle and live press-and-drag vertical height scrubbing with intermediate stops.
 - Reduced long-session switching latency (#516) by stabilizing timeline hot-cache fingerprints per session, extending History Worker keep-alive to 10 minutes with per-file incremental `.db` indexing, expanding renderer session snapshots to 64 slots / 6h TTL, and bounding DOM compaction/star/turn-footer passes.
 - Aligned the conversation bottom fade mask across the full `md-table-bleed` width to eliminate unmasked table wings above the composer, with continued optimizations.
@@ -777,11 +915,13 @@
 ## v1.1.75 - 2026-12-26
 
 ### 简体中文
+
 - 修复「Gemini 池最快重置优先」排序混入 5H 短窗口与 Carbon 子池时间戳的问题, 统一按 `shared_gemini_main` 有效 7D 周重置时间升序排列, 同批次 60 秒内按 7D 余量降序比较.
 - 合入自动会话状态持久化加固 (PR #567), 独立存储会话状态并保护跨工作区多窗口运行态、退窗 `keepalive` 合并刷盘与云同步拉取安全回滚.
 - 为 GitHub Star 解锁验证与实时思考过程汉化新增系统代理冷启动异步预热, 升级翻译双域名健康粘性复用、渐进退避冷却与行内代码整句协同翻译, 并继续优化.
 
 ### English
+
 - Fixed Fastest Reset account sorting to rank strictly by active `shared_gemini_main` 7D weekly reset timestamps without 5H short-window or Carbon sub-pool interference, breaking <=60s ties by higher 7D remaining quota.
 - Merged auto session status persistence hardening (PR #567) with isolated lock-guarded storage, cross-workspace active-session protection, unload `keepalive` flush rescue, and safe cloud-pull rollback handling.
 - Added async system proxy warm-up for GitHub Star verification and live thought translation, introducing sticky healthy translation host reuse, progressive cooldown backoff, and inline-code sentence co-masking, with continued optimizations.
@@ -789,51 +929,61 @@
 ## v1.1.74 - 2026-12-26
 
 ### 简体中文
+
 - 为折叠代码块操作栏「复制」按钮新增右锚点固定、自然向左延展的圆角暗橄榄绿胶囊 (`#2E342B`) 与柔和鼠尾草绿纯折线对勾 (`#7FB766`) 平滑淡入淡出反馈动效, 全程零位移不挤跳邻近展开按钮.
 - 补齐浅色主题同色相低饱和绿色调自适应、`prefers-reduced-motion` 即时切换、剪贴板失败不伪造成功态保护以及全部 32 种界面语言实时切换对齐, 并继续优化.
 
 ### English
+
 - Added a right-anchored, leftward-extending rounded dark-olive (`#2E342B`) copy confirmation animation with a muted sage polyline checkmark (`#7FB766`) and smooth fade-in/fade-out on collapsed code block bars without shifting adjacent expand buttons.
 - Added adaptive low-saturation sage colors for light themes, `prefers-reduced-motion` instant switching, honest failure feedback without forged success states, and live switching parity across all 32 UI languages, with continued optimizations.
 
 ## v1.1.73 - 2026-12-26
 
 ### 简体中文
+
 - 在「账号与额度」Shadow DOM 内补齐顶部刷新按钮旋转规则, 并将单账号与顶部刷新图标统一恢复为连续匀速 `760ms linear infinite` 旋转动画 (保留减少动态效果保护).
 - 新增 `data-ag-ac-batch-spinning` 状态协调, 防止重绘或单行收尾提前清除顶部批量刷新转圈, 并继续优化.
 
 ### English
+
 - Added scoped shadow-DOM spin rules for the top account refresh button and restored continuous `760ms linear infinite` rotation across row and top refresh icons with reduced-motion support.
 - Added `data-ag-ac-batch-spinning` coordination so re-renders and individual row completions never strip batch refresh spinning early, with continued optimizations.
 
 ## v1.1.72 - 2026-12-26
 
 ### 简体中文
+
 - 图片预览灯箱新增点击中央舞台空白区域与外围暗色遮罩退出查看, 具备防拖拽误关与倍速菜单优先收起保护.
 - 为深浅色灯箱弹窗与中央舞台补齐不透明主题基底色与加深毛玻璃遮罩, 消除半透明主题下背后聊天文字穿透问题, 并继续优化.
 
 ### English
+
 - Added click-to-close on the blank stage area and outer backdrop in the media preview lightbox with drag-safe and dropdown-first dismissal guards.
 - Added opaque dark/light stage backing and deeper backdrop blur so underlying conversation text never bleeds through translucent themes, with continued optimizations.
 
 ## v1.1.71 - 2026-12-26
 
 ### 简体中文
+
 - 修复同时开启右侧内置浏览器时图片预览灯箱与设置弹窗被压盖的问题. 接入宿主 `wcvBrowser.setPortalOverlayOpen` 引用集合避让并兼容旧宿主 `setOverlayActive` 回退及卸载自动释放.
 - 优化图片灯箱连续切图时的避让保持逻辑以消除闪现, 并继续优化.
 
 ### English
+
 - Fixed the built-in browser view overlapping the media preview lightbox and settings modal via reference-counted `wcvBrowser.setPortalOverlayOpen` coordination, `setOverlayActive` fallback on older hosts, and automatic release on close or dispose.
 - Kept portal overlay active across consecutive lightbox slide opens to prevent flicker, with continued optimizations.
 
 ## v1.1.70 - 2026-12-26
 
 ### 简体中文
+
 - 将「社交媒体重置」置顶至「账号与额度」最上方并升级为记住折叠状态的大标题卡片 (默认关闭零外部请求), 改用 `announcedAt` 时间差计算精确分钟与小时级相对时间 (#551).
 - 新增默认顺序、Gemini 池最快重置优先 (有余量优先且 0% 靠后)、高余量优先与低余量优先四档持久化排序, 支持带 4 种矢量小标签的防 XSS 账号备注、隐私掩码与搜索联动, 并恢复原生插件模式 4 路微错峰并发刷新.
 - 统一升级全项目 11 处核心面板与列表为持久 DOM 原地微光刷新与满整圈缓动旋转 + 对勾完成微反馈, 消除整卡重建抽搐、骨架屏塌陷、重复回到底部按钮与额度条 180ms 归零跳变, 并兼容 `prefers-reduced-motion` 与最小化休眠以继续优化.
 
 ### English
+
 - Pinned Social Media Resets to the top of Accounts & Quota as a collapsible section with persisted state (off by default with zero external requests) and accurate `announcedAt` minute/hour relative timestamps (#551).
 - Added 4-mode persisted account sorting (Default, Fastest Reset with remaining Gemini quota prioritized ahead of 0% pools, High Quota First, Low Quota First), XSS-safe inline notes with four vector tags, privacy masking, search integration, and 4-way micro-staggered concurrent `Refresh All` in native plugin mode.
 - Unified 11 core surfaces onto persistent-DOM in-place shimmer refreshes with >=500ms full-turn eased spins and checkmark feedback, eliminating full-card rebuilds, skeleton layout collapse, duplicate Community Lounge scroll-to-bottom buttons, and 180ms zero-drain quota jumps while honoring `prefers-reduced-motion` and minimized zero-GPU sleep with continued optimizations.
@@ -841,11 +991,13 @@
 ## v1.1.69 - 2026-12-25
 
 ### 简体中文
+
 - 为 `.ag-ac-partial-history-banner` 及关联 `[hidden]` 元素补齐显式隐藏样式, 修复「账号与额度」页顶部残留空心黄色边框条的问题.
 - 强化对话页悬浮提问与书签导航胶囊的挂载守卫, 防止在登录、账号验证及「选择计划」等非会话拦截界面穿透显示.
 - 统一规范化官方仓库地址至 `elvisc06/antigravity-context-viewer`, 校准请求缓存命中统计口径, 拦截损坏翻译占位锚点写入缓存, 补齐社区表情回应失败回滚, 并降低思考期与 120Hz 流式输出期间的导航毛玻璃、侧栏监听与代码块扫描开销以继续优化.
 
 ### English
+
 - Enforced explicit `[hidden]` suppression on `.ag-ac-partial-history-banner` and companion elements to eliminate the empty amber border box below API Value on Accounts & Quota.
 - Tightened conversation-view guards for the floating prompt/bookmark navigation capsule so it never leaks onto login, account-verification, or plan-selection screens.
 - Aligned canonical repository references to `elvisc06/antigravity-context-viewer`, refined request cache-hit accounting, blocked malformed translation anchors from persistent caches, added community reaction failure rollback, and reduced 120Hz streaming observer and thinking-state glass overhead with continued optimizations.
@@ -853,11 +1005,13 @@
 ## v1.1.68 - 2026-12-25
 
 ### 简体中文
+
 - 适配 Antigravity 2.43.1 `thinking-collapsible-trigger` / `thinking-collapsible-content` 兄弟折叠结构与超长思考段落完整键值映射, 修复展开后的思考摘要正文未翻译问题并严格隔离 `planner-response-text` 正式回答 (#563).
 - 修复 `/compact` 压缩完成后发送新消息进入 `PreInvocation` 或出现完成横幅时上一轮末尾压缩旋转提示滞留不消失的问题, 并区分手动压缩与自动压缩状态文案.
 - 实现忙碌期打字预测 O(1) 零回流短路、实时翻译打字突发让路、顶栏与侧栏浮层思考期毛玻璃降耗及空闲合成层/隐藏画布回收、长会话尾部逆序扫描与折叠精简面板退避休眠以继续优化.
 
 ### English
+
 - Added Antigravity 2.43.1 sibling `thinking-collapsible-trigger` / `thinking-collapsible-content` recognition and long-paragraph key preservation for expanded thinking summary translation while strictly isolating `planner-response-text` formal replies (#563).
 - Cleared the turn-footer compacting indicator immediately upon compaction completion or next-turn `PreInvocation` / user prompt advancement without waiting for streaming tokens, and differentiated manual vs. auto-compaction labels.
 - Delivered busy-host zero-reflow typing predictor short-circuits, typing-burst translation yields, thinking-state topbar/sidebar glass fallbacks with idle compositor and `0x0`/`1x1` canvas reclamation, O(1) reverse turn scanning, and folded right-pane backoff sleep with continued optimizations.
@@ -865,12 +1019,14 @@
 ## v1.1.67 - 2026-12-25
 
 ### 简体中文
+
 - 为动态光学背景新增均衡省电 / 超低功耗 / 原生高刷三档渲染策略与思考极光硬件平滑缩放, 移除双缓冲保留与 `backdrop-filter` 过渡动画, 并优化输入框流光着色器早退与 `1.5x` DPR 收敛以大幅降低思考态 GPU 占用.
 - 在思考结束及输入框流光、打字预测光效空闲隐藏后立即将离屏 WebGL / Canvas 缓冲区归零或缩至 `1x1`, 消除思考后内存长期滞留.
 - 将打字光效光标几何读取合并为单帧单次测量、移除击键同步回流并在打字突发窗口期暂停根级极光变量写入与气泡毛玻璃重算, 根除思考时打字掉帧.
 - 集成完整面板多轮压缩标记聚合、存储清理失败原子回滚、分栏分割线导航避让 (#559) 及 2.43.1 启动底板层 CDP 跳过与单目标超时隔离以继续优化.
 
 ### English
+
 - Added Balanced / Eco Power / Native High-Refresh rendering policies with hardware-upsampled thinking aurora, disabled WebGL `preserveDrawingBuffer` and `backdrop-filter` transitions, and added Composer Glow interior fragment early-exit with `1.5x` DPR capping to cut thinking-state GPU load.
 - Reclaimed detached and idle offscreen WebGL/Canvas buffers (`0x0` / `1x1`) immediately after thinking or focus loss to eliminate lingering memory overhead.
 - Coalesced typing-FX caret reads to one `rAF` pass per frame, eliminated synchronous keystroke reflows, and paused root aurora variable writes plus historical bubble blur resampling during typing bursts.
@@ -879,12 +1035,14 @@
 ## v1.1.66 - 2026-12-25
 
 ### 简体中文
+
 - 同步新版 Antigravity 2.43.1 全部 30 种客户端语言并完整保留既有 21 种语言 (合计 32 种语言, 含纯矢量圆形国旗滚轮、守护通知、Sidecar 与 VS Code 扩展), 未手动指定时默认自动跟随客户端与系统语言并实时联动.
 - 为「最近会话」补齐行内归档与更多操作按钮及完整客户端原生会话右键菜单 (归档、删除、原地重命名、仅固定此对话、固定整个项目、标记为未读/已读、复制对话名称/对话 ID/项目名称、分支会话、分屏).
 - 将「批量管理」旁 `Ctrl 扫过即选` 微动提示改为进入批量模式后弹出显示、退出即收起, 并修复侧贴提问悬浮导航条向右收起越界残影问题.
 - 支持 2.43.1 大头部会话工作区扫描与双栏 `cascadeId` 解析、工作区音视频预览 `206 Range` 分片与 UTF-16 解码、`.ts` 纯文本安全打开以及状态栏焦点、最小化唤醒和单附件草稿恢复以继续优化.
 
 ### English
+
 - Synced all 30 Antigravity 2.43.1 client locales while preserving existing 21 plugin locales (32 total languages across UI dictionaries, circular vector flag wheels, host-guard notifications, Sidecar, and VS Code), defaulting to automatic client/system language following when not manually overridden.
 - Completed inline hover actions and full native context-menu parity on Recent Sessions (Archive, Delete, inline Rename, Pin Conversation, Pin Entire Project, Mark Unread/Read, Copy Name/ID/Project, Fork, and Split).
 - Switched the Batch Management `Ctrl` sweep hint to display on batch-mode activation only, and added strict right-edge clipping and collapse choreography to the turn-navigation capsule.
@@ -893,12 +1051,14 @@
 ## v1.1.65 - 2026-12-25
 
 ### 简体中文
+
 - 修复长对话回到顶部圆钮在浅色及系统/宿主深浅交叉主题下显示为黑底黑箭头的对比度问题, 并补齐命令面板 `prefers-color-scheme: light` 的深色反向锁定 (#562).
 - 修复本地 LS CSRF 轮换在 `callQuotaAutoStart` 中误触发 6 小时账号封禁并支持 `127.0.0.1 / ::1` CDP 双栈回退, 统一 Sidecar `resolvePluginModule` 解析并支持 Windows 右通配符 `NO_PROXY` 与 macOS 缩写 CIDR.
 - 在还原旧版补丁 ASAR 前显式停止对应 `host-guard` 守护进程, 并为批量会话管理补齐多账号 CLI `profiles/*` 与 WSL2 目录发现.
 - 修复工作区文件树单击正常 HTML 未放行的问题, 隔离 `2.43.1` 双栏 `+` 菜单实例与双栏批量动作坞定位, 重构动态背景读写分离管线并为预测幽灵字挂载 `ResizeObserver` 以继续优化.
 
 ### English
+
 - Fixed black-on-black scroll-to-top arrow contrast across host/OS light-dark theme combinations and added dark-theme inverse guards to command-palette `prefers-color-scheme: light` rules (#562).
 - Prevented local LS CSRF rotations from triggering 6-hour account blocks with `127.0.0.1 / ::1` CDP fallback, unified Sidecar `resolvePluginModule` lookups, and supported Windows right-wildcard `NO_PROXY` rules and macOS shorthand CIDRs.
 - Stopped target `host-guard` daemons before restoring legacy ASARs, and expanded batch session discovery across isolated CLI `profiles/*` and WSL2 directories.
@@ -907,11 +1067,13 @@
 ## v1.1.64 - 2026-12-25
 
 ### 简体中文
+
 - 新增「上下文占用比例 >= X%」且「空闲等待时长 >= Y 分钟」双条件桌面端自动压缩功能 (默认关闭, 含零抢输入焦点守卫、生成态跳过与 10 分钟防循环冷却, #161).
 - 分离 Webhook 日/月预算告警去重键并加固代理隧道 DNS 失败拦截与自建 Bark 短密钥遮罩, 补齐上下文解锁 Worker 路径隔离环境变量同步及 SQLite/Profile 热力图缓存写入口径对齐.
 - 修复未打开设置弹窗时 120Hz 流式输出误触发全文档查询的热路径泄漏, 过滤代码块高亮叶子突变与非输入区滚动重测, 支持 `2.43.1` 非焦点分栏虚拟滚动挂载分享按钮并补齐最小化 `focus` 唤醒以继续优化.
 
 ### English
+
 - Added dual-condition desktop auto-compaction combining context usage threshold (`>= X%`) and idle wait minutes (`>= Y min`, off by default, with zero focus stealing and 10-minute anti-loop cooldowns, #161).
 - Scoped webhook budget deduplication by `daily / monthly` period with fail-closed proxy DNS checks and Bark short-key masking, isolated context-unlock worker state env vars, and reconciled SQLite/Profile heatmap cache-write accounting.
 - Short-circuited 120Hz chat mutations when Settings is closed, filtered code-highlight leaf mutations and non-composer scroll reflows, mounted share buttons across unfocused `2.43.1` virtualized split panes, and wired minimized `focus` wakeups with continued optimizations.
@@ -919,12 +1081,14 @@
 ## v1.1.63 - 2026-12-25
 
 ### 简体中文
+
 - 为 `meter-ledger-export` 与 `requests-table` 补齐 `ide` 三端来源识别与筛选, 并在导出、计费、上下文检视器与右栏会话水位中统一扣减 `inputIncludesCache` 及已含缓存写入.
 - 为 `createIdeBridge` 全路由与后台定时器透传隔离 `stateDir / homeDir` 防越权覆盖, 支持 `vscode-webview` 与 IPv6 `[::1]` 视频流票据并改用 Node 原生目录流支持 Windows 超长路径.
 - 支持新机带口令 `pull` 加密凭据云备份直接恢复凭据, 递归保留 `settings` 深层本地敏感键并为云同步 HTTP 请求增加总墙钟超时保护.
 - 将工作步骤翻译 `TreeWalker` 升级为 `FILTER_REJECT` 整代码块子树 O(1) 剪枝, 修复 `2.43.1` `/c/_new+<uuid>` 分屏槽位映射并统一多模块最小化静默以继续优化.
 
 ### English
+
 - Added `ide` source attribution and filtering to `meter-ledger-export` and `requests-table`, and unified `inputIncludesCache` / `cacheCreationTokensIncluded` deductions across exports, billing, Context Inspector, and right-pane watermarks.
 - Enforced `stateDir / homeDir` isolation across all `createIdeBridge` routes and timers, added `vscode-webview` and IPv6 `[::1]` video ticket streaming, and replaced Windows `cmd.exe` scanning with native long-path `fs` + `lstat` guards.
 - Restored encrypted credentials on fresh-device cloud `pull` with a valid passphrase, recursively preserved deep local secrets on non-credential imports, and added hard wall-clock HTTP timeouts.
@@ -933,12 +1097,14 @@
 ## v1.1.62 - 2026-12-25
 
 ### 简体中文
+
 - 修复共用代理出口触发 `api.github.com` 403 限流且网页回退 TLS 握手断连导致的在线更新失败, 补齐握手断连重试与直连回退、`raw.githubusercontent.com` 独立 CDN 回退及已知目标版本确定性 SHA-256 校验直装 (#560).
 - 支持多个中转站/服务商配置同名外部模型时自动附加服务商区分标识并按独立 `slot` 绑定内联思考档位防串台, 同步已保存档位状态并支持 `2.43.1` 双栏触发器与双菜单挂载及 120Hz 消息流快跳.
 - 去重 `custom-generation` Claude 流式 `tool_use` 调用并分离外部模型参考单价占位提示, 原子落盘启动器配置与 `bypassed` 代理状态并为 `readExternalToolsIndex` 增加外部 Node SQLite 回退.
 - 联动刷新套餐用量芯片筛选合计与 5x 套餐识别, 恢复 Recent-N 侧栏快照缓存并适配 `2.43.1` `__TSR_ROUTER__`, 冻结最小化测速与社区轮询并支持 `[::1]` 本地媒体以继续优化.
 
 ### English
+
 - Fixed in-app update failures under shared-proxy GitHub 403 rate limits and TLS handshake disconnects via pre-response retry/direct fallback, `raw.githubusercontent.com` CDN fallback, and known-version deterministic SHA-256 verified installs (#560).
 - Disambiguated identical external model names across multiple providers with provider badges and isolated effort `slot` bindings, synced saved inline effort state, and mounted `2.43.1` split-pane menus with 120Hz message fast-skip.
 - Deduplicated Claude streaming `tool_use` blocks, separated reference pricing placeholders, persisted launcher records and `bypassed` proxy states atomically, and added external Node SQLite fallback for `readExternalToolsIndex`.
@@ -947,12 +1113,14 @@
 ## v1.1.61 - 2026-12-25
 
 ### 简体中文
+
 - 支持 CLI 监控器、启动器与存储体检扫描 `JETSKI_APP_DATA_DIR` 及多账号 `profiles` 目录, 消除相似邮箱目录碰撞并保护 SQLite `.db` 会话文件.
 - 为 Remote Control MCP 补齐 Antigravity 2.43.1 `shared_gemini_helium` 瓶颈告警与推荐排序, 并在 `meter-workspace-fs` 中拦截本地运行态令牌与 CLI 凭据读取.
 - 支持双模共存状态下 `host-guard` 升级热重启并修复 Windows 尾反斜杠引号转义, 保持社区广场 401 降级缓存槽与增量游标一致.
 - 修复 `2.43.1` 双栏非聚焦窗格导出标题串台并保持 `_new` 分叉双栏拓扑, 消除 120Hz Pointer/Mouse 双绑与离屏最小化空跑, 统一环形图、趋势与热力图的 `cacheWriteTokens` 统计并继续优化.
 
 ### English
+
 - Added `JETSKI_APP_DATA_DIR` and `profiles` scanning across CLI monitor/launcher and storage stats, prevented email directory collisions, and protected SQLite `.db` session files.
 - Added Antigravity 2.43.1 `shared_gemini_helium` advisories in Remote Control MCP and blocked runtime token/credential reads in `meter-workspace-fs`.
 - Enabled `host-guard` hot-restarts in dual-coexist mode, fixed Windows trailing-backslash quoting, and stabilized community 401 cache slots and incremental cursors.
@@ -961,12 +1129,14 @@
 ## v1.1.60 - 2026-12-25
 
 ### 简体中文
+
 - 修复 `live-host` 带查询参数的 POST 路由匹配与热缓存失效, 支持 `[::1]` 回环探活接管及 Sidecar 自定义模型 `stateDir` 隔离.
 - 支持 Antigravity 2.43.1 `CORTEX_STEP_TYPE_*` 结构化消息全文检索与 WSL 只读发现, 统一批量管理与检索的默认标签状态目录.
 - 记录任务额度实际命中池 `effectivePoolKey` 防止回退主池并发重复记账, 使 `asar-engine` 显式 `stateDir` 优先于宿主自身路径并隔离异地备份 `.unpacked`.
 - 保持窗口离屏最小化时 `morph-indicator-toolbar` 动画暂停并收敛 `2.43.1` 双栏辅助标签样式作用域, 支持五额度池其余项聚合、套餐折叠浮层关闭与多语言地区名及 Swarm 看板增量缓存并继续优化.
 
 ### English
+
 - Matched query-parameterized `live-host` POST routes via `routePath`, enabled IPv6 `[::1]` loopback health/shutdown probes, and isolated Sidecar custom-model `stateDir`.
 - Indexed Antigravity 2.43.1 `CORTEX_STEP_TYPE_*` structured messages with read-only WSL discovery and unified default tag `stateDir` across batch and search modules.
 - Tracked `effectivePoolKey` in `meter-task-quota` to prevent fallback-pool double billing and honored isolated `options.stateDir` targets in `asar-engine`.
@@ -975,21 +1145,25 @@
 ## v1.1.59 - 2026-12-25
 
 ### 简体中文
+
 - 支持请求明细账本与套餐用量按筛选条件跨热库与冷归档导出 CSV / JSON, 补齐额度新鲜度与部分归档历史提示、并发额度刷新池、每日/每月 USD 费用预算 Webhook 预警 (含 Slack) 及顶栏提示胶囊隐藏开关 (#549).
 - 为 `cli.js usage` 新增 `--daily`、`--monthly`、`--since`、`--until` 与 CSV 导出能力, 并升级 21 语抗断连 CLI 浏览器看板 (#548), 继续优化.
 
 ### English
+
 - Added filtered CSV and JSON exports for Request Ledger and Usage Billing across hot and cold archives, quota freshness and partial-archive indicators, bounded concurrent account refreshes, daily/monthly USD spend-cap webhook alerts with Slack support, and a dismissible header star pill (#549).
 - Added `--daily`, `--monthly`, `--since`, `--until`, and CSV output to `cli.js usage` alongside a localized 21-language resilient CLI Dashboard (#548), with continued optimizations.
 
 ## v1.1.58 - 2026-12-25
 
 ### 简体中文
+
 - 修复单账号连续使用期间 30 分钟同号硬切段与 3 分钟静态心跳超窗导致的 `unattributed` 误判, 并支持窗口内与补齐权威时间记录的幂等自动恢复 (#558).
 - 加固本地 CloudCode 代理环回 Host 与非浏览器来源校验, 异步化会话批量预览并在部分回滚时隔离正常会话, 收敛公共路径、GitHub 请求与单飞缓存模块 (#547).
 - 支持 macOS 签名后生成校验原生产物 SHA-256 清单与发布构建证明 (#546), 修复 HTTP CONNECT 隧道访问 IP 目标的 TLS 证书身份保留并增强测试稳定性 (#550), 继续优化.
 
 ### English
+
 - Prevented 30-minute same-account session splits and stale 3-minute heartbeat attribution drops during continuous single-account usage, with idempotent recovery for window-verified ledger records (#558).
 - Guarded local CloudCode proxy loopback/origin headers, made batch previews asynchronous with scoped partial-delete rescue manifests, and consolidated shared path, GitHub HTTP, and Sidecar single-flight modules (#547).
 - Verified post-signing native SHA-256 manifests with release provenance (#546) and preserved IP-literal TLS identity across HTTP CONNECT tunnels (#550), with continued optimizations.
@@ -997,20 +1171,24 @@
 ## v1.1.57 - 2026-12-25
 
 ### 简体中文
+
 - 为 `--disk-only` 改盘注入模式补齐「配置备份与跨设备同步」全部 8 条路由的 Electron Preload 与主进程 IPC 桥接, 消除导出、导入、快照与同步操作报 `LIVE_BRIDGE_UNAVAILABLE` 的问题 (#557), 并继续优化.
 
 ### English
+
 - Bridged all 8 Config Backup & Cross-Device Sync routes over Electron Preload and main-process IPC so export, import, snapshots, and cross-device sync work natively in `--disk-only` ASAR mode without `LIVE_BRIDGE_UNAVAILABLE` errors (#557), with continued optimizations.
 
 ## v1.1.56 - 2026-12-25
 
 ### 简体中文
+
 - 在自动起跑池枚举中纳入 `shared_gemini_helium` 以渲染看板徽章, 修复多池评估首池超时饿死次池及丢失 `clientModelConfigs` 的问题.
 - 为上下文解锁幂等返回补齐外部 CLI 配置自愈与 128k 上限保留, 在存储还原中拦截 `staging` 残留事务并限制解压字节上限.
 - 支持项目记忆文件无损保留尾部自定义 Markdown 段落并重算编辑哈希, 补齐记忆弹窗输入法 `Escape` 守卫.
 - 升级右键菜单与调色盘的多栏流式缓存、单击普通文件新标签联动、动态背景 `2.43.1` 焦点分栏跟随与长会话消息跳过及社区图片默认分支透传并继续优化.
 
 ### English
+
 - Added `shared_gemini_helium` to auto-start quota pools and prevented earlier pool timeouts from starving subsequent pools or dropping `clientModelConfigs`.
 - Synced external CLI configs on idempotent context unlocks and blocked `staging` vault restores with `maxOutputLength` decompression caps.
 - Preserved trailing custom Markdown in Project Memory files, recomputed edited note hashes, and guarded IME `Escape` keystrokes.
@@ -1019,6 +1197,7 @@
 ## v1.1.55 - 2026-12-25
 
 ### 简体中文
+
 - 新增自定义 OpenAI 兼容预测端点的下一句预测与实时补全独立输出 Token 上限及推理强度设置, 并在空正文长度截断时展示本地化提示 (#556).
 - 为 `local-api` 补齐 `127.0.0.1` 与 `::1` 双栈 CDP 探测及 WebSocket 分片清理, 修复 `live-i18n` 汉化关闭态单独切换品牌标题的热更新校验.
 - 支持 `meter-quota-ledger` 与 `meter-collector` 将 Antigravity 2.43.1 独立 Helium 账单归入 `shared_gemini_helium` 窗口, 统一时间轴回退写缓存统计与记忆路径隔离.
@@ -1026,6 +1205,7 @@
 - 阻断浏览独立全屏页时 `typing-predictor` 对 `Tab`/`Escape` 的误拦截与后台请求, 消歧 `2.43.1` `/c/_new+_new` 双新建分栏草稿目标并继续优化.
 
 ### English
+
 - Added independent output token limits and `reasoning_effort` settings for custom OpenAI-compatible prediction endpoints with localized truncation diagnostics (#556).
 - Added dual-stack `127.0.0.1` / `::1` CDP discovery and WebSocket fragment resets in `local-api`, plus `brandOnly` metadata initialization in `live-i18n`.
 - Routed Antigravity 2.43.1 Helium ledger calls to dedicated `shared_gemini_helium` windows, unified timeline cache-write summaries, and isolated `standaloneMemoryPath`.
@@ -1035,12 +1215,14 @@
 ## v1.1.54 - 2026-12-25
 
 ### 简体中文
+
 - 前置过滤工作步骤翻译禁译区以消除 120Hz 流式定时器抖动, 保留路由切换首帧扫描与 Antigravity 2.43.1 双栏可见会话在途翻译.
 - 按 `2.43.1` 焦点分栏 `cascadeId` 隔离提问导航计数与跳转, 并在最佳余量切号评分中纳入独立 Helium 与 Carbon 配额池.
 - 修正用量计费复合推理档位族名剥离、速度对比汇总桶缓存 Token 透传与 120Hz 滑条节流, 以及 Swarm 拓扑图 `childCid` 寻址与有向连线.
 - 校验支持者编号印章写入结果并平滑对齐前端与导出仓库展示 URL 至 `elvisc06`, 加固 `install`/`restore` 状态隔离、Webhook 多群去重、NTFS 空间统计复核与配置同步异常自动回滚并继续优化.
 
 ### English
+
 - Bypassed forbidden streaming subtrees in `work-steps-translator` to stop 120Hz timer churn while preserving first-frame and visible `2.43.1` split-pane translations.
 - Scoped Question Navigation to the focused `2.43.1` split pane and included independent Helium and Carbon pools in balanced account scoring.
 - Normalized compound effort suffixes in Usage Billing, preserved cache tokens with throttled range sliders in Model Speed Compare, and fixed directed edges in Swarm topology graphs.
@@ -1049,12 +1231,14 @@
 ## v1.1.53 - 2026-12-25
 
 ### 简体中文
+
 - 校准 CLI 看板今日与本月 Token KPI 统计周期及缓存命中率写缓存分母, 补齐纯 CLI 会话工作区反查与 companion 退出信号解绑.
 - 支持 `cloudcode-proxy` 重开时惰性重建 Keep-Alive 直连连接池与探活隧道即时回收, 加固外部 `GEMINI.md` 备份还原与 Windows `py -3` 参数透传.
 - 拦截 `evaluateAutoSwitch` 候选刷新后的手动切号与配额重置并发误切, 并在自动切号目标与 Webhook 标签中纳入 `2.43.1` 独立 Helium 配额池.
 - 将单轮净写缓存计入右侧栏上下文占用与透视仪轨道, 配对 `2.43.1` 双栏聚焦文件侧栏与动态新分栏代码折叠, 修复请求明细表全局 `Escape` 劫持与设置页监听泄漏并继续优化.
 
 ### English
+
 - Separated today and monthly token KPIs with cache-write hit-rate denominators in CLI dashboards, and added `agCliDir/brain` workspace lookup plus companion signal cleanup.
 - Lazily recreated direct Keep-Alive agents in `cloudcode-proxy` with probe tunnel cleanup, hardened external `GEMINI.md` backup restoration, and forwarded Windows `py -3` probe args.
 - Guarded `evaluateAutoSwitch` against manual switches and quota resets during async candidate polling, and added `2.43.1` `shared_gemini_helium` auto-switch targets and Webhook labels.
@@ -1063,22 +1247,26 @@
 ## v1.1.52 - 2026-12-25
 
 ### 简体中文
+
 - 修复原生设置页开启「达到阈值时自动发送压缩命令」后阈值数字输入框停留在禁用态无法编辑的问题, 并避免输入途中按键抢发保存打断编辑 (#555).
 - 继续优化整体流畅性与稳定性.
 
 ### English
+
 - Fixed the auto-compact threshold number input remaining disabled after enabling auto-compaction in native Settings and deferred threshold persistence to commit events (#555).
 - Delivered continued performance and stability optimizations.
 
 ## v1.1.51 - 2026-12-25
 
 ### 简体中文
+
 - 锚定单槽位外部模型 `baseEffort` 以保持切换推理档位时 `slug` 恒定, 为 IDE 桥接补齐自动查额门禁、`[::1]` 回环与 `stateDir` 透传.
 - 为社区多图并发上传增加串行队列与 409 重试, 闭环原生插件安装器摘要时序并补齐 128 位 IPv6 CIDR `NO_PROXY` 与 HTTP 隧道回收.
 - 为下一句预测接入跨账号缓存隔离与 OAuth 刷新原子合并, 兼容 Antigravity 2.43.1 `CORTEX_STEP_TYPE_*` 步骤并按分栏隔离运行态检测.
 - 消除 120Hz 流式吐字期 `plugin-gate` 子树重算与 `status-pill` 常驻 `aria-live` 开销, 保护 `2.43.1` 双栏 `_new` 槽位与含点导出文件名并继续优化.
 
 ### English
+
 - Preserved stable single-slot custom model slugs across inline effort changes and added auto-quota gates, `[::1]` loopbacks, and `stateDir` propagation in `ide-bridge`.
 - Serialized concurrent multi-image community uploads with 409 retries, aligned native plugin marker digests, and added IPv6 CIDR `NO_PROXY` matching with HTTP tunnel cleanup.
 - Isolated Next Prompt caches per account with atomic OAuth store merges, `2.43.1` `CORTEX_STEP_TYPE_*` parsing, and per-pane generation scoping.
@@ -1087,22 +1275,26 @@
 ## v1.1.50 - 2026-12-25
 
 ### 简体中文
+
 - 修复升级后历史手动设定的会话待办状态被默认隐藏的问题, 并在手动设置会话状态时当帧开启侧栏状态图标与顶栏状态标签显示 (#553).
 - 修复精简模式下开启或手动设定会话状态后顶栏状态标签仍被模式预设拦截不显示的问题并继续优化 (#553).
 
 ### English
+
 - Restored visibility for previously saved manual session statuses across upgrades and auto-activated sidebar status icons and topbar status pills upon manual status assignment (#553).
 - Unblocked topbar session status pills in Compact mode and delivered continued optimizations (#553).
 
 ## v1.1.49 - 2026-12-25
 
 ### 简体中文
+
 - 适配独立面板 Antigravity 2.43.1 双栏会话同步与代理实时开关状态, 修复 MCP stdio 半截分片定帧与 Batch 异常响应.
 - 为 `live-host` 补齐 IPv6 `[::1]` 回环支持与看板实例自愈, 优化超 500 张大目录媒体灯箱的居中对称滑动切片.
 - 为 `AutoGuard` 接入跨进程 `hooks.json` 文件锁, 限定 Windows 重启仅终止匹配 `ExecutablePath` 的目标宿主进程并加固开机自启转义.
 - 拦截 Gist `truncated` 残缺半包解析并联动刷新采集器缓存, 阻断外部模型下拉框 `Escape` 穿透, 过滤紧凑热力图 120Hz 无关滚动并继续优化.
 
 ### English
+
 - Synced native Sidecar panels across Antigravity 2.43.1 split-pane routes with live proxy status checks, partial MCP `Content-Length` framing, and batch error replies.
 - Added IPv6 `[::1]` loopback support and dashboard self-healing in `live-host`, and centered large-directory sibling media slices around the active item.
 - Added cross-process `hooks.json` locking in `AutoGuard`, scoped Windows host relaunches to exact `ExecutablePath` targets, and hardened `autostart` escaping.
@@ -1111,12 +1303,14 @@
 ## v1.1.48 - 2026-12-25
 
 ### 简体中文
+
 - 保留 Antigravity 2.43.1 双栏 `/c/_new+<uuid>` 空白槽位顺序并升级主观察器 4 槽 MRU 容器缓存.
 - 打通独立 `Gemini Helium` 配额组在 `baseModels` 与多账号快照中的余量映射, 隔离无槽位退役模型单价并钳制多协议缓存 Token.
 - 支持本地 API 与 Swarm 探针 IPv6 `[::1]` 环回通信, 复核社区 `gh` 网页授权状态并补齐外部原生 Gemini 步骤翻译协议.
 - 优化协同面板激活子页签惰性重绘与草稿横幅局部观察范围, 修复配额看板拾色器失焦销毁与完整面板文件雷达同名碰撞并继续优化.
 
 ### English
+
 - Preserved ordered `_new` slots in Antigravity 2.43.1 split-pane routes and upgraded `hostDomObserver` to a 4-slot MRU container cache.
 - Propagated dedicated `Gemini Helium` quota percentages across `baseModels` and account snapshots, isolated slotless retired pricing entries, and clamped multi-vendor cache tokens.
 - Enabled IPv6 `[::1]` loopbacks across `local-api` and Swarm discovery, verified `gh` web login status with proxy env forwarding, and added native Gemini `generateContent` step translation.
@@ -1125,12 +1319,14 @@
 ## v1.1.47 - 2026-12-25
 
 ### 简体中文
+
 - 合并桌面与 CLI 多数据目录的同会话清理候选与跨目录还原, 补齐追加写步骤目录体积校验与空临时子目录清理.
 - 为宿主恢复透传 `stateDir` 并对 `installation.json` 加文件锁增量合并, 补齐 macOS 语言服务重启祖先 PID 保护与 Linux 大小写缓存键.
 - 为代理隧道 WebDAV 增加内网与云元数据 SSRF 预检, 支持外部 Webhook 经系统代理投递, 并升级 `5h` 账本窗口校验与 CDP 热汉化同源缓存.
 - 消除 120Hz 内核徽章无状态词全页扫描与双栏右屏侧栏观察击穿, 保留双栏切焦点图片画廊队列, 对齐完整面板 `cacheWrite` 水位命中率口径并继续优化.
 
 ### English
+
 - Merged multi-directory session cleanup candidates with cross-directory vault restores, append-log size probes, and empty `tasks`/`tmp`/`cache` subtree pruning.
 - Propagated `stateDir` in host recovery with file-locked `installation.json` merges, macOS Language Server ancestor protection, and Linux case-sensitive cache keys.
 - Added WebDAV proxy-tunnel SSRF prechecks, proxy-aware Webhook delivery, `5h` quota-ledger `windowKey` export validation, and origin-scoped CDP live-i18n caching.
@@ -1139,12 +1335,14 @@
 ## v1.1.46 - 2026-12-25
 
 ### 简体中文
+
 - 为本地代理补齐解压体积上限与轻量级 Brotli 重压缩, 分离上下文覆盖开关状态并修复自定义模型 Responses 多轮文本块类型.
 - 为 CLI 会话与锁文件补齐 `0o600` 原子写盘与全子命令 `--state-dir` 隔离, 加固 TLS 探活校验与本地看板无 shell 唤起及 PID 复核.
 - 修复构成条多未知分组同键覆盖与语言缓存, 合帧 120Hz 横向滚轮滚动, 清理模型测速与洞察全屏页的闲置全局监听.
 - 消除主区 `Ctrl` 悬停命中风暴, 适配 Antigravity 2.43.1 双栏焦点窗格的存储胶囊与书签星标绑定, 保护会话时间线超长瀑布画布并继续优化.
 
 ### English
+
 - Bounded CloudCode decompression buffers with fast Brotli recompression, decoupled context-override toggles, and fixed Responses `output_text` parts plus namespaced Claude budget matching.
 - Enforced `0o600` atomic CLI session files, full `--state-dir` subcommand propagation, TLS probe verification, and shell-free PID-verified CLI UI browser launches.
 - Preserved multiple unknown Context Breakdown groups across 21 locales, coalesced 120Hz horizontal wheel scrolling, and removed idle global listeners in Model Speed Arena and Context Insights.
@@ -1153,12 +1351,14 @@
 ## v1.1.45 - 2026-12-25
 
 ### 简体中文
+
 - 为 `hooks.json` 加入跨流程文件锁并在关闭防沉默提醒时自动还原用户外部脚本备份, 为嵌入式 Python 下载加入 HTTPS 域名白名单校验.
 - 为社区后端创建 Issue 与 PR 补齐敏感路径和密钥拦截, 修复 Windows `gh.exe` `--input` JSON 传参与严格代理隧道 Socket 释放.
 - 保护原地恢复 `--in-place` 下的宿主 `dist/assets` 目录, 扩展全运行时模块构建指纹并免除 WSL 单用户跨盘同步遍历阻塞.
 - 将 `cacheWrite` 纳入账单中心总 Token 与配额单价口径, 修复协同中心输入法搜索锁死与双栏 `+` 菜单误卸载, 断开社区页就绪后的全文档观察器并继续优化.
 
 ### English
+
 - Added file-locked `hooks.json` transactions, automatic `.external.bak` restoration on Anti-Silence Nudge disable, and HTTPS redirect whitelists for embedded Python downloads.
 - Enforced sensitive-path/token guards on backend Issue/PR submissions, Win32 `gh.exe` `--input` JSON payloads, auth-scoped ETags, and strict-proxy tunnel socket cleanup.
 - Protected host `dist/assets` directories during `--in-place` restores, expanded runtime module build hashes, and avoided synchronous `/mnt/*` scans on single-user WSL setups.
@@ -1167,12 +1367,14 @@
 ## v1.1.44 - 2026-12-25
 
 ### 简体中文
+
 - 为主进程 3 条同步与覆盖层 IPC 补齐主帧发送者鉴权, 纳管配置文件监视器释放并为 PDF 导出窗口增加超时销毁护栏.
 - 补齐 Antigravity 2.43.1 `Gemini Helium` 任务配额归池与估算历史时间戳保留, 兼容多厂商缓存读取字段计费并阻断切号离线串显.
 - 修复自定义套餐保存覆盖其他设置与跨账号串读问题, 为滚轮搜索框加入输入法合成态守卫, 并为双栏顶栏环形 SVG 分配独立渐变 ID.
 - 清理关闭态视觉特效的全局监听与流式观察开销, 适配左向多联 4K 屏负坐标阈值, 回收设置页 WebGL 预览资源并继续优化.
 
 ### English
+
 - Enforced main-frame sender checks on 3 IPC handlers, tracked host config watchers for clean teardown, and added PDF render timeouts.
 - Added Antigravity 2.43.1 `Gemini Helium` task-quota pool mapping, multi-vendor cache-read token accounting, and cross-account fallback guards.
 - Preserved existing settings on custom plan saves with per-email isolation, added CJK IME guards to wheel search inputs, and isolated split-pane Morph ring SVG IDs.
@@ -1181,12 +1383,14 @@
 ## v1.1.43 - 2026-12-25
 
 ### 简体中文
+
 - 补齐工作区只读预览的本机 OAuth 凭据黑名单, 移除侧栏票据 HTML 预览的 `allow-same-origin` 标志, 并支持右键路径剥离 `:L42` 与 `(12, 4)` 行列号后缀.
 - 升级 CLI 启动器三阶段账号匹配与跨进程文件锁, 保护 JSONC 外部配置文件不被异常覆写, 并收敛冷启动离线代理探测超时.
 - 适配 Antigravity 2.43.1 双栏预测槽位绑定、多视图流式短路与焦点切换队列保活, 保留独立 `Gemini Helium` 池自动计时配置.
 - 修复空快照覆盖昨日同刻对比回填额度与夏令时跨日统计, 合并右栏同 `callId` 步骤索引并继续优化.
 
 ### English
+
 - Expanded workspace preview credential blacklists, removed `allow-same-origin` from ticketed HTML preview iframes, and stripped `:L42`/`(12, 4)` line suffixes before extension guards.
 - Added three-tier CLI account matching and file-locked companion registries, protected JSONC external configs during context-unlock sync, and bounded cold-start offline proxy probes.
 - Paired Antigravity 2.43.1 split-pane predictors and multi-pane streaming observers, preserved collapse/translation queues on `?focused=` switches, and retained `shared_gemini_helium` autostart pools.
@@ -1195,12 +1399,14 @@
 ## v1.1.42 - 2026-12-25
 
 ### 简体中文
+
 - 为 Win32 PowerShell 回退恢复脚本补齐前置写锁探测, 支持 `config.json` JSONC 容错解析并加固宿主守护 Win32 参数转义与通知 XML 净化.
 - 升级侧边栏双栏多视图 120Hz 流式短路并移除 `Shift` 释放重排, 在筛选、最近会话与分支回退跳转中保留双栏结构, 修复状态胶囊跨会话归档按钮复位与悬浮球视口夹紧.
 - 支持 Windows 下导出 WSL2 会话日志与 Markdown 标识符无损渲染, 为热力图周/累计视图补齐数据签名短路与宽度缓存复用.
 - 为自定义模型网关接入异步解压与孤儿槽位重锚, 收敛本地探测超时、合并 IDE 桥接进程查询并继续优化.
 
 ### English
+
 - Added lock-first probing in Win32 PowerShell deferred restore scripts, JSONC config parsing tolerance, and Win32 argv/XML escaping in Host Guard.
 - Enabled multi-pane 120Hz streaming short-circuits across sidebars without `Shift`-release reflows, preserved 2.43.1 split-pane routing across sidebar/branch navigation, and fixed cross-session status-pill archive resets and floating-orb viewport clamping.
 - Added WSL2 session-export path discovery, word-boundary inline Markdown guards, and `data-sig` short-circuiting across weekly and cumulative heatmaps.
@@ -1209,12 +1415,14 @@
 ## v1.1.41 - 2026-12-25
 
 ### 简体中文
+
 - 为系统 Node 状态库探测引入正负缓存, 采集历史会话时跳过 `annotations` 全目录扫描, 并异步化系统代理与 WSL 目录探测以消除主线程阻塞.
 - 支持服务端拆分的独立 `Gemini Helium` 配额池核算, 隔离额度看板扩展池颜色槽位并对齐精简右栏与侧栏圆环的显式池路由.
 - 准确配对 Antigravity 2.43.1 双栏分屏输入框草稿恢复, 将存储清理升级为两阶段保险箱清单事务并统一项目记忆 `CRLF` 归一化.
 - 补齐代理网络流背压控制、隧道 `AbortSignal` 销毁与社区讨论鉴权隔离缓存并继续优化.
 
 ### English
+
 - Cached external Node SQLite binary resolution, skipped full `annotations` directory scans on uncached session switches, and moved system-proxy and WSL discovery off the main thread.
 - Added dedicated `Gemini Helium` quota-pool accounting, isolated extra-pool color slots in Quota Board, and aligned explicit `poolKey` routing across Compact Right Pane and sidebar dual rings.
 - Paired Antigravity 2.43.1 split-pane composer drafts per pane, upgraded storage reclamation to a two-phase manifest vault transaction, and normalized `CRLF` project-memory edits and active ledger lock paths.
@@ -1223,12 +1431,14 @@
 ## v1.1.40 - 2026-12-25
 
 ### 简体中文
+
 - 在「账号与额度」新增默认关闭的 Gemini 全员额度重置公告可选开关与展示卡（#551, 支持 21 种语言与动态 `New` / `v1.1.40` 版本标签, 数据来自 Gemini Resets）.
 - 将加密备份导出、预览与导入切换为异步 PBKDF2 非阻塞路径, 加固滚动快照读取校验、并发同步原子合并、无凭据导入本地代理与 Webhook 机密保留及公网同步代理隧道转发.
 - 修复 MCP 远控配置目录读取与超限帧分片丢弃, 补齐原生 Sidecar 社区鉴权路由, 并在 Sidecar、命令面板、悬浮导航与媒体灯箱全面适配 Antigravity 2.43.1 双栏分屏焦点解析与原图还原.
 - 消除修饰键连发触发的悬浮导航重排风暴与输入法选词误触, 排除批量管理栏对右侧原生辅助面板的误挂载并继续优化.
 
 ### English
+
 - Added an opt-in, default-off Gemini global quota-reset announcement toggle and card in Accounts & Quota (#551, across 21 locales with dynamic `New` and `v1.1.40` version tags, data from Gemini Resets).
 - Switched encrypted config backup export, preview, and import to non-blocking async PBKDF2, hardened snapshot readability guards, atomic sync state merging, local proxy/webhook secret preservation, and proxy-tunneled cloud sync.
 - Fixed MCP remote-control config path resolution and oversized stdio frame draining, added native Sidecar community-auth routes, and aligned Antigravity 2.43.1 split-pane session focus and original media resolution across Sidecar, Command Palette, floating nav, and Media Lightbox.
@@ -1237,12 +1447,14 @@
 ## v1.1.39 - 2026-12-25
 
 ### 简体中文
+
 - 优化会话时间线、完整面板及 Swarm（升级完整模式左上角悬浮四界面之一的时间线, 支持全轮次耗时展开、2D 自由矩形边界吸附框选、毫秒级深度缩放及因果调用树右侧对齐瀑布流时间条、因果连接线与悬停详情, 并将 21 语界面内的完整工作台统一改名为完整面板）.
 - 全项目统一「二次点击原处取消选中与关闭详情」Toggle 交互规范, 覆盖顶栏视图切换、会话时间线、完整面板 12 卡及各统计与社区面板, 并为新增设置项标注动态 `New` 与真实引入版本号.
 - 优化对话流式输出期运行状态徽章节点缓存与请求明细表隐藏态 `Escape` 热键隔离, 统一请求排序器字段口径.
 - 加固内核调优 Worker 串行隔离与原子备份、CLI 2.43.1 `Gemini Helium` 预算对齐、启动器容灾回退与 AutoGuard 物理路径边界校验并继续优化.
 
 ### English
+
 - Improved the session Timeline view (one of the four top-left floating session views in Full Mode) with expanded per-turn clips, 2D free-rectangle magnetic snap selection, millisecond-depth zoom, and row-aligned causal call-tree waterfall bars, connectors, and hover tooltips, while renaming Full Studio to Full Panel across 21 locales.
 - Unified second-click toggle deselection and detail-drawer dismissal across the session view switcher, Timeline, all 12 Full Panel cards, Swarm, Community, and analytics panels, with dynamic `New` and introduced-version tags on new settings.
 - Cached streaming chat running-badge targets for in-place updates, scoped Requests Table `Escape` handling to visible panels, and aligned request-sorter cache-write and timestamp normalization.
@@ -1251,12 +1463,14 @@
 ## v1.1.38 - 2026-12-25
 
 ### 简体中文
+
 - 加固会话批量管理 `EBUSY` 原子回滚、跨进程文件锁合并及 120Hz `Ctrl` 扫动单帧布局合流与最近会话行兼容.
 - 增强存储清理中心受管 `brain` 目录与软链安全校验、跨进程 `mtimeMs` 缓存热重载及 2.43.1 双分屏焦点会话同步.
 - 建立左侧栏多模块同帧共享 Fiber/Redux 提取缓存, 补齐最近会话子菜单键盘无障碍, 修复超长会话代码块容量淘汰截断残留并完善工作步骤正体中文词库.
 - 升级额度自启动损坏状态自愈与 2.43.1 `Helium` 轻量探测选型、上下文解锁按路径分桶缓存、原生安装器轻量文件锁探测及大体积 Swarm 看板尾部流式读取并继续优化.
 
 ### English
+
 - Hardened atomic backup rollback, cross-process file locking, and single-frame 120Hz `Ctrl` sweep positioning in Session Batch Manager.
 - Enforced managed `brain` path and symlink guards, `mtimeMs` cache hot-reloading, and Antigravity 2.43.1 focused split-pane session resolution in Storage Cleanup Center.
 - Added single-frame shared Fiber/Redux sidebar extraction caching, recent-sessions submenu keyboard navigation, LRU code-block collapse cleanup, and Traditional Chinese work-step localization.
@@ -1265,12 +1479,14 @@
 ## v1.1.37 - 2026-12-25
 
 ### 简体中文
+
 - 加固多账号自动切号单飞锁与切号提交纪元防回滚, 支持 Antigravity 2.43.1 `helium`/`carbon` 独立池规则持久化, 并支持 `hostGuard` 双模共存健康状态对齐与文件锁释放后自动追新升级.
 - 修复外部模型 SSE 流式输入计费覆盖与中断归账、Keepalive 断流错误帧闭合、多档分组思考模型快切 `Off` 及 2.43.1 `Gemini Helium` 子代理槽位推断.
 - 优化热力图、账单中心与模型测速擂台的跨年/夏令时日期分桶准确性及 120Hz 悬停单帧合流防同步回流.
 - 完善双分屏会话导出与 2.43.1 `CORTEX_STEP_TYPE_*` 结构化消息及压缩摘要导出、轮次分支观察器短路、项目记忆双分屏与 `Esc` 草稿保护及继续优化.
 
 ### English
+
 - Hardened multi-account auto-switch single-flight locking, switch-commit epoch guards, Antigravity 2.43.1 independent pool rule persistence, and lock-safe `hostGuard` version catch-up upgrades.
 - Fixed external model SSE input-usage preservation and abort accounting, keepalive error-frame closure, grouped thinking `Off` quick-switching, and `Gemini Helium` subagent slot inference.
 - Improved cross-year/DST calendar accuracy and 120Hz hover frame coalescing across Heatmap, Usage Billing Center, and Model Speed Arena.
@@ -1279,12 +1495,14 @@
 ## v1.1.36 - 2026-12-25
 
 ### 简体中文
+
 - 精简顶栏为「对话 | 时间线 | 完整工作台 | Swarm | ...」一体化胶囊（移除上下文解剖与请求流谱页签并将右侧更多按钮收进同一胶囊）, 修复 Antigravity 2.43.1 更新重启（`--updated`）后原生 `sidecar` 与 `hostGuard` 守护共存自动装回.
 - 新增社区讨论编辑器 `Ctrl+V` 粘贴剪贴板图片、文件拖放与本地选图自动上传并即时渲染预览与跟帖图片, 保留 HTTPS 链接输入兜底.
 - 优化 macOS 120Hz 思考流期间悬浮层毛玻璃合成降载与光效 30fps 节流稳帧以降低 GPU 占用; 为应用内更新新增 GitHub API 限流提示与按版本标签直拼下载兜底, 修复 Linux `relaunchDesktopHost` 代理脚本换行拼接并强化 `custom-models.js` 等 sidecar 依赖清单门禁.
 - 补齐 Antigravity 2.43.1 `Gemini Helium` (`m556`-`m559`) 计价与精简主力池识别、跨周期额度重置分段归因、账本单条损坏记录容错与 SQLite 账号分区同步、Windows 实体滚轮 3D 国旗语言步进及继续优化.
 
 ### English
+
 - Streamlined the session topbar into a unified `Chat | Timeline | Full Studio | Swarm | ...` capsule and fixed native `sidecar` + `hostGuard` post-update (`--updated`) auto-recovery coexistence on Antigravity 2.43.1.
 - Added direct `Ctrl+V` clipboard paste, drag-and-drop, and file-picker image uploads with live preview and thread rendering in Community discussions.
 - Reduced macOS 120Hz thinking-state GPU usage via streaming `backdrop-filter` calming and 30fps glow throttling, added rate-limit guidance and deterministic tag asset URL fallbacks for in-app updates, fixed Linux `relaunchDesktopHost` POSIX newline joining, and enforced mandatory sidecar dependency manifest checks.
@@ -1293,11 +1511,13 @@
 ## v1.1.35 - 2026-12-25
 
 ### 简体中文
+
 - 新增左侧栏「最近会话」Top-N 动态滑窗与原生自定义菜单融合 (#538 / PR #539), 升级批量管理 3 模式 `Ctrl`/左键扫动连续多选与键帽微动画引导, 重构存储清理中心圆角主题复选框并消除统计卡单字孤行折行.
 - 严格隔离提问导航浮条与最大化底部 `Ask anything` 浮动框防跨页穿透, 落地窄留白 `16x40px` 贴边拉耳自动折叠与无滞留归位 (#540 / PR #541)、书签星标动态会话绑定 (#536 / PR #537)、收藏星一次性永久引导及代码块原生头部快捷操作与安全打开门禁 (#542 / PR #543).
 - 修复全景看板框选详情抽屉紧贴当前视口右侧消除下方黑洞, 为全部设置项标注真实引入版本号与动态 `New` 角标, 统一全局缓存命中率公式并在 Antigravity 2.43.1 下加固 `acv-native` `FILE_SHARE_DELETE`、16 MiB 有界流式读取、macOS 启动器与继续优化.
 
 ### English
+
 - Added the sidebar Recent Sessions top-N sliding window (#538 / PR #539), 3-mode `Ctrl`/drag sweep multi-select with compact keycap hint in Batch Manage, and theme-aligned custom checkboxes in Storage Cleanup.
 - Isolated chat-only floating nav and maximized composer from standalone pages, added `16x40px` edge-ear prose-gutter auto-collapse (#540 / PR #541), dynamic bookmark star session binding (#536 / PR #537), one-time persistent star guidance, and native `.md-code-surface` header code-block quick actions with safe snippet opening (#542 / PR #543).
 - Anchored range-selection inspector drawers to the active viewport right edge, added per-setting introduced version tags and auto-expiring `New` badges, unified cache hit-rate formulas, and hardened `acv-native` `FILE_SHARE_DELETE` and 16 MiB bounded JSONL streaming on Antigravity 2.43.1 with continued optimizations.
@@ -1305,21 +1525,25 @@
 ## v1.1.34 - 2026-12-24
 
 ### 简体中文
+
 - 统一应用内更新网页回退解析器 (`parseExpandedAssetsHtml` / `parseLatestReleaseHtml` / `parseReleasesAtom`) 对 `OFFICIAL_REPO_ALIASES` 新旧官方仓库路径的校验 (#535).
 - 为 `meter-cli-companion` 新增 `acp`/`mcp` 与无 TTY 管道零轮询透传模式并移除无控制台 `cmd.exe` 标题派生, 彻底消除多并发 ACP 会话内存膨胀, 并完成 Antigravity `2.43.1` 客户端兼容性验证与继续优化.
 
 ### English
+
 - Aligned `parseExpandedAssetsHtml`, `parseLatestReleaseHtml`, and `parseReleasesAtom` with `OFFICIAL_REPO_ALIASES` for reliable web-fallback updates across repository redirects (#535).
 - Enabled zero-poll passive passthrough for `acp`/`mcp` and headless non-TTY `meter-cli-companion` invocations, verified Antigravity `2.43.1` compatibility, and delivered continued performance and stability optimizations.
 
 ## v1.1.33 - 2026-12-24
 
 ### 简体中文
+
 - 加固本地媒体预览祖先重解析点白名单校验与同视频流端口复用、工作区跨目录敏感私钥路径黑名单与空闲预览端口回收、MCP 大帧同步与异步启动判错及解锁 Worker 串行隔离.
 - 补齐跨账号任务分段独立并发重叠计算与结算快照单调校验、切号额度兜底防跨号回填、下一句预测 429 冷却无条件生效、步骤翻译脱锚防跨文件串词缓存及流式思考尾部追加完整重译.
 - 实现原生设置液态玻璃标签脱离 DOM 自动销毁全局监听、导航对齐命中缓存跳过同步回流、追问粒子隐藏休眠及存储清理中心搜索框保焦点局部刷新与双弹窗循环焦点环, 继续优化整体流畅性与稳定性.
 
 ### English
+
 - Enforced strict ancestor junction whitelists and video ticket reuse in media preview, sensitive credential path blocks and idle server cleanup in workspace FS, MCP stdio large-frame guards, and serialized unlock Worker tasks.
 - Added per-segment task concurrency across account switches, account-scoped quota fallbacks, unconditional CloudCode 429 cooldowns, cross-file cache-poisoning guards in step translation, and full re-translation on streaming suffix appends.
 - Auto-disposed detached settings pill listeners, skipped `getBoundingClientRect` reflows on nav-align cache hits, suspended hidden particle loops, and preserved search input focus with `Tab` focus traps across Storage Cleanup and Batch modals alongside continued performance and stability optimizations.
@@ -1327,11 +1551,13 @@
 ## v1.1.32 - 2026-12-24
 
 ### 简体中文
+
 - 将 `live-host` 页面探测缓存改为同源签名消除切会话重复 CDP 探针, 加固 Sidecar 启动信号收敛、切模式纪元防重注入与单飞 LRU 缓存, 升级 `host-guard` 排他锁与 `inno_updater.exe` 识别、全局文件锁残锁自愈及 WSL2 单引号安全转义.
 - 实现社区讨论按帖隔离加载序号与发帖写纪元防抹除、实时弹幕原区与克隆区 `50%:50%` 对称注入与克隆禁焦, 配额活动看板隐藏态挂起滚动捕获与延迟重绘并为插件总门控补齐纪元守卫.
 - 校准多联 4K 副屏 `<= -30000` 最小化阈值、悬浮球贴边比例缩放与动画中途落点采样、变形顶栏收起子按钮禁焦与方向键导航及右栏分屏 `24px` 滞回防抖, 继续优化整体流畅性与稳定性.
 
 ### English
+
 - Eliminated redundant CDP probes across same-origin SPA session switches, hardened Sidecar mid-boot shutdown, `mountModeEpoch` guards, and LRU read caches, and upgraded exclusive `host-guard` locks, `inno_updater.exe` detection, stale file-lock recovery, and POSIX-safe WSL2 quoting.
 - Isolated Community Hub load sequences and mutation epochs per thread, paired symmetric `50%:50%` live danmaku insertions with `tabIndex=-1` clones, suspended Quota Activity scroll hooks while hidden, and added transition-epoch guards to `plugin-gate`.
 - Supported left-side multi-4K displays (`<= -30000`), edge-proportional floating-orb scaling, non-focusable collapsed toolbar sub-buttons with arrow-key navigation, and `24px` split-width hysteresis with continued performance and stability optimizations.
@@ -1339,11 +1565,13 @@
 ## v1.1.31 - 2026-12-24
 
 ### 简体中文
+
 - 在严格不越出 `256px` 最小左侧栏边界 (`186px → 248px`) 前提下将顶栏三态主题切换胶囊优化至 `62×26 px` (#531 / #532), 支持状态筛选面板下的批量多选与 9 态批量修改/清除会话状态及一键无损撤销 (#533 / #534), 收紧空框打字预测与追问全局 `Tab` 门禁不劫持非编辑器控件焦点并补齐动态背景 WebGL 丢失恢复与双滚轮防粘连.
 - 升级 CLI-UI 看板为全字段 HTML 转义与事件委托并补齐回环 `Host`/CSRF 鉴权, 修复 Windows 含括号目录 CLI 启动脚本语法退出与三平台 `spawn` 异常监听, 加固会话导出扩展名约束与 GitHub 设备流取消纪元防回写.
 - 升级 ASAR 流式临时文件原子封包与缺失 `unpacked` 完整性校验、回环 `local-api` 跨分片 UTF-8 解码与 WebSocket 帧长上限及跨时区对账与夏令时午夜账本对齐, 继续优化整体流畅性与稳定性.
 
 ### English
+
 - Enlarged the compact topbar tri-state theme switch to `62×26 px` strictly inside the `256px` minimum sidebar bound (#531 / #532), enabled status-filtered batch multi-select and 9-state batch status editing with lossless undo (#533 / #534), prevented empty-composer ghost suggestions from hijacking non-editor `Tab` focus traversal, and added WebGL context-loss recovery plus wheel drag resilience.
 - Hardened CLI-UI with escaped `dataset` delegation and loopback `Host`/CSRF validation, fixed parenthesized Windows CLI batch paths and cross-platform detached `spawn` error handling, and added format extension locks to session export plus cancellation epochs to GitHub device-flow auth.
 - Added streaming atomic ASAR packaging with missing-`unpacked` checks, multi-chunk UTF-8 `local-api` decoding with CDP WebSocket frame bounds, and timezone/DST midnight ledger alignment with continued performance and stability optimizations.
@@ -1351,11 +1579,13 @@
 ## v1.1.30 - 2026-12-24
 
 ### 简体中文
+
 - 修复侧栏 3D 国旗语言滚轮失焦拖拽粘连与账号按钮嵌套并实现三步 `Tab` 直达, 合并快捷置顶单链轮询防连点反转, 移除侧栏双模块全局 `pointermove` 同步回流并补齐状态胶囊全键盘导航.
 - 保护项目记忆编辑期未保存草稿不被后台刷新或切语言清空, 补齐提单门户授权代次防回写、右键子菜单触发行定锚与 Shadow 弹窗焦点环及流式嵌套代码块外层自动解折.
 - 补齐 SOCKS5 代理 IPv6 `ATYP=0x04` 二进制编码与统一超时销毁、Webhook 发送成功后扣减冷却与短密钥脱敏、Windows `:L42` 行号文件定位兼容及原生插件无 BOM 原子写入与失败回滚, 继续优化整体流畅性与稳定性.
 
 ### English
+
 - Hardened the 21-flag 3D language wheel with pointer-capture recovery, `aria-activedescendant` 3-stop Tab focus, and unnested account actions, unified quick-pin timers, removed global `pointermove` reflow scans, and added full keyboard navigation to Status Pills.
 - Preserved active Project Memory `textarea` drafts across background refreshes, added auth-epoch guards to the Issue/PR portal, anchored context submenus to trigger rows with Shadow dialog focus traps, and auto-detached outer collapse bars on streaming nested `pre` blocks.
 - Added SOCKS5 IPv6 `ATYP=0x04` encoding and deadline socket cleanup, committed Webhook cooldowns only after HTTP delivery with expanded path/hash masking, supported `:L42` suffixes on Windows file reveal, and hardened BOM-free native plugin rollbacks with continued performance and stability optimizations.
@@ -1363,21 +1593,25 @@
 ## v1.1.29 - 2026-12-24
 
 ### 简体中文
+
 - 为插件内部检查更新与下载安装包新增代理网络支持, 在版本更新设置卡片内提供自动系统/插件代理 (含失败回退直连)、自定义 HTTP/SOCKS5 代理与仅直连三种模式并打通全链路下载透传 (#530).
 - 对齐三端清单版本一致性校验并继续优化整体流畅性与稳定性.
 
 ### English
+
 - Added proxy-network support for in-app update checks and package downloads, providing Automatic system/plugin proxy detection (with direct fallback), Custom HTTP/SOCKS5 proxy input, and Direct mode right inside the update settings card (#530).
 - Aligned manifest version parity checks with continued performance and stability optimizations.
 
 ## v1.1.28 - 2026-12-24
 
 ### 简体中文
+
 - 修复输入框选取 `/` 斜杠或 `@` 提及补全菜单按 `Enter` 时误启动悬浮球 TTFT 首字计时与发送流光的问题, 补齐发送快捷键模式与输入法组合态校验 (#524 / #526).
 - 升级会话顶部状态胶囊与侧边栏自动监测为多态有限状态机 (FSM), 完整覆盖进行中、待确认、异常阻塞、暂停与已完成终态并保护手动标注优先级 (#525 / #527).
 - 加固单张上传图片高清原图渐进升级并解除思维链单行工作步骤内联图片画廊水平截断, 同时完整保留灯箱触控板双指捏合与光标锚点缩放并继续优化整体流畅性与稳定性 (#528 / #529).
 
 ### English
+
 - Guarded floating-orb TTFT timers and composer send glow against `Enter` keydowns inside `/` slash and `@` mention completion menus, honoring send-shortcut modes and IME composition guards (#524 / #526).
 - Upgraded automatic session status detection in the top status pill and sidebar to a deterministic multi-state FSM covering running, waiting-approval, error, paused, canceled, and completed turns with manual-override protection (#525 / #527).
 - Hardened single-image HD progressive upgrades and escaped thinking-step inline image galleries from horizontal truncation while retaining trackpad pinch-to-zoom lightbox scaling and continued performance and stability optimizations (#528 / #529).
@@ -1385,11 +1619,13 @@
 ## v1.1.27 - 2026-12-24
 
 ### 简体中文
+
 - 修复外部模型保存漏存 `thinking`/`budget`/`codex` 与快捷切换思考等级篡改 `deepseek` 协议、重写品牌 SVG 唯一渐变 ID 防变黑, 并加固支持者 Star 验证 (兼容 `@用户名`/主页链接、`elvisc06` 仓库改名回退、复用已授权令牌与 `gh` CLI 突破共享 IP 限流及代理失败直连重试).
 - 修复继续打字误清已绑草稿附件与中文输入法切会话 `isComposing` 停存, 新增媒体灯箱触控板双指捏合与光标锚点缩放, 补齐导出弹窗转义与 `afterprint` 保帧及十二卡工作台指针捕获、窄屏双列防锁死与轮次分支跨会话防强跳.
 - 修复 IDE HTTP 桥接跨 TCP 分片截断 UTF-8 中文、VS Code 扩展切会话刷新代次门控与记忆回注行首对齐及结构化消息提取, 继续优化整体流畅性与稳定性.
 
 ### English
+
 - Preserved `thinking`/`budget`/`codex` fields and `deepseek` protocols in external models, assigned unique SVG gradient IDs per cloned brand icon, and hardened supporter Star verification across `@handle`/profile URLs, `elvisc06` rename fallbacks, local GitHub token / `gh` CLI rate-limit recovery, and direct-connection proxy fallback.
 - Preserved bound composer draft attachments on typing, reset IME `isComposing` across session switches, added trackpad pinch-to-zoom and cursor-anchored lightbox scaling, and hardened Session Export escaping/`afterprint`, 12-card Studio pointer capture/24-grid math, and non-disruptive turn branching.
 - Fixed multi-chunk UTF-8 decoding in `ide-bridge`, VS Code session-switch epoch gating, and line-aligned/structured memory rehydration, with continued performance and stability optimizations.
@@ -1397,11 +1633,13 @@
 ## v1.1.26 - 2026-12-24
 
 ### 简体中文
+
 - 统一批量管理与全文检索的 `session_user_tags_v1.json` 存储结构并支持热重载, 新增会话增量索引尾部锚点回退检测与 `force` 排队, 加固批量迁移路径边界与 SQLite 流式账本繁忙锁退避重试.
 - 解耦 Sidecar 本地快照刷新与远端手动查额度门禁并补齐代次守卫, 实现热力图浮层动态尺寸防越界、计费中心保 Canvas 局部更新与跨屏高 DPI 重绘、全页视图返回对话滚动焦点还原及右栏文件 Tab 保存保持光标与独立键盘关闭按钮.
 - 消除额度看板与模型竞速在深层隐藏态下的动画帧空转与同步回流, 修复特殊字符模型 ID 渲染兼容并继续优化整体流畅性与稳定性.
 
 ### English
+
 - Unified `session_user_tags_v1.json` schema across batch and search modules with `mtimeMs` hot-reload, added tail-anchor rollback detection and queued `force` rebuilds for incremental search indexing, and hardened batch migration path containment and SQLite `SQLITE_BUSY` streaming retry guards.
 - Decoupled Sidecar local snapshot refreshes from manual remote quota probes with epoch gating, added dynamic heatmap tooltip sizing, preserved Canvas instances with DPR listeners on billing toggles, and restored native chat scroll/focus across full-page views and `Ctrl+S` file-tab saves.
 - Eliminated hidden-panel `requestAnimationFrame` and synchronous reflow churn across Quota Board and Model Speed Compare, fixed special-character model ID lookups, and continued performance and stability optimizations.
@@ -1409,11 +1647,13 @@
 ## v1.1.25 - 2026-12-24
 
 ### 简体中文
+
 - 修复悬浮额度窗与标签栏指针捕获粘连、弹窗重入双触发 `Escape` 与焦点逃逸、面板切语后代码块操作栏与思考步骤翻译缓存未即时切换及分屏提问导航胶囊动态尺寸观察重绑, 并统一配置备份定制复选框与后台弹幕零空转休眠.
 - 加固切号凭据、热会话印记与 CLI 设置并发 `0o600` 原子写入、账号页刷新额度代次守卫、大响应流式背压保护、异步 `PBKDF2` 云同步远端防误覆盖检测及 Remote Control 隔离实例 PID 锁与停止工具.
 - 继续优化整体流畅性与运行稳定性.
 
 ### English
+
 - Fixed floating quota window and tab-strip pointer-capture sticking, modal re-entry `Escape` listener leaks and focus trapping, live language updates across mounted code-block actions and work-step translation caches, dynamic split-pane `ResizeObserver` rebinding, custom checkbox alignment, and zero-CPU background danmaku sleep.
 - Hardened `0o600` atomic persistence across account credentials, live-session stamps, and concurrent CLI settings merges, generation-gated manual quota refreshes, `>16MB` proxy streaming backpressure, async `PBKDF2` cloud-sync `ERR_REMOTE_NEWER` protection, and isolated Remote Control PID lifecycle management.
 - Continued performance and stability optimizations.
@@ -1421,11 +1661,13 @@
 ## v1.1.24 - 2026-12-24
 
 ### 简体中文
+
 - 新增配置一键备份导出导入 (支持 AES-256-GCM 凭据加密)、本地 10 份滚动安全快照回滚及本地同步目录 / GitHub 私有 Gist / WebDAV 三通道跨设备云同步并对齐 21 国语言 (`7,887` 键) (#523).
 - 深度根治千步历史长会话切换间歇性 2 秒停顿 (#516): 主进程移除 `did-start-loading` 误复位、过滤子框架页内导航、统一 60 秒零 IPC 冷却并补齐 `trigger`/`ipcMs` 诊断日志, 渲染层打通单窗格切会话 `sessionSnapshotCache` 锚点命中、有界压缩横幅扫描、长会话尾标 6.5ms 帧预算分片、9 路子模块观察器聊天子树 O(1) 短路 (`73.55ms -> 0.56ms`), 采集器新增 32 槽指纹热缓存 (`173.65ms -> 0.31ms`), 并在 `Ctrl+K` 内置一键复制零隐私脱敏切会话耗时报告.
 - 打通手机端 Remote Control 多账号动态 MCP 设置开关与免重启拉起备用账号独立 `agy --remote-control` 实例及 Webhook 脱敏重连通知 (#242).
 
 ### English
+
 - Added Configuration Backup Export/Import (with AES-256-GCM credential encryption), 10-slot rolling local snapshot rollback, and 3-channel cross-device sync (Custom Folder, private GitHub Gist, WebDAV) across 21 languages (`7,887` keys) (#523).
 - Eliminated historical long-session switch stalls (#516) via main-process 60s zero-IPC cooldown armor (`did-start-loading` reset removal, subframe filtering, `trigger`/`ipcMs` logging), single-pane `sessionSnapshotCache` anchor hits, bounded compaction text extraction, 6.5ms time-sliced turn footers, 9-module `MutationObserver` chat-burst isolation (`73.55ms -> 0.56ms`), a 32-slot collector fingerprint LRU cache (`173.65ms -> 0.31ms`), and a `Ctrl+K` zero-PII redacted switch timing profiler.
 - Delivered dynamic `custom_plan_v1.json` MCP toggles and `launch_account_remote_control` isolated backup-account Remote Control launching + redacted Webhook notifications (#242).
@@ -1477,10 +1719,12 @@
 ## v1.1.23 - 2026-12-24
 
 ### 简体中文
+
 - 移除 `command-palette-and-nav.js` 中全部 11 条全局 `body:has()` 选择器改用 `html[data-ag-nav-obscured="true"]` 压降 `92.8%` `UpdateLayoutTree` 耗时, 为 `syncHostTypographyCssVars` 增加 5 秒 TTL 缓存并在 `lib/meter-main.js` 补齐 `isLoadingMainFrame() === false` 守卫 (#521, #515).
 - 修复虚拟列表长会话中上一提问/下一提问跳楼层与下翻冲底问题, 消除嵌套 `user-input-step` 双星标并补齐文档级 `.ag-msg-star` 点击委托、贴边收起态鼠标靠近自动滑出展开 (`hover-to-peek`)、21 语 `7,787` 键边界轻提示与 `document.hidden` 后台跳过几何重算 (#520, #522), 新增 `tests/meter-nav-capsule-jump-and-autodock.test.js`.
 
 ### English
+
 - Replaced all 11 global `body:has()` rules in `command-palette-and-nav.js` with `html[data-ag-nav-obscured="true"]` (`UpdateLayoutTree` time ↓92.8%), added a 5s TTL cache to `syncHostTypographyCssVars`, and guarded `onDidStartLoading` with `isLoadingMainFrame() === false` (#521, #515).
 - Added drift-compensated prev/next question navigation across virtualized chat lists, nested `user-input-step` star deduplication, delegated `.ag-msg-star` clicks, hover-to-peek edge auto-expansion, 21-language boundary toasts (`7,787` keys), and `document.hidden` geometry `rAF` skipping (#520, #522), covered by `tests/meter-nav-capsule-jump-and-autodock.test.js`.
 
@@ -1529,9 +1773,11 @@
 ## v1.1.22 - 2026-12-24
 
 ### 简体中文
+
 - 合入并融合 11 项桌面端细粒度界面显隐开关 (覆盖经典顶栏五单元、概览模式切换键、顶栏/侧栏磁盘占用微标、侧栏社区讨论与批量管理入口、提问导航悬浮条及消息楼层收藏星标, 21 语 `7,784` 键全对齐), 关闭时同步卸载 DOM 与观察器并保留 `Ctrl+K` 及快捷键按需调用 (#519), 新增 `tests/meter-ui-element-visibility-toggles.test.js`.
 
 ### English
+
 - Added 11 granular desktop UI visibility toggles across titlebar cells, mode toggle, topbar/sidebar storage badges, sidebar Community/Batch entries, and the Question Navigation Capsule + `.ag-msg-star` bookmark stars across all 21 languages (`7,784` keys), unmounting DOM nodes and disconnecting observers when disabled while preserving `Ctrl+K` and keyboard shortcuts (#519), covered by `tests/meter-ui-element-visibility-toggles.test.js`.
 
 # v1.1.21
@@ -1585,12 +1831,14 @@
 ## v1.1.21 - 2026-12-24
 
 ### 简体中文
+
 - 清除三态主题开关、支持者徽章、五槽位胶囊、状态丸等模块在空闲静止态下的常驻 `infinite` CSS 动画与 `will-change`, 使静止态活跃动画数与 `rAF` 归零以消除高刷屏 `gpu-process` / `renderer` 高 CPU 占用, 并在 4 条宿主请求通道中将 `StatUri`、`ReadDir` 等文件系统 RPC 的裸 Windows 盘符路径自动规范化为 `file:///C:/...` URI (#515).
 - 为 `meter-main.js` 的 `did-navigate-in-page` 增加 60 秒页内切换零探针冷却, 将 7 个会话内容观察器重构为 O(1) 入队 + 6ms 分帧时间切片 + 有界缓存以消除 90 分钟长运行后切千步会话卡死 8–13 秒的问题, 并在 `plugin-gate.js` 与 `main.js` 补齐插件 Disabled 态全局硬样式门禁 (#516).
 - 合入并强化精简模式原生文件预览防 `0px` 塌缩、顶栏右上角避让与守护重启剔除 `AG_METER_STATE_DIR` 保留自定义模型修复 (#512).
 - 合入并扩展提问导航悬浮条显示开关 (21 语对齐)、胶囊贴边收起与 `×` 一键隐藏微按钮及 `z-index: 900` 设置页/账号弹窗零延迟自动避让隐藏 (#513, #514, #517, #518).
 
 ### English
+
 - Eliminated standing idle `infinite` CSS animations and `will-change` layers across the tri-state theme switch, supporter badge, five-slot toolbar, and status widgets (`0` idle animations / `0` idle `rAF`), and normalized bare Windows drive paths into RFC 8089 `file:///C:/...` URIs across 10 `LanguageServerService` filesystem RPCs (#515).
 - Added a 60s SPA `did-navigate-in-page` zero-probe cooldown, refactored 7 session DOM observers into O(1) incremental `<= 6ms` time-sliced queues with bounded LRU caches to eliminate 8–13s stalls after 90m runtime on 1,758-step chats, and enforced a Disabled-state CSS kill-switch in `plugin-gate.js` and `main.js` (#516).
 - Preserved Compact-mode native file previews without `0px` collapse, decoupled `customWindowControls` titlebar collision padding, and stripped daemon `AG_METER_STATE_DIR` on recovery relaunches so custom models persist (#512).
@@ -1641,9 +1889,11 @@
 ## v1.1.20 - 2026-12-24
 
 ### 简体中文
+
 - 在 `scripts/package-release.js` 生成的 `_plugin.zip` 与 `_native-plugin.zip` 中源头内置权威 `.context-meter-native-plugin.json` 文件摘要清单, 并在 `lib/native-plugin-installer.js` 中对三端版本一致的完整手动解压覆盖目录自动原位自愈刷新滞后标记及 `installedVersion`, 消除手动覆盖更新后反复提示文件不完整与发现同版本更新的问题 (#510), 新增 `tests/meter-issue510-manual-overlay-marker-reconcile.test.js`.
 
 ### English
+
 - Pre-baked authoritative `.context-meter-native-plugin.json` SHA-256 digests into `_plugin.zip` and `_native-plugin.zip` in `scripts/package-release.js`, and added automatic in-place stale-marker reconciliation for clean manual overlay upgrades in `lib/native-plugin-installer.js` to eliminate false incomplete-file warnings and same-version update loops (#510), covered by `tests/meter-issue510-manual-overlay-marker-reconcile.test.js`.
 
 # v1.1.19
@@ -1695,11 +1945,13 @@
 ## v1.1.19 - 2026-12-24
 
 ### 简体中文
+
 - 将 `revealCompactOverviewPaneIfClosed` 下沉至 `setDisplayMode('compact')` 根治直接编程切回精简模式时的右侧辅助栏空壳残留, 修复顶栏磁盘占用胶囊在 `@container/titlebar` 下的锚定位置并将 `#ag-topbar-storage-popover` 挂于 `document.body` 视口自适应展开 (新增一键复制当前会话占用摘要与独立全页自动隐藏).
 - 新增 `syncNavCapsuleGeometry` 使右侧提问书签浮条实时跟随对话主区右边界左移避让概览与工作台侧边栏并在独立全页自动隐藏, 同时将宿主代码块 `.ag-cb-bar` / `.ag-cb-btn` 升级为全主题高对比胶囊样式.
 - 修复左栏批量管理按钮窄宽断字并将 `.ag-sbm-dock` 改为对话区居中悬浮于输入框上方 14px 单行排布, 新增多选态 `Ctrl+A` 全选与 `Escape` 退出快捷键及 `tests/rsi-r6-visual-overlap-and-popover-escape.test.js`.
 
 ### English
+
 - Unified `revealCompactOverviewPaneIfClosed` inside `setDisplayMode('compact')` to eliminate residual right aux shells on direct mode switches, anchored the topbar disk usage pill at the start of `pane-titlebar-toolbar` clear of window controls, and mounted `#ag-topbar-storage-popover` on `document.body` to escape `@container/titlebar` clipping with 1-click summary copy and standalone-page auto-hide.
 - Added `syncNavCapsuleGeometry` so the floating question/bookmark capsule tracks the conversation pane right edge alongside open sidebars and auto-hides on standalone pages, and upgraded `.ag-cb-bar` / `.ag-cb-btn` to `currentColor` high-contrast pills.
 - Added `white-space: nowrap` to sidebar batch buttons, centered `.ag-sbm-dock` in a single non-wrapping row 14px above the chat composer, added `Ctrl+A` / `Escape` batch shortcuts, and added `tests/rsi-r6-visual-overlap-and-popover-escape.test.js`.
@@ -1755,11 +2007,13 @@
 ## v1.1.18 - 2026-12-24
 
 ### 简体中文
+
 - 完成全局流畅度重构与渲染瘦身, 跳过旧版重复 Bento 渲染并引入步级分解记忆化、隐藏面板懒渲染、`getPalette` TTL 缓存、精简态静默心跳短路、`MutationObserver` 零自激重入锁与 16 会话 LRU 缓存回收, Shadow DOM 节点减少 53.3% (`10,125 -> 4,724`), `Compact <-> Full` 连续 20 次切换零右侧黑洞 (`rightVoidPx = 0`).
 - 修复右侧辅助侧边栏 `#dock-aux-resizer` 显隐与 `<340px` 过窄自愈恢复 (`340px / 380px / 680px` 自由拖宽), 实装窄宽 `2 列 / 1 列` 自适应 KPI 卡片、顶栏紧邻标签排序 (`对话 / 上下文解剖 / 请求流谱 / 时间线 / 完整工作台 / 编队`)、`>150` 行请求流谱虚拟滚动、固定比例零抽搐灯箱、左栏残留快捷键徽标自愈、右上角悬浮球避让及 `lib/meter-metrics-spec.js` 十三项统一指标口径.
 - 新增会话批量多选管理与跨项目无损迁移 (`lib/meter-session-batch.js` + `src/renderer/session-batch-manager.js`)、会话实时磁盘占用微标与存储清理中心及空间膨胀快诊 (`lib/meter-session-storage-stats.js` + `src/renderer/session-storage-ui.js`)、`Ctrl+K` 全局命令面板与中英 `#tag` 四维检索/代码块另存为/表格 TSV 提取/长会话书签导航 (`lib/meter-session-search-index.js` + `src/renderer/command-palette-and-nav.js`), 全量补齐 21 国语言包 (`7,756` 键) 与 ASAR / `live-host` / Sidecar 三端路由.
 
 ### English
+
 - Shipped global performance refactoring skipping duplicate legacy Bento rendering, adding memoized session breakdown, lazy hidden-panel rendering, `getPalette` TTL caching, compact heartbeat short-circuiting, reentrancy-locked `MutationObserver` filtering, and 16-entry LRU cache compaction (`53.3%` fewer Shadow DOM nodes; `0px` right void across 20 `Full <-> Compact` cycles).
 - Fixed `#dock-aux-resizer` visibility and `<340px -> 380px` safe width self-healing across `340px–680px` drag ranges, added narrow-width 2-col/1-col responsive KPI grids, adjacent topbar view tabs, `>150`-row virtualized request table, zero-jitter fixed-flex lightbox, sidebar shortcut badge healing, top-right orb exclusion, and the 13-metric `lib/meter-metrics-spec.js` specification.
 - Added Session Batch Manager & SHA-256 vaulted undoable cross-project migration, live per-session disk micro-badges & Storage Cleanup Center with Bloat Health Quick-Advisor, and `Ctrl+K` Command Palette with CJK bigram + `#tag` 4D search, code Save As, TSV table extraction, question bookmarks, and customizable shortcuts across all 21 locales (`7,756` keys) and ASAR / `live-host` / Sidecar bridges.
@@ -1857,11 +2111,13 @@
 ## v1.1.27 - 2026-12-24
 
 ### 简体中文
+
 - 修复外部模型保存漏存 `thinking`/`budget`/`codex` 与快捷切换思考等级篡改 `deepseek` 协议、重写品牌 SVG 唯一渐变 ID 防变黑, 并加固支持者 Star 验证 (兼容 `@用户名`/主页链接、`elvisc06` 仓库改名回退、复用已授权令牌与 `gh` CLI 突破共享 IP 限流及代理失败直连重试).
 - 修复继续打字误清已绑草稿附件与中文输入法切会话 `isComposing` 停存, 新增媒体灯箱触控板双指捏合与光标锚点缩放, 补齐导出弹窗转义与 `afterprint` 保帧及十二卡工作台指针捕获、窄屏双列防锁死与轮次分支跨会话防强跳.
 - 修复 IDE HTTP 桥接跨 TCP 分片截断 UTF-8 中文、VS Code 扩展切会话刷新代次门控与记忆回注行首对齐及结构化消息提取, 继续优化整体流畅性与稳定性.
 
 ### English
+
 - Preserved `thinking`/`budget`/`codex` fields and `deepseek` protocols in external models, assigned unique SVG gradient IDs per cloned brand icon, and hardened supporter Star verification across `@handle`/profile URLs, `elvisc06` rename fallbacks, local GitHub token / `gh` CLI rate-limit recovery, and direct-connection proxy fallback.
 - Preserved bound composer draft attachments on typing, reset IME `isComposing` across session switches, added trackpad pinch-to-zoom and cursor-anchored lightbox scaling, and hardened Session Export escaping/`afterprint`, 12-card Studio pointer capture/24-grid math, and non-disruptive turn branching.
 - Fixed multi-chunk UTF-8 decoding in `ide-bridge`, VS Code session-switch epoch gating, and line-aligned/structured memory rehydration, with continued performance and stability optimizations.
@@ -1869,11 +2125,13 @@
 ## v1.1.26 - 2026-12-24
 
 ### 简体中文
+
 - 统一批量管理与全文检索的 `session_user_tags_v1.json` 存储结构并支持热重载, 新增会话增量索引尾部锚点回退检测与 `force` 排队, 加固批量迁移路径边界与 SQLite 流式账本繁忙锁退避重试.
 - 解耦 Sidecar 本地快照刷新与远端手动查额度门禁并补齐代次守卫, 实现热力图浮层动态尺寸防越界、计费中心保 Canvas 局部更新与跨屏高 DPI 重绘、全页视图返回对话滚动焦点还原及右栏文件 Tab 保存保持光标与独立键盘关闭按钮.
 - 消除额度看板与模型竞速在深层隐藏态下的动画帧空转与同步回流, 修复特殊字符模型 ID 渲染兼容并继续优化整体流畅性与稳定性.
 
 ### English
+
 - Unified `session_user_tags_v1.json` schema across batch and search modules with `mtimeMs` hot-reload, added tail-anchor rollback detection and queued `force` rebuilds for incremental search indexing, and hardened batch migration path containment and SQLite `SQLITE_BUSY` streaming retry guards.
 - Decoupled Sidecar local snapshot refreshes from manual remote quota probes with epoch gating, added dynamic heatmap tooltip sizing, preserved Canvas instances with DPR listeners on billing toggles, and restored native chat scroll/focus across full-page views and `Ctrl+S` file-tab saves.
 - Eliminated hidden-panel `requestAnimationFrame` and synchronous reflow churn across Quota Board and Model Speed Compare, fixed special-character model ID lookups, and continued performance and stability optimizations.
@@ -1881,11 +2139,13 @@
 ## v1.1.25 - 2026-12-24
 
 ### 简体中文
+
 - 修复悬浮额度窗与标签栏指针捕获粘连、弹窗重入双触发 `Escape` 与焦点逃逸、面板切语后代码块操作栏与思考步骤翻译缓存未即时切换及分屏提问导航胶囊动态尺寸观察重绑, 并统一配置备份定制复选框与后台弹幕零空转休眠.
 - 加固切号凭据、热会话印记与 CLI 设置并发 `0o600` 原子写入、账号页刷新额度代次守卫、大响应流式背压保护、异步 `PBKDF2` 云同步远端防误覆盖检测及 Remote Control 隔离实例 PID 锁与停止工具.
 - 继续优化整体流畅性与运行稳定性.
 
 ### English
+
 - Fixed floating quota window and tab-strip pointer-capture sticking, modal re-entry `Escape` listener leaks and focus trapping, live language updates across mounted code-block actions and work-step translation caches, dynamic split-pane `ResizeObserver` rebinding, custom checkbox alignment, and zero-CPU background danmaku sleep.
 - Hardened `0o600` atomic persistence across account credentials, live-session stamps, and concurrent CLI settings merges, generation-gated manual quota refreshes, `>16MB` proxy streaming backpressure, async `PBKDF2` cloud-sync `ERR_REMOTE_NEWER` protection, and isolated Remote Control PID lifecycle management.
 - Continued performance and stability optimizations.
@@ -1893,11 +2153,13 @@
 ## v1.1.24 - 2026-12-24
 
 ### 简体中文
+
 - 新增配置一键备份导出导入 (支持 AES-256-GCM 凭据加密)、本地 10 份滚动安全快照回滚及本地同步目录 / GitHub 私有 Gist / WebDAV 三通道跨设备云同步并对齐 21 国语言 (`7,887` 键) (#523).
 - 深度根治千步历史长会话切换间歇性 2 秒停顿 (#516): 主进程移除 `did-start-loading` 误复位、过滤子框架页内导航、统一 60 秒零 IPC 冷却并补齐 `trigger`/`ipcMs` 诊断日志, 渲染层打通单窗格切会话 `sessionSnapshotCache` 锚点命中、有界压缩横幅扫描、长会话尾标 6.5ms 帧预算分片、9 路子模块观察器聊天子树 O(1) 短路 (`73.55ms -> 0.56ms`), 采集器新增 32 槽指纹热缓存 (`173.65ms -> 0.31ms`), 并在 `Ctrl+K` 内置一键复制零隐私脱敏切会话耗时报告.
 - 打通手机端 Remote Control 多账号动态 MCP 设置开关与免重启拉起备用账号独立 `agy --remote-control` 实例及 Webhook 脱敏重连通知 (#242).
 
 ### English
+
 - Added Configuration Backup Export/Import (with AES-256-GCM credential encryption), 10-slot rolling local snapshot rollback, and 3-channel cross-device sync (Custom Folder, private GitHub Gist, WebDAV) across 21 languages (`7,887` keys) (#523).
 - Eliminated historical long-session switch stalls (#516) via main-process 60s zero-IPC cooldown armor (`did-start-loading` reset removal, subframe filtering, `trigger`/`ipcMs` logging), single-pane `sessionSnapshotCache` anchor hits, bounded compaction text extraction, 6.5ms time-sliced turn footers, 9-module `MutationObserver` chat-burst isolation (`73.55ms -> 0.56ms`), a 32-slot collector fingerprint LRU cache (`173.65ms -> 0.31ms`), and a `Ctrl+K` zero-PII redacted switch timing profiler.
 - Delivered dynamic `custom_plan_v1.json` MCP toggles and `launch_account_remote_control` isolated backup-account Remote Control launching + redacted Webhook notifications (#242).
@@ -1949,10 +2211,12 @@
 ## v1.1.23 - 2026-12-24
 
 ### 简体中文
+
 - 移除 `command-palette-and-nav.js` 中全部 11 条全局 `body:has()` 选择器改用 `html[data-ag-nav-obscured="true"]` 压降 `92.8%` `UpdateLayoutTree` 耗时, 为 `syncHostTypographyCssVars` 增加 5 秒 TTL 缓存并在 `lib/meter-main.js` 补齐 `isLoadingMainFrame() === false` 守卫 (#521, #515).
 - 修复虚拟列表长会话中上一提问/下一提问跳楼层与下翻冲底问题, 消除嵌套 `user-input-step` 双星标并补齐文档级 `.ag-msg-star` 点击委托、贴边收起态鼠标靠近自动滑出展开 (`hover-to-peek`)、21 语 `7,787` 键边界轻提示与 `document.hidden` 后台跳过几何重算 (#520, #522), 新增 `tests/meter-nav-capsule-jump-and-autodock.test.js`.
 
 ### English
+
 - Replaced all 11 global `body:has()` rules in `command-palette-and-nav.js` with `html[data-ag-nav-obscured="true"]` (`UpdateLayoutTree` time ↓92.8%), added a 5s TTL cache to `syncHostTypographyCssVars`, and guarded `onDidStartLoading` with `isLoadingMainFrame() === false` (#521, #515).
 - Added drift-compensated prev/next question navigation across virtualized chat lists, nested `user-input-step` star deduplication, delegated `.ag-msg-star` clicks, hover-to-peek edge auto-expansion, 21-language boundary toasts (`7,787` keys), and `document.hidden` geometry `rAF` skipping (#520, #522), covered by `tests/meter-nav-capsule-jump-and-autodock.test.js`.
 
@@ -2001,9 +2265,11 @@
 ## v1.1.22 - 2026-12-24
 
 ### 简体中文
+
 - 合入并融合 11 项桌面端细粒度界面显隐开关 (覆盖经典顶栏五单元、概览模式切换键、顶栏/侧栏磁盘占用微标、侧栏社区讨论与批量管理入口、提问导航悬浮条及消息楼层收藏星标, 21 语 `7,784` 键全对齐), 关闭时同步卸载 DOM 与观察器并保留 `Ctrl+K` 及快捷键按需调用 (#519), 新增 `tests/meter-ui-element-visibility-toggles.test.js`.
 
 ### English
+
 - Added 11 granular desktop UI visibility toggles across titlebar cells, mode toggle, topbar/sidebar storage badges, sidebar Community/Batch entries, and the Question Navigation Capsule + `.ag-msg-star` bookmark stars across all 21 languages (`7,784` keys), unmounting DOM nodes and disconnecting observers when disabled while preserving `Ctrl+K` and keyboard shortcuts (#519), covered by `tests/meter-ui-element-visibility-toggles.test.js`.
 
 # v1.1.21
@@ -2057,12 +2323,14 @@
 ## v1.1.21 - 2026-12-24
 
 ### 简体中文
+
 - 清除三态主题开关、支持者徽章、五槽位胶囊、状态丸等模块在空闲静止态下的常驻 `infinite` CSS 动画与 `will-change`, 使静止态活跃动画数与 `rAF` 归零以消除高刷屏 `gpu-process` / `renderer` 高 CPU 占用, 并在 4 条宿主请求通道中将 `StatUri`、`ReadDir` 等文件系统 RPC 的裸 Windows 盘符路径自动规范化为 `file:///C:/...` URI (#515).
 - 为 `meter-main.js` 的 `did-navigate-in-page` 增加 60 秒页内切换零探针冷却, 将 7 个会话内容观察器重构为 O(1) 入队 + 6ms 分帧时间切片 + 有界缓存以消除 90 分钟长运行后切千步会话卡死 8–13 秒的问题, 并在 `plugin-gate.js` 与 `main.js` 补齐插件 Disabled 态全局硬样式门禁 (#516).
 - 合入并强化精简模式原生文件预览防 `0px` 塌缩、顶栏右上角避让与守护重启剔除 `AG_METER_STATE_DIR` 保留自定义模型修复 (#512).
 - 合入并扩展提问导航悬浮条显示开关 (21 语对齐)、胶囊贴边收起与 `×` 一键隐藏微按钮及 `z-index: 900` 设置页/账号弹窗零延迟自动避让隐藏 (#513, #514, #517, #518).
 
 ### English
+
 - Eliminated standing idle `infinite` CSS animations and `will-change` layers across the tri-state theme switch, supporter badge, five-slot toolbar, and status widgets (`0` idle animations / `0` idle `rAF`), and normalized bare Windows drive paths into RFC 8089 `file:///C:/...` URIs across 10 `LanguageServerService` filesystem RPCs (#515).
 - Added a 60s SPA `did-navigate-in-page` zero-probe cooldown, refactored 7 session DOM observers into O(1) incremental `<= 6ms` time-sliced queues with bounded LRU caches to eliminate 8–13s stalls after 90m runtime on 1,758-step chats, and enforced a Disabled-state CSS kill-switch in `plugin-gate.js` and `main.js` (#516).
 - Preserved Compact-mode native file previews without `0px` collapse, decoupled `customWindowControls` titlebar collision padding, and stripped daemon `AG_METER_STATE_DIR` on recovery relaunches so custom models persist (#512).
@@ -2113,9 +2381,11 @@
 ## v1.1.20 - 2026-12-24
 
 ### 简体中文
+
 - 在 `scripts/package-release.js` 生成的 `_plugin.zip` 与 `_native-plugin.zip` 中源头内置权威 `.context-meter-native-plugin.json` 文件摘要清单, 并在 `lib/native-plugin-installer.js` 中对三端版本一致的完整手动解压覆盖目录自动原位自愈刷新滞后标记及 `installedVersion`, 消除手动覆盖更新后反复提示文件不完整与发现同版本更新的问题 (#510), 新增 `tests/meter-issue510-manual-overlay-marker-reconcile.test.js`.
 
 ### English
+
 - Pre-baked authoritative `.context-meter-native-plugin.json` SHA-256 digests into `_plugin.zip` and `_native-plugin.zip` in `scripts/package-release.js`, and added automatic in-place stale-marker reconciliation for clean manual overlay upgrades in `lib/native-plugin-installer.js` to eliminate false incomplete-file warnings and same-version update loops (#510), covered by `tests/meter-issue510-manual-overlay-marker-reconcile.test.js`.
 
 # v1.1.19
@@ -2167,11 +2437,13 @@
 ## v1.1.19 - 2026-12-24
 
 ### 简体中文
+
 - 将 `revealCompactOverviewPaneIfClosed` 下沉至 `setDisplayMode('compact')` 根治直接编程切回精简模式时的右侧辅助栏空壳残留, 修复顶栏磁盘占用胶囊在 `@container/titlebar` 下的锚定位置并将 `#ag-topbar-storage-popover` 挂于 `document.body` 视口自适应展开 (新增一键复制当前会话占用摘要与独立全页自动隐藏).
 - 新增 `syncNavCapsuleGeometry` 使右侧提问书签浮条实时跟随对话主区右边界左移避让概览与工作台侧边栏并在独立全页自动隐藏, 同时将宿主代码块 `.ag-cb-bar` / `.ag-cb-btn` 升级为全主题高对比胶囊样式.
 - 修复左栏批量管理按钮窄宽断字并将 `.ag-sbm-dock` 改为对话区居中悬浮于输入框上方 14px 单行排布, 新增多选态 `Ctrl+A` 全选与 `Escape` 退出快捷键及 `tests/rsi-r6-visual-overlap-and-popover-escape.test.js`.
 
 ### English
+
 - Unified `revealCompactOverviewPaneIfClosed` inside `setDisplayMode('compact')` to eliminate residual right aux shells on direct mode switches, anchored the topbar disk usage pill at the start of `pane-titlebar-toolbar` clear of window controls, and mounted `#ag-topbar-storage-popover` on `document.body` to escape `@container/titlebar` clipping with 1-click summary copy and standalone-page auto-hide.
 - Added `syncNavCapsuleGeometry` so the floating question/bookmark capsule tracks the conversation pane right edge alongside open sidebars and auto-hides on standalone pages, and upgraded `.ag-cb-bar` / `.ag-cb-btn` to `currentColor` high-contrast pills.
 - Added `white-space: nowrap` to sidebar batch buttons, centered `.ag-sbm-dock` in a single non-wrapping row 14px above the chat composer, added `Ctrl+A` / `Escape` batch shortcuts, and added `tests/rsi-r6-visual-overlap-and-popover-escape.test.js`.
@@ -2227,11 +2499,13 @@
 ## v1.1.18 - 2026-12-24
 
 ### 简体中文
+
 - 完成全局流畅度重构与渲染瘦身, 跳过旧版重复 Bento 渲染并引入步级分解记忆化、隐藏面板懒渲染、`getPalette` TTL 缓存、精简态静默心跳短路、`MutationObserver` 零自激重入锁与 16 会话 LRU 缓存回收, Shadow DOM 节点减少 53.3% (`10,125 -> 4,724`), `Compact <-> Full` 连续 20 次切换零右侧黑洞 (`rightVoidPx = 0`).
 - 修复右侧辅助侧边栏 `#dock-aux-resizer` 显隐与 `<340px` 过窄自愈恢复 (`340px / 380px / 680px` 自由拖宽), 实装窄宽 `2 列 / 1 列` 自适应 KPI 卡片、顶栏紧邻标签排序 (`对话 / 上下文解剖 / 请求流谱 / 时间线 / 完整工作台 / 编队`)、`>150` 行请求流谱虚拟滚动、固定比例零抽搐灯箱、左栏残留快捷键徽标自愈、右上角悬浮球避让及 `lib/meter-metrics-spec.js` 十三项统一指标口径.
 - 新增会话批量多选管理与跨项目无损迁移 (`lib/meter-session-batch.js` + `src/renderer/session-batch-manager.js`)、会话实时磁盘占用微标与存储清理中心及空间膨胀快诊 (`lib/meter-session-storage-stats.js` + `src/renderer/session-storage-ui.js`)、`Ctrl+K` 全局命令面板与中英 `#tag` 四维检索/代码块另存为/表格 TSV 提取/长会话书签导航 (`lib/meter-session-search-index.js` + `src/renderer/command-palette-and-nav.js`), 全量补齐 21 国语言包 (`7,756` 键) 与 ASAR / `live-host` / Sidecar 三端路由.
 
 ### English
+
 - Shipped global performance refactoring skipping duplicate legacy Bento rendering, adding memoized session breakdown, lazy hidden-panel rendering, `getPalette` TTL caching, compact heartbeat short-circuiting, reentrancy-locked `MutationObserver` filtering, and 16-entry LRU cache compaction (`53.3%` fewer Shadow DOM nodes; `0px` right void across 20 `Full <-> Compact` cycles).
 - Fixed `#dock-aux-resizer` visibility and `<340px -> 380px` safe width self-healing across `340px–680px` drag ranges, added narrow-width 2-col/1-col responsive KPI grids, adjacent topbar view tabs, `>150`-row virtualized request table, zero-jitter fixed-flex lightbox, sidebar shortcut badge healing, top-right orb exclusion, and the 13-metric `lib/meter-metrics-spec.js` specification.
 - Added Session Batch Manager & SHA-256 vaulted undoable cross-project migration, live per-session disk micro-badges & Storage Cleanup Center with Bloat Health Quick-Advisor, and `Ctrl+K` Command Palette with CJK bigram + `#tag` 4D search, code Save As, TSV table extraction, question bookmarks, and customizable shortcuts across all 21 locales (`7,756` keys) and ASAR / `live-host` / Sidecar bridges.
@@ -2239,31 +2513,37 @@
 # v1.1.17 - 2026-12-24
 
 ### 简体中文
+
 - 修复仓库更名为 `elvisc06/antigravity-context-viewer` 后在线更新器 `isOfficialAssetDownloadUrl` 拒绝安装及外链白名单拦截问题 (#509), 同时兼容新旧双仓库路径并保持第三方地址与路径穿越严格拦截 (`v1.1.16` 及更早版本用户手动覆盖升级一次即可恢复应用内自动更新).
 - 为 `lib/meter-community-submit.js` 与 `lib/meter-star-badge.js` 补齐 4 跳 `301/302/307/308` 受信任 GitHub 重定向跟随、`/repositories/1079825753` 规范前缀记忆、`elvisc06` 作者与 Star 列表双名校验、`ETag / HTTP 304` 条件缓存、限流倒计时与持久化离线缓存兜底, 新增 `tests/meter-issue509-repo-rename-and-update.test.js` 与 `tests/rsi-github-301-etag-cache.test.js`.
 
 ### English
+
 - Fixed in-app update asset URL verification (`isOfficialAssetDownloadUrl`) and external URL whitelists after the repository owner rename to `elvisc06/antigravity-context-viewer` (#509), supporting both current and legacy official repo paths (`v1.1.16` and earlier installs require a one-time manual update or script re-run).
 - Added 4-hop `301/302/307/308` GitHub redirect following, `/repositories/1079825753` canonical prefix caching, `elvisc06` owner/star recognition, `ETag / HTTP 304` conditional requests, rate-limit countdowns, and persistent offline cache fallback in Community Hub and Star Badge, with regression suites `tests/meter-issue509-repo-rename-and-update.test.js` and `tests/rsi-github-301-etag-cache.test.js`.
 
 ## v1.1.16 - 2026-12-24
 
 ### 简体中文
+
 - 在社区讨论全屏富文本回帖框 `.ag-cl-composer.is-rich` 顶部新增 2×5 极简裸点阵高度拉伸把手 `.ag-cl-composer-resize-grip` (`data-testid="ag-cl-composer-resize-grip"`, `28×10` 10 圆点无外框 SVG, `cursor: ns-resize`), 禁用 `textarea` 原生右下角缩放角标, 实现常态/悬浮/按压拖拽三态反馈与 500Hz 指针合帧拉高、边界夹紧、`ag_cl_composer_height_v1` 持久化及双击还原 `78px`.
 - 在编辑器工具栏最右侧新增对角展开/收起按钮 (`data-testid="ag-cl-composer-expand-toggle"`), 支持 `78px <-> 240px` 一键切换并与预览区同步高度, 补齐 21 国多语言无障碍提示并新增 `tests/meter-community-composer-bare-dot-grip.test.js` 回归测试.
 
 ### English
+
 - Added a minimalist bare 2×5 dot-matrix top resize grip (`.ag-cl-composer-resize-grip`, `data-testid="ag-cl-composer-resize-grip"`) above the Community Hub rich composer with tri-state hover/active feedback, disabled native textarea resize handle, 500Hz rAF pointer dragging clamped to `[60px, maxH]`, `ag_cl_composer_height_v1` persistence, and double-click reset to `78px`.
 - Added a pure line-art diagonal expand/restore toggle at the right end of the composer toolbar (`data-testid="ag-cl-composer-expand-toggle"`) switching between `78px` and `240px` in sync with the preview pane, complete with 21-locale labels and `tests/meter-community-composer-bare-dot-grip.test.js`.
 
 ## v1.1.15 - 2026-12-24
 
 ### 简体中文
+
 - 社区讨论右侧讨论串新增底部居中悬浮胶囊 `.ag-cl-jump-bottom-pill` (`data-testid="ag-cl-jump-bottom-btn"`), 楼层头部配套紧凑到底部按钮 (`data-testid="ag-cl-stream-jump-bottom"`) 并复用至悬浮小卡模式, 支持 `> 64px` 显隐、`> 3200px` 长楼层瞬达平滑滚底、纯线条 SVG、`:active` 物理按压缩放与 21 语种完整对齐.
 - 社区讨论左栏头部新增收起按钮 `.ag-cl-collapse-left-btn` (`data-testid="ag-cl-collapse-left-btn"`), 收起后通过 `.ag-cl-hub-grid.is-left-collapsed` 撑满右侧全宽聊天讨论区并持久化至 `ag_cl_left_collapsed_v1`, 右栏主楼与新建页头部按需展示「话题广场」一键展开胶囊 `.ag-cl-expand-left-btn`.
 - 在 `src/renderer/insights-and-views.js` 与 `src/renderer/community-lounge.js` 的独立页隔离规则中隐藏 `[data-testid="toggle-aux-sidebar"]` 等原生顶栏残留按钮并校准 `ag-standalone-titlebar-mask` 右边界, 完整保留系统窗口控制三键, 退出独立页后立即恢复原状, 并新增 `tests/meter-community-collapse-scrollbottom-and-auxhide.test.js` 回归校验.
 
 ### English
+
 - Added the centered floating jump-to-bottom pill (`.ag-cl-jump-bottom-pill`), stream-header compact button (`data-testid="ag-cl-stream-jump-bottom"`), and floating-card jump-to-bottom support in Community Hub with `> 64px` visibility threshold, `> 3200px` fast-forward smooth scroll, pure line-art SVG icons, tactile `:active` scale feedback, and 21-locale translations.
 - Added left topic/PR channel sidebar collapse/expand controls (`.ag-cl-collapse-left-btn` and `.ag-cl-expand-left-btn`) with `ag_cl_left_collapsed_v1` persistence so the right discussion and composer pane expands to full width when collapsed.
 - Hid `[data-testid="toggle-aux-sidebar"]` and adjacent native session titlebar actions on standalone fullpages while preserving `[data-testid="custom-window-controls"]` and clean `ag-standalone-titlebar-mask` alignment, with full regression coverage in `tests/meter-community-collapse-scrollbottom-and-auxhide.test.js`.
@@ -2271,21 +2551,25 @@
 ## v1.1.14 - 2026-12-24
 
 ### 简体中文
+
 - 将左上角顶栏三态深浅切换胶囊 (`#ag-theme-tri-switch-host`) 由 `82x26px` 收窄为 `56x21px` (`TRACK_W=296`, `TRACK_H=112`, `THUMB_W=88`, `THUMB_H=96`, `TRAVEL_PX=192`, `CANVAS_CSS=68`, `ZOOM=0.19`), 调整 `.stop-hints` 内边距 `0 4px` 与 `.anchor` 偏移 `8px` 实现三档中心 (`52 / 148 / 244`) 同心对齐.
 - 在 `src/renderer/main.js` 将挂载 `marginLeft` 收敛为 `0px` 直接复用宿主 `gap-1`, 使胶囊右缘稳停在 `242px` (位于 `256px` 左侧边栏分界线以内 14px), 并新增 `tests/meter-theme-tri-switch-compact-bounds.test.js` 回归校验.
 
 ### English
+
 - Compacted the topbar tri-state theme switch capsule (`#ag-theme-tri-switch-host`) from `82x26px` to `56x21px` (`TRACK_W=296`, `TRACK_H=112`, `THUMB_W=88`, `THUMB_H=96`, `TRAVEL_PX=192`, `CANVAS_CSS=68`, `ZOOM=0.19`) with `0 4px` stop-hint padding and `8px` anchor offsets for concentric three-stop alignment (`52 / 148 / 244`).
 - Changed `marginLeft` to `0px` in `ensureMenuBarThemeSwitch()` (`src/renderer/main.js`) so the capsule rests at `left=186px`, `right=242px` inside the `256px` left sidebar divider, and added `tests/meter-theme-tri-switch-compact-bounds.test.js`.
 
 ## v1.1.13 - 2026-12-24
 
 ### 简体中文
+
 - 恢复顶栏精简/完整切换键 (`#ag-overview-mode-toggle-btn`) `28x28` 正圆中性悬浮底圈、原生深碳圆角胶囊提示与 `scale(0.88)` 物理按压下沉反馈, 并同步补齐 `.panel-mode-switch-btn`、`.ag-ctb-full` 与 `.ag-cp-hdr-switch-btn` 的按压态交互.
 - 合入社区 PR #508 (`@buyaoqifiyiyi`): 在 `lib/custom-generation.js` 中对 `responses` 协议收到 `response.completed` / `response.incomplete` 终态事件并产出末帧后及时结束下游 SSE, 避免上游保活拖尾并保留 Chat Completions 尾部 usage 读取.
 - 将三份 README 贡献者时间轴升级为 5 段 `920x500` 大字号横向滑动画卷（覆盖 43 位外部贡献者与 101 笔已采纳 PR）, 并为 5,000 Star 推球攀登图接入 `generate-star-climb-svg.mjs`、`sync-star-climb-svg.yml` 与独立 `live-assets` 分支实时同步.
 
 ### English
+
 - Restored the `28x28` circular neutral hover ring, body-mounted dark pill tooltip, and `scale(0.88)` physical press depression on `#ag-overview-mode-toggle-btn`, along with matching press feedback across `.panel-mode-switch-btn`, `.ag-ctb-full`, and `.ag-cp-hdr-switch-btn`.
 - Merged community PR #508 (`@buyaoqifiyiyi`): ended downstream SSE streams immediately after `response.completed` / `response.incomplete` terminal events for the `responses` protocol in `lib/custom-generation.js` while preserving cleanup and Chat Completions trailing usage reads.
 - Upgraded README contributors timelines to a 5-segment `920x500` large-font horizontal scroll strip (43 external contributors, 101 merged PRs) and wired live GitHub Star climb SVG sync via `generate-star-climb-svg.mjs`, `sync-star-climb-svg.yml`, and the orphan `live-assets` branch.
@@ -2293,57 +2577,69 @@
 ## v1.1.12 - 2026-12-24
 
 ### 简体中文
+
 - 修复顶部额度条偶发不显示问题 (#507): 新增 O(1) 顶栏自愈函数 `ensureTopbarUsageStripMounted()` 并接入 `flushHostDomMutationCheck` 快慢双路径、`syncRadialOrbVisibility` 全页退出恢复、`renderQuotaBoard` 异步额度回调与 `tick` 巡检, 过滤祖先 `display: none` 隐藏顶栏缓存并支持 `pane-titlebar-toolbar` 延迟按钮水合容器兜底, 同时覆盖 5 槽位胶囊与经典顶栏模式并新增 `tests/meter-issue507-topbar-quota-selfheal.test.js`.
 - 合入社区 PR #506 (关联 #503 / #504): 修复精简模式下打开完整工作台时 `data-panel-docked="true"` 被误移除导致压缩为 416px 窄条的问题, 并在 `tests/meter-workbench-overview-and-perf.test.js` 补齐基于真实 `lib/meter-renderer.js` 的完整 E2E 回归测试. 感谢 @1051784102 反馈与 @Leon40818 贡献.
 
 ### English
+
 - Fixed intermittent missing topbar quota strips (#507): added O(1) `ensureTopbarUsageStripMounted()` across `flushHostDomMutationCheck` fast/slow paths, `syncRadialOrbVisibility` fullpage exit restoration, `renderQuotaBoard` async quota refreshes, and `tick()` sweeps, filtered hidden cached headers with `isTopbarAnchorNodeVisible()`, added a `pane-titlebar-toolbar` container fallback for both capsule and classic topbar styles, and added `tests/meter-issue507-topbar-quota-selfheal.test.js`.
 - Merged community PR #506 (related to #503 / #504): preserved `data-panel-docked="true"` for compact-mode Full Workbench overlays and added built-renderer Chromium E2E coverage in `tests/meter-workbench-overview-and-perf.test.js`. Thanks to @1051784102 and @Leon40818.
 
 ## v1.1.11 - 2026-12-23
 
 ### 简体中文
+
 - 建立 Sidecar 与 `live-host` 双层测试态外部唤起拦截防线 (`isExternalOpenBlockedInTestMode`), 同步加固 `meter-accounts`、`meter-community-submit`、`meter-file-reveal`、`meter-cli-ui`、`meter-cli-launcher`、`meter-main` 与 `ide-bridge` 全部未 mock 外部打开入口及控制字符 URL 校验, 防止自动化测试弹出宿主机浏览器.
 - 新增 `scripts/isolated-env-guard.js` 隔离运行器防环境变量分裂校验器, 并将 `tests/meter-open-external-testmode-guard.test.js`、`tests/meter-lib-external-launch-guards.test.js` 与 `tests/meter-isolated-runner-env-contract.test.js` 注册进 `scripts/run-tests.js`.
 
 ### English
+
 - Added dual-layer test-mode external launch blocking (`isExternalOpenBlockedInTestMode`) in `lib/live-host.js` and `sidecars/panel/main.mjs`, hardened all remaining external browser/file/terminal launch paths and control-character URL validation across `meter-accounts`, `meter-community-submit`, `meter-file-reveal`, `meter-cli-ui`, `meter-cli-launcher`, `meter-main`, and `ide-bridge`, and eliminated accidental browser popups during automated tests.
 - Added the `scripts/isolated-env-guard.js` split-brain environment contract validator and registered `tests/meter-open-external-testmode-guard.test.js`, `tests/meter-lib-external-launch-guards.test.js`, and `tests/meter-isolated-runner-env-contract.test.js` in `scripts/run-tests.js`.
 
 ## v1.1.10 - 2026-12-23
 
 ### 简体中文
+
 - 修复 Electron Preload 隔离世界与 Sidecar CDP 主世界因 `window` 隔离但共享 `document` 导致的双实例 60fps 乒乓互删左侧栏按钮问题. 在 `src/renderer/main.js` 落地跨 JS 世界 DOM 事件单例互斥协议 (`ag-context-meter:cross-world-supersede`), 在 `src/renderer/community-lounge.js` 与 `src/renderer/insights-and-views.js` 实现同 ID 健康在位按钮无损收编与捕获阶段点击接管 (即时兼容未重启的旧版 Preload 窗口), 并在 `lib/live-host.js` 的 `inspectPageInjectionState` 中识别共享 DOM 的 Preload 版本号以杜绝同版本重复注入, 同步在 `tests/meter-v119-sidebar-community-mount-selfheal.test.js` 补齐 600ms 零互删与跨世界停机真浏览器回归测试.
 
 ### English
+
 - Resolved the 60fps cross-world ping-pong removal loop between Electron Preload (Isolated World) and Sidecar CDP (Main World) instances competing over left sidebar buttons. Added the `ag-context-meter:cross-world-supersede` DOM singleton handshake in `src/renderer/main.js`, lossless in-place adoption with capture-phase click takeover in `src/renderer/community-lounge.js` and `src/renderer/insights-and-views.js` for un-restarted legacy Preload windows, and shared-DOM Preload version detection in `lib/live-host.js` (`inspectPageInjectionState`), backed by new real-browser cross-world zero-removal regression tests.
 
 ## v1.1.9 - 2026-12-23
 
 ### 简体中文
+
 - 修复左侧栏「社区讨论」(`#ag-sidebar-community-btn`) 与「上下文汇总」(`#ag-sidebar-insights-btn`) 在 `Ctrl+R` 刷新、精简模式 (`displayMode === 'compact'`)、原生插件 `#sidebar-plugin-nav-items` 二次 reconcile 及整棵 `.bg-sidebar` 容器替换时的偶发漏挂与延迟挂载问题. 新增 O(1) 零回流 `ensureSidebarCustomNavEntriesMounted()` 巡检、文档级冷启动/整栏替换引导观察器、`subtree: true` 监测及四场景真浏览器自愈回归测试 `tests/meter-v119-sidebar-community-mount-selfheal.test.js`.
 
 ### English
+
 - Eliminated intermittent missing or delayed left sidebar mounts for Community Hub (`#ag-sidebar-community-btn`) and Context Summary (`#ag-sidebar-insights-btn`) across `Ctrl+R` reloads, Compact Mode, native `#sidebar-plugin-nav-items` reconcile passes, and full `.bg-sidebar` DOM replacements. Added O(1) zero-reflow `ensureSidebarCustomNavEntriesMounted()` checks, document-level boot/detach observers, `subtree: true` sidebar observation, and the 4-scenario real-browser test `tests/meter-v119-sidebar-community-mount-selfheal.test.js`.
 
 ## v1.1.8 - 2026-12-23
 
 ### 简体中文
+
 - 合入社区 PR #504 (Closes #503): 将完整工作台顶部 01 概览卡默认最小高度展开至 `254 / 258 / 260 px` 实现 12 格 KPI 与迷你折线 0 裁切, 新增按 `(ledgerSig, dataRev)` 共享的 12 卡数据归一化与画布几何缓存、首帧 3 卡渐进分帧挂载、纯几何 `resize` 直通与防回弹、`resumeVisible()` 隐藏期恢复以及 `< 140ms` 高频亮暗主题连切单次尾帧 `rAF` 合并重绘.
 - 合入社区 PR #505: 在原生 Sidecar 单次 CDP 探活中附带校验运行时汉化存活态与配置签名, 修复顶层页面冷启动 `non_host_page` 被内置 iframe 掩盖的问题, 实现原地刷新、冷启动竞态与内置 `plugin://` 子框架的自动汉化自愈恢复, 同时完整保留 `v1.1.7` 冷启动防双反代抢绑护栏. 感谢 @Leon40818 与 @ruohaoli63 贡献.
 
 ### English
+
 - Merged community PR #504 (Closes #503): expanded Full Workbench 01 Overview KPI card default height to `254 / 258 / 260 px` for zero clipping, added shared `(ledgerSig, dataRev)` 12-card data and canvas geometry caching, progressive 3-card first-frame mounting, pure geometry `resize` bypass with anti-snapback, `resumeVisible()` hidden-period catch-up, and coalesced `< 140ms` rapid light/dark theme burst redraws.
 - Merged community PR #505: piggybacked runtime localization liveness and config signature checks onto single-eval Sidecar CDP probes, prevented builtin iframes from masking `non_host_page` cold-boot pages, and self-healed CDP runtime localization across reloads, cold-boot races, and builtin `plugin://` subframes while preserving all `v1.1.7` cold-boot anti-hijack proxy guards. Thanks to @Leon40818 and @ruohaoli63.
 
 ## v1.1.7 - 2026-12-23
 
 ### 简体中文
+
 - 修复冷启动 CloudCode 双反代抢绑打断首屏 `get_auth_status` 跳回 `/onboarding` 问题, 静态挂载时仅内存同步规则不发冗余 `SetCloudCodeURL` RPC, Sidecar / `live-host` 自动礼让宿主 `--cloud_code_endpoint` 本地反代, 并同步双写 `~/.gemini/antigravity/antigravity-unified-session` 槽位标志.
 - 根治全窗口动态光学背景激活期间滚动左侧会话列表导致的已置顶会话标题与时间重影问题 (#500), 将左侧栏毛玻璃抽离至 `::before` 独立背板、保护吸顶分组头遮蔽底色、屏蔽全窗口沉浸期滚动 `mask-image` 通道并清理静止态冗余 GPU 合成层.
 - 合入社区 PR #502 (Closes #501) 修复输入草稿跨项目与首轮发送幽灵恢复条, 建立权威项目作用域解析、Turn-1 防回写确认窗、15 秒首轮对齐及同编辑器跨项目草稿与附件迁移. 感谢 @TimeseekerKK 与 @Leon40818 反馈及贡献.
 
 ### English
+
 - Prevented cold-boot dual CloudCode proxy hijacks from canceling initial `get_auth_status` requests (`syncLs: false` memory override sync when statically attached, Sidecar/`live-host` yield to host `--cloud_code_endpoint`, and Hub `antigravity-unified-session` flag sync).
 - Fixed pinned sidebar conversation title and timestamp ghosting while scrolling under full-window dynamic backgrounds (#500) by moving sidebar frosted glass to an isolated `::before` backdrop, preserving sticky section-header opacity, clearing full-immersive scroller `mask-image`, and trimming idle GPU layers.
 - Merged community PR #502 (Closes #501) fixing Composer draft cross-project ghost banners and Turn-1 send races with authoritative scope resolution, async clear protection, 15s first-turn reconciliation, and text/attachment retarget migration. Thanks to @TimeseekerKK and @Leon40818.
@@ -2351,22 +2647,27 @@
 ## v1.1.6 - 2026-12-23
 
 ### 简体中文
+
 - 修复「社区讨论」创建 Issue / PR 后在左栏闪现消失并被切回置顶 `#161` 的同步竞态问题. 后端在 REST API 与 `gh-cli` 双通道新增 `upsertCreatedThreadIntoSnapshots` 写穿内存与磁盘快照并返回归一化 `thread`/`author`/`body`, 将 `computeSafeSinceIso` 回退余量扩大至 `60s`; 前端引入 3 分钟 `recentlyCreatedThreads` 保活合并池、创建后自动放行筛选与搜索框、定位新帖并自动聚焦右侧底部回复框直接开聊, 并将后台核对延后 `2500ms`. 同步新增 `tests/meter-community-create-optimistic-pin.test.js` 后端与真 Chromium E2E 回归测试.
 
 ### English
+
 - Fixed the Community Hub sync race where newly created Issues and PRs flickered out of the left list and jumped back to pinned `#161`. Added backend `upsertCreatedThreadIntoSnapshots` write-through across REST API and `gh-cli` channels with normalized `thread`/`author`/`body` payloads and a `60s` `computeSafeSinceIso` lookback; added a 3-minute client `recentlyCreatedThreads` merge pool, filter/search reset, direct thread focus into the reply composer, and a `2500ms` deferred background sync, verified by `tests/meter-community-create-optimistic-pin.test.js`.
 
 ## v1.1.5 - 2026-12-23
 
 ### 简体中文
+
 - 合入社区 PR #496 (Closes #495), 修复 Antigravity 2.43+ 单张上传图片发送后灯箱先显示低清模糊缩略图再变高清的问题. 过滤与 `displaySrc` 一致的降级 Fiber URL 防止短路 Layer 1, 新增有界跨发送 LRU 映射 `thumbHdStore` (`24` 条 / `48 MiB`) 与候选优先级, 将 Fiber 遍历深度提升至 `28`, 支持非零 `byteOffset` `Uint8Array` 切片、`Wwd` `props.media[index]` 索引与 `button[aria-label]` 文件名提示, 并完整保留用户上传视频灯箱直览能力 (#478). 感谢 @Leon40818 贡献.
 
 ### English
+
 - Merged community PR #496 (Closes #495) fixing single uploaded image Lightbox thumbnail fallback after send on Antigravity 2.43+. Filtered degraded Fiber URLs matching `displaySrc` to prevent Layer 1 short-circuiting, added a bounded cross-send LRU `thumbHdStore` (`24` entries / `48 MiB`) with candidate priority, raised Fiber depth to `28` with non-zero `byteOffset` `Uint8Array` slicing, `Wwd` `props.media[index]`, and `button[aria-label]` filename hints, while preserving inline user-uploaded video Lightbox previews (#478). Thanks to @Leon40818 for contributing.
 
 ## v1.1.4 - 2026-12-23
 
 ### 简体中文
+
 - 合入社区 PR #454 (#449) 并将完整工作台 (Packs A-D)、精简右侧面板与所有浮层统一接入宿主主题配色引擎, 同步对齐 `readHostThemeConfigAsync` 的 `themeFilesSig` 缓存签名, 并修正创始流光金浅色模式全场景 WCAG AA+ 文字对比度 (#463).
 - 修复 OpenAI Responses 协议长思考与工具回合未转发推理流及无 SSE 保活导致 300s 499 超时问题 (#489), 新增 `15s` SSE `: keepalive` 心跳; 同步优化 `scripts/build-renderer.js` 将 VS Code IDE 精简包压至约 `7.03 MiB`.
 - 合入社区 PR #483 (#480) 重构图文辅助讲解 Python 探测与 PEP 668 隔离受管 venv 及 `uv pip` / `ensurepip` 多安装器分流; 合入 PR #478 (#475) 支持文件灯箱直览用户上传视频附件; 合入 PR #494 (#493) 修复嵌套代码块折叠 AND 门锁死与假折叠条.
@@ -2374,6 +2675,7 @@
 - 合入 PR #492 (#491) 与 PR #477 (#474) 在完整工作台保留会话顶栏与四视角浮条、守卫主输入框最小高度并释放残留 `inert`; 合入 PR #479 (#476) 并根治 #490, 全量加固 0x0 透明 Portal 外壳、macOS 标题栏避让与 FSP 四套 Pack 悬浮提示 `[hidden]` 默认隐藏.
 
 ### English
+
 - Merged PR #454 (#449) unifying Full Workbench (Packs A-D), Compact Pane, and overlay theming across all built-in and external JSONC themes with `themeFilesSig` L3 cache alignment, plus WCAG AA+ light-mode Founder Gold typography contrast fixes (#463).
 - Fixed OpenAI Responses streaming reasoning deltas and added 15s SSE `: keepalive` heartbeats to prevent 300s 499 timeouts (#489), while tightening IDE slim bundle builds in `scripts/build-renderer.js` to ~`7.03 MiB`.
 - Merged PR #483 (#480) for PEP 668 plugin-managed isolated Visual Explain venvs and `uv pip`/`ensurepip` routing, PR #478 (#475) for inline user-uploaded video Lightbox previews, and PR #494 (#493) for nested `<pre>` code-block collapse isolation.
@@ -2383,6 +2685,7 @@
 ## v1.1.3 - 2026-12-23
 
 ### 简体中文
+
 - 全链路交互响应速度重构. 21 国矢量国旗 3D 滚轮改为单击任意语种一步确认并丝滑收起, 面板语言切换采用可见优先与隐藏面板惰性分片刷新并移除冗余全量账本重算, 首帧反馈压至约 `14ms` 单帧内.
 - 全插件设置开关、分段器与下拉菜单实现点击当帧乐观反馈、节点池复用与失败精准回滚. 主进程与桥接层新增 `savePluginSettingsAsync` / `safeWriteJsonAsync` 异步微批合并落盘, 消除同步文件锁阻塞.
 - 全局常驻 `MutationObserver` 补齐插件自有节点短路过滤、单帧合批与先读后写两阶段调度, 消除写后自激与强制同步回流. 顶栏精简与完整切换键全状态保持零颜色变化.
@@ -2390,6 +2693,7 @@
 - 全项目面板接入滚动锚点保位防跳回顶部守卫, 繁體中文更新为 HK 紫荆旗, 切号菜单语言行恢复纯文字, 并完整适配 Antigravity `2.43.0`.
 
 ### English
+
 - Full-plugin interaction latency overhaul: one-click confirmation on the 21-flag 3D language wheel, visible-first + lazy-sliced `applyPanelLanguage` (~`14ms` single-frame feedback without redundant 365-day ledger recalculation), optimistic single-frame switches/dropdowns with failure rollback, and non-blocking coalesced `savePluginSettingsAsync` / `safeWriteJsonAsync` persistence.
 - Hardened persistent `MutationObserver` modules with plugin-subtree O(1) filtering, rAF batching, and read-then-write phase separation to prevent self-trigger storms and forced reflows; locked Compact/Full mode toggle buttons to zero color tint across all states.
 - Shipped the standalone left-sidebar full-repo GitHub Issues & PRs Community Hub aligned to the native host background palette (title-only 1-second Issue creation, `0.5x`–`2.0x` danmaku, inline GFM images/GIFs with Lightbox, vector reactions), global scroll-anchor preservation, HK Bauhinia vector flag for `zh-TW`, text-only account language row, and Antigravity `2.43.0` compatibility.
@@ -2397,14 +2701,17 @@
 ## v1.1.2 - 2026-12-23
 
 ### 简体中文
+
 - 修复「侧栏救援」快捷入口设置在「左侧会话栏」(`sidebar-panel-bar`) 时图标靠最左、文字偏居中的间距错位问题 (#471). 统一左侧会话栏与左侧主导航两处入口采用 `flex-start` 左对齐、紧凑 `6px`–`14px` 图标文字间距与不拉伸标签, 排除居中「新建会话」胶囊采样并同步深浅双主题文字色与图标纵轴对齐. 感谢 @TimeseekerKK 反馈.
 
 ### English
+
 - Fixed the left-sidebar Panel Rescue shortcut icon-to-label spacing misalignment in `sidebar-panel-bar` mode (#471), unifying `flex-start` alignment, compact `6px`–`14px` icon-to-label spacing, centered New Chat capsule exclusion, horizontal icon alignment, and instant dark/light theme color parity. Thanks to @TimeseekerKK for reporting.
 
 ## v1.1.1 - 2026-12-22
 
 ### 简体中文
+
 - 模型额度看板 `#panel-quota` 升级为默认屏幕居中、可拖拽移动、右下角自由缩放且外部打字常驻不误关的独立悬浮窗口, 其余下拉面板紧贴顶栏底边对齐零浮空.
 - 重写「最近的套餐用量 & 重置历史记录」为 100% 底层真实 SQLite `quota_boundary_snapshots` 原生采样链路 (覆盖 `weekly` 与 `5h`), 彻底废除估算蓝柱与假重置线, 并修复右上角刷新数据双转圈与实时配额联动刷新.
 - 为全项目分段滑块与页面按钮补齐 `!important` 宿主样式隔离、激活底块对比度与延迟挂载自动同步; 完整切精简自动关闭右侧辅助边栏零留白、可靠展开概览面板并彻底去除模式切换键蓝底.
@@ -2414,6 +2721,7 @@
 - 合入社区 PR #466 修复原生插件模式在线更新状态与热重载交接, 合入社区 PR #469 (#468) 修复多轮发送草稿漏清与超限附件拒收误弹恢复条. 感谢 @Blackwatch927 与 @Leon40818 贡献.
 
 ### English
+
 - Upgraded `#panel-quota` into a centered, draggable, resizable floating Model Quota window that stays open while typing in chat, and aligned all remaining dropdown popovers flush to the host top bar.
 - Rewrote recent plan usage and reset history to read strictly from underlying SQLite `quota_boundary_snapshots` (`weekly` and `5h`), retiring synthetic estimates and fixing the double refresh spinner with live quota sync.
 - Added `!important` host CSS immunity, active-pill contrast, and deferred mount sync to all segmented sliders and action buttons; auto-closed the right auxiliary sidebar on Full-to-Compact switch with zero gap, reliable Overview reveal, and zero blue toggle tint.
@@ -2425,6 +2733,7 @@
 ## v1.1.0 - 2026-12-22
 
 ### 简体中文
+
 - 精简切完整模式无条件直接打开并嵌入右侧边栏, 彻底消除覆盖主对话文字的临时浮窗, 并与原生 `[data-testid="overview-panel"]` 平滑协同.
 - 修复设置侧栏 `Context Viewer` 分组小标题字号偏大变亮白问题, 全插件字体栈与字重阶梯实时同步并对齐原生客户端, 同时修正设置侧栏 `"System"` 分组译名为 `"系统"`.
 - 全项目所有连续拖动拉杆滑块 `<input type="range">` 接入纯 GPU 悬停微弹放大发光环与纯数学 `--ag-range-pct` 填充轨道动态追踪, 主对话顶部四视图切换栏与设置页导航栏接入指针悬停磁吸追随与 `130ms` 无感保活切页动效.
@@ -2434,6 +2743,7 @@
 - 恢复输入框流光关闭时状态栏空闲圆点共用的 30 秒休眠定时器, 优化总览/趋势卡画布批量读写消除拖拽同步回流, 并修复下一句多行预测首次同步撑高偏矮裁切问题.
 
 ### English
+
 - Made Compact-to-Full switching unconditionally dock and open directly in the right `aux` sidebar, eliminating the legacy fallback overlay over chat text while coordinating with `[data-testid="overview-panel"]`.
 - Fixed the oversized bright-white `Context Viewer` section header in the host settings sidebar, aligned plugin font stacks and weights to live `--ag-host-font-family`, and corrected the `"System"` sidebar label in Simplified Chinese.
 - Added pure-GPU hover glow dynamics (`scale(1.18)`) and zero-reflow `--ag-range-pct` track tracking to all `<input type="range">` sliders, plus magnetic pointer hover and `130ms` keep-alive transitions for four-view and settings navigation.
@@ -2445,6 +2755,7 @@
 ## v1.0.99 - 2026-12-22
 
 ### 简体中文
+
 - 右侧完整面板顶栏单排融合与并排主对话四视图条防越界, 精简切完整改为单次挂载、屏外卡片 `content-visibility: auto` 与 120ms 纯 GPU 过渡, 消除回退浮窗遮挡聊天区并统一右上角纯双线性图标.
 - 新增插件内直接撰写 Issue / PR 工作台, 支持 `gh auth login --web` 与纯 Node GitHub OAuth Device Flow 浏览器免密一键验证直发, 底部提供应用内直发、携带正文跳 GitHub 网页及前往 X (`@nan_elvis`) 三渠道入口.
 - 全项目滑块接入指针悬停 GPU 磁吸追随并去除高频容器冗余大面积毛玻璃, 个人主页 7 大页签升级为常驻外壳 + DOM 保活池 + 账本 Memo 缓存与 135ms 方向感知微滑入切换.
@@ -2452,6 +2763,7 @@
 - 修复 Windows 快捷方式 COM 返回 `",0"` 导致 `Antigravity.lnk` 回退为 `wscript.exe` 图标的问题并自动自愈历史记录; 优化 IDE 精简包体积与 Windows 测试运行器兼容.
 
 ### English
+
 - Unified the full-panel right sidebar top bar into a single `nowrap` row, clamped split-pane four-view strips to the chat column width, and switched Compact/Full mode toggles to single-mount attachment with offscreen `content-visibility: auto`, 120ms GPU opacity fade, and a neutral dual-line icon.
 - Added an in-app Issue/PR composer with dual-engine passwordless GitHub browser auth (`gh auth login --web` and pure Node OAuth Device Flow) plus three submission channels (in-app submit, prefilled GitHub Web, and X `@nan_elvis`).
 - Added global GPU magnetic hover sliders across segmented controls, removed heavy redundant blur layers on high-frequency surfaces, and rebuilt the 7 profile tabs with a persistent DOM keep-alive pool, memoized ledger cache, and 135ms directional transitions.
@@ -2461,6 +2773,7 @@
 ## v1.0.98 - 2026-12-22
 
 ### 简体中文
+
 - 优化顶栏精简/完整模式切换为无染色纯图标并启用 `<25ms` 乐观秒切, 同时新增 Rust `acv-native session-digest` 高速流式会话扫描与 LRU 缓存（自动回退 JS 实现）.
 - 新增插件内「提意见 Issue / 加功能 PR」快速直达入口, 支持自动附带版本与运行环境信息及一键复制 AI 协作提示词, 覆盖 21 国语言.
 - 新增 Windows `app.asar` 锁定时的退出延迟原子热更能力 (#443, #444).
@@ -2469,6 +2782,7 @@
 - 优化工作台密集压缩标签防重叠与窄浮窗边界裁切 (#451, #455), 修复经典热力图跨年与 RTL 月轴及折线悬停追随 (#452, #456), 并升级周额度跨重置隔离与 SQLite v3 幂等自愈 (#453, #457).
 
 ### English
+
 - Replaced the topbar Compact/Full toggle with a neutral dual-state icon and optimistic `<25ms` switching, and added the Rust `acv-native session-digest` streaming scanner with LRU cache and automatic JS fallback.
 - Added in-app Quick Issue and PR contribution portals across compact, panel, and settings views with prefilled runtime diagnostics and 21-language coverage.
 - Added deferred atomic Windows ASAR update staging on client exit when `app.asar` is locked (#443, #444).
@@ -2479,22 +2793,27 @@
 ## v1.0.97 - 2026-12-22
 
 ### 简体中文
+
 - 更新 21 国语言 `README` 桌面客户端实机界面演示图集并优化顶栏与外观面板交互细节.
 
 ### English
+
 - Updated `README` live desktop client screenshots across all 21 locales and refined header and appearance panel interaction details.
 
 ## v1.0.96 - 2026-12-22
 
 ### 简体中文
+
 - 优化面板顶栏与外观主题细节, 新增 24K 流光黑金配色与输入框流光联动预设及一处 5K 里程碑纪念彩蛋.
 
 ### English
+
 - Refined panel header and appearance theme details, adding a 24K gilded accent preset synced with composer glow alongside a hidden 5K milestone Easter egg.
 
 ## v1.0.95 - 2026-12-22
 
 ### 简体中文
+
 - 优化紧凑横向胶囊筛选条交互、会话视图浮块避让与暖浅色主题色度识别 (#422, #423). 为 8 处紧凑横向筛选条引入独立底槽 4px 细滚动条与鼠标滚轮横滑支持, 支持会话内检视浮块自动避让 `Ctrl+F` 查找栏, 并优化顶栏主题切换性能. 感谢 @Leon40818 贡献.
 - 新增本地文件安全分级打开、侧栏一键救援、工作区文件树三态右键菜单与大体积本地 HTML 流式预览页签 (#424, #425). 支持普通文档原生透传、脚本纯文本安全查看与可执行程序定位防护, 新增 `meter-workspace-fs.js` 工作区文件树管理及受控回环沙箱 HTML 预览页签（内置敏感目录与凭据后缀隔离防护）. 感谢 @Leon40818 贡献.
 - 新增对话输入框未发送草稿与附件可选本地暂存恢复及分级动画提示气泡 (#426, #427). 默认保持关闭以保护隐私, 开启后支持自定义保存间隔、保留天数、容量上限与原生目录迁移, 并在切换会话或客户端重启后提供轻量横幅一键恢复文字与附件. 感谢 @Leon40818 贡献.
@@ -2502,6 +2821,7 @@
 - 新增可逆的「图文辅助讲解」提示词规则引导与本机 Python 虚拟环境优先探测及白名单一键装包面板 (#430, #431). 支持在 `~/.gemini/GEMINI.md` 受控起止标记内无损启停图文讲解引导, 自动优先发现 `VIRTUAL_ENV`、`uv`、`.venv`、Poetry、pyenv 与 Conda 环境并提供 4 项绘图依赖白名单安装及开发者零体积测试样本生成器. 感谢 @Leon40818 贡献.
 
 ### English
+
 - Improved compact horizontal filter strips with 4px bottom-gutter scrollbars and mouse-wheel horizontal scrolling, added automatic `Ctrl+F` find-bar avoidance for session view tabs, and refined warm-light theme chroma detection and topbar theme-switch performance (#422, #423). Thanks to @Leon40818 for contributing.
 - Added tiered safe local file opening, native-parity sidebar rescue, three-context workspace file-tree menus, and streaming loopback HTML preview tabs with sensitive-file isolation while preserving native PDF/Markdown previews (#424, #425). Thanks to @Leon40818 for contributing.
 - Added opt-in local persistence and one-click recovery for unsent chat composer drafts and attachments (disabled by default for privacy) with custom folder migration and tiered animated toast notifications (#426, #427). Thanks to @Leon40818 for contributing.
@@ -2511,39 +2831,47 @@
 ## v1.0.94 - 2026-12-22
 
 ### 简体中文
+
 - 修复原生插件在线更新过程中因提前写入 `plugin.json` 触发宿主同秒热重启旧 Sidecar 进程而导致大文件拷贝中断、残留零字节 `.ag-plug-*.tmp` 临时文件、Windows 进程文件锁冲突以及前后端多版本文件混用却仍提示已是最新版本的问题 (#435). 升级 `native-plugin-installer.js` 为两阶段压轴原子落盘与 `fsync` 物理刷盘（确保 `meter-renderer.js` 等全部业务模块先于宿主热重载触发清单完成写入且 `plugin.json` 压轴提交）, 新增 Windows 锁定文件同目录改名退避（`.ag-old-*.bak`）与残留清扫, 并在 `inspectNativePluginIntegrity`、`checkUpdateAsync` 与 `applyUpdateAsync` 中加入跨版本文件混用自检与同版本一键覆盖自愈通道. 感谢 @TimeseekerKK 与 @jasonslg 反馈.
 - 新增原生插件模式（`native-plugin`）对 Antigravity 2.x WSL2 远程模式的跨系统自动桥接支持 (#224). 在 WSL2 内运行插件 Sidecar 时自动探测并桥接 Windows 宿主侧已有的 `%LOCALAPPDATA%\AntigravityContextMeter`（共享历史额度账本、多账号列表与插件设置）及 `%APPDATA%\Antigravity` 宿主配置, 兼容自定义挂载盘与环境变量覆盖, 并补充 `install-plugin.sh` 检测提示与中英 `README` 指引. 感谢 @msz20010907 建议.
 
 ### English
+
 - Fixed native-plugin online updates getting interrupted mid-copy when writing `plugin.json` early triggered an immediate host Sidecar restart, as well as Windows file-lock errors and mixed-version directories falsely reporting as up to date (#435). Switched `native-plugin-installer.js` to two-phase `fsync` staging so all runtime and renderer payloads settle before committing host reload triggers (`plugin.json` last), added Windows rename-aside (`.ag-old-*.bak`) lock handling and orphan `.ag-plug-*.tmp` cleanup, and enabled `inspectNativePluginIntegrity` with same-version repair installs in `checkUpdateAsync` and `applyUpdateAsync`. Thanks to @TimeseekerKK and @jasonslg for reporting.
 - Added automatic Windows-to-WSL2 host bridge support for `native-plugin` mode in Antigravity 2.x WSL2 remote workspaces (#224). Automatically bridges existing Windows `%LOCALAPPDATA%\AntigravityContextMeter` quota ledgers, account lists, and `%APPDATA%\Antigravity` host data when running inside WSL2, alongside `install-plugin.sh` detection hints and bilingual `README` documentation. Thanks to @msz20010907 for suggesting.
 
 ## v1.0.93 - 2026-12-21
 
 ### 简体中文
+
 - 修复开启「动态光学背景」后在对话输入框输入 `@` 或 `/` 不显示自动补全弹窗的问题 (#433). 移除 `dynamic-bg.js` 对输入框容器施加的 `overflow: hidden` 裁切覆盖并保持 `overflow: visible`, 保障 Antigravity 2.42 挂载在输入框内部向上溢出的 `[data-mention-menu]` 引用与斜杠命令浮层在深浅双主题下正常弹出且不被透明化或遮挡. 感谢 @linbainian 反馈.
 
 ### English
+
 - Fixed `@` mention and `/` slash-command autocomplete popups failing to appear inside the chat composer when Dynamic Optical Background is enabled (#433). Replaced `overflow: hidden` overrides on composer containers in `dynamic-bg.js` with `overflow: visible` and excluded `[data-mention-menu]` listboxes from inner-surface clearing so upward-overflowing autocomplete menus render properly in both dark and light themes. Thanks to @linbainian for reporting.
 
 ## v1.0.92 - 2026-12-21
 
 ### 简体中文
+
 - 修复接入外部模型后打开模型选择菜单时外部模型偶发消失无法选择的问题 (#161). 在 `cloudcode-proxy.js` 绑定本地反代后主动调用 `GetUserStatus({ forceRefresh: true })` 刷新宿主模型配置缓存, 为已启用外部模型的场景豁免上游瞬时超时自动停用与预探测阻断, 新增 `ensureLanguageServerBound` 在切换账号或语言服务重启换端口后自动重绑反代, 并在 `model-icons.js` 适配 Antigravity 2.42 `model-selector-panel` 容器及打开菜单缺失外部模型时的单次自动刷新自愈. 感谢 @QQQtsamle 反馈.
 - 新增中英双语社区参与共建与 PR 准入指南 [`CONTRIBUTING.md`](../CONTRIBUTING.md) 并升级 PR 提交模板与中英 `README` 共建入口. 明确无门槛欢迎用户提交 Issue 反馈与建议, 同时规范 `Draft` 至 `Ready for review` 评审节奏、源码与构建产物分工以及自动化测试、21 国多语言、主题对比度、后台性能与隐私脱敏六项合入准入标准.
 
 ### English
+
 - Fixed external models intermittently disappearing from the native model selector menu after configuration (#161). Triggered `GetUserStatus({ forceRefresh: true })` immediately upon binding the local `cloudcode-proxy` to refresh cached model configs, exempted active external-model setups from transient upstream auto-disable and boot-probe blocking, added `ensureLanguageServerBound` to automatically rebind across account switches or Language Server port changes, and updated `model-icons.js` for Antigravity 2.42 `model-selector-panel` containers with single-shot auto-refresh self-healing when custom models are missing on menu open. Thanks to @QQQtsamle for reporting.
 - Added the bilingual [`CONTRIBUTING.md`](../CONTRIBUTING.md) guide alongside an updated Pull Request template and `README` Contributing section, welcoming community bug reports and feature ideas while documenting the `Draft` -> `Ready for review` workflow and six engineering merge criteria.
 
 ## v1.0.91 - 2026-12-21
 
 ### 简体中文
+
 - 修复同周期上游配额快照微幅回弹导致的周与 5H 额度账本假跨重置虚高及每日对比棘轮复计问题 (#419, #420). 在 `meter-quota-ledger.js`、`meter-task-quota.js` 与 `daily-usage-compare.js` 中引入 v2 同周期低水位追踪 (`cycle_min_fraction` / `cycle_min_ts_ms`) 与 5 分钟同 `resetAtMs` 重置临界滞后保护, 严格区分真实重置、`>5pp` 合法恢复与 `<=5pp` 多副本抖动回弹, 并将整周等效 Token 容量估算升级为同周期单调上包络端点对齐以消除分母重复计费低估. 感谢 @Leon40818 贡献.
 - 新增旧版 v1 配额槽位账本与 `daily_usage_compare_v1.json` 基于原始边界快照的受控幂等自愈闭环 (#419, #420). 支持在查询、导出与首次写同步时自动从 `quota_boundary_snapshots` 校准历史虚高记录并原子升级至 `accountingVersion: 2`, 严格遵守 14 天保留窗口、头尾 30 分钟截断守卫与防旧日复活约束.
 - 修复 52 周经典热力图跨年首月不足 3 列时吞掉次月坐标标签的问题 (#419, #420). 在完整与精简热力图中自动跳过过窄的首列残留月标签, 确保跨年窗口完整显示 `1月` 至 `12月` 全部月份坐标且零重叠.
 
 ### English
+
 - Fixed weekly and 5H quota ledger false-reset inflation and daily-comparison ratchet double-counting caused by same-cycle upstream fraction rebounds (#419, #420). Introduced v2 same-cycle low-watermark tracking (`cycle_min_fraction` / `cycle_min_ts_ms`) and 5-minute rollover-lag guards across `meter-quota-ledger.js`, `meter-task-quota.js`, and `daily-usage-compare.js`, strictly distinguishing real cycle resets and `>5pp` recoveries from `<=5pp` replica oscillations while aligning weekly equivalent token capacity estimates to the same-cycle upper monotonic envelope. Thanks to @Leon40818.
 - Added idempotent v1-to-v2 self-healing reconciliation for legacy SQLite quota slots and `daily_usage_compare_v1.json` backed by raw `quota_boundary_snapshots` (#419, #420), honoring the 14-day retention window, 30-minute head/tail truncation guards, and zero stale-day resurrection.
 - Fixed the 52-week classic heatmap month axis skipping the first full month (e.g., missing January) when the leading partial month spans fewer than 3 columns across both full and compact views (#419, #420).
@@ -2551,12 +2879,14 @@
 ## v1.0.90 - 2026-12-21
 
 ### 简体中文
+
 - 提速压缩后上下文重水合与自动守护引擎的文件元数据缓存及免无变重写. 为 `meter-rehydrate.js` 的转录日志与检查点读取建立按 `(mtimeMs, size)` 校验的有界 LRU 缓存以消除高频钩子重复解析开销, 并为 `meter-autoguard.js` 守护状态快照接入相同内容免磁盘重写快速路径与超龄 `.tmp` 回收.
 - 优化开机自启探测短周期记忆化与任务级配额快照免无变落盘. 为 `autostart.js` 跨平台启动项状态查询建立短时 TTL 记忆化缓存并在启用或关闭变更后即时失效, 统一补齐 Windows 后台子进程隐藏与超时守卫, 同时将 `meter-task-quota.js` 配额记录持久化升级为未变化零重写模式以降低固态硬盘写放大.
 - 加固 CLI 伴随守护死进程注册表自动回收与适配器尾部流式扫描. 为 `meter-cli-companion.js` 活跃会话进程注册表补充存活探测与已退出死 PID 自动垃圾回收防止长期运行条目累积, 并优化 `meter-cli-adapter.js` 日志尾部窗口读取与后台子进程 `windowsHide` 保护.
 - 新增 99 进位版本引擎、四处清单同构与渲染构建管线全链路发布契约门禁. 锁定 `1.0.99 -> 1.1.0` 进位算术与标准 SemVer 双向兼容边界, 并自动校验主包、原生插件包、VS Code 扩展包与模块回退版本号同构及多语言字典完整性.
 
 ### English
+
 - Accelerated post-compaction context rehydration and auto-guard persistence. Added `(mtimeMs, size)`-validated bounded LRU metadata caching to `meter-rehydrate.js` transcript/checkpoint readers and wired `meter-autoguard.js` state persistence to unchanged-content write skipping with stale `.tmp` cleanup.
 - Added short-TTL memoization with write-through invalidation and `windowsHide: true` subprocess timeout guards to `autostart.js`, while upgrading `meter-task-quota.js` snapshot persistence to skip redundant disk rewrites when serialized state is unchanged.
 - Hardened `meter-cli-companion.js` with automatic dead-PID garbage collection across the companion process registry and optimized bounded tail scanning and `windowsHide: true` process hygiene in `meter-cli-adapter.js`.
@@ -2565,11 +2895,13 @@
 ## v1.0.89 - 2026-12-21
 
 ### 简体中文
+
 - 优化顶栏状态胶囊的紧凑快照签名短路与后台隐藏态静默合并. 对会话标识、运行态、百分比文案、档位色调、折叠形态、明暗主题、语种与动效偏好建立紧凑签名以在无变化轮询期间实现 O1 零 DOM 重写, 并在窗口隐藏态静默合并更新补丁与取消在途动画帧直至恢复可见时自动单次补刷.
 - 升级跨会话全局洞察大盘的快照记忆化与已展开档案卡片保状态脏检查. 对日消耗聚合与高频榜快照建立数据源签名记忆化, 并在渲染入口增加顶层脏检查与后台隐藏态休眠唤醒机制, 无变化轮询期间跳过整块大盘重建以完整保留用户已展开的会话档案卡片状态.
 - 提速脉冲趋势火花线投影的有界 LRU 记忆化缓存. 基于点集与画布几何紧凑签名为 `projectTrendSparklinePoints` 建立容量 32 的有界 LRU 投影缓存并返回冻结坐标与路径结果, 消除悬停擦洗与无新轮次轮询期间对百轮 SVG 路径字符串的重复计算.
 
 ### English
+
 - Added compact snapshot-signature `O(1)` dirty-checking and hidden-tab patch coalescing to `status-pill.js`, skipping redundant DOM updates on unchanged polls and flushing a single merged render upon visibility resume.
 - Memoized `buildEffectiveCrossSessionInsights` and added top-level render dirty-checking with hidden-tab hibernation to `cross-session-insights.js`, preserving expanded `.csi-archive-card.is-expanded` DOM nodes across periodic polls without full section rebuilds.
 - Cached `projectTrendSparklinePoints` projections in a `32`-entry bounded LRU keyed by `buildTrendPointsSignature` with frozen coordinate/path outputs, eliminating repeated multi-hundred-turn SVG `pathD` / `areaD` recomputation during hover scrubbing and idle polls.
@@ -2577,11 +2909,13 @@
 ## v1.0.88 - 2026-12-21
 
 ### 简体中文
+
 - 修复「模型横向比较」、热力图子视图胶囊条与计费中心下拉弹层的横向溢出导航及第三方主题对比度对齐问题 (#412, #413). 将模型横评单行日期预设与已选模型芯片条接入共享 `AGHStripNav` 横向导航组件以强力隐藏宿主滚动条、提供边缘渐隐与左右翻页及滚轮横滑并在切视图时保留滚动偏移, 将模型选择器与热力图及计费中心弹层全面接入 `#350` 自适应表面与高对比令牌以通过 Nord 与浅色主题下的 WCAG AA 对比度校验, 并统一热力图相邻两排分段切换为 `999px` 胶囊圆角. 感谢 @Leon40818 贡献.
 - 优化插件开关门禁与配额滚动守卫的后台隐藏态静默及状态签名短路. 在窗口隐藏态挂起门禁观察器与边界几何测量并在恢复可见时单帧合并补刷, 对门禁启用态同步引入签名脏检查跳过无变属性重写, 并加固被动滚动监听与零泄漏解绑.
 - 提速 IDE 桥接快照元数据有界缓存与运行时环境探测短周期记忆化. 为 IDE 桥接的高频本地快照与设置读取建立按规范化路径加 `(mtimeMs, size)` 校验的有界 LRU 深拷贝缓存, 并为 Python 与 Node 运行时环境探测引入短时 TTL 记忆化缓存及 Windows 后台子进程隐藏与超时保护.
 
 ### English
+
 - Fixed horizontal strip overflow navigation, segmented pill consistency, and custom-theme WCAG AA contrast across **Model Speed Compare**, **Usage Heatmap**, and **Usage & Billing** (#412, #413). Wired single-row date-preset and model-chip strips to shared `AGHStripNav.enhanceHorizontalStrip` while preserving `scrollLeft` across view switches, connected model picker, heatmap, and billing popovers to `#350` adaptive surface/contrast tokens with neutral search focus borders, and unified adjacent heatmap sub-view pills to `999px` capsule geometry. Thanks to @Leon40818.
 - Upgraded `plugin-gate.js` and `quota-scroll-guard.js` with hidden-tab observer/reflow suspension, single-frame visibility resume coalescing, compact state-signature dirty-checking, passive scroll listeners, and leak-free teardown.
 - Accelerated `ide-bridge.js` snapshot reads with a `64`-entry `(mtimeMs, size)`-validated deep-clone LRU cache, and added `30s` short-TTL memoization with `windowsHide: true` subprocess timeout guards to `runtime-check.js`.
@@ -2589,11 +2923,13 @@
 ## v1.0.87 - 2026-12-21
 
 ### 简体中文
+
 - 提速启动器配置与调试端口探测的有界元数据缓存及后台进程隐藏保护. 为启动器配置、快捷方式记录、启动脚本与 `DevToolsActivePort` 探测建立按规范化路径与 `(mtimeMs, size)` 校验的有界 LRU 深拷贝缓存并在写盘或删除时即时失效, 同时为 Windows 后台子进程统一补齐隐藏与超时守卫.
 - 优化侧栏状态条隐藏态零唤醒休眠与宿主设置导航对齐的计算样式快照缓存. 为侧栏状态条引入紧凑状态签名短路并在窗口隐藏态挂起观察器与定时器直至恢复可见时单帧合并补刷, 同时为宿主设置左栏导航对齐增加隐藏态跳过与同主题同几何窗口期内的计算样式快照复用以消除重复强制同步回流.
 - 加固 CDP 运行时热汉化连接确定性回收与历史会话标题元数据有界缓存. 确保热汉化所有 CDP 客户端探测与注入分支在异常或超时路径下确定性关闭连接与定时器并对活跃同签名目标提供短周期防抖, 同时为采集器的历史会话标题提取建立容量 512 的文件元数据有界 LRU 缓存以消除排行榜刷新的重复读盘开销.
 
 ### English
+
 - Accelerated launcher configuration, shortcut records, startup scripts, and `DevToolsActivePort` probing with a `32`-entry `(mtimeMs, size)`-validated deep-clone LRU cache and immediate write/delete invalidation, alongside enforced `windowsHide: true` and timeout guards for Windows background subprocesses.
 - Upgraded Sidebar Status with compact snapshot-signature `O(1)` short-circuiting and hidden-tab observer/timer suspension with single-frame resume flushing, while caching sibling `getComputedStyle` snapshots in Host Settings sidebar navigation alignment to eliminate repeated forced synchronous reflows.
 - Hardened deterministic `finally` CDP client and timer teardown plus short-TTL active-target probe debouncing in `live-i18n.js`, and added a `512`-entry `(mtimeMs, size)`-validated bounded LRU cache for resolved historical conversation titles in `meter-collector.js`.
@@ -2601,21 +2937,25 @@
 ## v1.0.86 - 2026-12-21
 
 ### 简体中文
+
 - 优化存储引擎 `safeWriteJsonIfChangedSync` 相同内容免重写快速路径与超龄临时文件安全回收. 在开启免无变写入选项且目标文件字节长度匹配时, 优先比对读取缓存或磁盘原文字节并在完全一致时跳过创建 `.tmp` 与原子重命名以减少固态硬盘写放大及 Windows 杀软瞬态锁竞争, 同时新增 `pruneStaleJsonTempFilesSync` 精确回收已退出进程遗留的超龄孤儿 `.tmp` 文件.
 - 新增全插件多控制器 200 轮连续往返切换与隐藏休眠零泄漏压力门禁套件. 对右栏精简面板、分支到新聊天控制器、三态主题切换器、顶栏形态指示器、子代理协作中枢、实时内核透视及执行轨迹执行 200 轮挂载、隐藏休眠、唤醒与销毁循环压测, 并验证色彩、多语言、模型计价、品牌图标与 ASAR 头部等全部有界 LRU 缓存在超量随机键冲击下严格收敛零膨胀.
 
 ### English
+
 - Added a zero-write unchanged JSON fast path (`safeWriteJsonIfChangedSync` / `skipIfUnchanged: true`) to `lib/meter-storage.js` that compares cached or on-disk bytes when file size matches to eliminate redundant `.tmp` writes, SSD write amplification, and transient Windows file-lock contention, alongside `pruneStaleJsonTempFilesSync` for safe aged orphan `.tmp` garbage collection.
 - Added a `200`-cycle multi-controller mount / hidden-hibernation / resume / teardown zero-leak stress gate verifying `0` leaked listeners, timers, rAF handles, or injected DOM nodes across Compact Right Pane, Turn-Branch, Tri-State Theme Switch, Morph Indicator, Agent Collab Hub, Kernel X-Ray, and Execution Trace, plus strict upper-bound capacity enforcement across all backend/renderer LRU caches.
 
 ## v1.0.85 - 2026-12-21
 
 ### 简体中文
+
 - 提速 CLI 终端会话扫描的文件元数据有界缓存. 为 `scanCliSessions` 对历史 CLI 会话日志的摘要解析建立按规范化绝对路径与 `(mtimeMs, size)` 校验的有界 LRU 缓存并返回隔离深拷贝, 在数百场历史会话轮询期间跳过对未变更文件的重复开盘读取, 同时在单次扫描内复用模型上下文预算查询.
 - 优化侧栏快捷置顶控制器的后台隐藏态零唤醒休眠与合成层微动效. 在窗口隐藏态挂起 `MutationObserver` 子树扫描、语种切换与定时同步并在恢复可见时单帧合并补刷, 增加动作容器挂载状态 O1 脏检查自愈, 并补齐按钮 `translate3d` 合成层微过渡、按压反馈、键盘焦点高亮与减少动态效果降级规则.
 - 升级图表调色板与透明度及渐变派生色值的有界记忆化缓存. 按主题、调色板键与参数签名缓存 `getVizToken`、`getVizAlphaColor`、`getVizGradientStops`、`getVizDerivedTokens` 及颜色通道解析结果并返回深冻结或隔离拷贝, 消除高频图表帧重绘时的重复色彩字符串拆解开销.
 
 ### English
+
 - Accelerated `scanCliSessions` with a `512`-entry `(mtimeMs, size)`-validated bounded LRU cache returning isolated deep copies for unchanged historical CLI session transcripts while reusing per-scan model context-budget lookups.
 - Suspended Sidebar Quick-Pin `MutationObserver` subtree scans and periodic syncs while `document.visibilityState === 'hidden'` with single-frame visibility resume coalescing, `O(1)` container mount dirty-checking, and GPU `translate3d` / `opacity` micro-transitions with `:active`, `:focus-visible`, and `prefers-reduced-motion` support.
 - Memoized `chart-palette.js` token, alpha, gradient-stop, derived-token, and RGB parsing lookups in a `128`-entry bounded LRU cache returning deep-frozen or cloned results to eliminate per-frame string parsing overhead across charts.
@@ -2623,11 +2963,13 @@
 ## v1.0.84 - 2026-12-21
 
 ### 简体中文
+
 - 提速宿主版本与备份恢复状态探测的元数据有界缓存. 为宿主归档版本解析、骨架预检、渲染器构建指纹以及安装与守卫备份元数据读取建立按规范化路径加 `(mtimeMs, size)` 校验的有界 LRU 缓存, 文件未变更时跳过重复解包与读盘并在宿主客户端升级改写时即时失效重解析.
 - 优化模块化安装器的前后置 JavaScript 语法校验缓存与超龄临时文件安全回收. 按源码长度与 SHA-256 摘要缓存合法脚本的 `vm.Script` 语法校验结果以实现重复校验 O1 命中且非法语法绝不入缓存, 同时严格限制过期临时文件清扫仅清理本安装器生成的超龄孤儿 `.tmp` 文件.
 - 升级配额活动热力图分位数划档记忆化与极端异常数值防护. 为日消耗序列分位数划档建立紧凑签名缓存以避免轮询期间重复克隆排序, 对非有限值、负数与超大百分比峰值执行安全有限夹紧防止属性污染, 并补齐色阶抽屉交互按钮的键盘焦点与减少动态效果降级规则.
 
 ### English
+
 - Accelerated host recovery and version probing with `(mtimeMs, size)`-validated bounded LRU caching across host archive `package.json` inspection, preflight skeleton validation, renderer build fingerprints, and `installation.json` / `guard-state.json` metadata reads, invalidating immediately upon host client updates.
 - Added length + SHA-256 bounded LRU caching (`64` entries) for `vm.Script` pre/post-patch JavaScript syntax checks in `modular-installer.js` without caching invalid syntax errors, alongside narrowly scoped stale `.tmp` cleanup preserving host archives, backups, and active writes.
 - Memoized daily quota-activity quantile bucketing via compact data/threshold signatures, clamped `NaN` / `Infinity` / negative / `> 1000%` extreme values to keep SVG/DOM attributes finite, and added `:focus-visible` and `prefers-reduced-motion: reduce` support to palette drawer controls.
@@ -2635,11 +2977,13 @@
 ## v1.0.83 - 2026-12-21
 
 ### 简体中文
+
 - 提速统一模块配置中心 `loadModulesConfig` 的文件元数据有界深拷贝缓存. 基于规范化配置路径与 `(mtimeMs, size)` 建立有界 LRU 缓存并通过 `structuredClone` 返回独立深拷贝快照以跳过高频轮询下的重复磁盘读取与结构校验, 在配置写入、文件缺失或损坏时即时失效并严格保留历史配置迁移与损坏保护行为.
 - 优化模型配额看板的紧凑状态签名短路与后台隐藏态静默. 对池类型、百分比、重置时刻、展开态、色阶模式、明暗主题与语种计算紧凑签名, 数据未变时直接跳过 20 格进度条与 70px 小时圆盘的冗余 DOM 重写, 并在窗口隐藏态暂停圆盘更新与动画定时器启动直至恢复可见时自动补刷.
 - 升级插件设置搜索索引多语种记忆化缓存与账号管理搜索单帧保焦点刷新. 为设置项全文搜索索引建立按语种隔离的有界 LRU 缓存与预置小写检索字段以消除每次击键重复建树, 并为账号管理页搜索框接入单帧 `requestAnimationFrame` 合并过滤与焦点光标选区恢复.
 
 ### English
+
 - Accelerated `loadModulesConfig` in the unified module configuration center with `(mtimeMs, size)`-validated bounded LRU caching returning `structuredClone` deep copies to eliminate redundant disk reads and schema validation during status polling, with immediate invalidation on config writes and intact corruption fail-closed semantics.
 - Optimized the Model Quota Board with compact state-signature dirty-checking to skip no-op `20`-cell battery bar and `70px` dial `stroke-dashoffset` DOM writes on unchanged snapshots, alongside hidden-tab animation timer suspension and automatic visibility resume refreshing.
 - Added per-locale bounded LRU memoization with pre-normalized search tokens for `buildPluginSettingsSearchIndex`, plus single-frame `requestAnimationFrame` filter coalescing with focus and selection restoration for the Account Management search input.
@@ -2647,11 +2991,13 @@
 ## v1.0.82 - 2026-12-21
 
 ### 简体中文
+
 - 优化「上下文汇总」全页与左栏导航的后台隐藏态零唤醒休眠、计算样式采样缓存与百场会话账本聚合记忆化. 在窗口隐藏态挂起左栏宿主观察器、主题与尺寸观察器的同步重排并在恢复可见时单帧合并补刷, 为左栏官方导航项样式对齐引入同主题同参考节点尺寸快照缓存以消除重复 `getComputedStyle` 强制回流, 并为全页搜索提供单帧 `requestAnimationFrame` 合并与会话账本富化、统计和排序三层签名记忆化加速.
 - 升级右侧辅助面板页签共存快切控制器的隐藏态休眠、挂载状态签名短路与无障碍微过渡. 在窗口隐藏态暂停页签栏观察器并在恢复可见时单帧补刷, 当页签挂载与激活态签名未变时跳过冗余 DOM 属性重写, 同时加固页签与快切胶囊的合成层微过渡、键盘焦点高亮及减少动态效果静默规则.
 - 提速「模型提供方」远端模型检测列表预计算搜索与保焦点局部刷新. 为远端检测出的数百个候选模型预计算规范化搜索串并缓存筛选结果, 输入搜索词时通过单帧 `requestAnimationFrame` 原地刷新检测网格以保持输入框焦点与光标零丢失, 并彻底清理样式表中的紫色回退色值.
 
 ### English
+
 - Accelerated the **Context Summary** full page and left-sidebar entry with zero-wake observer hibernation while `document.visibilityState === 'hidden'`, single-frame visibility resume flushing, 2000ms computed-style snapshot caching to eliminate redundant `getComputedStyle` forced reflows, and 3-tier signature memoization across `800+` session enrichment, aggregation, and sorting.
 - Upgraded the right-side **Auxiliary Panel Quick-Switch** controller with hidden-state `MutationObserver` / `ResizeObserver` suspension, active-tab state-signature dirty-checking to skip no-op DOM attribute writes, and `opacity` / `transform` micro-transitions with `:focus-visible` and `prefers-reduced-motion` support.
 - Optimized **Model Providers** remote model discovery filtering via precomputed normalized search keys, result memoization, focus-preserving single-frame `requestAnimationFrame` grid updates, and complete removal of `#7c5cff` purple fallback tokens.
@@ -2659,11 +3005,13 @@
 ## v1.0.81 - 2026-12-21
 
 ### 简体中文
+
 - 优化会话监控网格拖拽与八向自由拉伸的帧级几何合并及合成层碰撞让位. 将高频指针移动与预设胶囊拖拽统一收敛至单帧 `requestAnimationFrame` 批处理, 在手势起点一次性缓存容器与兄弟卡片矩形并严格按先读后写顺序更新样式, 被推开卡片统一采用 GPU `translate3d` 位移且在减少动态效果模式下自动移除倾斜与弹性缩放.
 - 提速顶栏形态指示器紧凑签名短路与三态主题切换器 GPU 滑块及键盘焦点导航. 为顶栏形态指示器引入全字段紧凑快照签名以避免无变化轮询期间的冗余 DOM 读写并在窗口隐藏态静默合并, 同时为三态主题切换器升级 `translate3d` 滑块过渡、按压微缩放反馈、`ArrowLeft` / `ArrowRight` / `Home` / `End` 循环键盘流与零泄漏卸载.
 - 升级「分支到新聊天」控制器与右栏精简面板的后台隐藏态零唤醒休眠及 React Fiber 查找缓存. 在窗口隐藏态挂起消息工具栏与精简右栏的 DOM 突变帧调度并在恢复可见时单帧合并补刷, 为宿主分支服务与路由的 Fiber 向上查找增加 `WeakMap` 短时缓存, 并将滚动监听升级为被动捕获模式配合 GPU 合成层微动效.
 
 ### English
+
 - Accelerated session dashboard grid drag-reordering and 8-way free resizing with single-frame `requestAnimationFrame` coalescing, gesture-start sibling `DOMRect` caching with strict read-before-write batching, GPU `translate3d` collision displacement, and `prefers-reduced-motion` tilt/scale suppression.
 - Added compact state-signature `O(1)` short-circuiting and hidden-tab coalescing to the Morph Indicator Toolbar, alongside GPU `translate3d` thumb transitions, tactile `:active` micro-feedback, `ArrowLeft` / `ArrowRight` / `Home` / `End` roving keyboard navigation, and leak-free disposal for the Tri-State Theme Switch.
 - Upgraded the Turn-Branch controller and Compact Right Pane with zero-wake observer hibernation while `document.visibilityState === 'hidden'`, single-frame visibility resume flushing, short-TTL `WeakMap` caching for React Fiber host service/router lookups, passive scroll listeners, and GPU `opacity`/`transform` menu transitions.
@@ -2671,12 +3019,14 @@
 ## v1.0.80 - 2026-12-21
 
 ### 简体中文
+
 - 优化原生二进制探测缓存、macOS 完整性探针复用、上下文解锁流式句柄回收与极窄终端防崩溃. 为原生二进制探测与 macOS Mach-O / ASAR 完整性检查增加基于文件元数据的安全复用缓存, 将上下文解锁与增强扫描升级为流式分块读取并在所有分支确定性关闭文件描述符, 为原生插件安装器建立摘要比对增量部署与事务回滚, 并消除 CLI 极窄终端宽度下的负数重复异常.
 - 加固后端千轮长会话导出文件名跨平台净化与原生插件 Sidecar 单飞复用及孤儿进程自退. 为会话导出采用数组线性拼装与原子重命名落盘, 拦截 Windows 保留设备名及 UTF-8 代理对中间截断, 并为原生插件 Sidecar 后端只读聚合接口引入短窗口在途请求合并及父进程断连句柄清理.
 - 提速多账号中心概览快照变更纪元记忆化与状态数据库缓存淘汰. 为高频轮询的多账号 `getOverviewState` 建立基于内部变更纪元的短窗口深拷贝快照缓存并在任意账号或配置写入时即时失效, 同时将 SQLite 状态数据库读取缓存升级为有界单条淘汰以避免整表清空抖动.
 - 新增全栈 21 国语言极长译文与阿拉伯语 RTL 双向排版防破版及 48 核心模块公开契约门禁套件. 对全部 21 种语言 7,049 键执行占位符集合严格对齐、特殊替换符压测、RTL 数值方向隔离与全仓 48 个安装器依赖模块导出契约自动化验证.
 
 ### English
+
 - Accelerated native-binary probing, macOS Mach-O/ASAR integrity checks, streaming context-unlock file-handle cleanup, and narrow-terminal CLI rendering via `(mtimeMs, size)`-validated probe caches, deterministic `finally` descriptor closing, incremental digest-checked native-plugin deployment with transactional rollback, and safe repeat clamping under `cols < 40`.
 - Hardened backend `1,000+` turn session-export filename sanitization and Native Plugin Sidecar lifecycle management with linear array assembly, Windows reserved device-name (`CON`/`PRN`/`AUX`/`NUL`/`COM*`/`LPT*`) and UTF-16 surrogate-pair truncation guards, Single-Flight read coalescing, and orphan-process timer cleanup.
 - Memoized Multi-Account `getOverviewState()` snapshots via mutation-epoch tracking with deep-cloned short-TTL reuse and instant write invalidation, alongside bounded single-entry LRU eviction for state-database reads.
@@ -2685,12 +3035,14 @@
 ## v1.0.79 - 2026-12-21
 
 ### 简体中文
+
 - 提速色彩空间解析、WCAG 2.1 对比度二分求解与 7,049 键多语言模板渲染. 为 `hex`、`rgb()`、CSS Color 4 `hsl()` / `oklch()` 解析与对比度派生调色板建立有界 LRU 记忆化缓存并防止外部引用污染, 为 21 国语言 `t(key, vars)` 增加无参直返与带参占位符模板预编译缓存, 并提供单遍无正则 HTML 安全转义快速路径.
 - 优化安装器、还原器、快捷方式启动器与运行时探测缓存及完整性保护. 为大体积渲染构建包与宿主核心摘要计算引入基于文件元数据的复用缓存并在文件改写后即时失效重算, 加固还原写盘失败时的快照原子回滚与过期临时文件清理, 并确保快捷方式修补与运行时探测子进程隐藏执行且附带超时保护.
 - 加固本地文件资源管理器定位安全防注入、主进程生命周期回收以及服务商与角色目录 O1 索引. 在文件定位入口拦截空字节、控制字符、危险协议与远程 UNC 伪装, 为内置服务商预设目录和原生思考档位角色映射建立冻结 `Map` 查表索引, 并确保窗口关闭或热重载卸载时释放全部主进程句柄.
 - 升级 VS Code 扩展状态栏防闪与后台折叠省电推送, 并新增全栈 10,000 轮长会话压力基准验证. 为 VS Code 状态栏引入属性签名脏检查避免悬浮提示闪烁, 在侧边栏面板折叠不可见时挂起状态推送并在恢复可见时即时补推, 内存缓存 21 语扩展字典, 并验证 10,000 轮 `transcript.jsonl` 流式增量续读平均每批低于 0.2ms 且无未关闭文件句柄.
 
 ### English
+
 - Accelerated color parsing, WCAG 2.1 binary-search contrast solving, and `7,049`-key i18n interpolation via bounded immutable LRU memoization across `hex`/`rgb`/`hsl()`/`oklch()` palettes, zero-regex fast paths for static translation keys and HTML escaping, and precompiled placeholder token templates.
 - Optimized installer, restorer, desktop launcher patching, and runtime probes with `(mtimeMs, size)`-validated build-hash caching, atomic snapshot rollback on post-write verification failure, stale `.tmp` cleanup, and `windowsHide` subprocess timeout guards.
 - Hardened file-explorer reveal sanitization against null bytes, control characters, dangerous URI schemes, and remote UNC spoofing, built frozen `O(1)` lookup maps for provider catalogs and role-picker slots, and ensured full Electron main-process listener cleanup on window close or hot reload.
@@ -2699,12 +3051,14 @@
 ## v1.0.78 - 2026-12-21
 
 ### 简体中文
+
 - 提速 ASAR 头部索引缓存、宿主升级自愈守卫与跨平台自启探测. 为 ASAR 引擎引入有界 LRU 头部索引缓存与畸形包偏移越界拦截, 在宿主守卫与恢复流程中复用未变更归档的已验证摘要并安全清理过期临时文件, 同时强化 Windows 后台子进程隐藏与自启状态短时缓存.
 - 优化前端宿主传输单飞合并、全界面按键按压反馈与文本输入框聚焦一致性. 为只读前端传输通道增加在途请求合并与超时清理, 将门禁及配额滚动监听升级为被动模式, 补齐完整面板容量轨与请求行按压反馈, 并统一移除各页面文本输入框聚焦时的外圈强调色选定框.
 - 升级预测粒子后台休眠、超长输入预测尾部截断与右栏会话及项目记忆原地更新. 在窗口隐藏态与减少动态效果模式下停用粒子帧循环, 将预测几何对齐合并至单帧先读后写, 对数万字符超长输入框启用有界尾部窗口截断与 LRU 加速, 并为预设看板、项目记忆与右栏会话引入签名脏检查以保持焦点稳定.
 - 加速万轮账本计价、品牌矢量图标缓存以及代理、Webhook、Swarm 与 WSL 桥接吞吐. 为模型计价与品牌 SVG Data URI 解析建立有界 LRU 缓存, 加固本地代理探测套接字回收与 Webhook 错误日志密钥脱敏, 并实现百节点 Swarm 拓扑线性索引构建、CLI 大日志尾部定长块读取及 WSL 路径映射缓存.
 
 ### English
+
 - Accelerated ASAR header indexing, host-upgrade recovery guards, and cross-platform autostart checks via bounded LRU ASAR header caching with offset/traversal validation, verified digest reuse for unchanged archives, stale temp-file cleanup, and `windowsHide` subprocess enforcement.
 - Upgraded frontend transport read-path Single-Flight coalescing, passive scroll/gate listeners, request-sort dropdown viewport flipping, subtle `:active` press feedback across Full Session Overview bars and rows, and clean border-only text-input focus states without outer accent rings.
 - Suspended Next-Prompt particle loops while hidden or under `prefers-reduced-motion`, batched alignment geometry into single-frame read-then-write passes, bounded `typing-predictor` scanning to a constant-time trailing window on large drafts, and preserved focus via in-place DOM diffing across Preset Board, Project Memory, and Right-Pane Session cards.
@@ -2713,12 +3067,14 @@
 ## v1.0.77 - 2026-12-21
 
 ### 简体中文
+
 - 加固本地 CloudCode 代理与外部模型 SSE 流式多字节解码韧性. 使用 `StringDecoder` 处理跨 TCP 分片截断的中文与 Emoji 多字节序列及跨片换行符以防止乱码, 将流式缓冲与工具入参累积改为数组线性归并, 在客户端中途断连时即时释放上游连接与套接字, 并为 `custom-models` 配置读取增加基于文件元数据的深拷贝缓存.
 - 优化主渲染入口观察器后台休眠、快捷悬浮球 GPU 跟手吸附与辅助栏切换微交互. 在窗口隐藏态挂起主入口与设置观察器的几何重算并在恢复可见时单帧合并补刷, 对尺寸观察引入整数像素未变短路, 并升级悬浮球 `requestAnimationFrame` 合成层跟手拖拽、靠边弹性吸附与极小视口防出界夹紧.
 - 提速上下文预算拆解、趋势折线、宿主设置导航与实时工作步骤汉化流水线. 为预算分桶引擎增加指标签名记忆化与上下文拆解条保悬停增量更新, 为趋势图补充极值防溢出保护, 为工作步骤汉化建立 `WeakMap` 节点级跳过与有界 LRU 加 Single-Flight 合并缓存, 并为设置子页切换补齐轻量 GPU 过渡.
 - 强化外置 Live-Host 路由单飞复用、CLI 终端状态栏防闪与 MCP 协议边界安全. 为高频只读本地接口提供在途请求合并与写后即时失效, 抑制 CLI 监控器相同状态帧的重复终端刷写, 并加固 MCP 传输层对超大载荷与畸形 JSON-RPC 报文的安全拦截及后续帧自动恢复.
 
 ### English
+
 - Hardened CloudCode proxy and external-model SSE streaming resilience with `StringDecoder` multi-byte UTF-8 boundary handling across arbitrary TCP chunks, linear array-based delta accumulation, immediate upstream stream teardown on client abort, Keep-Alive connection pooling, and stat-keyed deep-cloned `custom-models` config caching.
 - Optimized main renderer observer sleep, radial quick-orb GPU drag snapping, and auxiliary switch micro-interactions by suspending layout/DOM observer work while hidden with single-frame resume coalescing, integer-pixel `ResizeObserver` short-circuiting, `translate3d` drag tracking, and small-viewport clamping.
 - Accelerated Context Budget Engine, Context Breakdown bars, Trend Pulse, Host Settings navigation, and Live Work-Steps Translation via signature memoization, hover-preserving DOM diffing, `WeakMap` translated-node skipping, bounded LRU + Single-Flight phrase caching, and subtle GPU subpage transitions.
@@ -2727,11 +3083,13 @@
 ## v1.0.76 - 2026-12-21
 
 ### 简体中文
+
 - 升级完整会话总览子组件渲染性能与 GPU 合成层微动效. 为子代理协作中枢、上下文层级透视器、执行轨迹甘特图与实时内核透视面板引入单帧 `requestAnimationFrame` 几何批处理与后台隐藏态动画自动挂起, 统一采用 GPU 合成层 `translate3d` 平滑过渡与按钮微缩放按压反馈, 并完整支持 `prefers-reduced-motion` 无障碍静默降级.
 - 优化请求明细表、命令审计、昨日同刻对比、深碳下拉弹层与横向导航条交互响应. 为高频请求表格与审计卡片建立增量脏检查及超长路径安全折行保护, 升级定制下拉菜单与横向导航条的视口边界防溢出翻转、全键盘焦点流及 GPU 合成层顺滑开合过渡.
 - 加速配额账本、任务额度聚合与下一句预测全链路单飞去重缓存. 为后端配额账本与任务级消耗统计增加增量索引与热路径快照缓存以减少大账本重复扫描开销, 并为下一句预测前后端建立 Single-Flight 并发合并与 LRU 秒返缓存, 配合 GPU 微入场过渡及用户输入首字 0ms 瞬时消隐.
 
 ### English
+
 - Upgraded Full Session Overview sub-widgets including Agent Collaboration Hub, Context Inspector, Execution Trace, and Live Kernel X-Ray with single-frame `requestAnimationFrame` geometry batching, background animation suspension, GPU compositor `translate3d` transitions, subtle `:active` press feedback, and `prefers-reduced-motion` accessibility fallbacks.
 - Eliminated layout reflows across Requests Table, Command Audit widgets, Same-Time Yesterday comparison, custom Dark-Carbon Dropdowns, and Horizontal Strip Navigation via incremental DOM dirty-checking, overflow-safe path wrapping, viewport-aware popover flipping, and full keyboard focus navigation.
 - Accelerated Quota Ledger, Task Quota aggregation, and Next-Prompt Prediction end-to-end with incremental hot-path snapshot indexing, backend and renderer Single-Flight request deduplication, bounded LRU instant-hit caching, GPU micro-entrance motion, and `0ms` instant dismissal on first user keystroke.
@@ -2739,12 +3097,14 @@
 ## v1.0.75 - 2026-12-21
 
 ### 简体中文
+
 - 优化打字预测光标几何读写分离与后端长会话 64KB 流式增量扫描. 为打字预测引擎引入基于 `WeakMap` 与单帧纪元的 `DOMRect` 几何缓存及纯读取后批量写样式管线以消除输入回流, 保持 IME 与语音输入 0ms 瞬时清除零残影, 同时将后端配置存储升级为基于文件元数据的有界克隆快照缓存并将长会话 `transcript.jsonl` 升级为 64KB 定长块流式增量解析与未闭合半行无损续读.
 - 优化使用情况计费中心、AI 订阅 3D 滚轮与模型提供方面板渲染及微动效. 合并计费柱图悬停与 3D 景深国家币种滚轮测宽至单帧 `requestAnimationFrame`, 为模型提供方列表引入细粒度原地脏检查防止焦点跳失, 并补齐各弹层 GPU 合成层开合过渡与键盘 `Escape` 焦点归还.
 - 加速多模型胜率擂台核密度计算、超长代码块折叠、右键菜单边界翻转与千轮会话导出. 为胜率擂台 KDE 曲线点建立样本签名记忆化缓存避免缩放悬停重复浮点重算, 优化流式与万行大代码块高度判定及折叠视口锚定, 强化右键菜单四边防溢出与全键盘导航, 并为长会话 Markdown 导出增加动态反引号升阶转义防破版.
 - 实现思考流光与动态背景后台零占用, 并打磨侧栏状态置顶、消息分支及原生插件独立面板零闪烁增量刷新. 在窗口后台不可见态挂起流光与动态背景全部帧循环实现零空闲耗电, 为长会话侧栏与消息分支 `MutationObserver` 引入 O1 幂等短路, 并重构原生插件独立面板轮询为原地增量更新消除悬停与滚动复位闪烁.
 
 ### English
+
 - Eliminated typing-prediction layout reflows via per-frame `WeakMap` `DOMRect` caching and strict read-then-write batching with `0ms` instant clearing on IME or voice input, while upgrading backend JSON stores to stat-keyed cloned caches and `transcript.jsonl` parsing to `64KB` chunked incremental streaming with partial-tail recovery.
 - Optimized Usage & Billing charts, the 3D blur country/currency wheel, and Model Providers rendering with `requestAnimationFrame` geometry coalescing, focus-preserving fine-grained DOM diffing, GPU compositor transitions, and `Escape` focus restoration.
 - Memoized N-model KDE density curves in Model Speed Compare, optimized `10,000+` line code-block collapse measurement with scroll anchoring, hardened context-menu viewport flip and keyboard navigation, and added dynamic backtick fence escalation for long-session Markdown exports.
@@ -2753,11 +3113,13 @@
 ## v1.0.74 - 2026-12-21
 
 ### 简体中文
+
 - 优化完整会话总览面板 12 张监控卡片渲染性能、后台休眠与 GPU 合成层交互微动效. 将面板与网格布局内全部 `ResizeObserver` 回调统一收敛至 `requestAnimationFrame` 单帧合并与整数像素尺寸短路跳过, 在面板隐藏或窗口转入后台不可见态时自动挂起动态帧循环实现零空闲开销, 并为 12 张卡片视图切换胶囊、单维纯色柱切换、抽屉及弹窗补齐 GPU 合成层平滑过渡、按压微缩放回弹、极端零值或超大峰值防溢出保护与 `prefers-reduced-motion` 无障碍降级.
 - 消除精简右栏、顶栏五槽位胶囊及侧栏账号快捷卡空闲轮询噪声并统一官方会员头像圆环. 为高频指标刷新引入细粒度签名脏检查杜绝相同数值重复改写 DOM, 在页面不可见态自动降频挂起周期巡检并在恢复可见时即时补检, 升级各浮层与刷新按键的 GPU 合成层开合旋转动效与键盘 `Escape` 焦点归位, 同时恢复账号管理页与全站一致的官方蓝加淡薰衣草会员头像渐变圆环.
 - 消除个人主页 7x52 热力图、分时段折线及会话四视图指针悬停扫描期间的强制同步回流, 并大幅缩减 VS Code 扩展精简渲染包体积. 引入指针交互会话级容器矩形缓存与单帧 `translate3d` 准星悬浮卡定位实现悬停移动零回流, 加固空账本与超 1B 峰值四边防裁切夹紧并对齐全站细字重上限, 同时从 IDE 精简构建目标中剥离桌面专属巨型模块使 VS Code Webview 渲染包体积立减 1.77 MB.
 
 ### English
+
 - Optimized rendering performance, background hibernation, and GPU compositor micro-animations across all 12 monitoring cards in the Full Session Overview panel. Coalesces all `ResizeObserver` callbacks into single `requestAnimationFrame` ticks with integer-pixel short-circuiting, suspends animation loops while hidden or backgrounded for zero idle overhead, and upgrades view toggles, single-metric bar switches, drawers, tactile `:active` feedback, extreme-value guards, and `prefers-reduced-motion` fallbacks.
 - Eliminated idle polling and redundant DOM writes across the Compact Right Pane, 5-slot Morph Toolbar, and Sidebar Account Card while restoring the unified official blue-lavender paid avatar ring on the Accounts page. Adds fine-grained dirty checks, background visibility throttling, smooth GPU popover and refresh spin transitions, and `Escape` focus restoration.
 - Removed forced synchronous layout reflows during pointer hover across the 7x52 Activity Heatmap, time-slot trend crosshairs, and session inspection views via session-scoped container rect caching and `requestAnimationFrame`-batched `translate3d` positioning, hardened empty-ledger and `>1B` peak boundary clamping, unified `font-weight <= 500`, and trimmed 1.77 MB from the VS Code IDE slim Webview bundle by excluding desktop-only modules.
@@ -2765,11 +3127,13 @@
 ## v1.0.73 - 2026-12-21
 
 ### 简体中文
+
 - 恢复账号管理页原版蓝紫渐变 PRO 胶囊徽标. 移除账号管理与切换页对 PRO 套餐徽标的暗碳银蓝覆写样式, 与侧栏底部账号栏及套餐页保持像素级一致的官方电光蓝紫渐变圆角胶囊视觉.
 - 修复账号可用模型底层核实链路, 精准识别新上架的 Gemini Helium 与 Orchestrator 并剔除已下架模型. 直连 CloudCode 查询严格以客户端聊天模型选择器专属白名单 `agentModelSorts` 为准, 移除混入后台画图列表 `imageGenerationModelIds` 与内部路由表 `tieredModelIds` 的旧逻辑, 补齐 `Gemini Helium` 主池归属与客户端 `Orchestrator` 编排入口识别, 同时彻底拦截已在 Antigravity 下架的 `3.8 Flash`、`3.1 Flash Image`、`3.5 Flash Lite` 及 `Argon` 系列.
 - 严格隔离用户外接自定义模型与 Google 账号自带模型. 在宿主快照同步、套餐模型核实与前端标签解析全链路剥离 `cv-*` 前缀、动态扩展槽位及第三方外接厂商模型如 `DeepSeek`, 确保每个 Google 账号下方仅展示该套餐在 Antigravity 原生客户端真实可用的模型清单.
 
 ### English
+
 - Restored the original electric blue-to-violet gradient `PRO` pill badge on the Accounts & Quota page, removing the dark slate-blue override so `PRO` tier badges match the sidebar account bar and plan page pixel for pixel.
 - Aligned live account model verification with the Antigravity client model picker chain. Restricts direct CloudCode `fetchAvailableModels` filtering strictly to `agentModelSorts` instead of merging internal `imageGenerationModelIds` or `tieredModelIds`, adds full `Gemini Helium` main-pool mapping and `Orchestrator` preset detection, and filters out retired or internal models including `3.8 Flash`, `3.1 Flash Image`, `3.5 Flash Lite`, and `Argon`.
 - Isolated external user-configured custom models from Google account native model verification. Strips `cv-*` custom provider entries, `M1500+` dynamic placeholders, and third-party external vendors such as `DeepSeek` during host snapshot sync and capability derivation so account badges strictly reflect native Antigravity client entitlements.
@@ -2777,6 +3141,7 @@
 ## v1.0.72 - 2026-12-21
 
 ### 简体中文
+
 - 优化底部与回复区悬浮详情卡片防误关体验. 悬浮卡片改为距触发按钮 8px 就近贴合锚定并支持空间不足自动翻转, 引入 16px 安全垫凸包三角走廊与 280ms 悬停意图锁定桥, 鼠标从精简底栏移向昨日同刻对比浮窗途经输入框或回复脚标时不再被中途抢占跳走或闪退.
 - 修复开启直连 Google 接口后未登录备用账号额度刷新与套餐可用模型实时核实, 并消除布尔开关点击整页抽动. 打通备用账号直连与本地代理隧道透传及 401 自动刷新令牌重试, 刷新后即时回填最新 5H 与 7D 配额快照, 账号卡片下方改为按实测模型池快照动态标出当前套餐真实可用模型家族, 清理头像装饰残留并将开关与 PRO 徽标统一为克制深碳银蓝与钴蓝令牌, 同时将设置页与套餐用量中心的布尔开关改为原地增量状态切换以彻底消除整页重排闪烁.
 - 统一 Token 活动与分时段折线定制主题控件并重塑准星悬浮小卡. 将周额度池原生下拉框与分时段折线原生系统日期框全面替换为深浅双主题自适应圆角下拉菜单与 248px 多语言定制日历浮层, 清除激活胶囊紫色描边, 移除选定时段的白色粗框并升级为 1.25px 竖向虚线准星加自动避让边界的对比详情悬浮小卡.
@@ -2784,6 +3149,7 @@
 - 融合通用外部主题 WCAG 2.1 对比度求解器与横向胶囊条防遮挡滚轮导航, 关闭 `#390`、`#391`、`#392`、`#393` 并致谢整合 `#394`、`#395`、`#396`、`#397`.
 
 ### English
+
 - Improved hover comparison card stability with `8px` proximity anchoring, automatic viewport flip, a `16px`-padded convex safe hover triangle corridor, and a `280ms` intent lock bridge so moving the pointer from the compact bottom status bar into the floating card never triggers mid-path hijacking or premature dismissal.
 - Restored direct Google quota refresh for signed-out standby accounts with end-to-end proxy tunnel forwarding, automatic `401` refresh-token retry, and immediate post-refresh overview sync. Replaced static model tags beneath account rows with live verified plan-available model badges, removed legacy avatar decorations and purple badge tints, and refactored boolean toggle switches across Settings and Usage & Billing to update DOM state in place without full-container re-render jank.
 - Replaced native `<select>` pool menus and native `<input type="date">` pickers in Token Activity with custom themed dropdowns and a `248px` localized calendar popover, removed purple pill borders, and replaced white selection boxes on time-slot trend charts with a `1.25px` dashed vertical crosshair and boundary-aware floating tooltip card.
@@ -2793,22 +3159,26 @@
 ## v1.0.71 - 2026-12-21
 
 ### 简体中文
+
 - 完整会话总览面板全部 12 张定稿监控卡片原装架构升级并消除宿主紫色穿透, 合入 `#388`. 将全部 12 张定稿交互卡片的深碳与浅白中性墨色样式、单行顶栏、Canvas 可视化引擎与整数行高台账整体装入客户端. 顶栏预设栏新增快捷 `+` 新建自定义预设胶囊, 面板卡片配置弹窗补齐成对的全选与全不选按钮及空态引导, 顶部会话视角标签栏与配置复选框统一改为中性墨色令牌. 上下文解剖搭载基于最小像素面积阈值的动态聚合与多层点击下钻以消除密集碎格, 子代理协作回归官方 Swarm 简笔画小机器人四态动效与四视图融合方案, 完整覆盖 21 国界面语言.
 - 修复 AI 订阅与额度详情中选择美区与美元后跳回欧洲与欧元的优先级与滚轮点击问题. 解除 3D 国家滚轮视口在按下阶段提前捕获指针导致非中心行单击被吞没的问题, 支持单击任意可见国家或币种行一步直接确认并切换分类时自动保持已选国家, 同时确保持久化与轮询合并时用户显式选定的账号地区与订阅国家优先于宿主探测值.
 
 ### English
+
 - Upgraded all 12 approved monitoring cards in the Full Session Overview panel with modular prototype engines and neutral carbon ink tokens, merging `#388`. Brings the full approved single-row headers, Canvas visualizers, and whole-row snapped tables into the client without host purple accent bleed, adds a quick `+` custom preset creator in the top preset bar, pairs Select All and Deselect All actions with an empty-state guide in the card configurator, eliminates tiny treemap fragments in Context Breakdown via minimum pixel-area aggregation and multi-level drill-down, and restores the Swarm line-art robot 4-view Subagent Collaboration module across all 21 UI languages.
 - Fixed billing country selection reverting from US and USD back to EU and EUR in AI Subscription & Quota Details. Defers 3D blur wheel pointer capture until actual drag movement so single-clicking any visible row confirms immediately, preserves active selections across continent tabs, and prioritizes user-selected account and billing countries over host live fallback values.
 
 ## v1.0.70 - 2026-12-21
 
 ### 简体中文
+
 - 完整会话总览面板 12 张监控卡片与交互动效全面升级, 合入 `#386`. 全局引入中性微透墨色框选与 160ms 阻尼吸附、单维指标点击纯色柱切换与自适应坐标轴、整数行高滚动收边与三列底边对齐. 会话概览补齐 4 阶段临界转折色折线与连续进度条. 耗时与速度锁定清透钴蓝生成段. 上下文解剖提供 5 种平实工程视图与 WizTree 风格多层嵌套空间格点击下钻. 文件雷达支持 4 种视图切换. 命令审计锁定钴蓝翡翠配色与脉冲柱单维切换. 子代理协作升级呆萌小机器人 SVG 四态微动画、明亮活力与硬核暗灰双配色切换及多行零截断工位编队. 技术信息与附件新增 5 种表现手法及采集延迟波形框选与底部诊断条、右侧详情抽屉实时采样联动, 完整覆盖 21 国界面语言.
 - 重塑原生插件独立面板紧凑无紫界面并对齐模型提供方体验. 消除大面积留白、旧版紫色按钮与未汉化控件, 模型提供方升级为胶囊总开关与带彩色品牌图标的横向分段切换, 支持窄屏单列自适应与多账号滚动列表整数行收边.
 - 修复对话结束与空框聚焦时下一句追问预测触发受阻问题, 进一步响应 `#161` 社区反馈. 解除对话完成自动追问预测对输入框焦点与光标末尾的前置限制, 并在前端虚拟滚动未抽全最近轮次时自动衔接后端真实会话轨迹提取上下文.
 - 完成全站零回归体检加固. 补齐设置搜索 3 项预测后端索引、消除连续快速打字防抖期的逐键 DOM 观察开销、修复账号页列表与卡片视图分段切换回调、补齐速度对比中文无衬线回退字体并按需挂载设置弹窗透传监听.
 
 ### English
+
 - Overhauled all 12 monitoring cards and micro-animations in the Full Session Overview panel, merging `#386`. Introduces neutral translucent ink brush selection with 160ms damped snapping, single-metric solid-color bar toggling with adaptive axis scaling, whole-row table scroll snapping, and pixel-aligned three-column bottom edges. Adds 4-stage threshold sparklines and continuous task progress bars to Session Overview, clear cobalt generation segments to Latency & Speed, 5 plain-named views with WizTree-style nested treemap drill-down to Context Breakdown, 4 views to File Radar, Cobalt-Emerald palette and single-metric pulse bars to Command Audit, playful robot SVG micro-animations with Vibrant/Slate dual palettes and multi-row zero-truncation pods to Subagent Collaboration, and 5 visual modes plus brush-linked diagnostics and drawer inspection to Technical Info & Attachments across all 21 UI languages.
 - Redesigned the Native Plugin Sidecar panel with a compact zero-purple layout and unified Model Providers controls featuring pill toggles, brand-icon segmented provider tabs, narrow-width single-column adaptation, and whole-row account list snapping.
 - Restored reliable next-prompt follow-up predictions upon turn completion and empty-editor focus, addressing `#161` feedback by lifting strict focus and caret-end preconditions for empty-composer follow-ups and falling back to backend session timeline turns when virtualized DOM turns are incomplete.
@@ -2817,21 +3187,25 @@
 ## v1.0.69 - 2026-12-20
 
 ### 简体中文
+
 - 彻底消除客户端右上角窗口控制三键与侧栏切换键在常规非思考态、右侧栏收起态、浅色与第三方自定义主题下的矩形灰底色差补丁块, 同时完整保留原生悬停微亮胶囊与关闭键红色高亮反馈, 并加固窄窗口下顶栏按钮单行防挤压排布.
 - 修复原生插件模式下开启预测输入、对话结束下一句预测及实时工作步骤翻译时因调用未定义函数 `resolveLiveHttpUrl` 导致的请求失败问题, 统一接入带本地令牌鉴权与宿主传输优先级的标准桥接通道, 并在设置页预测输入卡片底部新增最近一次请求异常低调状态回显, 感谢 `@TimeseekerKK` 在 `#161` 提供的详尽复现诊断数据.
 
 ### English
+
 - Eliminated rectangular gray background patches around the top-right window control buttons and auxiliary sidebar toggle across normal non-thinking states, collapsed sidebar states, light mode, and custom third-party themes while preserving native hover highlights and single-line narrow-titlebar button alignment.
 - Fixed `resolveLiveHttpUrl is not defined` failures affecting inline typing prediction, next-prompt follow-up prediction, and live work-step translation in Native Plugin mode by routing through the authenticated `postLiveHttpEndpoint` transport bridge and surfacing non-intrusive last-error diagnostics inside the Typing Prediction settings card. Thanks to `@TimeseekerKK` in `#161`.
 
 ## v1.0.68 (2026-12-20)
 
 ### 简体中文
+
 - 打通上下文洞察 8 周热力图、「使用情况和计费」中心与模型额度看板的全站数据联动, 合入 `#375`. 上下文洞察 8 周热力图实时同步个人用量主页的色阶分档阈值与 5 档区间提示. 「使用情况和计费」复用真实周额度观测账本还原跨周消耗下降与重置曲线并展示整周等效 Token 容量参考. 模型额度看板在显式开启自动起计且窗口满额未走表时显示轻量状态角标, 默认关闭时保持零打扰, 完整覆盖 21 国界面语言.
 - 优化个人用量周额度图表的当前可见日期窗口汇总统计、保留空月坐标并将整周等效容量统一简化为清爽的 `M` 单位展示, 合入 `#380`.
 - 修复自动起计探测在 2 分钟执行租约到期至 30 分钟窗口内准确显示为「冷却中」状态, 并加固核心辅助对象尚未加载时普通调用记录的保存与退避重试兼容性, 合入 `#381`.
 
 ### English
+
 - Linked **Context Insights 8-Week Heatmap**, **Usage & Billing Center**, and **Quota Board** onto a unified quota and threshold foundation, merging `#375`. The 8-week insights heatmap now stays in live sync with Personal Usage fixed/quantile threshold cutoffs and 5-tier range hints; Usage & Billing reuses recorded weekly quota ledger snapshots to reconstruct multi-week drawdown/reset curves alongside approximate weekly `M`-token capacity hints; and Quota Board displays lightweight `armed / cooldown / paused` chips on untimed full pools strictly when auto-start is enabled (zero extra DOM nodes when off) across all 21 UI locales.
 - Refined Personal Usage weekly quota chart aggregation to match visible date ranges, preserve empty-month axes, and format weekly equivalent token capacities concisely in `M` units, merging `#380`.
 - Fixed auto-start probe status transitioning cleanly from in-progress to cooldown after the 2-minute execution lease expires, and guarded optional core probe filtering so normal call persistence and write retries continue smoothly before core helpers initialize, merging `#381`.
@@ -2839,12 +3213,14 @@
 ## v1.0.67 (2026-12-20)
 
 ### 简体中文
+
 - 在「模型提供方」新增子代理第三方模型自定义路由, 解决 `#372`. 默认保持宿主预设零副作用, 支持切换为「跟随当前外部模型」或「自定义指定」并可按 `Flash Lite`、`Flash`、`Pro` 三个子代理槽位分别指定已启用的第三方模型, 自动豁免内部轻量标题与安全检查请求并完整覆盖 21 国界面语言.
 - 个人用量活跃度日历新增周额度消耗账本、本地时间 6 小时四段对比与整周各模型等效 Token 容量估算, 合入 `#370` 并解决 `#364`. 定时快照采样默认关闭, 支持在 Token 与周额度指标之间一键切换并查看 7、14、30 天时段趋势与同池单模型等效容量参考.
 - 在 `Context Viewer` 设置页新增默认全部关闭的满额未计时 `7D` 与 `5H` 额度窗口自动起计实验选项, 合入 `#371` 并解决 `#365`. 提供不发模型消息的只读预检、单次最小请求触发、冷却与异常熔断保护、空闲归属核验清理及最近 30 条脱敏审计记录.
 - 加固企业与团队共享池在多入口的 `7D` 占位哨兵过滤与历史快照归一化, 解决 `#161` 最新反馈. 消除 `< 1.5%` 四舍五入 `1%` 低值占位哨兵与无重置时间空桶在账号列表、底栏、悬停详情卡与精简侧栏引发的误告警显示.
 
 ### English
+
 - Added customizable **Subagent Model Routing** in **Model Providers**, resolving `#372`. Keeps **Host Default** by default with zero side effects, and lets users switch subagents to **Follow Active External** or **Custom DIY** with optional per-tier overrides across `Flash Lite`, `Flash`, and `Pro` slots while exempting lightweight internal host checks across all 21 UI locales.
 - Added a **Weekly Quota Ledger, 6-Hour Period Comparison & Weekly Equivalent Token Capacity Estimator** to the Personal Usage calendar, merging `#370` and resolving `#364`. Scheduled snapshot sampling defaults to off while supporting seamless switching between Tokens and Weekly Quota percentage points, 7/14/30-day period trends, and per-model equivalent weekly token estimates.
 - Added an opt-in experimental **Auto-Start Untimed 7D / 5H Quota Windows** setting disabled by default across all switches and pools, merging `#371` and resolving `#365`. Includes read-only dry-run previews without sending model messages, minimal single-question-mark triggers, cooldown and circuit-breaker guards, verified idle session cleanup, and a 30-entry redacted audit log.
@@ -2853,12 +3229,14 @@
 ## v1.0.66 (2026-12-20)
 
 ### 简体中文
+
 - 修复官方原生插件版在 Sidecar 独立面板手动切号及后台阈值自动切号重启后凭据被误回滚回原账号的问题, 解决 `#373`. 为 `relaunchDesktopHost` 在 Windows、macOS 与 Linux 三平台成功拉起重启脚本的返回对象补齐 `supported` 标记并加固回滚契约校验.
 - 修复精简胶囊第 4 槽展开统计子按钮、关闭按钮及 CLI 按钮在鼠标按住期间出现位移回弹的问题, 合入 `#374`. 将全局开关排除子句包裹进 `:where()` 零权重伪类并提权工具栏 `:active` 变换规则.
 - 完善设置页与「使用情况和计费」中心在保持打开状态下跨主题换肤的实时跟随同步, 并修复浅色宿主搭配自定义深色面板底色时的反色高对比度正文可读性, 合入 `#368`.
 - 保留经典热力图与各活跃度日历固定阈值的整数 Token 精度, 消除编辑回显时的两位小数舍入偏差并防止草稿与迟到异步读取覆盖新值, 合入 `#369`.
 
 ### English
+
 - Fixed account credentials rolling back to the previous account after switching accounts from the native-plugin **Sidecar panel** or automatic quota-threshold switching, resolving `#373`. `relaunchDesktopHost()` now returns `supported: true` across Windows, macOS, and Linux so successful host relaunches never trigger false rollback recovery.
 - Fixed press-state offset bounce on expanded slot-4 capsule sub-buttons, the close button, and the CLI button by wrapping global switch-exclusion selectors inside zero-specificity `:where()` and elevating toolbar `#ag-v2-mtb-root` `:active` transforms, merging `#374`.
 - Improved live theme re-skinning across open **Settings** and **Usage & Billing** views and restored high foreground contrast (`16.14:1`) when pairing a light host theme with a custom dark panel background, merging `#368`.
@@ -2867,22 +3245,26 @@
 ## v1.0.65 (2026-12-20)
 
 ### 简体中文
+
 - 第三方模型接入完整支持 `HTTP` 的 `IPv4` 与 `IPv6` 地址格式及本地中转服务一键导入, 解决 `#363`. 回环网段 `127.0.0.0/8`、`localhost`、`0.0.0.0` 与 `[::1]` 默认免开关直通. 在「模型提供方」设置页补齐「允许局域网 HTTP 明文传输」开关并在输入 `http://<IP>:<端口>` 地址时自动联动开启, 完整支持局域网、Docker / WSL 桥接、Tailscale `100.64.x` 及自建 `HTTP IP` 中转端点.
 - 优化本地与内网 `HTTP IP` 中转服务的模型探测与免密钥导入体验. 请求回环与私有内网 `IP` 端点时自动绕过上游系统代理直接本机直连, 同时支持免密码本地中转服务直接拉取 `/models` 模型目录并保存生效.
 
 ### English
+
 - Added full **`HTTP` IPv4 / IPv6 literal endpoint** and local relay import support in **Model Providers**, resolving `#363`. Full loopback ranges `127.0.0.0/8`, `localhost`, `0.0.0.0`, and `[::1]` work out of the box, while entering or pasting any `http://<ip>:<port>` literal Base URL automatically enables the newly exposed **Allow plaintext LAN HTTP** toggle across LAN, Docker/WSL bridges, Tailscale CGNAT `100.64.x`, and self-hosted HTTP IP relays.
 - Improved local and private-network `HTTP IP` relay detection and passwordless import. Requests targeting loopback, private LAN, CGNAT, and link-local IPs automatically bypass upstream HTTP proxy tunnels for direct socket connectivity, and passwordless local relays can detect `/models` catalogs and save without requiring a manual dummy API key.
 
 ## v1.0.64 (2026-12-20)
 
 ### 简体中文
+
 - 修复精简模式下输入框底栏五类悬浮详情卡片与消息回复汇总悬浮卡片被连带隐藏的问题. 精简模式与完整模式下悬停底栏指标、多窗格分屏克隆底栏及回复脚标均可一致弹出实时详情浮卡, 同时保持顶栏零多余占位.
 - 在 `Context Viewer` 设置页底栏分组中新增独立的「悬停详情卡片」开关并默认开启. 支持一键关闭或恢复全部底栏与回复脚标悬停浮窗, 跨重启持久化生效并完整覆盖 21 国界面语言.
 - 将底栏「今日对比昨日同刻」悬浮卡片从水平横条重塑为 `Token`、`5H 已耗`、`7D 已耗` 三组纵向并排双柱对比图. 采用组内自适应饱满纵轴放大昨日同刻与今日此刻的高低落差, 配备旋转动画刷新按钮与缺样本虚线空槽保护.
 - 为 `Context Viewer` 设置页顶部吸顶分类导航栏补齐与宿主设置页同色的实色吸顶遮罩消除向下滚动时的文字穿模重叠, 并补齐消息操作栏内嵌侧栏开关图标按钮的无边框透明兜底样式.
 
 ### English
+
 - Fixed bottom-bar hover detail cards and turn-summary footer hover cards disappearing in Compact Mode. Keep the shadow host as a zero-footprint `0x0` body anchor so all 5 bottom-bar floating cards, split-pane cloned status bars, and turn-footer hover cards pop up seamlessly across both Compact Mode and Full Mode.
 - Added an independent **Hover detail cards** toggle under `Context Viewer -> Sidebar & Chat -> Bottom Bar` enabled by default across all 21 UI locales with cross-restart persistence.
 - Redesigned the **Today vs. Yesterday Same-Time** floating card from horizontal bars into a 3-group side-by-side vertical column comparison chart covering `Tokens`, `5H Used`, and `7D Used`, featuring per-group adaptive column scaling, an animated spinning refresh button, and dashed empty-slot indicators when prior-day samples are unavailable.
@@ -2891,12 +3273,14 @@
 ## v1.0.63 (2026-12-20)
 
 ### 简体中文
+
 - 新增正在运行底层 7 层内核过程实时透视. 在精简面板顶部提供实时内核透视脉冲条并支持点击原地展开 L1 至 L7 微动作流水单. 在完整面板执行轨迹卡片新增时间泳道与内核透视滑动胶囊双视图, 毫秒级拆解前置规则与技能注入、上下文装配与缓存命中、首字等待与限流退避、思考流与正文流速率、本地白名单与云端安全审查耗时、原子工具动作及回环注入, 并在主聊天区运行态旁同步展示轻量微状态副标, 完整覆盖 21 国界面语言.
 - 修复「使用情况和计费」三项真实数据源准确性问题. 建立四级真实消耗率回退链还原当前闲置满额账号过往数周的历史套餐消耗曲线并将重置虚线对齐柱间缝隙. 打通多源会话标题索引消除聊天用量排行中的未命名会话. 接入会话级真实工具、终端命令与技能调用统计还原工具活动四色非零趋势折线.
 - 设置页左侧边栏新增独立分类 `Context Viewer`, 将插件设置项与客户端原有分组清晰分离. 模型下拉菜单底部「模型提供方」快捷入口去掉右侧冗余文字, 1 比 1 对齐客户端原生菜单字体与右箭头样式并修复点击跳转定位.
 - 修复 Fork 分支会话思考态动态流光背景在顶部分支来源横条处的断层问题, 并适配新版客户端页面自绘窗口控制三键机制禁止误触发系统标题栏覆盖层, 彻底消除右上角最小化、最大化与关闭按钮区域的异色色差块.
 
 ### English
+
 - Added real-time **L1–L7 Live Kernel X-Ray** execution transparency across all 21 UI locales. Introduces a collapsible live kernel pulse bar with per-step micro-action ledger in the Compact Pane, a **Swimlanes | Kernel X-Ray** sliding pill view in the Full Panel Execution Trace card exposing rule/skill injection tokens, cache assembly, TTFT vs. rate-limit backoff, thinking vs. output stream throughput, local allowlist vs. cloud safety review latency, atomic tool actions, and loop re-injection, plus a subtle inline micro-stage badge beside the chat running indicator.
 - Fixed three **Usage & Billing** data accuracy issues. Added a 4-tier consumption rate fallback chain so currently idle `100%` accounts accurately reconstruct multi-week historical usage curves with gap-centered dashed reset markers, connected multi-source conversation title resolution to eliminate false `Untitled` rows in Chat Usage Ranking, and wired real session tool/command/skill telemetry into the 4-series Tool Activity chart.
 - Added a dedicated **`Context Viewer`** section header in the Antigravity Settings sidebar, and aligned the model selector's **`Model Providers`** footer row 1:1 with native menu typography and right-chevron geometry while fixing preload click navigation and top-of-page scroll positioning.
@@ -2905,11 +3289,13 @@
 ## v1.0.62 (2026-12-20)
 
 ### 简体中文
+
 - 1 比 1 重制并补齐「使用情况和计费」全窗口交互与组件. 全面移除原生系统下拉框并升级为圆角胶囊触发器加悬浮大圆角对勾菜单. 全部分段切换配备平滑滑动药丸底块. 近期套餐用量柱状图支持逐柱悬停原地显示精确百分比与月份日期时刻, 并配齐右侧百分比轴、重置垂直虚线及未到时间区 45 度斜纹. 用量历史记录支持悬停单柱原地切换左上角月份日期与下方 3 列图例当日占比. 聊天用量排行默认展示 4 条配显示更多胶囊, 支持点开查看模型、强度、速度占比并一键跳转打开对应会话. 套餐用量历史升级为左右双栏 5 小时与每周限额手风琴明细. 完整补齐工具活动与消息双多折线趋势图. 同步覆盖 21 国界面语言.
 - 为全插件所有刷新按钮统一补齐 360 度顺滑旋转动画与按压回弹触觉反馈.
 - 模型选择器底部快捷入口 1 比 1 对齐客户端原生菜单设计语言, 升级为简笔画小机器人图标加「模型提供方」与右侧「配置 ›」引导.
 
 ### English
+
 - Rebuilt **Usage & Billing** for 1:1 visual and interactive parity. Replaced all native `<select>` controls with custom rounded pill triggers and floating checkmarked popovers, and added smooth sliding pill indicators to all segmented controls. Upgraded **Recent Plan Usage** with per-bar hover percentage/timestamp readout, right-side `100% / 50% / 0%` axis, dashed `Reset` lines, and a `45°` diagonal-hatched pending region. Upgraded **Usage History** with in-place hovered date replacement and synchronized 3-column daily legend shares. Updated **Chat Usage Ranking** to show 4 rows by default with `Show more`, expandable Model / Effort / Speed details, and direct `Open chat ↗` session navigation. Upgraded **Plan Usage History** to dual 5H / Weekly accordion columns with an independent breakdown dropdown, and added the **Tool Activity** and **Messages** multi-line trend charts across all 21 UI locales.
 - Added smooth `360°` spin animations and tactile press feedback across every refresh button in the plugin.
 - Aligned the model selector menu footer 1:1 with the host client's native menu row styling using the monochrome line-art robot icon, `Model Providers`, and a right-aligned `Configure ›` affordance.
@@ -2917,14 +3303,15 @@
 ## v1.0.61 (2026-12-20)
 
 ### 简体中文
+
 - 新增「使用情况和计费」全功能中心. 同时挂载于 Antigravity 设置页左侧导航栏与个人用量详细主页顶部页签. 涵盖概览与分析双视图. 5 小时与每周套餐限额同时展示下次重置倒计时及上次重置精确时刻. 提供近 30 天重置历史记录、近期套餐消耗走势、7 天与 30 天多维圆角堆叠柱状图、各重置周期消耗明细表以及本地聊天用量排行榜. 完整覆盖 21 国界面语言.
 - 修复 Antigravity v2.42.0 下 AI 接管操作内置浏览器期间右侧网页区域黑屏的问题 (#354). 工作区底色统一规则与全屏动态背景画布现已严格避让 `.browser-hole-ancestor` 与激活的 `[data-browser-hole]` 透明挖洞链路, 确保底层网页画面全程透出零黑屏.
 - 修复原生语音输入与输入框预测提示字重叠的问题. 补齐编辑器微任务级文本变更监听与麦克风录音态识别, 点击语音按钮或语音首字上屏瞬间预测字即刻 0 延迟清除.
 - 修复企业订阅账号在无个人重置窗口时底栏偶发显示 `7D 1%` 占位值的问题, 并在精简模式右侧上下文标题栏补充一键导出会话入口 (#161).
 
 ### English
+
 - Added the full **Usage & Billing** center in both the Antigravity Settings sidebar and the Personal Usage Profile header tabs. Includes Overview and Analytics views, 5-hour and weekly quota bars displaying both next-reset countdowns and exact last-reset timestamps, a 30-day reset history journal, recent consumption trajectory, 7-day / 30-day rounded stacked bar charts (grouped by Interface, Model, Thinking Effort, or Token Breakdown), per-period consumption history, and a local chat usage leaderboard across all 21 UI locales.
 - Fixed right-pane built-in browser blackout while AI controls the browser on Antigravity v2.42.0 (#354). Workspace surface color rules and the full-viewport dynamic background canvas now preserve `.browser-hole-ancestor` transparency and punch an `evenodd` hole over active `[data-browser-hole]` bounds.
 - Fixed inline prediction ghost text overlapping with native voice dictation. Added microtask Lexical DOM mutation tracking and active microphone detection so predictions clear immediately (`0ms`) when voice input starts or emits its first character.
 - Filtered out `<= 1%` placeholder sentinel values on enterprise shared quota pools without individual reset buckets, and added a quick session export icon to the Compact right-pane Context header (#161).
-
