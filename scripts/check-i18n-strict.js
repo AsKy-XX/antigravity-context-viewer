@@ -32,6 +32,7 @@ const REGISTERED_DICT_CONSTANTS = {
   'src/renderer/composer-drafts.js': ['COMPOSER_DRAFTS_I18N'],
   'src/renderer/sidebar-status.js': ['SIDEBAR_STATUS_I18N'],
   'src/renderer/sidebar-recent.js': ['SIDEBAR_RECENT_I18N'],
+  'src/renderer/sidebar-folders.js': ['SIDEBAR_FOLDERS_I18N'],
   'src/renderer/code-block-collapse.js': ['CODE_COLLAPSE_I18N'],
   'src/renderer/compact-right-pane.js': ['COMPACT_I18N'],
   'src/renderer/main.js': ['SESSION_FOUR_VIEWS_I18N', 'COUNTRY_OPTIONS', 'CURRENCY_OPTIONS', 'SWARM_NATIVE_ZH'],
