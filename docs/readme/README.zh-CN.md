@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.29 (2026-12-30)</b> · 根治上下文 100% 未归因与切会话首帧闪屏, 保留无 step 行 DB 并结转尾部轻量行富分组且随 turnState 直出 contextFromDb; 左侧栏新增 32 语种同级技能与插件常驻页, 适配窄图标轨与设置页无缝直达并修复双通道 IPC 2.5s 自动故障切换; 精简概览底栏升级为金色 GitHub 图标加编号单行排布并修复 7D 重置倒计时裁切 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.30 (2026-12-30)</b> · 技能与插件管理页 420+ 项切标签降至 &lt;2ms 首帧响应, 引入行节点池缓存、标签原地切换、首帧 28 行同步挂载加 rAF 分帧补齐与 i18n O(1) 跳过白名单; 无工作区纯对话概览面板 1:1 统一原生视觉, 换装圆角三行文档图标、无分隔线概览标题、32 语种文件/浏览器/插件操作行、全高 8px 缩进 12px 圆角原生表面、提问导航胶囊自动左移避让及原生与兜底双面板 15px 底栏呼吸留白 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

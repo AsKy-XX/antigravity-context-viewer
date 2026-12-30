@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.29 (2026-12-30)</b> · Root-fixed 100% unattributed context and first-frame switch flash across stepless and tail-lightweight DBs with fast turnState contextFromDb; added left-sidebar peer Skills &amp; Plugins full page across 32 locales with narrow icon rail, Settings jump, and 2.5s dual-mode IPC failover; refined compact overview footer to single-row golden GitHub icon plus serial number with unclipped 7D reset countdown · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.30 (2026-12-30)</b> · Sub-2ms first-frame tab switching for 420+ Skills &amp; Plugins via rowCacheByKey node pooling, in-place tab attribute updates, 28-row sync mount with rAF chunking, content-visibility containment, and O(1) i18n observer skip; 1:1 native visual parity for workspaceless Overview panel with rounded 3-line document icon, borderless Overview title, 32-locale Files/Browser/Plugins action rows, full-height 8px-inset 12px-rounded native surface, automatic .ag-nav-capsule left-shift avoidance, and 15px bottom footer clearance across both native and fallback panels · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
