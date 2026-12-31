@@ -361,3 +361,69 @@ test('resolve-ci-lint-scope.sh supports base mode, strips trailing CR in CRLF en
     fs.rmSync(runnerTemp, { recursive: true, force: true });
   }
 });
+
+test('PR governance gate enforces 600-line cap without text self-waiver, blocks test bloat & protected paths, and requires Tested / Not tested / AI use', () => {
+  const gov = require(path.join(REPO_ROOT, 'scripts', 'check-pr-governance.js'));
+  const workflowYaml = fs.readFileSync(WORKFLOW_PATH, 'utf8');
+  assert.match(workflowYaml, /trusted-check-pr-governance\.cjs/);
+  assert.match(workflowYaml, /ready_for_review,\s*labeled,\s*unlabeled/);
+
+  const validBody = [
+    '## Summary / 变更摘要',
+    '- Minimal DPAPI stdin fix. Closes #674',
+    '## Tested / 已验证范围',
+    '- Windows 11 / Node 22: `node --test tests/meter-accounts.test.js` -> passed',
+    '## Not tested / 未测试范围',
+    '- macOS Keychain live prompt',
+    '## AI use / AI 参与说明',
+    '- `none`',
+    '## Checklist / 验收清单',
+    '- [x] Verified minimal diff and tests'
+  ].join('\n');
+
+  const okSmall = gov.evaluatePrGovernance({
+    author: 'contributor1',
+    body: validBody,
+    entries: [
+      { path: 'lib/meter-accounts.js', status: 'modified', additions: 42, deletions: 18 },
+      { path: 'lib/meter-renderer.js', status: 'modified', additions: 9000, deletions: 8500 },
+      { path: 'tests/meter-accounts.test.js', status: 'modified', additions: 55, deletions: 0 }
+    ]
+  });
+  assert.equal(okSmall.ok, true);
+  assert.equal(okSmall.netLines, 115);
+
+  const blockedSelfWaiver = gov.evaluatePrGovernance({
+    author: 'contributor1',
+    body: `${validBody}\n\n**Why not split**\n- AI wrote 900 lines at once.`,
+    entries: [{ path: 'src/renderer/main.js', status: 'modified', additions: 601, deletions: 10 }]
+  });
+  assert.equal(blockedSelfWaiver.ok, false);
+  assert.ok(blockedSelfWaiver.problems.some((p) => p.includes('hard limit 600')));
+
+  const waivedByOwnerLabel = gov.evaluatePrGovernance({
+    author: 'contributor1',
+    labels: ['large-pr-ok'],
+    body: validBody,
+    entries: [{ path: 'src/renderer/main.js', status: 'modified', additions: 650, deletions: 10 }]
+  });
+  assert.equal(waivedByOwnerLabel.ok, true);
+
+  const blockedHighRiskAndTestBloat = gov.evaluatePrGovernance({
+    author: 'contributor1',
+    body: '## Tested\n-\n## Not tested\nTBD\n',
+    entries: [
+      { path: '.github/workflows/lint.yml', status: 'modified', additions: 4, deletions: 1 },
+      { path: 'tests/meter-issue998-a.test.js', status: 'added', additions: 260, deletions: 0 },
+      { path: 'tests/meter-issue999-b.test.js', status: 'added', additions: 260, deletions: 0 },
+      { path: '.env.production', status: 'added', additions: 1, deletions: 0 }
+    ]
+  });
+  assert.equal(blockedHighRiskAndTestBloat.ok, false);
+  assert.ok(blockedHighRiskAndTestBloat.problems.some((p) => p.includes('protected security/build paths')));
+  assert.ok(blockedHighRiskAndTestBloat.problems.some((p) => p.includes('new test files')));
+  assert.ok(blockedHighRiskAndTestBloat.problems.some((p) => p.includes('test lines')));
+  assert.ok(blockedHighRiskAndTestBloat.problems.some((p) => p.includes('.env.production')));
+  assert.ok(blockedHighRiskAndTestBloat.problems.some((p) => p.includes("'Tested'")));
+  assert.ok(blockedHighRiskAndTestBloat.problems.some((p) => p.includes("'AI use'")));
+});

@@ -2,6 +2,7 @@ name: Lint & Format
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled]
   push:
     branches:
       - main
@@ -41,6 +42,22 @@ jobs:
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           bash "${ACV_REPO_ROOT:-.}/scripts/resolve-ci-lint-scope.sh" js
+
+      - name: Enforce PR size, template, and security boundary governance
+        id: pr-governance
+        if: github.event_name == 'pull_request' && steps.diff-base.outputs.base_sha != ''
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.diff-base.outputs.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if git cat-file -e "${BASE_SHA}:scripts/check-pr-governance.js" 2>/dev/null; then
+            git show "${BASE_SHA}:scripts/check-pr-governance.js" > "${RUNNER_TEMP:-/tmp}/trusted-check-pr-governance.cjs"
+            node "${RUNNER_TEMP:-/tmp}/trusted-check-pr-governance.cjs" --base "${BASE_SHA}" --head "${HEAD_SHA}"
+          else
+            node scripts/check-pr-governance.js --base "${BASE_SHA}" --head "${HEAD_SHA}"
+          fi
 
       - name: Run lint helper and workflow scope tests
         run: node --test tests/check-changed-format.test.js tests/lint-workflow.test.js tests/check-dead-functions.test.js
