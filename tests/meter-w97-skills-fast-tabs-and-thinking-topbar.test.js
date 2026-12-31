@@ -294,7 +294,11 @@ test('W97-S3-1: Hygiene, Object.hasOwn, zero will-change, and UI theme token gat
     );
   }
   const skillsSrc = fs.readFileSync(SKILLS_UI_PATH, 'utf8');
-  assert.equal(/will-change\s*:/i.test(skillsSrc), false, 'Zero will-change in skills-manager-ui.js');
+  assert.equal(
+    /will-change\s*:/i.test(skillsSrc),
+    false,
+    'Zero will-change in skills-manager-ui.js'
+  );
   const audit = auditUiThemeTokens();
   assert.equal(audit.ok, true, `UI theme token violations: ${JSON.stringify(audit.violations)}`);
 });
@@ -515,7 +519,11 @@ test(
       metrics.allToActiveSyncMs < 16,
       `Expected 全部 420 -> 已启用 420 switch < 16ms, got ${metrics.allToActiveSyncMs}ms`
     );
-    assert.equal(metrics.switchPhaseOnIdenticalTop, null, 'Identical top rows must not trigger body twitch phase');
+    assert.equal(
+      metrics.switchPhaseOnIdenticalTop,
+      null,
+      'Identical top rows must not trigger body twitch phase'
+    );
     assert.equal(metrics.tabXAfterClick, metrics.expectedActiveX);
 
     assert.equal(metrics.stageSpinSnap.state, 'spinning');
@@ -686,16 +694,48 @@ test(
     assert.equal(report.beforeTopbarBg, 'rgb(20, 20, 22)');
     assert.equal(report.duringThinking.htmlActive, true);
     assert.equal(report.duringThinking.htmlThinking, true);
-    assert.equal(report.duringThinking.canvasTop, 0, 'Dynamic background canvas must extend to top:0 behind chat topbar');
-    assert.equal(report.duringThinking.canvasLeft, 260, 'Canvas in canvas scope must stay aligned to chat column left edge');
-    assert.equal(report.duringThinking.topbarBg, 'rgba(0, 0, 0, 0)', 'Chat topbar must be transparent during thinking');
-    assert.match(report.duringThinking.topbarBackdrop, /blur\(12px\)/, 'Chat topbar must apply 12px frosted blur during thinking');
-    assert.equal(report.duringThinking.innerStripBg, 'rgba(0, 0, 0, 0)', 'Nested solid shells inside chat topbar must become transparent');
-    assert.equal(report.duringThinking.webglLiveFullTopbarBg, 'rgba(0, 0, 0, 0)', 'WebGL-live full-immersive topbar must ALSO be transparent without 0.78 dark bar');
-    assert.equal(report.duringThinking.leftSidebarBg, 'rgb(24, 24, 27)', 'Left sidebar must remain solid in canvas scope');
+    assert.equal(
+      report.duringThinking.canvasTop,
+      0,
+      'Dynamic background canvas must extend to top:0 behind chat topbar'
+    );
+    assert.equal(
+      report.duringThinking.canvasLeft,
+      260,
+      'Canvas in canvas scope must stay aligned to chat column left edge'
+    );
+    assert.equal(
+      report.duringThinking.topbarBg,
+      'rgba(0, 0, 0, 0)',
+      'Chat topbar must be transparent during thinking'
+    );
+    assert.match(
+      report.duringThinking.topbarBackdrop,
+      /blur\(12px\)/,
+      'Chat topbar must apply 12px frosted blur during thinking'
+    );
+    assert.equal(
+      report.duringThinking.innerStripBg,
+      'rgba(0, 0, 0, 0)',
+      'Nested solid shells inside chat topbar must become transparent'
+    );
+    assert.equal(
+      report.duringThinking.webglLiveFullTopbarBg,
+      'rgba(0, 0, 0, 0)',
+      'WebGL-live full-immersive topbar must ALSO be transparent without 0.78 dark bar'
+    );
+    assert.equal(
+      report.duringThinking.leftSidebarBg,
+      'rgb(24, 24, 27)',
+      'Left sidebar must remain solid in canvas scope'
+    );
 
     assert.equal(report.afterThinking.htmlThinking, false);
-    assert.equal(report.afterThinking.topbarBg, 'rgb(20, 20, 22)', 'Chat topbar must smoothly restore solid background when thinking ends');
+    assert.equal(
+      report.afterThinking.topbarBg,
+      'rgb(20, 20, 22)',
+      'Chat topbar must smoothly restore solid background when thinking ends'
+    );
 
     t.diagnostic(`W97-S3-3 metrics: ${JSON.stringify(report)}`);
   }

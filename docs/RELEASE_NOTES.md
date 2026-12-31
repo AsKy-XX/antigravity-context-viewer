@@ -1,22 +1,22 @@
-# v1.2.36
+# v1.2.37
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.36_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.36_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.36_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.36.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.37_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.37_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.37_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.37.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **技能与插件管理页刷新旋转与筛选胶囊滑动指示器**. 为技能与插件管理页的 `刷新` 按钮补足完整 560ms 单圈旋转动效 (即使本地 10ms 内返回也走完完整一圈再停转), 并为筛选标签栏引入原地 DOM 复用与平滑滑动胶囊指示器及列表入场过渡.
-- **左侧栏项目文件夹原生无框融合、空目录默认折叠与原地抽屉动效**. 移除左侧栏 `项目文件夹` 分区顶底分割线与外层卡片底色使其与原生分区同宽齐平, 去除空目录黑色 `0` 计数胶囊并在首次挂载时默认折叠全部空目录 (保留当前活动会话所在目录展开), 同时将展开收起升级为原地 CSS Grid 抽屉过渡并挂载 4px 细滚动条.
-- **媒体灯箱对齐官方表格中性色、四周高斯模糊/全透明切换与全屏查看**. 将媒体预览灯箱深浅主题统一对齐客户端官方表格中性灰阶 (`#151515` / `#282828`, 无蓝紫或棕黄偏色), 默认保留四周对话可见并在顶栏新增 `模糊背景 / 透明背景` 切换按钮 (支持 `B` 键与持久化记忆) 与 `全屏查看` 按钮 (`F` 键切换、两段式 `Esc` 退出), 同步覆盖 32 种界面语言.
-- **设置页搜索胶囊圆角内嵌回弹、移除冗余标题与更新卡片无位移反馈**. 修复设置页点击引导客户端搜索时在左侧圆角搜索框外层出现直角方框的问题, 改为圆角胶囊内嵌描边回弹渐隐; 隐藏设置分类栏顶部冗余 `Context Viewer` 标题使搜索栏顶齐; 将 `运行版本与在线更新` 卡片收敛为稳定双行高度, 点击 `检查更新` 期间保持卡片高度与按钮宽度不变且完成后即时恢复可点击态.
-- **精简模式仅挂载官方概览面板、清爽单圈额度刷新、隐藏每轮 `[|]` 图标与 500Hz 平滑跳转**. 默认停用自定义兜底概览外壳与按钮并自动清理残留节点, 仅联动客户端官方 `概览` 面板; 移除精简概览底栏额度刷新 8 秒冷却锁定与刷新后二次打勾动画, 点击后旋转一圈即回到空闲态; 在精简模式下隐藏每轮消息底栏 `[|]` 侧栏快捷开关并向左贴齐; 将提问导航胶囊与书签跳转统一升级为基于时间轴的连续平滑滚动插值, 适配 60Hz 至 500Hz 高刷新率屏幕, 继续优化.
+- **三处刷新按钮统一三段式状态流与概览额度无限转圈修复**. 为精简概览底栏 `刷新额度`、设置 `关于与更新 -> 检查更新` 以及 `技能与插件管理 -> 刷新` 统一补全 `点击旋转 -> 完成后显示「已刷新」与绿色小勾弹入动画 -> 自动恢复可点击` 三段式状态流, 锁定按钮宽度消除文字切换抖动, 并为概览额度请求与视图层增设超时保护与防挂死收口, 彻底解决异常挂起时的无限转圈.
+- **会话右上角更新/待重启胶囊、一键平滑渐隐重启与运行通道按需折叠**. 会话顶栏右上角胶囊同时覆盖 `发现新版本` 与 `已更新待重启` 两种状态, 已更新态支持一键触发磨砂提示与窗口 `140ms` 平滑渐隐过渡后重启客户端; 修复 `关于与更新` 点击检查更新在已是最新版时误自动展开 `运行通道与发行说明` 的问题, 仅在检测到新版本时自动展开.
+- **项目文件夹设置弹窗客户端配色与开关统一, 以及侧栏滚轮归属与吸顶防双标题闪烁**. 将 `项目文件夹` 设置浮层按客户端主题引擎令牌重构为标准开关行并扩宽单行排版消除末尾孤字换行; 修复展开项目文件夹滚轮误抬升 `最近会话`、折叠态无溢出误下滚隐藏顶部内容以及回滚过程中出现两份重叠 `最近会话` 标题闪烁的问题.
+- **技能与插件管理页 420 项零节点重建秒切、去除顶部泛光与思考态聊天顶栏毛玻璃融合**. 切换同集合筛选标签 (`全部 420 -> 已启用 420`) 复用已挂载节点实现零子节点重建与毫秒级胶囊滑块响应, 停用全屏页顶部微泛光避免抽搐; 开启思考动态背景时将聊天区最顶部横条切换为透明毛玻璃并将动态极光背景铺满至 `top: 0`, 思考结束后平滑恢复常态.
+- **媒体灯箱去除外圈椭圆黑影、精简左上角复制文件名与仿微软照片查看器交互, 并修复 `#669` 代理握手分类**. 在 100% 保留现有纯中性深浅灰调色板的前提下移除灯箱窗口外圈椭圆投影, 去掉左上角 `< 3 / 7 >` 切图按钮并新增 `一键复制文件名` 绿色小勾反馈按钮, 将四角全屏按钮移至右下角, 左右切图升级为边缘区域悬停显影的小巧圆角竖胶囊方向键与 `165ms` 光标锚点平滑缩放过渡; 同时修复本地 CloudCode 代理将 TLS 握手断开/超时 (`ECONNRESET` / `ETIMEDOUT`) 误分类为 `cert_untrusted` 的问题 (`#669`), 继续优化.
 
 ### 致谢
 
@@ -24,29 +24,47 @@
 
 </details>
 
-<details id="v1236-en">
+<details id="v1237-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.36_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.36_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.36_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.36.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.37_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.37_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.37_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.37.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Skills & Plugins Refresh Spin & Sliding Filter Capsule Motion**. Added a full 560ms minimum single-turn refresh spin cycle on fast local IPC responses alongside an in-place sliding filter capsule indicator and subtle list transition across 420+ items.
-- **Native Flush Sidebar Project Folders, Default Empty-Folder Collapse & In-Place Drawer Motion**. Aligned `Project Folders` flush with native sidebar sections without outer card borders or backgrounds, removed dark `0` count pills, collapsed empty folders by default while keeping the active conversation folder open, and upgraded expand/collapse to in-place CSS Grid drawer motion with a 4px native scrollbar.
-- **Official Table-Neutral Media Lightbox Palette, Blur/Transparent Backdrop Toggle & Fullscreen View**. Matched dark and light lightbox surfaces to the official client neutral table palette (`#151515` / `#282828` with zero blue or brown tint), kept surrounding conversation context visible around all four sides, and added 32-locale Blur/Transparent backdrop toggling (`B` shortcut, persisted) plus Fullscreen toggling (`F` shortcut, two-step `Escape`).
-- **Rounded Inset Settings Search Pill Pop, Flush Category Rail & Stable Update Card**. Replaced the rectangular 4-corner focus outline on host settings search guidance with a rounded inset pill pop-and-fade animation, hid the redundant `Context Viewer` rail heading so the search bar sits flush at the top, and stabilized the 2-line version/update card height and check-button width with immediate clickable recovery on completion.
-- **Official-Only Overview Panel, Clean Single-Spin Quota Refresh, Hidden Compact `[|]` Button & 500Hz Smooth Nav Glide**. Disabled the custom fallback overview shell by default in favor of the official Antigravity Overview panel, removed the 8s quota refresh cooldown lock and post-spin checkmark bounce, hid the per-turn `[|]` sidebar quick toggle in Compact mode, and upgraded question-capsule and bookmark jumps to refresh-rate-independent smooth scroll interpolation across 60Hz–500Hz displays, with continued optimizations.
+- **Unified 3-Stage Green-Check Refresh Flow & Overview Infinite-Spin Fix**. Restored the complete 3-stage `spin -> "Refreshed" green checkmark pop -> clickable idle` state flow with stable button widths across Overview bottom `Refresh Quota`, Settings `About & Updates -> Check for Updates`, and `Skills & Plugins Manager -> Refresh`, while adding request and UI watchdog timeouts to eliminate infinite spinning on hung quota calls.
+- **Conversation Top-Right Update/Restart Pill, Smooth Fade Restart & Conditional Channel Folding**. Extended the conversation top-right update pill to surface both `New Version Available` and `Updated · Restart` states with 1-click frosted `140ms` smooth window fade-out restart, and kept `Runtime Channel & Release Notes` collapsed by default when already on the latest version (auto-expanding only when an update is available).
+- **Unified Project Folders Options Popover & Flicker-Free Sidebar Scroll Ownership**. Unified the `Project Folders` options popover with host client theme tokens, standard toggle switches, and single-line CJK layout without orphan character wrapping, while fixing mouse-wheel ownership inside expanded folders, preventing non-overflow downward sidebar drift, and eliminating dual overlapping `Recent` headers on upward scroll.
+- **Zero-Mutation 420-Item Skills Tab Switch, Zero Top Glow & Thinking-State Frosted Chat Topbar**. Reused cached row subtrees for zero-mutation instant `All 420 -> Active 420` tab glider transitions and suppressed top ambient glow in `Skills & Plugins Manager`, while fusing the chat top bar into a transparent frosted layer with `top: 0` dynamic aurora coverage during active thinking and smooth post-thinking restoration.
+- **Halo-Free Media Lightbox, Copy-Filename Header, Microsoft Photos Zoom/Arrows/Fullscreen & CloudCode TLS Fix (`#669`)**. Removed the outer elliptical dialog shadow while preserving the neutral dark/light palette intact, replaced top-left `< 3 / 7 >` buttons with `filename + 1-click Copy Filename + page counter`, moved the 4-corner Fullscreen control to the bottom-right dock, upgraded prev/next arrows to edge-hover-materializing compact vertical capsules with `165ms` cursor-anchored smooth zoom, and fixed `classifyCloudCodeUpstreamError` misclassifying TLS handshake `ECONNRESET` / `ETIMEDOUT` transport errors as `cert_untrusted` (`#669`), with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.37 (2026-12-31)
+
+### 中文说明
+
+- 三处刷新按钮三段式绿勾状态流与概览额度防挂死保护. 为精简概览底栏 `刷新额度`、设置 `检查更新` 与 `技能与插件管理` 刷新按钮统一补全 `转圈 -> 已刷新绿勾动画 -> 恢复可按` 三段状态流并锁定按钮宽度, 同时修复概览额度请求超时挂起导致的无限转圈.
+- 会话右上角待重启提醒胶囊、一键平滑渐隐重启与运行通道按需折叠. 会话右上角同步展示新版本与已更新待重启提醒并支持一键 `140ms` 平滑渐隐重启客户端, 且 `运行通道与发行说明` 仅在检测到新版本时自动展开.
+- 项目文件夹设置弹窗客户端主题统一与侧栏滚轮/吸顶修复. 统一 `项目文件夹` 设置弹窗配色、标准开关控件与单行无孤字排版, 修复展开态内部滚轮归属、无溢出态误下滚以及回滚时双份 `最近会话` 标题重叠闪烁.
+- 技能管理页 420 项零重建秒切、去顶部泛光与思考态聊天顶栏融合. 复用已挂载行节点消除 `全部 420 -> 已启用 420` 切换滞后并关闭全屏页顶部微泛光, 开启思考动态背景时将聊天区顶栏透明毛玻璃融合并铺满至 `top: 0`.
+- 媒体灯箱去外圈椭圆阴影、复制文件名、仿微软照片查看器交互与 `#669` TLS 握手错误分类修复. 保留纯中性灯箱配色并移除外圈椭圆阴影, 精简左上角工具栏新增一键复制文件名, 全屏键移至右下角并采用边缘悬停显影的小巧竖胶囊方向键与 `165ms` 光标锚点平滑缩放, 同时修复本地代理将 TLS 握手断开/超时误报为 `cert_untrusted` 的问题 (`#669`), 继续优化.
+
+### English
+
+- Unified 3-stage green-check refresh flow and Overview quota infinite-spin fix. Restored `spin -> Refreshed green check -> clickable idle` across Overview quota refresh, Settings update check, and Skills & Plugins refresh with stable button widths and hung-request watchdog recovery.
+- Conversation top-right update/pending-restart pill, smooth fade restart, and conditional channel details folding. Surfaced both available-update and pending-restart reminders in the conversation top-right bar with 1-click smooth `140ms` fade restart, keeping `Runtime Channel & Release Notes` collapsed when already up to date.
+- Unified Project Folders options popover and flicker-free sidebar wheel/sticky behavior. Aligned the folder options popover with client theme tokens, toggle switches, and single-line CJK layout, while isolating expanded folder wheel scrolling, blocking non-overflow downward scroll, and eliminating dual `Recent` header frames.
+- Instant zero-mutation 420-item Skills tab switch, zero top glow, and thinking-state frosted chat topbar. Reused mounted row nodes for instant `All 420 -> Active 420` glider motion without top glow bleed, and fused the chat top bar transparently with `top: 0` dynamic background coverage during thinking.
+- Shadow-free Media Lightbox, 1-click Copy Filename, Microsoft Photos zoom/arrows/fullscreen, and CloudCode TLS handshake classification (`#669`). Removed the outer dialog drop shadow while preserving the neutral palette, replaced top-left `< 3 / 7 >` buttons with a 1-click copy-filename control, moved Fullscreen to the bottom-right dock, added edge-hover compact vertical capsule arrows and `165ms` cursor-anchored smooth zoom, and classified TLS handshake `ECONNRESET` / `ETIMEDOUT` transport failures separately from `cert_untrusted` (`#669`), with continued optimizations.
 
 ## v1.2.36 (2026-12-31)
 

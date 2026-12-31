@@ -100,7 +100,11 @@ test('W97-0: hygiene gates (zero ordinary comments in modified renderer files, O
   }
 
   const mainSrc = readRepoFile('src/renderer/main.js');
-  assert.equal(legacyHasOwn.test(mainSrc), false, 'src/renderer/main.js must not use legacy hasOwnProperty');
+  assert.equal(
+    legacyHasOwn.test(mainSrc),
+    false,
+    'src/renderer/main.js must not use legacy hasOwnProperty'
+  );
 
   const compactSrc = readRepoFile('src/renderer/compact-right-pane.js');
   assert.match(compactSrc, /const QUOTA_REFRESH_DONE_MS = 900;/);
@@ -108,11 +112,19 @@ test('W97-0: hygiene gates (zero ordinary comments in modified renderer files, O
   assert.match(mainSrc, /: 10000;/);
 
   const themeReport = auditUiThemeTokens({ rootDir: ROOT_DIR, checkDocs: true });
-  assert.equal(themeReport.ok, true, `UI theme token audit failed: ${JSON.stringify(themeReport.violations)}`);
+  assert.equal(
+    themeReport.ok,
+    true,
+    `UI theme token audit failed: ${JSON.stringify(themeReport.violations)}`
+  );
   assert.equal(themeReport.violations.length, 0);
 
   const diffReport = auditUiThemeDiff({ rootDir: ROOT_DIR, diffBase: 'HEAD' });
-  assert.equal(diffReport.ok, true, `UI theme diff audit failed: ${JSON.stringify(diffReport.violations)}`);
+  assert.equal(
+    diffReport.ok,
+    true,
+    `UI theme diff audit failed: ${JSON.stringify(diffReport.violations)}`
+  );
   assert.equal(diffReport.violations.length, 0);
 });
 
@@ -284,7 +296,10 @@ test(
     );
     const doneEntry = report.phases[2];
     const finalIdleEntry = report.phases[3];
-    assert.ok(doneEntry.t >= 520, `Expected spinning >= 540ms before done, entered done at ${doneEntry.t}ms`);
+    assert.ok(
+      doneEntry.t >= 520,
+      `Expected spinning >= 540ms before done, entered done at ${doneEntry.t}ms`
+    );
     assert.equal(doneEntry.label, '已刷新');
     assert.equal(doneEntry.isDoneClass, true);
     assert.notEqual(doneEntry.doneIconDisplay, 'none');
@@ -297,7 +312,11 @@ test(
     assert.equal(finalIdleEntry.label, '刷新');
     assert.equal(finalIdleEntry.disabled, false);
 
-    assert.equal(report.errStates.includes('done'), false, 'Error refresh must skip done checkmark and go directly to idle');
+    assert.equal(
+      report.errStates.includes('done'),
+      false,
+      'Error refresh must skip done checkmark and go directly to idle'
+    );
     assert.equal(report.errStates[report.errStates.length - 1], 'idle');
 
     assert.ok(
@@ -498,20 +517,51 @@ test(
       ['idle', 'spinning', 'done', 'idle'],
       `Expected idle -> spinning -> done -> idle on check-update, got ${JSON.stringify(report.phases)}`
     );
-    assert.ok(report.phases[2].t >= 540, `Expected >= 560ms spin before done, got ${report.phases[2].t}ms`);
+    assert.ok(
+      report.phases[2].t >= 540,
+      `Expected >= 560ms spin before done, got ${report.phases[2].t}ms`
+    );
     assert.equal(report.phases[2].label, '已刷新');
     assert.notEqual(report.phases[2].doneDisplay, 'none');
     assert.equal(report.phases[3].label, '检查更新');
     assert.equal(report.phases[3].disabled, false);
 
-    assert.equal(report.maxCardShift, 0, `Expected 0px card height shift, got ${report.maxCardShift}px`);
-    assert.equal(report.maxBtnShift, 0, `Expected 0px check button width shift, got ${report.maxBtnShift}px`);
+    assert.equal(
+      report.maxCardShift,
+      0,
+      `Expected 0px card height shift, got ${report.maxCardShift}px`
+    );
+    assert.equal(
+      report.maxBtnShift,
+      0,
+      `Expected 0px check button width shift, got ${report.maxBtnShift}px`
+    );
 
-    assert.equal(report.openOnLatestWithMismatch, false, 'Must stay collapsed on latest + backendMismatch=true');
-    assert.equal(report.openAfterCheckLatestWithMismatch, false, 'Must stay collapsed after check-update on latest + backendMismatch=true');
-    assert.equal(report.openOnPendingRestartWithMismatch, false, 'Must stay collapsed on pending_restart + backendMismatch=true');
-    assert.equal(report.openOnAvailable, true, 'Must auto-expand when stage=available detects a new version');
-    assert.equal(report.openAfterManualCollapseSameVer, false, 'Must respect manual collapse for the same available version');
+    assert.equal(
+      report.openOnLatestWithMismatch,
+      false,
+      'Must stay collapsed on latest + backendMismatch=true'
+    );
+    assert.equal(
+      report.openAfterCheckLatestWithMismatch,
+      false,
+      'Must stay collapsed after check-update on latest + backendMismatch=true'
+    );
+    assert.equal(
+      report.openOnPendingRestartWithMismatch,
+      false,
+      'Must stay collapsed on pending_restart + backendMismatch=true'
+    );
+    assert.equal(
+      report.openOnAvailable,
+      true,
+      'Must auto-expand when stage=available detects a new version'
+    );
+    assert.equal(
+      report.openAfterManualCollapseSameVer,
+      false,
+      'Must respect manual collapse for the same available version'
+    );
 
     t.diagnostic(`W97-2 metrics: ${JSON.stringify(report)}`);
   }
@@ -653,7 +703,11 @@ test(
     assert.equal(report.prSnap.parentId, 'right-actions');
     assert.match(report.prSnap.label, /已更新 1\.2\.99 · 重启/);
 
-    assert.equal(report.modalOpenAfterPillClick, false, 'Post-update restart pill click must NOT pop blocking confirmation dialog');
+    assert.equal(
+      report.modalOpenAfterPillClick,
+      false,
+      'Post-update restart pill click must NOT pop blocking confirmation dialog'
+    );
     assert.ok(report.restartCall, 'Expected 1-click smooth restart API call');
     assert.equal(report.restartCall.htmlAttr, 'true');
     assert.equal(report.restartCall.htmlTransition, '0.14s');
@@ -710,13 +764,18 @@ test('W97-4: lib/meter-main.js handleRestartHost clamps delayMs [20,300] (defaul
     const hideIdx = events.findIndex((e) => e[0] === 'hide');
     const quitIdx = events.findIndex((e) => e[0] === 'quit');
     assert.ok(opIdx !== -1 && hideIdx !== -1 && quitIdx !== -1);
-    assert.ok(opIdx < quitIdx && hideIdx < quitIdx, `Expected window fade+hide before quit, got ${JSON.stringify(events)}`);
+    assert.ok(
+      opIdx < quitIdx && hideIdx < quitIdx,
+      `Expected window fade+hide before quit, got ${JSON.stringify(events)}`
+    );
 
     const mainJsSrc = readRepoFile('lib/meter-main.js');
     assert.match(mainJsSrc, /const parsedDelay = hasExplicitDelay \? Number\(rawDelay\) : 45;/);
     assert.match(mainJsSrc, /Math\.max\(20, Math\.min\(300, Math\.round\(parsedDelay\)\)\)/);
 
-    t.diagnostic(`W97-4 metrics: ${JSON.stringify({ actualDelayMs, eventOrder: events.map((e) => e[0]) })}`);
+    t.diagnostic(
+      `W97-4 metrics: ${JSON.stringify({ actualDelayMs, eventOrder: events.map((e) => e[0]) })}`
+    );
   } finally {
     meterMain.setAppQuitting(false);
   }

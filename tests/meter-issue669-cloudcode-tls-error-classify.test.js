@@ -35,14 +35,32 @@ for (const [code, message, expected] of [
 }
 
 test('#669 explicit codes take precedence over ambiguous TLS messages', () => {
-  for (const code of ['DEPTH_ZERO_SELF_SIGNED_CERT', 'CERT_HAS_EXPIRED', 'ERR_TLS_CERT_ALTNAME_INVALID']) {
+  for (const code of [
+    'DEPTH_ZERO_SELF_SIGNED_CERT',
+    'CERT_HAS_EXPIRED',
+    'ERR_TLS_CERT_ALTNAME_INVALID'
+  ]) {
     assert.equal(classify({ code, message: 'TLS timed out' }).code, 'cert_untrusted');
   }
-  for (const code of ['ETIMEDOUT', 'ESOCKETTIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'ERR_SOCKET_CONNECTION_TIMEOUT']) {
+  for (const code of [
+    'ETIMEDOUT',
+    'ESOCKETTIMEDOUT',
+    'UND_ERR_CONNECT_TIMEOUT',
+    'ERR_SOCKET_CONNECTION_TIMEOUT'
+  ]) {
     assert.equal(classify({ code, message: 'certificate check' }).code, 'timeout');
   }
-  for (const code of ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH',
-    'ENETUNREACH', 'ECONNABORTED', 'ERR_SOCKET_CLOSED']) {
+  for (const code of [
+    'ECONNRESET',
+    'ECONNREFUSED',
+    'EPIPE',
+    'ENOTFOUND',
+    'EAI_AGAIN',
+    'EHOSTUNREACH',
+    'ENETUNREACH',
+    'ECONNABORTED',
+    'ERR_SOCKET_CLOSED'
+  ]) {
     assert.equal(classify({ code, message: 'TLS certificate timeout' }).code, 'connect_failed');
   }
   assert.equal(classify(new Error('TLS handshake failed')).code, 'connect_failed');
@@ -85,21 +103,33 @@ async function localProxy(t, mode) {
   await once(server, 'listening');
   t.after(async () => {
     for (const socket of sockets) socket.destroy();
-    await new Promise(resolve => server.close(resolve));
+    await new Promise((resolve) => server.close(resolve));
   });
-  return { proxyUrl: 'http://127.0.0.1:' + server.address().port, noProxy: '', handshakeTimeoutMs: 250 };
+  return {
+    proxyUrl: 'http://127.0.0.1:' + server.address().port,
+    noProxy: '',
+    handshakeTimeoutMs: 250
+  };
 }
 
 function createProxy(t, options) {
   const proxy = createCloudCodeContextProxy({
-    upstreamUrl, setCloudCodeUrlFn: async () => ({ ok: true }), ...options
+    upstreamUrl,
+    setCloudCodeUrlFn: async () => ({ ok: true }),
+    ...options
   });
   t.after(() => proxy.stop({ restoreUpstream: false }));
   return proxy;
 }
 
 async function requestModels(port) {
-  const req = http.request({ host: '127.0.0.1', port, path: modelsPath, method: 'POST', agent: false });
+  const req = http.request({
+    host: '127.0.0.1',
+    port,
+    path: modelsPath,
+    method: 'POST',
+    agent: false
+  });
   req.setTimeout(5000, () => req.destroy(new Error('local request timed out')));
   req.end('{}');
   const [res] = await once(req, 'response');
@@ -121,10 +151,10 @@ for (const [mode, phase, originalCode, expected] of [
   ['stall-tls', 'tls_handshake', 'ETIMEDOUT', 'timeout'],
   ['close-tls', 'tls_handshake', 'ECONNRESET', 'connect_failed']
 ]) {
-  test('#669 socket and HTTP 502 diagnostics / ' + mode, async t => {
+  test('#669 socket and HTTP 502 diagnostics / ' + mode, async (t) => {
     const proxyOptions = await localProxy(t, mode);
     const connect = t.mock.method(tls, 'connect');
-    await assert.rejects(openUpstreamProxySocket(new URL(upstreamUrl), proxyOptions), err => {
+    await assert.rejects(openUpstreamProxySocket(new URL(upstreamUrl), proxyOptions), (err) => {
       assert.equal(err.proxyPhase, phase);
       const info = classify(err);
       assert.equal(info.code, expected);
@@ -139,7 +169,7 @@ for (const [mode, phase, originalCode, expected] of [
     assert.equal(body.errorCode, expected);
     assert.equal(body.detail, classify({ code: originalCode, message: 'timeout' }).message);
     checkDiagnostics(t, body, phase, originalCode);
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
     const status = proxy.getStatus();
     assert.equal(status.autoDisabled, false);
     assert.equal(status.proxyActive, true);
@@ -151,15 +181,15 @@ for (const [mode, phase, originalCode, expected] of [
   });
 }
 
-test('#669 a rejected SOCKS5 greeting is a connect failure', async t => {
-  const server = net.createServer(socket => {
+test('#669 a rejected SOCKS5 greeting is a connect failure', async (t) => {
+  const server = net.createServer((socket) => {
     socket.once('data', () => socket.end(Buffer.from([0x05, 0xff])));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  t.after(() => new Promise(resolve => server.close(resolve)));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
   const options = { proxyUrl: 'socks5://127.0.0.1:' + server.address().port, noProxy: '' };
-  await assert.rejects(openUpstreamProxySocket(new URL(upstreamUrl), options), err => {
+  await assert.rejects(openUpstreamProxySocket(new URL(upstreamUrl), options), (err) => {
     const info = classify(err);
     assert.equal(info.code, 'connect_failed');
     checkDiagnostics(t, info, 'connect', null);
@@ -167,21 +197,21 @@ test('#669 a rejected SOCKS5 greeting is a connect failure', async t => {
   });
 });
 
-test('#669 two consecutive handshake resets trigger the transient failure threshold', async t => {
+test('#669 two consecutive handshake resets trigger the transient failure threshold', async (t) => {
   const proxy = createProxy(t, { proxyOptions: await localProxy(t, 'close-tls') });
   const { port } = await proxy.applyConfig({ enabled: true, skipProbe: true, syncLs: false });
   assert.equal((await requestModels(port)).errorCode, 'connect_failed');
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(proxy.getStatus().autoDisabled, false);
   assert.equal((await requestModels(port)).errorCode, 'connect_failed');
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   const status = proxy.getStatus();
   assert.equal(status.autoDisabled, true);
   assert.equal(status.lastErrorOriginalCode, 'ECONNRESET');
   assert.equal(status.lastErrorPhase, 'tls_handshake');
 });
 
-test('#669 startup retries when TLS closes before completion', async t => {
+test('#669 startup retries when TLS closes before completion', async (t) => {
   const proxy = createProxy(t, { proxyOptions: await localProxy(t, 'close-tls') });
   const result = await proxy.startBootRestore({ syncLs: false, retryDelaysMs: [1] }).promise;
   assert.equal(result.ok, false);
@@ -191,13 +221,14 @@ test('#669 startup retries when TLS closes before completion', async t => {
   assert.equal(result.lastErrorPhase, 'tls_handshake');
 });
 
-test('#669 request failures report request phase and clear old diagnostics on success', async t => {
+test('#669 request failures report request phase and clear old diagnostics on success', async (t) => {
   const server = http.createServer((req, res) => req.socket.destroy());
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  t.after(() => new Promise(resolve => server.close(resolve)));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
   const proxy = createProxy(t, {
-    allowLoopbackUpstreamForTest: true, upstreamUrl: 'http://127.0.0.1:' + server.address().port
+    allowLoopbackUpstreamForTest: true,
+    upstreamUrl: 'http://127.0.0.1:' + server.address().port
   });
   const { port } = await proxy.applyConfig({ enabled: true, skipProbe: true, syncLs: false });
   const body = await requestModels(port);

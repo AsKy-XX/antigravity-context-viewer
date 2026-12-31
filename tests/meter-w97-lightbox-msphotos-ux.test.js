@@ -621,7 +621,11 @@ test(
     assert.equal(darkBlurSnap.backdropStyle.bgImage, 'none');
 
     assert.deepEqual(
-      [darkBlurSnap.dialogStyle.bgRgb.r, darkBlurSnap.dialogStyle.bgRgb.g, darkBlurSnap.dialogStyle.bgRgb.b],
+      [
+        darkBlurSnap.dialogStyle.bgRgb.r,
+        darkBlurSnap.dialogStyle.bgRgb.g,
+        darkBlurSnap.dialogStyle.bgRgb.b
+      ],
       [21, 21, 21]
     );
     assert.equal(darkBlurSnap.dialogStyle.bgRgb.rbDiff, 0);
@@ -645,15 +649,23 @@ test(
     assert.equal(darkBlurSnap.copyBtn.height, 26);
     assert.equal(darkBlurSnap.copyBtn.borderRadius, '7px');
     assert.equal(darkBlurSnap.copyBtn.ariaLabel, '复制');
-    assert.ok(darkBlurSnap.copyBtn.gapFromFilename >= 2 && darkBlurSnap.copyBtn.gapFromFilename <= 12);
-    assert.ok(darkBlurSnap.copyBtn.gapToPageCount >= 2 && darkBlurSnap.copyBtn.gapToPageCount <= 12);
+    assert.ok(
+      darkBlurSnap.copyBtn.gapFromFilename >= 2 && darkBlurSnap.copyBtn.gapFromFilename <= 12
+    );
+    assert.ok(
+      darkBlurSnap.copyBtn.gapToPageCount >= 2 && darkBlurSnap.copyBtn.gapToPageCount <= 12
+    );
 
     assert.equal(darkBlurSnap.fullscreenBtn.inDock, true);
     assert.equal(darkBlurSnap.fullscreenBtn.pressed, 'false');
     assert.equal(darkBlurSnap.fullscreenBtn.svgWidth, '15');
     assert.equal(darkBlurSnap.fullscreenBtn.svgHeight, '15');
-    assert.ok(darkBlurSnap.fullscreenBtn.rightGap >= 12 && darkBlurSnap.fullscreenBtn.rightGap <= 18);
-    assert.ok(darkBlurSnap.fullscreenBtn.bottomGap >= 14 && darkBlurSnap.fullscreenBtn.bottomGap <= 22);
+    assert.ok(
+      darkBlurSnap.fullscreenBtn.rightGap >= 12 && darkBlurSnap.fullscreenBtn.rightGap <= 18
+    );
+    assert.ok(
+      darkBlurSnap.fullscreenBtn.bottomGap >= 14 && darkBlurSnap.fullscreenBtn.bottomGap <= 22
+    );
     assert.ok(darkBlurSnap.fullscreenBtn.footerGap >= 16);
     assert.ok(darkBlurSnap.fullscreenBtn.centerYDeltaFromFooter <= 2);
 
@@ -737,24 +749,35 @@ test(
     assert.equal(shadowSweep.lightLite, 'none');
     assert.equal(shadowSweep.darkLite, 'none');
     assert.deepEqual(
-      [shadowSweep.lightDialogBgRgb.r, shadowSweep.lightDialogBgRgb.g, shadowSweep.lightDialogBgRgb.b],
+      [
+        shadowSweep.lightDialogBgRgb.r,
+        shadowSweep.lightDialogBgRgb.g,
+        shadowSweep.lightDialogBgRgb.b
+      ],
       [255, 255, 255]
     );
     assert.equal(shadowSweep.lightPalette.stageBgRgb.rbDiff, 0);
     assert.equal(shadowSweep.lightPalette.headerRgb.rbDiff, 0);
-    assert.ok(shadowSweep.lightPalette.headerRgb.r >= 242 && shadowSweep.lightPalette.headerRgb.r <= 247);
+    assert.ok(
+      shadowSweep.lightPalette.headerRgb.r >= 242 && shadowSweep.lightPalette.headerRgb.r <= 247
+    );
 
-    await click('document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-copy-filename\\"]")');
+    await click(
+      'document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-copy-filename\\"]")'
+    );
     await waitFor(
       'document.querySelector("[data-ag-media-lightbox]")?.shadowRoot?.querySelector("[data-testid=\\"ag-lb-copy-filename\\"]")?.dataset?.copied === "true"'
     );
-    const copiedSnap = await evaluate('({ snap: window.__snapW97(), copiedTexts: window.__copiedTexts.slice() })');
+    const copiedSnap = await evaluate(
+      '({ snap: window.__snapW97(), copiedTexts: window.__copiedTexts.slice() })'
+    );
     assert.deepEqual(copiedSnap.copiedTexts, ['compact-3pane-zh-CN-dark.png']);
     assert.equal(copiedSnap.snap.copyBtn.copied, 'true');
     assert.equal(copiedSnap.snap.copyBtn.ariaLabel, '已复制');
     assert.equal(copiedSnap.snap.statusText, '已复制');
     assert.ok(
-      copiedSnap.snap.copyBtn.colorRgb && copiedSnap.snap.copyBtn.colorRgb.g > copiedSnap.snap.copyBtn.colorRgb.r + 80,
+      copiedSnap.snap.copyBtn.colorRgb &&
+        copiedSnap.snap.copyBtn.colorRgb.g > copiedSnap.snap.copyBtn.colorRgb.r + 80,
       `Expected green checkmark feedback color, got ${copiedSnap.snap.copyBtn.color}`
     );
 
@@ -767,7 +790,9 @@ test(
     assert.equal(afterCopyResetSnap.statusText, '');
 
     await evaluate('window.__forceClipboardReject = true');
-    await click('document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-copy-filename\\"]")');
+    await click(
+      'document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-copy-filename\\"]")'
+    );
     await waitFor(
       'document.querySelector("[data-ag-media-lightbox]")?.shadowRoot?.querySelector("[data-testid=\\"ag-lb-copy-filename\\"]")?.dataset?.copied === "true"'
     );
@@ -783,7 +808,10 @@ test(
     assert.equal(afterSwitchDuringCopy.copyBtn.copied, '');
     assert.equal(afterSwitchDuringCopy.filename, 'compact-overview-zh-CN.png');
 
-    await moveMouse(afterSwitchDuringCopy.stageRect.centerX, afterSwitchDuringCopy.stageRect.centerY);
+    await moveMouse(
+      afterSwitchDuringCopy.stageRect.centerX,
+      afterSwitchDuringCopy.stageRect.centerY
+    );
     await evaluate('new Promise((r) => setTimeout(r, 180))');
     const idleMidSnap = await evaluate('window.__snapW97()');
     assert.equal(idleMidSnap.edges.stageEdgeHover, '');
@@ -808,7 +836,9 @@ test(
     assert.ok(rightHoverSnap.edges.nextOpacity >= 0.94);
     assert.ok(Math.abs(rightHoverSnap.edges.prevOpacity - 0.18) <= 0.03);
 
-    await click('document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-edge-prev\\"]")');
+    await click(
+      'document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-edge-prev\\"]")'
+    );
     await waitFor(
       'document.querySelector("[data-ag-media-lightbox]")?.shadowRoot?.querySelector(".ag-lb-page-count")?.textContent === "1 / 3" && document.querySelector("[data-ag-media-lightbox]")?.shadowRoot?.querySelector("[data-stage] img")?.naturalWidth === 960'
     );
@@ -959,8 +989,14 @@ test(
       `Expected multi-frame smooth interpolation for dblclick 1 -> 2, got ${JSON.stringify(zoomMetrics.scalesDblIn)}`
     );
     assert.equal(zoomMetrics.scalesDblIn.at(-1), 2);
-    assert.ok(zoomMetrics.maxWorldXErr < 1.5, `Expected cursor anchor fixed-point X error < 1.5px, got ${zoomMetrics.maxWorldXErr}`);
-    assert.ok(zoomMetrics.maxWorldYErr < 1.5, `Expected cursor anchor fixed-point Y error < 1.5px, got ${zoomMetrics.maxWorldYErr}`);
+    assert.ok(
+      zoomMetrics.maxWorldXErr < 1.5,
+      `Expected cursor anchor fixed-point X error < 1.5px, got ${zoomMetrics.maxWorldXErr}`
+    );
+    assert.ok(
+      zoomMetrics.maxWorldYErr < 1.5,
+      `Expected cursor anchor fixed-point Y error < 1.5px, got ${zoomMetrics.maxWorldYErr}`
+    );
     assert.equal(zoomMetrics.dragDeltaX, 40);
     assert.equal(zoomMetrics.dragDeltaY, 25);
 
@@ -969,15 +1005,21 @@ test(
     assert.equal(zoomMetrics.scalesDblOut.at(-1), 1);
 
     assert.equal(zoomMetrics.readoutRapidWheel, `${Math.round(Math.pow(1.12, 3) * 100)}%`);
-    const midWheel = zoomMetrics.scalesWheel.filter((s) => s > 1.02 && s < Math.pow(1.12, 3) - 0.01);
+    const midWheel = zoomMetrics.scalesWheel.filter(
+      (s) => s > 1.02 && s < Math.pow(1.12, 3) - 0.01
+    );
     assert.ok(midWheel.length >= 2);
     assert.ok(Math.abs(zoomMetrics.scalesWheel.at(-1) - Math.pow(1.12, 3)) <= 0.002);
 
     assert.equal(zoomMetrics.liteResetImmediate.scale, 1);
     assert.equal(zoomMetrics.liteZoomImmediate.scale, 1.25);
 
-    await click('document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-fullscreen-btn\\"]")');
-    await waitFor('document.querySelector("[data-ag-media-lightbox]")?.dataset?.fullscreen === "true"');
+    await click(
+      'document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-fullscreen-btn\\"]")'
+    );
+    await waitFor(
+      'document.querySelector("[data-ag-media-lightbox]")?.dataset?.fullscreen === "true"'
+    );
     const fsSnap = await evaluate('window.__snapW97()');
     assert.equal(fsSnap.fullscreen, 'true');
     assert.equal(fsSnap.fullscreenBtn.pressed, 'true');
@@ -988,7 +1030,9 @@ test(
       'Boolean(document.querySelector("[data-ag-media-lightbox]")?.shadowRoot?.querySelector("dialog")?.open) && !document.querySelector("[data-ag-media-lightbox]")?.dataset?.fullscreen'
     );
     await pressKey('f');
-    await waitFor('document.querySelector("[data-ag-media-lightbox]")?.dataset?.fullscreen === "true"');
+    await waitFor(
+      'document.querySelector("[data-ag-media-lightbox]")?.dataset?.fullscreen === "true"'
+    );
     await pressKey('Escape');
     await waitFor('!document.querySelector("[data-ag-media-lightbox]")?.dataset?.fullscreen');
     await pressKey('Escape');

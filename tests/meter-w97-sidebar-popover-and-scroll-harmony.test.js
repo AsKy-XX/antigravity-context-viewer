@@ -329,7 +329,9 @@ async function launchHeadlessChromium() {
     mobile: false
   });
   for (let i = 0; i < 30; i += 1) {
-    const ready = await evaluate(`document.readyState === 'complete' && location.origin.startsWith('http://127.0.0.1:')`);
+    const ready = await evaluate(
+      `document.readyState === 'complete' && location.origin.startsWith('http://127.0.0.1:')`
+    );
     if (ready) break;
     await new Promise((r) => setTimeout(r, 40));
   }
@@ -347,13 +349,33 @@ test('W97-1: strict hygiene (zero comments, Object.hasOwn, zero will-change, zer
   assert.deepEqual(findJsComments(testSrc), [], 'W97 test file must have zero JS comments');
 
   const forbiddenHasOwn = ['.hasOwn', 'Property('].join('');
-  assert.equal(foldersSrc.includes(forbiddenHasOwn), false, 'sidebar-folders.js must use Object.hasOwn');
-  assert.equal(recentSrc.includes(forbiddenHasOwn), false, 'sidebar-recent.js must use Object.hasOwn');
+  assert.equal(
+    foldersSrc.includes(forbiddenHasOwn),
+    false,
+    'sidebar-folders.js must use Object.hasOwn'
+  );
+  assert.equal(
+    recentSrc.includes(forbiddenHasOwn),
+    false,
+    'sidebar-recent.js must use Object.hasOwn'
+  );
   assert.equal(testSrc.includes(forbiddenHasOwn), false, 'W97 test file must use Object.hasOwn');
 
-  assert.equal(/will-change/i.test(foldersSrc), false, 'sidebar-folders.js must not add will-change');
-  assert.equal(/scrollbar-width\s*:\s*thin/i.test(foldersSrc), false, 'sidebar-folders.js must not set scrollbar-width: thin');
-  assert.equal(/scrollbar-width\s*:\s*thin/i.test(recentSrc), false, 'sidebar-recent.js must not set scrollbar-width: thin');
+  assert.equal(
+    /will-change/i.test(foldersSrc),
+    false,
+    'sidebar-folders.js must not add will-change'
+  );
+  assert.equal(
+    /scrollbar-width\s*:\s*thin/i.test(foldersSrc),
+    false,
+    'sidebar-folders.js must not set scrollbar-width: thin'
+  );
+  assert.equal(
+    /scrollbar-width\s*:\s*thin/i.test(recentSrc),
+    false,
+    'sidebar-recent.js must not set scrollbar-width: thin'
+  );
 
   const foldersCss = foldersUi.buildSidebarFoldersCss();
   assert.match(foldersCss, /\.ag-sf-tree\s*\{[^}]*overscroll-behavior-y\s*:\s*contain/);
@@ -361,14 +383,28 @@ test('W97-1: strict hygiene (zero comments, Object.hasOwn, zero will-change, zer
   assert.match(foldersCss, /\.ag-sf-switch\s*\{[^}]*width\s*:\s*34px[^}]*height\s*:\s*18px/);
 
   const recentCss = recentUi.buildSidebarRecentCss();
-  assert.match(recentCss, /\.ag-sbr-sticky-slot:not\(\[data-active="true"\]\)\s*\{[^}]*transition\s*:\s*none\s*!important/);
-  assert.match(recentCss, /\.ag-sbr-section\[data-sticky-suppressed="true"\]\s+\[data-testid="ag-sidebar-recent-header"\]\s*\{[^}]*opacity\s*:\s*0\s*!important/);
+  assert.match(
+    recentCss,
+    /\.ag-sbr-sticky-slot:not\(\[data-active="true"\]\)\s*\{[^}]*transition\s*:\s*none\s*!important/
+  );
+  assert.match(
+    recentCss,
+    /\.ag-sbr-section\[data-sticky-suppressed="true"\]\s+\[data-testid="ag-sidebar-recent-header"\]\s*\{[^}]*opacity\s*:\s*0\s*!important/
+  );
 
   const themeReport = auditUiThemeTokens({ rootDir: REPO_ROOT, checkDocs: true });
-  assert.equal(themeReport.ok, true, `UI theme token audit failed: ${JSON.stringify(themeReport.violations)}`);
+  assert.equal(
+    themeReport.ok,
+    true,
+    `UI theme token audit failed: ${JSON.stringify(themeReport.violations)}`
+  );
 
   const diffReport = auditUiThemeDiff({ rootDir: REPO_ROOT, diffBase: 'HEAD' });
-  assert.equal(diffReport.ok, true, `UI theme diff audit failed: ${JSON.stringify(diffReport.violations)}`);
+  assert.equal(
+    diffReport.ok,
+    true,
+    `UI theme diff audit failed: ${JSON.stringify(diffReport.violations)}`
+  );
 });
 
 test(
@@ -578,7 +614,11 @@ test(
     assert.equal(d.captionText, '显示选项');
     assert.equal(d.firstLabelText, '归类后从原列表（已固定/运行中/空闲）隐藏');
     assert.equal(d.secondLabelText, '隐藏空项目文件夹');
-    assert.equal(d.firstLineCount, 1, `Expected single-line label with zero orphan wrap, got ${d.firstLineCount} lines`);
+    assert.equal(
+      d.firstLineCount,
+      1,
+      `Expected single-line label with zero orphan wrap, got ${d.firstLineCount} lines`
+    );
     assert.equal(d.firstLabelOverflow, false);
     assert.equal(d.menuOverflowX, false);
     assert.equal(d.switchTrackW, 34);
@@ -587,10 +627,21 @@ test(
     assert.equal(d.initialChecked1, 'false');
 
     const darkBg = parseRgbChannels(d.backgroundColor);
-    assert.ok(darkBg && darkBg.r >= 24 && darkBg.r <= 42 && darkBg.g >= 24 && darkBg.g <= 42 && darkBg.b >= 26 && darkBg.b <= 44,
-      `Expected host-blended dark popover surface, got ${d.backgroundColor}`);
-    assert.equal(d.borderColor.includes('rgb(139, 139, 139)'), false,
-      `Popover border must not use harsh #8b8b8b control border, got ${d.borderColor}`);
+    assert.ok(
+      darkBg &&
+        darkBg.r >= 24 &&
+        darkBg.r <= 42 &&
+        darkBg.g >= 24 &&
+        darkBg.g <= 42 &&
+        darkBg.b >= 26 &&
+        darkBg.b <= 44,
+      `Expected host-blended dark popover surface, got ${d.backgroundColor}`
+    );
+    assert.equal(
+      d.borderColor.includes('rgb(139, 139, 139)'),
+      false,
+      `Popover border must not use harsh #8b8b8b control border, got ${d.borderColor}`
+    );
 
     assert.equal(res.afterToggle0.menuStillOpen, true);
     assert.equal(res.afterToggle0.checked0, 'false');
@@ -604,8 +655,10 @@ test(
 
     assert.equal(res.lightSnapshot.dataTheme, 'light');
     const lightBg = parseRgbChannels(res.lightSnapshot.backgroundColor);
-    assert.ok(lightBg && lightBg.r >= 245 && lightBg.g >= 245 && lightBg.b >= 245,
-      `Expected crisp light popover surface, got ${res.lightSnapshot.backgroundColor}`);
+    assert.ok(
+      lightBg && lightBg.r >= 245 && lightBg.g >= 245 && lightBg.b >= 245,
+      `Expected crisp light popover surface, got ${res.lightSnapshot.backgroundColor}`
+    );
 
     assert.equal(res.customSnapshot.surfaceSource, 'custom-panel');
     assert.equal(res.customSnapshot.backgroundColor, 'rgb(45, 32, 84)');
@@ -613,15 +666,17 @@ test(
     assert.equal(res.afterEsc.menuRemoved, true);
     assert.equal(res.afterEsc.focusedOnOptionsBtn, true);
 
-    t.diagnostic(JSON.stringify({
-      darkBg: d.backgroundColor,
-      darkBorder: d.borderColor,
-      menuWidthPx: d.menuWidth,
-      switchRowCount: d.switchRowCount,
-      firstLineCount: d.firstLineCount,
-      lightBg: res.lightSnapshot.backgroundColor,
-      customBg: res.customSnapshot.backgroundColor
-    }));
+    t.diagnostic(
+      JSON.stringify({
+        darkBg: d.backgroundColor,
+        darkBorder: d.borderColor,
+        menuWidthPx: d.menuWidth,
+        switchRowCount: d.switchRowCount,
+        firstLineCount: d.firstLineCount,
+        lightBg: res.lightSnapshot.backgroundColor,
+        customBg: res.customSnapshot.backgroundColor
+      })
+    );
   }
 );
 
@@ -784,8 +839,10 @@ test(
     })()`);
 
     assert.equal(setup.mountMode, 'fallback-scroll-away');
-    assert.ok(setup.treeScrollHeight > setup.treeClientHeight + 40,
-      `Expected overflowing .ag-sf-tree, got ${setup.treeScrollHeight}/${setup.treeClientHeight}`);
+    assert.ok(
+      setup.treeScrollHeight > setup.treeClientHeight + 40,
+      `Expected overflowing .ag-sf-tree, got ${setup.treeScrollHeight}/${setup.treeClientHeight}`
+    );
 
     for (let i = 0; i < 4; i += 1) {
       await browser.send('Input.dispatchMouseEvent', {
@@ -810,12 +867,20 @@ test(
       };
     })()`);
 
-    assert.ok(afterTreeWheel.treeScrollTop > 0,
-      `Wheel inside expanded .ag-sf-tree must scroll tree (got scrollTop=${afterTreeWheel.treeScrollTop})`);
-    assert.equal(afterTreeWheel.scrollAwayOffset, 0,
-      'Wheel inside expanded .ag-sf-tree must NOT pull Recent Sessions scrollAwayOffset');
-    assert.equal(afterTreeWheel.stickyBarActive, false,
-      'Wheel inside expanded .ag-sf-tree must NOT activate sticky bar');
+    assert.ok(
+      afterTreeWheel.treeScrollTop > 0,
+      `Wheel inside expanded .ag-sf-tree must scroll tree (got scrollTop=${afterTreeWheel.treeScrollTop})`
+    );
+    assert.equal(
+      afterTreeWheel.scrollAwayOffset,
+      0,
+      'Wheel inside expanded .ag-sf-tree must NOT pull Recent Sessions scrollAwayOffset'
+    );
+    assert.equal(
+      afterTreeWheel.stickyBarActive,
+      false,
+      'Wheel inside expanded .ag-sf-tree must NOT activate sticky bar'
+    );
     assert.equal(afterTreeWheel.convScrollTop, 0);
 
     for (let i = 0; i < 10; i += 1) {
@@ -837,8 +902,11 @@ test(
         convScrollTop: Math.round(window.__W97__.convList.scrollTop)
       };
     })()`);
-    assert.equal(afterTreeBottomBoundary.scrollAwayOffset, 0,
-      'Wheeling past .ag-sf-tree bottom boundary must stay contained and NOT collapse Recent Sessions');
+    assert.equal(
+      afterTreeBottomBoundary.scrollAwayOffset,
+      0,
+      'Wheeling past .ag-sf-tree bottom boundary must stay contained and NOT collapse Recent Sessions'
+    );
     assert.equal(afterTreeBottomBoundary.stickyBarActive, false);
     assert.equal(afterTreeBottomBoundary.convScrollTop, 0);
 
@@ -859,8 +927,10 @@ test(
       };
     })()`);
 
-    assert.ok(nonOverflowSetup.convScrollHeight <= nonOverflowSetup.convClientHeight + 2,
-      `Expected non-overflowing native list, got ${nonOverflowSetup.convScrollHeight}/${nonOverflowSetup.convClientHeight}`);
+    assert.ok(
+      nonOverflowSetup.convScrollHeight <= nonOverflowSetup.convClientHeight + 2,
+      `Expected non-overflowing native list, got ${nonOverflowSetup.convScrollHeight}/${nonOverflowSetup.convClientHeight}`
+    );
 
     for (let i = 0; i < 6; i += 1) {
       await browser.send('Input.dispatchMouseEvent', {
@@ -882,10 +952,16 @@ test(
       };
     })()`);
 
-    assert.equal(afterNonOverflowWheel.scrollAwayOffset, 0,
-      'Scrolling when Project Folders is collapsed and native list does NOT overflow must keep scrollAwayOffset=0');
-    assert.equal(afterNonOverflowWheel.stickyBarActive, false,
-      'Scrolling non-overflowing sidebar must NOT activate sticky bar');
+    assert.equal(
+      afterNonOverflowWheel.scrollAwayOffset,
+      0,
+      'Scrolling when Project Folders is collapsed and native list does NOT overflow must keep scrollAwayOffset=0'
+    );
+    assert.equal(
+      afterNonOverflowWheel.stickyBarActive,
+      false,
+      'Scrolling non-overflowing sidebar must NOT activate sticky bar'
+    );
 
     const overflowSweep = await browser.evaluate(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -989,34 +1065,48 @@ test(
       };
     })()`);
 
-    assert.ok(overflowSweep.deepState.offset >= overflowSweep.deepState.naturalH - 1,
-      `Expected deep scrollAwayOffset >= naturalH, got ${JSON.stringify(overflowSweep.deepState)}`);
+    assert.ok(
+      overflowSweep.deepState.offset >= overflowSweep.deepState.naturalH - 1,
+      `Expected deep scrollAwayOffset >= naturalH, got ${JSON.stringify(overflowSweep.deepState)}`
+    );
     assert.equal(overflowSweep.deepState.stickyActive, true);
     assert.equal(overflowSweep.deepState.suppressedAttr, 'true');
 
-    assert.ok(overflowSweep.stepsChecked >= overflowSweep.deepState.naturalH,
-      `Expected pixel-by-pixel sweep >= ${overflowSweep.deepState.naturalH} steps, got ${overflowSweep.stepsChecked}`);
-    assert.equal(overflowSweep.dualHeaderFrames, 0,
-      `Expected 0 dual-header frames across full upward pixel sweep, got ${overflowSweep.dualHeaderFrames}`);
-    assert.ok(overflowSweep.maxVisibleHeaders <= 1,
-      `Expected max visible Recent Sessions headers <= 1, got ${overflowSweep.maxVisibleHeaders}`);
+    assert.ok(
+      overflowSweep.stepsChecked >= overflowSweep.deepState.naturalH,
+      `Expected pixel-by-pixel sweep >= ${overflowSweep.deepState.naturalH} steps, got ${overflowSweep.stepsChecked}`
+    );
+    assert.equal(
+      overflowSweep.dualHeaderFrames,
+      0,
+      `Expected 0 dual-header frames across full upward pixel sweep, got ${overflowSweep.dualHeaderFrames}`
+    );
+    assert.ok(
+      overflowSweep.maxVisibleHeaders <= 1,
+      `Expected max visible Recent Sessions headers <= 1, got ${overflowSweep.maxVisibleHeaders}`
+    );
     assert.equal(overflowSweep.topSnap.stickyVisible, false);
     assert.equal(overflowSweep.topSnap.inlineVisible, true);
 
     assert.ok(overflowSweep.afterShrinkReset.offsetBeforeShrink > 0);
-    assert.equal(overflowSweep.afterShrinkReset.offsetAfterShrink, 0,
-      'Shrinking native list to non-overflowing count must auto-reset scrollAwayOffset to 0');
+    assert.equal(
+      overflowSweep.afterShrinkReset.offsetAfterShrink,
+      0,
+      'Shrinking native list to non-overflowing count must auto-reset scrollAwayOffset to 0'
+    );
     assert.equal(overflowSweep.afterShrinkReset.stickyAfterShrink, false);
 
-    t.diagnostic(JSON.stringify({
-      treeScrollTopAfterWheel: afterTreeWheel.treeScrollTop,
-      treeWheelScrollAwayOffset: afterTreeWheel.scrollAwayOffset,
-      nonOverflowScrollAwayOffset: afterNonOverflowWheel.scrollAwayOffset,
-      nonOverflowStickyActive: afterNonOverflowWheel.stickyBarActive,
-      upwardSweepSteps: overflowSweep.stepsChecked,
-      maxVisibleHeaders: overflowSweep.maxVisibleHeaders,
-      dualHeaderFrames: overflowSweep.dualHeaderFrames,
-      afterShrinkReset: overflowSweep.afterShrinkReset
-    }));
+    t.diagnostic(
+      JSON.stringify({
+        treeScrollTopAfterWheel: afterTreeWheel.treeScrollTop,
+        treeWheelScrollAwayOffset: afterTreeWheel.scrollAwayOffset,
+        nonOverflowScrollAwayOffset: afterNonOverflowWheel.scrollAwayOffset,
+        nonOverflowStickyActive: afterNonOverflowWheel.stickyBarActive,
+        upwardSweepSteps: overflowSweep.stepsChecked,
+        maxVisibleHeaders: overflowSweep.maxVisibleHeaders,
+        dualHeaderFrames: overflowSweep.dualHeaderFrames,
+        afterShrinkReset: overflowSweep.afterShrinkReset
+      })
+    );
   }
 );
