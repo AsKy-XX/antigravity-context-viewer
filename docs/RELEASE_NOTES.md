@@ -14,11 +14,6 @@
 
 - **修复 Windows 账号凭据导入与保存时 DPAPI 退出码 `4294967295` 失败并补齐三阶段脱敏诊断 (`#674`, `#675`, `#676`, 感谢 `@Gg22333`)**. 移除后台子进程 `-WindowStyle Hidden` 与命令行内联 Base64 传参, 统一改为通过 `stdin` (`-Command -`) 静默调用并支持 `Windows PowerShell 5.1 -> PowerShell 7 (pwsh)` 自动回退; 保持加密失败严格拒绝明文降级且完整保留既有加密凭据库, 同时新增进程启动失败、脚本执行失败与系统 DPAPI 调用失败三类脱敏诊断及快捷反馈 90 秒防重发幂等保护.
 - **新增 PR 体积上限、防测试膨胀与高危安全边界 CI 门禁 (`CONTRIBUTING.md`, `check-pr-governance.js`, 感谢 `@skypinglost`)**. 引入 `npm run check:pr` 基线受信门禁, 对非生成代码设定常规 `<= 300` 行目标与 `600` 行硬拦截上限且仅限维护者 `large-pr-ok` 标签放行, 约束单 PR 新增测试文件数与测试代码增量, 保护 `.github/`、`native/`、`lib/asar-engine.js` 等核心构建与安全路径, 并在 PR 模板中强制要求如实填写 `Tested`、`Not tested` 与 `AI use`, 继续优化.
-
-### 致谢
-
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
-
 </details>
 
 <details id="v1239-en">
@@ -35,11 +30,6 @@
 
 - **Fix Windows DPAPI Account Import Failure (`exit 4294967295`) with Sanitized 3-Stage Diagnostics & Submit Dedup (`#674`, `#675`, `#676`, thanks `@Gg22333`)**. Replaced `-WindowStyle Hidden` and inline command-line Base64 arguments with `stdin` (`-Command -`) execution and automatic `Windows PowerShell 5.1 -> PowerShell 7 (pwsh)` fallback while keeping strict fail-closed vault protection and preserving existing encrypted credentials untouched; added sanitized `spawn_failed` / `invocation_failed` / `os_dpapi_failed` diagnostics plus 90-second duplicate issue submission protection in Quick Issue Portal.
 - **Enforce CI PR Size Cap, Test Anti-Bloat & Security Boundary Governance (`CONTRIBUTING.md`, `check-pr-governance.js`, thanks `@skypinglost`)**. Added `npm run check:pr` trusted-base CI enforcement capping non-generated PR diffs at `600` lines (`<= 300` target, maintainer `large-pr-ok` waiver only), bounding added test files and lines, protecting `.github/`, `native/`, `lib/asar-engine.js`, and release scripts on external PRs, and requiring honest `Tested`, `Not tested`, and `AI use` sections, with continued optimizations.
-
-### Credits
-
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
-
 </details>
 
 ## v1.2.39 (2026-12-31)
@@ -1729,7 +1719,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 以及提交高性能与交互打磨 PR 的 zhoujinha (#521)、liujunchao-nju (#520) 与 wzdxhd (#522).
+- 感谢提交高性能与交互打磨 PR 的 zhoujinha (#521)、liujunchao-nju (#520) 与 wzdxhd (#522).
 
 </details>
 
@@ -1750,7 +1740,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, zhoujinha (#521), liujunchao-nju (#520), and wzdxhd (#522).
+- Thanks to zhoujinha (#521), liujunchao-nju (#520), and wzdxhd (#522).
 
 </details>
 
@@ -1784,7 +1774,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 以及提交 #519 完整 11 项细粒度显隐开关与 21 国语言对齐 PR 的 Aemilia-Lia.
+- 感谢提交 #519 完整 11 项细粒度显隐开关与 21 国语言对齐 PR 的 Aemilia-Lia.
 
 </details>
 
@@ -1804,7 +1794,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and Aemilia-Lia for contributing #519.
+- Thanks to Aemilia-Lia for contributing #519.
 
 </details>
 
@@ -1839,7 +1829,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 感谢提交高质量 PR 的 buyaoqifiyiyi (#512, #513) 与 Jzhiyshen (#518), 以及提供详尽日志、采样栈与体验反馈的 Tumbler47 (#514, #516)、zhoujinha (#515) 与 oppenyes (#517).
+- 感谢提交高质量 PR 的 buyaoqifiyiyi (#512, #513) 与 Jzhiyshen (#518), 以及提供详尽日志、采样栈与体验反馈的 Tumbler47 (#514, #516)、zhoujinha (#515) 与 oppenyes (#517).
 
 </details>
 
@@ -1862,7 +1852,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, PR authors buyaoqifiyiyi (#512, #513) and Jzhiyshen (#518), and issue reporters Tumbler47 (#514, #516), zhoujinha (#515), and oppenyes (#517).
+- Thanks to PR authors buyaoqifiyiyi (#512, #513) and Jzhiyshen (#518), and issue reporters Tumbler47 (#514, #516), zhoujinha (#515), and oppenyes (#517).
 
 </details>
 
@@ -1900,7 +1890,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 以及详尽反馈并协助定位 #510 隐藏标记文件滞留根因的 TimeseekerKK.
+- 感谢详尽反馈并协助定位 #510 隐藏标记文件滞留根因的 TimeseekerKK.
 
 </details>
 
@@ -1920,7 +1910,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and TimeseekerKK for the detailed SHA-256 diagnosis on #510.
+- Thanks to TimeseekerKK for the detailed SHA-256 diagnosis on #510.
 
 </details>
 
@@ -1951,11 +1941,6 @@
 - **直接调用 `setDisplayMode('compact')` 零空白壳收口与顶栏存储明细浮层逃逸裁剪**. 将 `revealCompactOverviewPaneIfClosed` 空壳回收与概览唤醒下沉至 `setDisplayMode('compact')` 核心层确保任意入口切回精简模式均零右侧空白死区, 将 `#ag-topbar-storage-wrap` 优先锚定至 `pane-titlebar-toolbar` 起点避开右上角原生窗口控制三键, 并把 `#ag-topbar-storage-popover` 挂载至 `document.body` 脱离 `@container/titlebar` 裁剪 (附 160ms 悬停桥接、一键复制当前会话四分类占用摘要与独立全页自动隐藏).
 - **长会话提问书签浮条自适应右缘避让与全主题高对比代码块胶囊按钮**. 新增 `syncNavCapsuleGeometry` 实时追踪 `[data-testid="conversation-view"]` 右边界, 在展开右侧精简概览面板或完整工作台侧边栏时自动左移贴靠对话区右内侧并在独立全页自动隐藏, 同时将宿主代码块 `.ag-cb-bar` 与 `.ag-cb-btn` 升级为基于 `currentColor` 的深浅双主题高对比圆角胶囊样式.
 - **输入框感知防碰撞单行批量动作坞与多选态快捷键**. 为左栏 `批量管理` 按钮与批量操作项补充 `white-space: nowrap` 防止窄栏折字, 将 `.ag-sbm-dock` 改为在对话主区水平居中并自动悬浮于底部聊天输入框上方 14px 单行排布, 新增多选态非输入焦点下 `Ctrl+A` 一键全选可见会话与 `Escape` 一键退出多选, 并补齐 `tests/rsi-r6-visual-overlap-and-popover-escape.test.js` 回归测试.
-
-### 致谢
-
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
-
 </details>
 
 <details id="v1119-en">
@@ -1973,11 +1958,6 @@
 - **Zero-Void Direct `setDisplayMode('compact')` Recovery, Toolbar-Anchored Disk Pill & Container-Query-Escaped Breakdown Popover**. Unified `revealCompactOverviewPaneIfClosed` inside `setDisplayMode('compact')` so programmatic and shortcut transitions never leave an empty right aux shell, anchored `#ag-topbar-storage-wrap` at the start of `pane-titlebar-toolbar` clear of native window controls, and mounted `#ag-topbar-storage-popover` on `document.body` to escape `@container/titlebar` clipping with 160ms hover bridging, 1-click session storage Markdown summary copy, and standalone-page auto-hide.
 - **Conversation-Pane Right-Edge Tracking for Question/Bookmark Nav Capsule & High-Contrast Code-Block Pills**. Added `syncNavCapsuleGeometry` to track `[data-testid="conversation-view"]` right bounds alongside open Overview or Full Studio sidebars and auto-hide on standalone pages, and upgraded `.ag-cb-bar` / `.ag-cb-btn` to `currentColor`-based dark/light high-contrast pills.
 - **Composer-Aware Collision-Free Single-Row Batch Action Dock & Selection Shortcuts**. Added `white-space: nowrap` to sidebar batch controls, centered `.ag-sbm-dock` horizontally over the conversation pane 14px above the composer in a single non-wrapping row, added `Ctrl+A` select-all and `Escape` exit shortcuts in batch mode, and added `tests/rsi-r6-visual-overlap-and-popover-escape.test.js`.
-
-### Credits
-
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
-
 </details>
 
 ## v1.1.19 - 2026-12-24
@@ -2012,11 +1992,6 @@
 - **右侧工作台侧边栏自愈拖宽 (`340px–680px`)、窄宽自适应排版与布局防抖修复**. 修复多轮切换后 `#dock-aux-resizer` 隐藏状态与 `<340px` 过窄锁死问题并增加自动安全宽度恢复, 实现 `<460px` 双列与 `<300px` 单列 KPI 自适应卡片、命令审计单空态收敛、固定比例零跳动图片预览灯箱、左栏 `Ctrl+1..5` 残留快捷键徽标自愈、右上角窗口控制区悬浮球避让及宽幅底栏展示.
 - **13 项核心指标统一数据源与双缓存口径规范**. 新增 `lib/meter-metrics-spec.js` 与 `docs/METRICS_SPECIFICATION.md`, 统一全界面上下文占用率为 1 位小数百分比, 明确区分 `本轮缓存` 与 `累计缓存` 双标签展示, 并收敛多账号额度回退链路.
 - **全能型会话批量管理、实时磁盘占用清理中心与 `Ctrl+K` 四维检索实用套件 (21 国语言对齐)**. 新增左栏会话批量多选动作坞 (支持批量置顶、归档、`#tag` 标签、状态切换、合并导出、跨窗口交接简报、带 SHA-256 备份与一键撤销的跨项目无损迁移及安全删除), 新增左栏占用微标、顶栏四分类悬浮磁盘明细与存储清理中心 (含空间膨胀健康快诊顾问与安全回收过期临时缓存), 新增 `Ctrl+K` 全局命令面板、中英双字组全文 + `#tag` 组合检索、代码块另存为与表格 TSV 提取、长会话上下问跳转与书签及自定义快捷键, 全链路打通 ASAR Preload IPC、`live-host` 与原生插件 Sidecar.
-
-### 致谢
-
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
-
 </details>
 
 <details id="v1118-en">
@@ -2035,11 +2010,6 @@
 - **Self-Healing `340px–680px` Aux Dock Resizer, Narrow-Width Responsive Layout, and Zero-Jitter Lightbox**. Restored `#dock-aux-resizer` visibility across rapid mode cycles with automatic `<340px -> 380px` safe width recovery, responsive 2-col/1-col KPI grids, single Command Audit empty state, fixed-ratio zero-shift media lightbox, stuck `Ctrl+1..5` sidebar shortcut badge healing, top-right window-controls orb exclusion, and full-width bottom status bar.
 - **Unified 13-Metric Specification and Distinct Turn vs. Cumulative Cache Labels**. Added `lib/meter-metrics-spec.js` and `docs/METRICS_SPECIFICATION.md` enforcing 1-decimal context percentages, explicit Turn Cache vs. Cumulative Cache labeling, and account-scoped quota fallback.
 - **Session Batch Manager, Live Disk Usage & Storage Cleanup Center, and `Ctrl+K` Productivity Suite (21 Locales)**. Added multi-select session batch actions (pin, archive, `#tag`, status, export, cross-window handoff brief, and SHA-256 vaulted undoable cross-project migration/delete), sidebar disk micro-badges with topbar 4-category breakdown popover and Storage Cleanup Center (with Storage Health Quick-Advisor), plus `Ctrl+K` command palette, CJK bigram + `#tag` 4D search, code Save As / Markdown TSV table extractor, question navigation/bookmarks, and customizable shortcuts across ASAR IPC, `live-host`, and native plugin sidecar.
-
-### Credits
-
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
-
 </details>
 
 ## v1.1.18 - 2026-12-24
@@ -2075,7 +2045,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 以及反馈并协助定位 #509 的 jasonslg 与 1254qwer.
+- 感谢反馈并协助定位 #509 的 jasonslg 与 1254qwer.
 
 </details>
 
@@ -2096,7 +2066,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, jasonslg, and 1254qwer.
+- Thanks to jasonslg, and 1254qwer.
 
 </details>
 
@@ -2120,7 +2090,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei、antigravity-cn-community 贡献者及在 `#161` 反馈 Star 识别体验的 yfy2333.
+- 感谢在 `#161` 反馈 Star 识别体验的 yfy2333.
 
 </details>
 
@@ -2142,7 +2112,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and yfy2333 (#161).
+- Thanks to yfy2333 (#161).
 
 </details>
 
@@ -2221,7 +2191,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 以及提交高性能与交互打磨 PR 的 zhoujinha (#521)、liujunchao-nju (#520) 与 wzdxhd (#522).
+- 感谢提交高性能与交互打磨 PR 的 zhoujinha (#521)、liujunchao-nju (#520) 与 wzdxhd (#522).
 
 </details>
 
@@ -2242,7 +2212,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, zhoujinha (#521), liujunchao-nju (#520), and wzdxhd (#522).
+- Thanks to zhoujinha (#521), liujunchao-nju (#520), and wzdxhd (#522).
 
 </details>
 
@@ -2276,7 +2246,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 以及提交 #519 完整 11 项细粒度显隐开关与 21 国语言对齐 PR 的 Aemilia-Lia.
+- 感谢提交 #519 完整 11 项细粒度显隐开关与 21 国语言对齐 PR 的 Aemilia-Lia.
 
 </details>
 
@@ -2296,7 +2266,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and Aemilia-Lia for contributing #519.
+- Thanks to Aemilia-Lia for contributing #519.
 
 </details>
 
@@ -2331,7 +2301,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 感谢提交高质量 PR 的 buyaoqifiyiyi (#512, #513) 与 Jzhiyshen (#518), 以及提供详尽日志、采样栈与体验反馈的 Tumbler47 (#514, #516)、zhoujinha (#515) 与 oppenyes (#517).
+- 感谢提交高质量 PR 的 buyaoqifiyiyi (#512, #513) 与 Jzhiyshen (#518), 以及提供详尽日志、采样栈与体验反馈的 Tumbler47 (#514, #516)、zhoujinha (#515) 与 oppenyes (#517).
 
 </details>
 
@@ -2354,7 +2324,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, PR authors buyaoqifiyiyi (#512, #513) and Jzhiyshen (#518), and issue reporters Tumbler47 (#514, #516), zhoujinha (#515), and oppenyes (#517).
+- Thanks to PR authors buyaoqifiyiyi (#512, #513) and Jzhiyshen (#518), and issue reporters Tumbler47 (#514, #516), zhoujinha (#515), and oppenyes (#517).
 
 </details>
 
@@ -2392,7 +2362,7 @@
 
 ### 致谢
 
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者, 以及详尽反馈并协助定位 #510 隐藏标记文件滞留根因的 TimeseekerKK.
+- 感谢详尽反馈并协助定位 #510 隐藏标记文件滞留根因的 TimeseekerKK.
 
 </details>
 
@@ -2412,7 +2382,7 @@
 
 ### Credits
 
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei, antigravity-cn-community contributors, and TimeseekerKK for the detailed SHA-256 diagnosis on #510.
+- Thanks to TimeseekerKK for the detailed SHA-256 diagnosis on #510.
 
 </details>
 
@@ -2443,11 +2413,6 @@
 - **直接调用 `setDisplayMode('compact')` 零空白壳收口与顶栏存储明细浮层逃逸裁剪**. 将 `revealCompactOverviewPaneIfClosed` 空壳回收与概览唤醒下沉至 `setDisplayMode('compact')` 核心层确保任意入口切回精简模式均零右侧空白死区, 将 `#ag-topbar-storage-wrap` 优先锚定至 `pane-titlebar-toolbar` 起点避开右上角原生窗口控制三键, 并把 `#ag-topbar-storage-popover` 挂载至 `document.body` 脱离 `@container/titlebar` 裁剪 (附 160ms 悬停桥接、一键复制当前会话四分类占用摘要与独立全页自动隐藏).
 - **长会话提问书签浮条自适应右缘避让与全主题高对比代码块胶囊按钮**. 新增 `syncNavCapsuleGeometry` 实时追踪 `[data-testid="conversation-view"]` 右边界, 在展开右侧精简概览面板或完整工作台侧边栏时自动左移贴靠对话区右内侧并在独立全页自动隐藏, 同时将宿主代码块 `.ag-cb-bar` 与 `.ag-cb-btn` 升级为基于 `currentColor` 的深浅双主题高对比圆角胶囊样式.
 - **输入框感知防碰撞单行批量动作坞与多选态快捷键**. 为左栏 `批量管理` 按钮与批量操作项补充 `white-space: nowrap` 防止窄栏折字, 将 `.ag-sbm-dock` 改为在对话主区水平居中并自动悬浮于底部聊天输入框上方 14px 单行排布, 新增多选态非输入焦点下 `Ctrl+A` 一键全选可见会话与 `Escape` 一键退出多选, 并补齐 `tests/rsi-r6-visual-overlap-and-popover-escape.test.js` 回归测试.
-
-### 致谢
-
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
-
 </details>
 
 <details id="v1119-en">
@@ -2465,11 +2430,6 @@
 - **Zero-Void Direct `setDisplayMode('compact')` Recovery, Toolbar-Anchored Disk Pill & Container-Query-Escaped Breakdown Popover**. Unified `revealCompactOverviewPaneIfClosed` inside `setDisplayMode('compact')` so programmatic and shortcut transitions never leave an empty right aux shell, anchored `#ag-topbar-storage-wrap` at the start of `pane-titlebar-toolbar` clear of native window controls, and mounted `#ag-topbar-storage-popover` on `document.body` to escape `@container/titlebar` clipping with 160ms hover bridging, 1-click session storage Markdown summary copy, and standalone-page auto-hide.
 - **Conversation-Pane Right-Edge Tracking for Question/Bookmark Nav Capsule & High-Contrast Code-Block Pills**. Added `syncNavCapsuleGeometry` to track `[data-testid="conversation-view"]` right bounds alongside open Overview or Full Studio sidebars and auto-hide on standalone pages, and upgraded `.ag-cb-bar` / `.ag-cb-btn` to `currentColor`-based dark/light high-contrast pills.
 - **Composer-Aware Collision-Free Single-Row Batch Action Dock & Selection Shortcuts**. Added `white-space: nowrap` to sidebar batch controls, centered `.ag-sbm-dock` horizontally over the conversation pane 14px above the composer in a single non-wrapping row, added `Ctrl+A` select-all and `Escape` exit shortcuts in batch mode, and added `tests/rsi-r6-visual-overlap-and-popover-escape.test.js`.
-
-### Credits
-
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
-
 </details>
 
 ## v1.1.19 - 2026-12-24
@@ -2504,11 +2464,6 @@
 - **右侧工作台侧边栏自愈拖宽 (`340px–680px`)、窄宽自适应排版与布局防抖修复**. 修复多轮切换后 `#dock-aux-resizer` 隐藏状态与 `<340px` 过窄锁死问题并增加自动安全宽度恢复, 实现 `<460px` 双列与 `<300px` 单列 KPI 自适应卡片、命令审计单空态收敛、固定比例零跳动图片预览灯箱、左栏 `Ctrl+1..5` 残留快捷键徽标自愈、右上角窗口控制区悬浮球避让及宽幅底栏展示.
 - **13 项核心指标统一数据源与双缓存口径规范**. 新增 `lib/meter-metrics-spec.js` 与 `docs/METRICS_SPECIFICATION.md`, 统一全界面上下文占用率为 1 位小数百分比, 明确区分 `本轮缓存` 与 `累计缓存` 双标签展示, 并收敛多账号额度回退链路.
 - **全能型会话批量管理、实时磁盘占用清理中心与 `Ctrl+K` 四维检索实用套件 (21 国语言对齐)**. 新增左栏会话批量多选动作坞 (支持批量置顶、归档、`#tag` 标签、状态切换、合并导出、跨窗口交接简报、带 SHA-256 备份与一键撤销的跨项目无损迁移及安全删除), 新增左栏占用微标、顶栏四分类悬浮磁盘明细与存储清理中心 (含空间膨胀健康快诊顾问与安全回收过期临时缓存), 新增 `Ctrl+K` 全局命令面板、中英双字组全文 + `#tag` 组合检索、代码块另存为与表格 TSV 提取、长会话上下问跳转与书签及自定义快捷键, 全链路打通 ASAR Preload IPC、`live-host` 与原生插件 Sidecar.
-
-### 致谢
-
-- Antigravity 界面汉化基于 Antigravity-Chinese-Localization. 感谢 aabbWei 与 antigravity-cn-community 贡献者.
-
 </details>
 
 <details id="v1118-en">
@@ -2527,11 +2482,6 @@
 - **Self-Healing `340px–680px` Aux Dock Resizer, Narrow-Width Responsive Layout, and Zero-Jitter Lightbox**. Restored `#dock-aux-resizer` visibility across rapid mode cycles with automatic `<340px -> 380px` safe width recovery, responsive 2-col/1-col KPI grids, single Command Audit empty state, fixed-ratio zero-shift media lightbox, stuck `Ctrl+1..5` sidebar shortcut badge healing, top-right window-controls orb exclusion, and full-width bottom status bar.
 - **Unified 13-Metric Specification and Distinct Turn vs. Cumulative Cache Labels**. Added `lib/meter-metrics-spec.js` and `docs/METRICS_SPECIFICATION.md` enforcing 1-decimal context percentages, explicit Turn Cache vs. Cumulative Cache labeling, and account-scoped quota fallback.
 - **Session Batch Manager, Live Disk Usage & Storage Cleanup Center, and `Ctrl+K` Productivity Suite (21 Locales)**. Added multi-select session batch actions (pin, archive, `#tag`, status, export, cross-window handoff brief, and SHA-256 vaulted undoable cross-project migration/delete), sidebar disk micro-badges with topbar 4-category breakdown popover and Storage Cleanup Center (with Storage Health Quick-Advisor), plus `Ctrl+K` command palette, CJK bigram + `#tag` 4D search, code Save As / Markdown TSV table extractor, question navigation/bookmarks, and customizable shortcuts across ASAR IPC, `live-host`, and native plugin sidecar.
-
-### Credits
-
-- Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
-
 </details>
 
 ## v1.1.18 - 2026-12-24
