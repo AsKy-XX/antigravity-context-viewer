@@ -56,6 +56,30 @@
     'cyan'
   ]);
 
+  const MIRRORED_THEME_VARS = Object.freeze([
+    '--ag-panel-popover-bg',
+    '--ag-panel-popover-fg',
+    '--ag-panel-popover-fg-secondary',
+    '--ag-panel-row-bg',
+    '--ag-panel-elevated',
+    '--ag-panel-inset',
+    '--ag-custom-panel-bg',
+    '--ag-host-bg',
+    '--ag-host-card',
+    '--ag-host-surface',
+    '--ag-host-surface-elevated',
+    '--ag-host-surface-inset',
+    '--ag-host-fg',
+    '--ag-host-fg-secondary',
+    '--ag-host-fg-muted',
+    '--ag-host-border',
+    '--ag-host-control-border',
+    '--ag-host-accent',
+    '--ag-host-accent-soft-bg',
+    '--ag-host-accent-border',
+    '--ag-host-accent-on-soft'
+  ]);
+
   const SIDEBAR_FOLDERS_I18N = Object.freeze({
     'zh-CN': Object.freeze({
       heading: '项目文件夹',
@@ -670,6 +694,7 @@
         max-height: 340px;
         overflow-y: auto;
         overflow-x: hidden;
+        overscroll-behavior-y: contain;
         padding: 0 4px 0 2px;
       }
       [data-testid="ag-sidebar-folders-section"] .ag-sf-tree[data-native-scrollbar="true"]::-webkit-scrollbar {
@@ -927,6 +952,25 @@
         cursor: pointer;
         flex-shrink: 0;
       }
+      .ag-sf-drag-ghost,
+      .ag-sf-menu,
+      .ag-sf-dialog {
+        --ag-sf-popover-bg: color-mix(in srgb, var(--ag-sf-sampled-host-bg, var(--ag-host-bg, #18181b)) 64%, var(--ag-panel-popover-bg, #28282b) 36%);
+        --ag-sf-popover-border: var(--ag-host-border, rgba(255, 255, 255, 0.08));
+        --ag-sf-popover-shadow: 0 24px 60px -8px rgba(0, 0, 0, 0.62), 0 10px 24px -4px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(0, 0, 0, 0.28);
+      }
+      .ag-sf-drag-ghost[data-theme="light"],
+      .ag-sf-menu[data-theme="light"],
+      .ag-sf-dialog-backdrop[data-theme="light"] .ag-sf-dialog {
+        --ag-sf-popover-bg: color-mix(in srgb, var(--ag-sf-sampled-host-bg, var(--ag-host-bg, #f8fafc)) 24%, var(--ag-panel-popover-bg, #ffffff) 76%);
+        --ag-sf-popover-border: var(--ag-host-border, rgba(15, 23, 42, 0.09));
+        --ag-sf-popover-shadow: 0 22px 52px -8px rgba(15, 23, 42, 0.18), 0 8px 20px -4px rgba(15, 23, 42, 0.09);
+      }
+      .ag-sf-drag-ghost[data-surface-source="custom-panel"],
+      .ag-sf-menu[data-surface-source="custom-panel"],
+      .ag-sf-dialog-backdrop[data-surface-source="custom-panel"] .ag-sf-dialog {
+        --ag-sf-popover-bg: var(--ag-panel-popover-bg, var(--ag-custom-panel-bg));
+      }
       .ag-sf-drag-ghost {
         position: fixed;
         top: 0;
@@ -937,10 +981,10 @@
         min-width: 164px;
         padding: 6px 9px;
         border-radius: 8px;
-        background: var(--ag-panel-popover-bg);
+        background: var(--ag-sf-popover-bg, var(--ag-panel-popover-bg));
         color: var(--ag-panel-popover-fg, var(--ag-host-fg));
-        border: 1.5px solid var(--ag-host-accent-border, var(--ag-host-control-border));
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+        border: 1.5px solid var(--ag-host-accent-border, var(--ag-sf-popover-border, var(--ag-host-border)));
+        box-shadow: var(--ag-sf-popover-shadow);
         display: flex;
         flex-direction: column;
         gap: 3px;
@@ -982,16 +1026,25 @@
         max-height: calc(100vh - 20px);
         overflow-y: auto;
         padding: 4px;
-        border-radius: 9px;
-        background: var(--ag-panel-popover-bg);
+        border-radius: 10px;
+        background: var(--ag-sf-popover-bg, var(--ag-panel-popover-bg));
         color: var(--ag-panel-popover-fg, var(--ag-host-fg));
-        border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+        border: 1px solid var(--ag-sf-popover-border, var(--ag-host-border));
+        box-shadow: var(--ag-sf-popover-shadow);
         display: flex;
         flex-direction: column;
         gap: 1px;
+        box-sizing: border-box;
         animation: ag-sf-pop-in 135ms cubic-bezier(0.22, 1, 0.36, 1);
         transform-origin: top left;
+      }
+      .ag-sf-menu.is-options-popover {
+        min-width: 316px;
+        max-width: min(368px, calc(100vw - 20px));
+        width: max-content;
+        padding: 6px;
+        border-radius: 10px;
+        gap: 2px;
       }
       .ag-sf-menu-sep {
         height: 1px;
@@ -1002,7 +1055,13 @@
         padding: 3px 8px;
         font-size: 10px;
         font-weight: 600;
-        color: var(--ag-host-fg-secondary, var(--ag-host-fg));
+        color: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, var(--ag-host-fg)));
+      }
+      .ag-sf-menu-caption {
+        padding: 4px 8px 3px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--ag-panel-popover-fg-secondary, var(--ag-host-fg-secondary, var(--ag-host-fg)));
       }
       .ag-sf-menu-item {
         display: flex;
@@ -1015,11 +1074,70 @@
         background: transparent;
         color: var(--ag-panel-popover-fg, var(--ag-host-fg));
         font-size: 12px;
+        line-height: 1.35;
         text-align: left;
         cursor: pointer;
+        box-sizing: border-box;
+        transition: background-color 120ms ease;
       }
       .ag-sf-menu-item:hover {
+        background: color-mix(in srgb, var(--ag-host-fg) 8%, transparent);
+      }
+      .ag-sf-menu[data-surface-source="custom-panel"] .ag-sf-menu-item:hover {
         background: var(--ag-panel-row-bg, var(--ag-host-surface-elevated));
+      }
+      .ag-sf-menu-item.is-switch-row {
+        justify-content: space-between;
+        gap: 14px;
+        padding: 7px 9px;
+        border-radius: 7px;
+      }
+      .ag-sf-menu-item-label {
+        min-width: 0;
+        flex: 1 1 auto;
+        white-space: nowrap;
+      }
+      @media (max-width: 339px) {
+        .ag-sf-menu.is-options-popover {
+          min-width: 0;
+          width: calc(100vw - 20px);
+        }
+        .ag-sf-menu-item.is-switch-row .ag-sf-menu-item-label {
+          white-space: normal;
+          overflow-wrap: break-word;
+        }
+      }
+      .ag-sf-switch {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        width: 34px;
+        height: 18px;
+        flex-shrink: 0;
+        border-radius: 999px;
+        box-sizing: border-box;
+        background: var(--ag-panel-inset, color-mix(in srgb, var(--ag-host-fg) 14%, transparent));
+        border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
+        transition: background-color 150ms ease, border-color 150ms ease;
+      }
+      .ag-sf-switch-thumb {
+        position: absolute;
+        top: 1px;
+        left: 1px;
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+        transform: translateX(0);
+        transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+      }
+      .ag-sf-menu-item.is-switch-row[aria-checked="true"] .ag-sf-switch {
+        background: var(--ag-host-accent);
+        border-color: var(--ag-host-accent);
+      }
+      .ag-sf-menu-item.is-switch-row[aria-checked="true"] .ag-sf-switch-thumb {
+        transform: translateX(16px);
       }
       .ag-sf-menu-item.is-danger {
         color: var(--ag-status-blocked, var(--ag-host-fg));
@@ -1038,10 +1156,10 @@
         width: min(370px, 100%);
         padding: 14px;
         border-radius: 11px;
-        background: var(--ag-panel-popover-bg);
+        background: var(--ag-sf-popover-bg, var(--ag-panel-popover-bg));
         color: var(--ag-panel-popover-fg, var(--ag-host-fg));
-        border: 1px solid var(--ag-host-control-border, var(--ag-host-border));
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+        border: 1px solid var(--ag-sf-popover-border, var(--ag-host-border));
+        box-shadow: var(--ag-sf-popover-shadow);
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -1148,6 +1266,7 @@
       @media (prefers-reduced-motion: reduce) {
         .ag-sf-root *,
         .ag-sf-menu,
+        .ag-sf-menu *,
         .ag-sf-dialog {
           transition: none !important;
           animation: none !important;
@@ -1155,6 +1274,7 @@
       }
       html[data-ag-lite-mode="true"] .ag-sf-root *,
       html[data-ag-lite-mode="true"] .ag-sf-menu,
+      html[data-ag-lite-mode="true"] .ag-sf-menu *,
       html[data-ag-lite-mode="true"] .ag-sf-dialog {
         transition: none !important;
         animation: none !important;
@@ -1707,13 +1827,96 @@
       return false;
     }
 
+    function parseCssColorAlpha(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s || s === 'transparent' || s === 'none') return 0;
+      const rgba = s.match(/^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/);
+      if (rgba) return Number(rgba[1]) || 0;
+      const slash = s.match(/\/\s*([\d.]+)\s*\)$/);
+      if (slash) return Number(slash[1]) || 0;
+      return 1;
+    }
+
+    function readSampledHostSidebarBg() {
+      if (!doc || !win || typeof win.getComputedStyle !== 'function') return '';
+      const listEl = doc.querySelector?.(SIDEBAR_LIST_SELECTOR) || null;
+      const candidates = [
+        rootEl?.closest?.('[data-sidebar="sidebar"], [data-testid="left-sidebar"], aside') || null,
+        listEl?.closest?.('[data-sidebar="sidebar"], [data-testid="left-sidebar"], aside') || null,
+        listEl?.parentElement || null,
+        doc.body || null
+      ];
+      for (let i = 0; i < candidates.length; i += 1) {
+        const node = candidates[i];
+        if (!node || node.isConnected === false) continue;
+        try {
+          const bg = String(win.getComputedStyle(node)?.backgroundColor || '').trim();
+          if (parseCssColorAlpha(bg) >= 0.85) return bg;
+        } catch { }
+      }
+      return '';
+    }
+
+    function syncFloatingThemeTokens(targetEl) {
+      if (!targetEl || !targetEl.style || !doc) return;
+      try {
+        const htmlEl = doc.documentElement || null;
+        const meterEl = doc.getElementById?.('ag-context-meter') || null;
+        const htmlCs = (htmlEl && win && typeof win.getComputedStyle === 'function')
+          ? win.getComputedStyle(htmlEl)
+          : null;
+        const meterCs = (meterEl && win && typeof win.getComputedStyle === 'function')
+          ? win.getComputedStyle(meterEl)
+          : null;
+        let customPanelVal = '';
+        for (let i = 0; i < MIRRORED_THEME_VARS.length; i += 1) {
+          const name = MIRRORED_THEME_VARS[i];
+          const val = String(
+            htmlCs?.getPropertyValue?.(name)
+            || htmlEl?.style?.getPropertyValue?.(name)
+            || meterCs?.getPropertyValue?.(name)
+            || meterEl?.style?.getPropertyValue?.(name)
+            || ''
+          ).trim();
+          if (val) {
+            targetEl.style.setProperty(name, val);
+            if (name === '--ag-custom-panel-bg') customPanelVal = val;
+          } else {
+            targetEl.style.removeProperty(name);
+          }
+        }
+        let effectiveTheme = String(getTheme() || 'dark') === 'light' ? 'light' : 'dark';
+        if (customPanelVal) {
+          const popTone = String(htmlEl?.getAttribute?.('data-ag-popover-tone') || '').trim().toLowerCase();
+          if (popTone === 'light' || popTone === 'dark') effectiveTheme = popTone;
+          targetEl.setAttribute('data-surface-source', 'custom-panel');
+          targetEl.style.removeProperty('--ag-sf-sampled-host-bg');
+        } else {
+          targetEl.setAttribute('data-surface-source', 'host-theme');
+          const sampledHostBg = readSampledHostSidebarBg();
+          if (sampledHostBg) {
+            targetEl.style.setProperty('--ag-sf-sampled-host-bg', sampledHostBg);
+          } else {
+            targetEl.style.removeProperty('--ag-sf-sampled-host-bg');
+          }
+        }
+        targetEl.setAttribute('data-theme', effectiveTheme);
+      } catch { }
+    }
+
     function closeMenu(restoreFocus = false) {
       if (activeMenuEl) {
         try { activeMenuEl.remove(); } catch { }
         activeMenuEl = null;
       }
-      if (restoreFocus && activeMenuOpener && typeof activeMenuOpener.focus === 'function') {
-        try { activeMenuOpener.focus(); } catch { }
+      if (restoreFocus && activeMenuOpener) {
+        let focusTarget = activeMenuOpener;
+        if (focusTarget.isConnected === false && focusTarget.getAttribute?.('data-ag-sf-options') === 'true') {
+          focusTarget = rootEl?.querySelector?.('[data-ag-sf-options="true"]') || focusTarget;
+        }
+        if (focusTarget && typeof focusTarget.focus === 'function') {
+          try { focusTarget.focus(); } catch { }
+        }
       }
       activeMenuOpener = null;
     }
@@ -1756,9 +1959,9 @@
     function onThemePaletteChange() {
       const theme = String(getTheme() || 'dark');
       if (rootEl) rootEl.setAttribute('data-theme', theme);
-      if (activeMenuEl) activeMenuEl.setAttribute('data-theme', theme);
-      if (activeDialogEl) activeDialogEl.setAttribute('data-theme', theme);
-      if (ghostEl) ghostEl.setAttribute('data-theme', theme);
+      if (activeMenuEl) syncFloatingThemeTokens(activeMenuEl);
+      if (activeDialogEl) syncFloatingThemeTokens(activeDialogEl);
+      if (ghostEl) syncFloatingThemeTokens(ghostEl);
     }
 
     function syncReduxSubscription() {
@@ -2493,7 +2696,7 @@
       markOwned(backdrop);
       backdrop.className = 'ag-sf-dialog-backdrop';
       backdrop.setAttribute('data-testid', DIALOG_TESTID);
-      backdrop.setAttribute('data-theme', String(getTheme() || 'dark'));
+      syncFloatingThemeTokens(backdrop);
 
       const dlg = doc.createElement('div');
       dlg.className = 'ag-sf-dialog';
@@ -2566,16 +2769,24 @@
       setTimeout(() => { try { cancelBtn.focus(); } catch { } }, 0);
     }
 
-    function openMenuAt(anchorOrPoint, items, openerEl = null) {
+    function openMenuAt(anchorOrPoint, items, openerEl = null, menuOpts = null) {
       closeMenu(false);
       if (!doc || !doc.body) return;
+      const isOptionsPopover = Boolean(menuOpts && menuOpts.optionsPopover === true);
       activeMenuOpener = openerEl || (anchorOrPoint && typeof anchorOrPoint.focus === 'function' ? anchorOrPoint : null);
       const menu = doc.createElement('div');
       markOwned(menu);
-      menu.className = 'ag-sf-menu';
+      menu.className = `ag-sf-menu${isOptionsPopover ? ' is-options-popover' : ''}`;
       menu.setAttribute('data-testid', MENU_TESTID);
       menu.setAttribute('role', 'menu');
-      menu.setAttribute('data-theme', String(getTheme() || 'dark'));
+      syncFloatingThemeTokens(menu);
+
+      if (menuOpts && menuOpts.caption) {
+        const cap = doc.createElement('div');
+        cap.className = 'ag-sf-menu-caption';
+        cap.textContent = String(menuOpts.caption);
+        menu.appendChild(cap);
+      }
 
       const buttons = [];
       for (const item of items) {
@@ -2590,6 +2801,52 @@
           lbl.className = 'ag-sf-menu-label';
           lbl.textContent = item.labelOnly;
           menu.appendChild(lbl);
+          continue;
+        }
+        if (item.type === 'switch') {
+          const btn = doc.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ag-sf-menu-item is-switch-row';
+          btn.setAttribute('role', 'menuitemcheckbox');
+          const initialChecked = typeof item.checked === 'function' ? Boolean(item.checked()) : Boolean(item.checked);
+          btn.setAttribute('aria-checked', initialChecked ? 'true' : 'false');
+          if (item.id) btn.setAttribute('data-ag-sf-option', String(item.id));
+          if (item.title) btn.title = item.title;
+
+          const labelSpan = doc.createElement('span');
+          labelSpan.className = 'ag-sf-menu-item-label';
+          labelSpan.textContent = item.label;
+
+          const switchTrack = doc.createElement('span');
+          switchTrack.className = 'ag-sf-switch';
+          switchTrack.setAttribute('aria-hidden', 'true');
+          const switchThumb = doc.createElement('span');
+          switchThumb.className = 'ag-sf-switch-thumb';
+          switchTrack.appendChild(switchThumb);
+
+          btn.appendChild(labelSpan);
+          btn.appendChild(switchTrack);
+
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const curChecked = btn.getAttribute('aria-checked') === 'true';
+            const nextChecked = !curChecked;
+            btn.setAttribute('aria-checked', nextChecked ? 'true' : 'false');
+            if (typeof item.onToggle === 'function') {
+              Promise.resolve().then(() => item.onToggle(nextChecked)).then(() => {
+                if (btn.isConnected && typeof item.checked === 'function') {
+                  btn.setAttribute('aria-checked', item.checked() ? 'true' : 'false');
+                }
+              }).catch((err) => {
+                if (btn.isConnected) {
+                  btn.setAttribute('aria-checked', curChecked ? 'true' : 'false');
+                }
+                showNotice(formatCopy(copy().actionFailed, { err: err?.message || 'error' }), { alert: true });
+              });
+            }
+          });
+          menu.appendChild(btn);
+          buttons.push(btn);
           continue;
         }
         const btn = doc.createElement('button');
@@ -2640,7 +2897,7 @@
         };
       const vw = win?.innerWidth || 1280;
       const vh = win?.innerHeight || 720;
-      const mw = menu.offsetWidth || 210;
+      const mw = menu.offsetWidth || (isOptionsPopover ? 336 : 210);
       const mh = menu.offsetHeight || 220;
       let left = rect.left;
       let top = rect.bottom + 4;
@@ -2658,6 +2915,26 @@
       }
     }
 
+    function openOptionsPopover(optsBtn) {
+      const t = copy();
+      openMenuAt(optsBtn, [
+        {
+          type: 'switch',
+          id: 'hide-filed',
+          label: t.optHideFiled,
+          checked: () => folderState.hideFiledFromNativeList !== false,
+          onToggle: (nextChecked) => savePartialState({ hideFiledFromNativeList: nextChecked })
+        },
+        {
+          type: 'switch',
+          id: 'hide-empty',
+          label: t.optHideEmpty,
+          checked: () => folderState.hideEmptyProjects === true,
+          onToggle: (nextChecked) => savePartialState({ hideEmptyProjects: nextChecked })
+        }
+      ], optsBtn, { optionsPopover: true, caption: t.options });
+    }
+
     function openFolderDialog({ mode = 'create', folder = null, defaultParentProjectId = '' } = {}) {
       closeMenu(false);
       closeDialog(false);
@@ -2669,7 +2946,7 @@
       markOwned(backdrop);
       backdrop.className = 'ag-sf-dialog-backdrop';
       backdrop.setAttribute('data-testid', DIALOG_TESTID);
-      backdrop.setAttribute('data-theme', String(getTheme() || 'dark'));
+      syncFloatingThemeTokens(backdrop);
 
       const dlg = doc.createElement('div');
       dlg.className = 'ag-sf-dialog';
@@ -2817,7 +3094,7 @@
       markOwned(backdrop);
       backdrop.className = 'ag-sf-dialog-backdrop';
       backdrop.setAttribute('data-testid', DIALOG_TESTID);
-      backdrop.setAttribute('data-theme', String(getTheme() || 'dark'));
+      syncFloatingThemeTokens(backdrop);
 
       const dlg = doc.createElement('div');
       dlg.className = 'ag-sf-dialog';
@@ -3080,7 +3357,7 @@
       markOwned(el);
       el.className = 'ag-sf-drag-ghost';
       el.setAttribute('data-testid', GHOST_TESTID);
-      el.setAttribute('data-theme', String(getTheme() || 'dark'));
+      syncFloatingThemeTokens(el);
       const tRow = doc.createElement('div');
       tRow.className = 'ag-sf-drag-ghost-title';
       tRow.textContent = title || copy().untitled;
@@ -3251,26 +3528,36 @@
       if (Math.abs(ev.deltaX || 0) > Math.abs(ev.deltaY || 0)) return;
       const target = ev.target;
       if (!target || typeof target.closest !== 'function') return;
+
+      let dy = Number(ev.deltaY || 0);
+      if (!dy) return;
+      const inFolders = Boolean(rootEl && rootEl.contains(target));
+      const inTree = (!folderState.sectionCollapsed && rootEl) ? target.closest('.ag-sf-tree') : null;
+      if (inTree || inFolders) {
+        if (inTree) {
+          const treeMax = Math.max(0, inTree.scrollHeight - inTree.clientHeight);
+          if (treeMax > 1) {
+            if (dy < 0 && inTree.scrollTop > 0) return;
+            if (dy > 0 && inTree.scrollTop < treeMax - 1) return;
+          }
+          ev.preventDefault();
+        }
+        return;
+      }
+
       const listEl = doc.querySelector?.(SIDEBAR_LIST_SELECTOR);
       if (!listEl) return;
       const outer = findOuterSidebarScroller(listEl);
       if (!outer || !outer.contains(target)) return;
 
-      let dy = Number(ev.deltaY || 0);
-      if (!dy) return;
       if (ev.deltaMode === 1) dy *= 16;
       else if (ev.deltaMode === 2) dy *= (outer.clientHeight || 360);
 
-      const inTree = (!folderState.sectionCollapsed && rootEl) ? target.closest('.ag-sf-tree') : null;
       const inList = listEl.contains(target);
-      const inFolders = Boolean(rootEl && rootEl.contains(target));
       const outerMax = Math.max(0, outer.scrollHeight - outer.clientHeight);
       const listMax = Math.max(0, listEl.scrollHeight - listEl.clientHeight);
 
       if (dy < 0) {
-        if (inTree && inTree.scrollHeight > inTree.clientHeight + 1 && inTree.scrollTop > 0) {
-          return;
-        }
         if (inList && listEl.scrollTop > 0) {
           if (listEl.scrollTop + dy < 0 && outer.scrollTop > 0) {
             const overflow = listEl.scrollTop + dy;
@@ -3285,9 +3572,6 @@
           outer.scrollTop = Math.max(0, outer.scrollTop + dy);
         }
       } else {
-        if (inTree && inTree.scrollHeight > inTree.clientHeight + 1 && inTree.scrollTop < inTree.scrollHeight - inTree.clientHeight - 1) {
-          return;
-        }
         if (outer.scrollTop < outerMax - 1) {
           const remain = outerMax - outer.scrollTop;
           ev.preventDefault();
@@ -3297,11 +3581,6 @@
             outer.scrollTop = outerMax;
             if (listMax > 0) listEl.scrollTop = Math.min(listMax, listEl.scrollTop + (dy - remain));
           }
-          return;
-        }
-        if (inFolders && listMax > 0 && listEl.scrollTop < listMax - 1) {
-          ev.preventDefault();
-          listEl.scrollTop = Math.min(listMax, listEl.scrollTop + dy);
         }
       }
     }
@@ -4106,23 +4385,13 @@
       const optsBtn = doc.createElement('button');
       optsBtn.type = 'button';
       optsBtn.className = 'ag-sf-icon-btn';
+      optsBtn.setAttribute('data-ag-sf-options', 'true');
       optsBtn.title = t.options;
       optsBtn.setAttribute('aria-label', t.options);
       optsBtn.innerHTML = SVG_GEAR;
       optsBtn.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        const hideFiledOn = folderState.hideFiledFromNativeList !== false;
-        const hideEmptyOn = folderState.hideEmptyProjects === true;
-        openMenuAt(optsBtn, [
-          {
-            label: `${hideFiledOn ? '✓ ' : '　 '}${t.optHideFiled}`,
-            onClick: () => savePartialState({ hideFiledFromNativeList: !hideFiledOn })
-          },
-          {
-            label: `${hideEmptyOn ? '✓ ' : '　 '}${t.optHideEmpty}`,
-            onClick: () => savePartialState({ hideEmptyProjects: !hideEmptyOn })
-          }
-        ], optsBtn);
+        openOptionsPopover(optsBtn);
       });
 
       hActions.appendChild(newFldBtn);

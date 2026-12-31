@@ -4922,6 +4922,7 @@
         padding: 0 12px;
         overflow: hidden;
         opacity: 0;
+        visibility: hidden;
         pointer-events: none;
         box-sizing: border-box;
         position: relative;
@@ -4930,12 +4931,21 @@
         color: var(--muted-foreground, rgba(161, 161, 170, 0.92));
         user-select: none;
         contain: layout style;
-        transition: height 150ms ease, opacity 130ms ease;
+        transition: none;
+      }
+      .ag-sbr-sticky-slot:not([data-active="true"]) {
+        height: 0;
+        min-height: 0;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: none !important;
       }
       .ag-sbr-sticky-slot[data-active="true"] {
         height: 32px;
         min-height: 32px;
         opacity: 1;
+        visibility: visible;
         pointer-events: auto;
       }
       .ag-sbr-sticky-slot[hidden] {
@@ -5092,6 +5102,11 @@
         padding: 0 4px 0 6px;
         min-width: 0;
         box-sizing: border-box;
+      }
+      .ag-sbr-section[data-sticky-suppressed="true"] [data-testid="ag-sidebar-recent-header"] {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
       }
       .ag-sbr-toggle {
         display: inline-flex;
@@ -11732,15 +11747,57 @@
     }
 
     function computeFallbackStickyActive(naturalH, offsetPx, scrollTopPx, prevStickyActive) {
+      void prevStickyActive;
       if (naturalH <= 0) {
         return scrollTopPx > 20;
       }
-      const remainingH = Math.max(0, naturalH - offsetPx);
-      if (!prevStickyActive) {
-        return scrollTopPx > 4 || offsetPx >= Math.max(20, naturalH - 4);
+      const headerEl = sectionEl?.querySelector?.('[data-testid="ag-sidebar-recent-header"]') || null;
+      const measuredHdrH = headerEl ? measureElementHeightPx(headerEl) : 0;
+      const headerH = measuredHdrH >= 20 && measuredHdrH <= 44 ? measuredHdrH : 32;
+      const threshold = Math.min(Math.max(20, naturalH - 4), headerH);
+      return scrollTopPx > 2 || offsetPx >= threshold;
+    }
+
+    function measureHostInnerContentHeight(hostEl) {
+      if (!hostEl || hostEl.isConnected === false) return 0;
+      const virtualInner = findVirtualInnerInSidebarList(hostEl);
+      if (virtualInner) {
+        const vh = Math.max(
+          measureElementHeightPx(virtualInner),
+          Math.round(Number(virtualInner.scrollHeight || 0))
+        );
+        if (vh > 0) return vh;
       }
-      const reopenMargin = Math.min(20, Math.max(8, Math.floor(naturalH * 0.35)));
-      return scrollTopPx > 2 || remainingH <= reopenMargin;
+      const kids = Array.from(hostEl.children || []);
+      let flowSum = 0;
+      let maxChildH = 0;
+      for (let i = 0; i < kids.length; i += 1) {
+        const ch = kids[i];
+        if (!ch || ch.nodeType !== 1 || ch.hidden === true) continue;
+        const h = Math.max(
+          measureElementHeightPx(ch),
+          Math.round(Number(ch.scrollHeight || 0))
+        );
+        if (h > maxChildH) maxChildH = h;
+        flowSum += h;
+      }
+      return Math.max(maxChildH, flowSum);
+    }
+
+    function canFallbackScrollAwayNow(naturalH) {
+      const nat = Number(naturalH) > 0 ? Math.round(Number(naturalH)) : measureFallbackNaturalHeight();
+      if (nat <= 0) return false;
+      const availH = measureFallbackAvailableHeight(false);
+      if (availH > 0 && nat > availH + 2) return true;
+      if (!activeScrollHost || activeScrollHost.isConnected === false) return false;
+      const ch = Math.round(Number(activeScrollHost.clientHeight || 0));
+      const sh = Math.round(Number(activeScrollHost.scrollHeight || 0));
+      if (sh > ch + 2) return true;
+      if (scrollAwayOffset <= 0 && ch > 2) return false;
+      const innerH = measureHostInnerContentHeight(activeScrollHost);
+      if (ch <= 2 && innerH > 2) return true;
+      if (availH > 0 && innerH > 0 && (nat + innerH) > availH + 2) return true;
+      return false;
     }
 
     function measureFallbackAvailableHeight(projectedStickyActive = stickyBarActive) {
@@ -11785,6 +11842,13 @@
         scrollAwayOffset = naturalH;
       }
       scrollAwayOffset = Math.max(0, Math.min(naturalH, scrollAwayOffset));
+      if (
+        scrollAwayOffset > 0
+        && Number(activeScrollHost?.scrollTop || 0) <= 0
+        && !canFallbackScrollAwayNow(naturalH)
+      ) {
+        scrollAwayOffset = 0;
+      }
       const remainingH = Math.max(0, naturalH - scrollAwayOffset);
       const projectedStickyActive = computeFallbackStickyActive(
         naturalH,
@@ -11843,6 +11907,9 @@
       pendingScrollBackAlignUntil = 0;
 
       const target = ev.target;
+      if (target && typeof target.closest === 'function' && target.closest('[data-testid="ag-sidebar-folders-section"]')) {
+        return;
+      }
       const isInsideScrollHost = Boolean(
         activeScrollHost
         && target
@@ -11850,6 +11917,9 @@
       );
 
       if (dy > 0) {
+        if (scrollAwayOffset <= 0 && !canFallbackScrollAwayNow(naturalH)) {
+          return;
+        }
         if (scrollAwayOffset < naturalH) {
           ev.preventDefault?.();
           const canConsume = naturalH - scrollAwayOffset;
@@ -11865,6 +11935,7 @@
           return;
         }
         if (!isInsideScrollHost && activeScrollHost) {
+          if (!canFallbackScrollAwayNow(naturalH)) return;
           ev.preventDefault?.();
           try {
             activeScrollHost.scrollTop = Math.max(0, Number(activeScrollHost.scrollTop || 0) + dy);
@@ -12176,6 +12247,9 @@
 
     function removeStickySlot() {
       stickyBarActive = false;
+      if (sectionEl && sectionEl.isConnected !== false) {
+        try { setAttrIfChanged(sectionEl, 'data-sticky-suppressed', 'false'); } catch { }
+      }
       if (stickySlotEl) {
         try { setAttrIfChanged(stickySlotEl, 'data-active', 'false'); } catch { }
         try { stickySlotEl.remove(); } catch { }
@@ -12186,11 +12260,17 @@
     function updateStickyBarState() {
       if (!stickySlotEl || stickySlotEl.isConnected === false) {
         stickyBarActive = false;
+        if (sectionEl && sectionEl.isConnected !== false) {
+          setAttrIfChanged(sectionEl, 'data-sticky-suppressed', 'false');
+        }
         return;
       }
       if (!enabled || statusFilterYieldActive || !activeScrollHost || !sectionEl || sectionEl.hidden === true) {
         stickyBarActive = false;
         setAttrIfChanged(stickySlotEl, 'data-active', 'false');
+        if (sectionEl && sectionEl.isConnected !== false) {
+          setAttrIfChanged(sectionEl, 'data-sticky-suppressed', 'false');
+        }
         return;
       }
       const scrollTop = Number(activeScrollHost.scrollTop || 0);
@@ -12226,6 +12306,7 @@
       }
       stickyBarActive = Boolean(nextActive);
       setAttrIfChanged(stickySlotEl, 'data-active', stickyBarActive ? 'true' : 'false');
+      setAttrIfChanged(sectionEl, 'data-sticky-suppressed', stickyBarActive ? 'true' : 'false');
     }
 
     function createOnDemandConfigTrigger(copy, scopeFallback) {
