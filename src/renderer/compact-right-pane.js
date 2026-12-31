@@ -284,6 +284,7 @@
       quotaNoPerm: '无权限',
       quotaEmpty: '暂无可用额度池',
       quotaRefresh: '刷新',
+      quotaRefreshDone: '已刷新',
       quotaRefreshing: '刷新中…',
       quotaCooldown: '冷却中',
       expandHint: '点击或按回车展开明细',
@@ -489,6 +490,7 @@
       quotaNoPerm: '無權限',
       quotaEmpty: '暫無可用額度池',
       quotaRefresh: '重新整理',
+      quotaRefreshDone: '已更新',
       quotaRefreshing: '重新整理中…',
       quotaCooldown: '冷卻中',
       expandHint: '點擊或按 Enter 展開明細',
@@ -694,6 +696,7 @@
       quotaNoPerm: 'No access',
       quotaEmpty: 'No quota pool available',
       quotaRefresh: 'Refresh',
+      quotaRefreshDone: 'Refreshed',
       quotaRefreshing: 'Refreshing…',
       quotaCooldown: 'Cooldown',
       expandHint: 'Click or press Enter to expand details',
@@ -4291,6 +4294,11 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+    @keyframes ag-cp-done-pop {
+      0% { transform: scale(0.62); opacity: 0; }
+      60% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
     @keyframes ag-cp-subtle-breathe {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.78; }
@@ -6125,12 +6133,18 @@
       transform-origin: 50% 50%;
       animation: ag-cp-spin-alt 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
     }
+    #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refresh-done {
+      color: var(--ag-viz-status-ok, var(--ag-cp-ok, #22c55e));
+      opacity: 1;
+    }
     #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refresh-done .ag-cp-refresh-icon .ag-cp-ico-refresh {
       display: none;
     }
     #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refresh-done .ag-cp-refresh-icon .ag-cp-ico-done {
       display: inline-block;
-      color: var(--ag-cp-ok, #2FBF71);
+      color: var(--ag-viz-status-ok, var(--ag-cp-ok, #22c55e));
+      transform-origin: 50% 50%;
+      animation: ag-cp-done-pop 360ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
     }
     #${COMPACT_ROOT_ID} button:not(:disabled) {
       transition: transform 90ms cubic-bezier(0.2, 0, 0, 1), background-color 110ms ease, border-color 110ms ease, color 110ms ease;
@@ -6860,7 +6874,12 @@
       transition: opacity 180ms cubic-bezier(0.22, 1.12, 0.36, 1), transform 180ms cubic-bezier(0.22, 1.12, 0.36, 1);
     }
     #${COMPACT_ROOT_ID}[data-page-hidden="true"] .ag-cp-kx-dot.is-running,
-    #${COMPACT_ROOT_ID}[data-page-hidden="true"] .ag-cp-link-btn.is-spinning .ag-cp-refresh-icon svg {
+    #${COMPACT_ROOT_ID}[data-page-hidden="true"] .ag-cp-link-btn.is-spinning .ag-cp-refresh-icon svg,
+    #${COMPACT_ROOT_ID}[data-page-hidden="true"] .ag-cp-link-btn.is-refreshing .ag-cp-refresh-icon svg,
+    #${COMPACT_ROOT_ID}[data-page-hidden="true"] .ag-cp-link-btn.is-refresh-done .ag-cp-refresh-icon .ag-cp-ico-done,
+    html[data-ag-page-hidden="true"] #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-spinning .ag-cp-refresh-icon svg,
+    html[data-ag-page-hidden="true"] #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refreshing .ag-cp-refresh-icon svg,
+    html[data-ag-page-hidden="true"] #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refresh-done .ag-cp-refresh-icon .ag-cp-ico-done {
       animation-play-state: paused !important;
     }
     #${COMPACT_ROOT_ID} .ag-cp-kx-bars-hdr {
@@ -7019,6 +7038,7 @@
       #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-spin-once .ag-cp-refresh-icon .ag-cp-ico-refresh,
       #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refreshing.is-spin-alt .ag-cp-refresh-icon .ag-cp-ico-refresh,
       #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-spinning.is-spin-alt .ag-cp-refresh-icon .ag-cp-ico-refresh,
+      #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refresh-done .ag-cp-refresh-icon .ag-cp-ico-done,
       #${COMPACT_ROOT_ID} .ag-cp-export,
       #${COMPACT_ROOT_ID} .ag-cp-kx-bar,
       #${COMPACT_ROOT_ID} .ag-cp-kx-dot,
@@ -8171,8 +8191,15 @@
     let cooldownTickTimer = null;
     let cacheWarmthTickTimer = null;
     const QUOTA_REFRESH_TURN_MS = 540;
+    const QUOTA_REFRESH_DONE_MS = 900;
+    const QUOTA_REFRESH_MAX_SPIN_MS = Number.isFinite(Number(opts.quotaRefreshMaxSpinMs)) && Number(opts.quotaRefreshMaxSpinMs) > 0
+      ? Number(opts.quotaRefreshMaxSpinMs)
+      : 10500;
     let quotaRefreshTurnTimer = null;
     let quotaRefreshDoneTimer = null;
+    let quotaRefreshMaxSpinTimer = null;
+    let quotaRefreshWatchdogForced = false;
+    let quotaRefreshLockedMinWidth = '';
     let quotaRefreshPhase = 'idle';
     let quotaRefreshStartedAt = 0;
     let manualQuotaRefreshInFlight = false;
@@ -8228,7 +8255,38 @@
     }
 
     function isQuotaRefreshBusy() {
+      if (quotaRefreshWatchdogForced) return false;
       return Boolean(lastQuotaModel?.refreshing || manualQuotaRefreshInFlight);
+    }
+
+    function clearQuotaRefreshMaxSpinTimer() {
+      if (quotaRefreshMaxSpinTimer) {
+        try { clearTimeout(quotaRefreshMaxSpinTimer); } catch { }
+        quotaRefreshMaxSpinTimer = null;
+      }
+    }
+
+    function resolveQuotaRefreshCopy() {
+      const langNow = resolveLang(lastContextModel?.lang || lastQuotaModel?.lang || 'zh-CN');
+      return getCopy(langNow);
+    }
+
+    function lockQuotaRefreshBtnMinWidth(btn) {
+      if (!btn || !btn.style || quotaRefreshLockedMinWidth) return;
+      try {
+        const w = Number(btn.getBoundingClientRect?.().width || 0);
+        if (w > 0) {
+          quotaRefreshLockedMinWidth = `${Math.ceil(w)}px`;
+          btn.style.minWidth = quotaRefreshLockedMinWidth;
+        }
+      } catch { }
+    }
+
+    function releaseQuotaRefreshBtnMinWidth(btn) {
+      quotaRefreshLockedMinWidth = '';
+      if (btn && btn.style) {
+        btn.style.minWidth = '';
+      }
     }
 
     function clearQuotaRefreshVisualTimers() {
@@ -8240,12 +8298,19 @@
         try { clearTimeout(quotaRefreshDoneTimer); } catch { }
         quotaRefreshDoneTimer = null;
       }
+      clearQuotaRefreshMaxSpinTimer();
       clearManualQuotaRefreshInFlight();
       quotaRefreshPhase = 'idle';
       quotaRefreshStartedAt = 0;
       if (persistentQuotaRefreshBtn) {
         persistentQuotaRefreshBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt', 'is-refresh-done');
         setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'idle');
+        releaseQuotaRefreshBtnMinWidth(persistentQuotaRefreshBtn);
+        if (persistentQuotaRefreshLabel) {
+          const copyNow = resolveQuotaRefreshCopy();
+          const cooldownRemain = Number(lastQuotaModel?.cooldownRemainSec || 0);
+          setTextIfChanged(persistentQuotaRefreshLabel, cooldownRemain > 0 ? `${copyNow.quotaCooldown} ${cooldownRemain}s` : copyNow.quotaRefresh);
+        }
       }
     }
 
@@ -8258,6 +8323,32 @@
       }
     }
 
+    function finishQuotaRefreshToIdle() {
+      if (quotaRefreshTurnTimer) {
+        try { clearTimeout(quotaRefreshTurnTimer); } catch { }
+        quotaRefreshTurnTimer = null;
+      }
+      if (quotaRefreshDoneTimer) {
+        try { clearTimeout(quotaRefreshDoneTimer); } catch { }
+        quotaRefreshDoneTimer = null;
+      }
+      clearQuotaRefreshMaxSpinTimer();
+      clearManualQuotaRefreshInFlight();
+      quotaRefreshPhase = 'idle';
+      quotaRefreshStartedAt = 0;
+      if (disposed || !persistentQuotaRefreshBtn) return;
+      persistentQuotaRefreshBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt', 'is-refresh-done');
+      setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'idle');
+      releaseQuotaRefreshBtnMinWidth(persistentQuotaRefreshBtn);
+      const copyNow = resolveQuotaRefreshCopy();
+      const cooldownRemain = Number(lastQuotaModel?.cooldownRemainSec || 0);
+      if (persistentQuotaRefreshLabel) {
+        setTextIfChanged(persistentQuotaRefreshLabel, cooldownRemain > 0 ? `${copyNow.quotaCooldown} ${cooldownRemain}s` : copyNow.quotaRefresh);
+      }
+      persistentQuotaRefreshBtn.disabled = Boolean((!quotaRefreshWatchdogForced && lastQuotaModel?.refreshing) || cooldownRemain > 0);
+      syncQuotaSubtleState();
+    }
+
     function finishQuotaRefreshSpinToDoneOrIdle() {
       if (quotaRefreshTurnTimer) {
         try { clearTimeout(quotaRefreshTurnTimer); } catch { }
@@ -8267,14 +8358,41 @@
         try { clearTimeout(quotaRefreshDoneTimer); } catch { }
         quotaRefreshDoneTimer = null;
       }
+      clearQuotaRefreshMaxSpinTimer();
       clearManualQuotaRefreshInFlight();
-      quotaRefreshPhase = 'idle';
+      if (disposed || !persistentQuotaRefreshBtn) {
+        quotaRefreshPhase = 'idle';
+        quotaRefreshStartedAt = 0;
+        return;
+      }
+      const skipDone = Boolean(
+        quotaRefreshWatchdogForced
+        || isCompactReducedMotion()
+        || isHiddenNow()
+        || lastQuotaModel?.isError
+        || lastQuotaModel?.isUnauth
+        || lastQuotaModel?.refreshing
+      );
+      if (skipDone) {
+        finishQuotaRefreshToIdle();
+        return;
+      }
+      quotaRefreshPhase = 'done';
       quotaRefreshStartedAt = 0;
-      if (disposed || !persistentQuotaRefreshBtn) return;
-      persistentQuotaRefreshBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt', 'is-refresh-done');
-      setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'idle');
-      persistentQuotaRefreshBtn.disabled = Boolean(lastQuotaModel?.refreshing || Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
+      persistentQuotaRefreshBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt');
+      persistentQuotaRefreshBtn.classList.add('is-refresh-done');
+      setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'done');
+      persistentQuotaRefreshBtn.disabled = true;
+      const copyNow = resolveQuotaRefreshCopy();
+      if (persistentQuotaRefreshLabel) {
+        setTextIfChanged(persistentQuotaRefreshLabel, copyNow.quotaRefreshDone);
+      }
       syncQuotaSubtleState();
+      quotaRefreshDoneTimer = setTimeout(() => {
+        quotaRefreshDoneTimer = null;
+        if (disposed || quotaRefreshPhase !== 'done') return;
+        finishQuotaRefreshToIdle();
+      }, QUOTA_REFRESH_DONE_MS);
     }
 
     function startQuotaRefreshVisualCycle() {
@@ -8288,6 +8406,9 @@
         try { clearTimeout(quotaRefreshDoneTimer); } catch { }
         quotaRefreshDoneTimer = null;
       }
+      clearQuotaRefreshMaxSpinTimer();
+      quotaRefreshWatchdogForced = false;
+      lockQuotaRefreshBtnMinWidth(persistentQuotaRefreshBtn);
       const reduced = isCompactReducedMotion();
       quotaRefreshPhase = 'spinning';
       quotaRefreshStartedAt = Date.now();
@@ -8297,7 +8418,19 @@
       }
       setAttrIfChanged(persistentQuotaRefreshBtn, 'data-refresh-state', 'spinning');
       persistentQuotaRefreshBtn.disabled = true;
+      if (persistentQuotaRefreshLabel) {
+        const copyNow = resolveQuotaRefreshCopy();
+        setTextIfChanged(persistentQuotaRefreshLabel, copyNow.quotaRefresh);
+      }
       syncQuotaSubtleState();
+
+      quotaRefreshMaxSpinTimer = setTimeout(() => {
+        quotaRefreshMaxSpinTimer = null;
+        if (disposed || quotaRefreshPhase !== 'spinning') return;
+        quotaRefreshWatchdogForced = true;
+        clearManualQuotaRefreshInFlight();
+        finishQuotaRefreshToIdle();
+      }, QUOTA_REFRESH_MAX_SPIN_MS);
 
       if (reduced) {
         if (!isQuotaRefreshBusy()) {
@@ -8394,28 +8527,17 @@
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
         clearManualQuotaRefreshInFlight();
+        quotaRefreshWatchdogForced = false;
         manualQuotaRefreshInFlight = true;
         manualQuotaRefreshBaselineFetchedAt = Number(lastQuotaModel?.fetchedAtMs || 0);
         btn.disabled = true;
         startQuotaRefreshVisualCycle();
-        manualQuotaRefreshSafetyTimer = setTimeout(() => {
-          manualQuotaRefreshSafetyTimer = null;
-          if (disposed) return;
-          manualQuotaRefreshInFlight = false;
-          manualQuotaRefreshPromisePending = false;
-          manualQuotaRefreshSawRefreshing = false;
-          if (!lastQuotaModel?.refreshing && quotaRefreshPhase !== 'spinning' && persistentQuotaRefreshBtn) {
-            persistentQuotaRefreshBtn.disabled = Boolean(Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
-          }
-        }, 1500);
         let ret;
         try {
           ret = opts.onRefreshQuota?.();
         } catch {
           clearManualQuotaRefreshInFlight();
-          if (quotaRefreshPhase !== 'spinning' && persistentQuotaRefreshBtn) {
-            persistentQuotaRefreshBtn.disabled = Boolean(lastQuotaModel?.refreshing || Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
-          }
+          finishQuotaRefreshToIdle();
           return;
         }
         if (ret && typeof ret.finally === 'function') {
@@ -8423,18 +8545,36 @@
           ret.finally(() => {
             if (disposed) return;
             clearManualQuotaRefreshInFlight();
+            if (!lastQuotaModel?.refreshing || quotaRefreshWatchdogForced) {
+              if (quotaRefreshPhase === 'spinning') {
+                const elapsed = Date.now() - quotaRefreshStartedAt;
+                if (isCompactReducedMotion() || elapsed >= QUOTA_REFRESH_TURN_MS) {
+                  finishQuotaRefreshSpinToDoneOrIdle();
+                }
+              } else if (quotaRefreshPhase === 'idle' && persistentQuotaRefreshBtn) {
+                persistentQuotaRefreshBtn.disabled = Boolean(Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
+              }
+            }
+          });
+        } else if (typeof opts.onRefreshQuota === 'function') {
+          manualQuotaRefreshSafetyTimer = setTimeout(() => {
+            manualQuotaRefreshSafetyTimer = null;
+            if (disposed) return;
+            manualQuotaRefreshInFlight = false;
+            manualQuotaRefreshPromisePending = false;
+            manualQuotaRefreshSawRefreshing = false;
             if (!lastQuotaModel?.refreshing) {
               if (quotaRefreshPhase === 'spinning') {
                 const elapsed = Date.now() - quotaRefreshStartedAt;
                 if (isCompactReducedMotion() || elapsed >= QUOTA_REFRESH_TURN_MS) {
                   finishQuotaRefreshSpinToDoneOrIdle();
                 }
-              } else if (persistentQuotaRefreshBtn) {
+              } else if (quotaRefreshPhase === 'idle' && persistentQuotaRefreshBtn) {
                 persistentQuotaRefreshBtn.disabled = Boolean(Number(lastQuotaModel?.cooldownRemainSec || 0) > 0);
               }
             }
-          });
-        } else if (typeof opts.onRefreshQuota !== 'function') {
+          }, 1500);
+        } else {
           clearManualQuotaRefreshInFlight();
         }
       });
@@ -10316,10 +10456,13 @@
       lastQuotaModel = qModel;
       if (qModel?.refreshing) {
         if (manualQuotaRefreshInFlight) manualQuotaRefreshSawRefreshing = true;
-      } else if (manualQuotaRefreshInFlight && !manualQuotaRefreshPromisePending) {
-        const fetchedChanged = Number(qModel?.fetchedAtMs || 0) > 0 && Number(qModel?.fetchedAtMs || 0) !== manualQuotaRefreshBaselineFetchedAt;
-        if (manualQuotaRefreshSawRefreshing || prevQuotaRefreshing || fetchedChanged || renderOpts?.force === true || qModel?.isError || qModel?.isUnauth) {
-          clearManualQuotaRefreshInFlight();
+      } else {
+        quotaRefreshWatchdogForced = false;
+        if (manualQuotaRefreshInFlight && !manualQuotaRefreshPromisePending) {
+          const fetchedChanged = Number(qModel?.fetchedAtMs || 0) > 0 && Number(qModel?.fetchedAtMs || 0) !== manualQuotaRefreshBaselineFetchedAt;
+          if (manualQuotaRefreshSawRefreshing || prevQuotaRefreshing || fetchedChanged || renderOpts?.force === true || qModel?.isError || qModel?.isUnauth) {
+            clearManualQuotaRefreshInFlight();
+          }
         }
       }
       if (!isQuotaRefreshBusy()) {
@@ -10328,7 +10471,7 @@
           if (isCompactReducedMotion() || elapsed >= QUOTA_REFRESH_TURN_MS) {
             finishQuotaRefreshSpinToDoneOrIdle();
           }
-        } else if (persistentQuotaRefreshBtn) {
+        } else if (quotaRefreshPhase === 'idle' && persistentQuotaRefreshBtn) {
           persistentQuotaRefreshBtn.disabled = Boolean(Number(qModel?.cooldownRemainSec || 0) > 0);
         }
       }
@@ -12051,11 +12194,8 @@
       const syncQuotaRefreshBtnInPlace = () => {
         const refBtn = ensurePersistentQuotaRefreshBtn();
         const cooldownRemain = Number(qModel?.cooldownRemainSec || 0);
-        const nextTxt = cooldownRemain > 0 ? `${copy.quotaCooldown} ${qModel.cooldownRemainSec}s` : copy.quotaRefresh;
-        if (persistentQuotaRefreshLabel) {
-          setTextIfChanged(persistentQuotaRefreshLabel, nextTxt);
-        }
-        if (qModel?.refreshing) {
+        const effectiveRefreshing = Boolean(qModel?.refreshing && !quotaRefreshWatchdogForced);
+        if (effectiveRefreshing) {
           startQuotaRefreshVisualCycle();
         } else if (quotaRefreshPhase === 'spinning') {
           const elapsed = Date.now() - quotaRefreshStartedAt;
@@ -12064,8 +12204,15 @@
           }
         } else if (quotaRefreshPhase === 'idle') {
           refBtn.classList.remove('is-refreshing', 'is-spinning', 'is-spin-once', 'is-spin-alt', 'is-refresh-done');
+          setAttrIfChanged(refBtn, 'data-refresh-state', 'idle');
         }
-        refBtn.disabled = Boolean(qModel?.refreshing || manualQuotaRefreshInFlight || quotaRefreshPhase === 'spinning' || cooldownRemain > 0);
+        const nextTxt = quotaRefreshPhase === 'done'
+          ? copy.quotaRefreshDone
+          : (cooldownRemain > 0 ? `${copy.quotaCooldown} ${qModel.cooldownRemainSec}s` : copy.quotaRefresh);
+        if (persistentQuotaRefreshLabel) {
+          setTextIfChanged(persistentQuotaRefreshLabel, nextTxt);
+        }
+        refBtn.disabled = Boolean(effectiveRefreshing || manualQuotaRefreshInFlight || quotaRefreshPhase === 'spinning' || quotaRefreshPhase === 'done' || cooldownRemain > 0);
         return refBtn;
       };
 
@@ -12473,7 +12620,7 @@
         return {
           observerCount: (observer ? 1 : 0) + (remountWakeObserver ? 1 : 0) + (liteModeObserver ? 1 : 0),
           listenerCount: activeListeners.size,
-          timerCount: (remountWatchTimer ? 1 : 0) + (remountBurstTimer ? 1 : 0) + (cooldownTickTimer ? 1 : 0) + (cacheWarmthTickTimer ? 1 : 0) + (kernelXrayTickTimer ? 1 : 0) + (quotaRefreshTurnTimer ? 1 : 0) + (quotaRefreshDoneTimer ? 1 : 0) + (manualQuotaRefreshSafetyTimer ? 1 : 0) + (scrollObsRaf !== null ? 1 : 0) + (scrollObsFallbackTimer ? 1 : 0),
+          timerCount: (remountWatchTimer ? 1 : 0) + (remountBurstTimer ? 1 : 0) + (cooldownTickTimer ? 1 : 0) + (cacheWarmthTickTimer ? 1 : 0) + (kernelXrayTickTimer ? 1 : 0) + (quotaRefreshTurnTimer ? 1 : 0) + (quotaRefreshDoneTimer ? 1 : 0) + (quotaRefreshMaxSpinTimer ? 1 : 0) + (manualQuotaRefreshSafetyTimer ? 1 : 0) + (scrollObsRaf !== null ? 1 : 0) + (scrollObsFallbackTimer ? 1 : 0),
           mounted: Boolean(rootEl && rootEl.isConnected)
         };
       }

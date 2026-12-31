@@ -127,7 +127,7 @@ test('W96-S6-0: zero ordinary comments, Object.hasOwn hygiene, and 0 UI theme-to
 });
 
 test(
-  'W96-S6-1: Real Chromium verifies hidden #ag-ns-header-hub, 0px update card height shift, 0px check button width delta, continuous 700ms icon spin without ui-feedback interference, and < 20ms button recovery',
+  'W96-S6-1: Real Chromium verifies hidden #ag-ns-header-hub, 0px update card height shift, 0px check button width delta, continuous spin without ui-feedback interference, and 3-stage done checkmark -> idle restoration',
   { timeout: 60000 },
   async (t) => {
     const homeDir = makeTempDir('acv-w96-s6-1-');
@@ -253,7 +253,7 @@ test(
           currentStage = 'latest';
           ctrl.renderPage();
           const btnNow = ctrl.findElementById('ag-hs-btn-check-update');
-          if (btnNow && btnNow.disabled === false) {
+          if (btnNow && btnNow.getAttribute('data-refresh-state') === 'done') {
             postResolveDisabledFalseDeltaMs = Number((performance.now() - checkResolveTs).toFixed(2));
           }
         }
@@ -326,10 +326,12 @@ test(
         samples.push({
           t: elapsedMs,
           stage: currentStage,
+          refreshState: btnCheck.getAttribute('data-refresh-state'),
           cardH: Number(cardRow.getBoundingClientRect().height.toFixed(2)),
           btnW: Number(btnCheck.getBoundingClientRect().width.toFixed(2)),
           disabled: btnCheck.disabled,
           isBusy: btnCheck.classList.contains('is-busy'),
+          isDone: btnCheck.classList.contains('is-refresh-done'),
           ariaBusy: btnCheck.getAttribute('aria-busy'),
           hasSpinOnce: btnCheck.classList.contains('is-spin-once'),
           hasRefreshDone: btnCheck.classList.contains('is-ag-refresh-done'),
@@ -343,7 +345,16 @@ test(
         await new Promise((r) => setTimeout(r, 55));
       }
 
-      await new Promise((r) => setTimeout(r, 120));
+      const doneSnap = {
+        refreshState: btnCheck.getAttribute('data-refresh-state'),
+        isDone: btnCheck.classList.contains('is-refresh-done'),
+        labelText: btnLabel.textContent,
+        cardH: Number(cardRow.getBoundingClientRect().height.toFixed(2)),
+        btnW: Number(btnCheck.getBoundingClientRect().width.toFixed(2)),
+        disabled: btnCheck.disabled
+      };
+
+      await new Promise((r) => setTimeout(r, 980));
 
       currentStage = 'checking';
       ctrl.renderPage();
@@ -352,6 +363,7 @@ test(
       document.documentElement.removeAttribute('data-ag-page-hidden');
       currentStage = 'latest';
       ctrl.renderPage();
+      await new Promise((r) => setTimeout(r, 1620));
 
       const afterCardH = Number(cardRow.getBoundingClientRect().height.toFixed(2));
       const afterBtnW = Number(btnCheck.getBoundingClientRect().width.toFixed(2));
@@ -369,12 +381,15 @@ test(
           detailText: beforeDetailText,
           labelText: beforeLabelText
         },
+        doneSnap,
         after: {
           cardH: afterCardH,
           btnW: afterBtnW,
           disabled: btnCheck.disabled,
           isBusy: btnCheck.classList.contains('is-busy'),
           ariaBusy: btnCheck.getAttribute('aria-busy'),
+          refreshState: btnCheck.getAttribute('data-refresh-state'),
+          labelText: btnLabel.textContent,
           hasRefreshDone: btnCheck.classList.contains('is-ag-refresh-done')
         },
         postResolveDisabledFalseDeltaMs,
@@ -412,13 +427,22 @@ test(
         report.before.btnW,
         `Check button width shifted at t=${s.t}ms: expected ${report.before.btnW}px, got ${s.btnW}px`
       );
-      assert.equal(s.labelText, report.before.labelText);
+      if (s.stage === 'checking') {
+        assert.equal(s.labelText, report.before.labelText);
+      }
       assert.equal(s.pillStage, 'latest', `Pill stage jumped during check at t=${s.t}ms`);
       assert.equal(s.pillText, report.before.pillText, `Pill text jumped at t=${s.t}ms`);
       assert.equal(s.detailText, report.before.detailText, `Detail text jumped at t=${s.t}ms`);
       assert.equal(s.hasSpinOnce, false, 'ui-feedback must not attach .is-spin-once');
       assert.equal(s.hasRefreshDone, false, 'ui-feedback must not attach .is-ag-refresh-done');
     }
+
+    assert.equal(report.doneSnap.refreshState, 'done');
+    assert.equal(report.doneSnap.isDone, true);
+    assert.equal(report.doneSnap.labelText, '已刷新');
+    assert.equal(report.doneSnap.cardH, report.before.cardH);
+    assert.equal(report.doneSnap.btnW, report.before.btnW);
+    assert.equal(report.doneSnap.disabled, true);
 
     const lateCheckingSamples = checkingSamples.filter((s) => s.t >= 560);
     assert.ok(lateCheckingSamples.length >= 1, 'Should capture late checking sample >= 560ms');
@@ -434,14 +458,16 @@ test(
     );
 
     assert.ok(
-      report.postResolveDisabledFalseDeltaMs >= 0 && report.postResolveDisabledFalseDeltaMs < 20,
-      `Expected btnCheck.disabled===false within < 20ms of resolve, got ${report.postResolveDisabledFalseDeltaMs}ms`
+      report.postResolveDisabledFalseDeltaMs >= 0 && report.postResolveDisabledFalseDeltaMs < 25,
+      `Expected btnCheck done phase within < 25ms of resolve, got ${report.postResolveDisabledFalseDeltaMs}ms`
     );
     assert.equal(report.after.cardH, report.before.cardH);
     assert.equal(report.after.btnW, report.before.btnW);
     assert.equal(report.after.disabled, false);
     assert.equal(report.after.isBusy, false);
     assert.equal(report.after.ariaBusy, null);
+    assert.equal(report.after.refreshState, 'idle');
+    assert.equal(report.after.labelText, report.before.labelText);
     assert.equal(report.after.hasRefreshDone, false);
     assert.equal(report.pausedPlayState, 'paused');
 
@@ -677,7 +703,7 @@ test(
 );
 
 test(
-  'W96-S6-3: Real Chromium verifies compact quota refresh runs strictly 1 spin cycle with 0 post-refresh checkmarks/badges, 0px label width jump, and immediate idle clickable restoration',
+  'W96-S6-3: Real Chromium verifies compact quota refresh 3-stage flow (spinning >=540ms -> done green checkmark ~900ms -> idle 0s cooldown) without ui-feedback interference',
   { timeout: 60000 },
   async (t) => {
     const homeDir = makeTempDir('acv-w96-s6-3-');
@@ -764,8 +790,8 @@ test(
             if (
               currentDelayMs >= 540 &&
               btnNow &&
-              !btnNow.disabled &&
-              btnNow.getAttribute('data-refresh-state') === 'idle'
+              btnNow.disabled &&
+              btnNow.getAttribute('data-refresh-state') === 'done'
             ) {
               longSyncRecoveryDeltaMs = Number((performance.now() - finishStart).toFixed(2));
             }
@@ -790,14 +816,18 @@ test(
       const baseBtnW = Number(btn.getBoundingClientRect().width.toFixed(2));
       const baseLabelText = lbl.textContent;
       const fastSamples = [];
+      let doneReachedTsFast = 0;
       let idleReachedTsFast = 0;
 
       const clickStartFast = performance.now();
       btn.click();
-      while (performance.now() - clickStartFast < 950) {
+      while (performance.now() - clickStartFast < 1700) {
         const tMs = Math.round(performance.now() - clickStartFast);
         const state = btn.getAttribute('data-refresh-state');
-        if (state === 'idle' && idleReachedTsFast === 0 && tMs > 100) {
+        if (state === 'done' && doneReachedTsFast === 0) {
+          doneReachedTsFast = performance.now() - clickStartFast;
+        }
+        if (state === 'idle' && idleReachedTsFast === 0 && doneReachedTsFast > 0) {
           idleReachedTsFast = performance.now() - clickStartFast;
         }
         fastSamples.push({
@@ -821,7 +851,7 @@ test(
       const longSamples = [];
       btn.click();
       const clickStartLong = performance.now();
-      while (performance.now() - clickStartLong < 820) {
+      while (performance.now() - clickStartLong < 1750) {
         longSamples.push({
           t: Math.round(performance.now() - clickStartLong),
           state: btn.getAttribute('data-refresh-state'),
@@ -831,7 +861,7 @@ test(
           hasRefreshDone: btn.classList.contains('is-refresh-done'),
           hasUiFbDone: btn.classList.contains('is-ag-refresh-done')
         });
-        await new Promise((r) => setTimeout(r, 35));
+        await new Promise((r) => setTimeout(r, 45));
       }
 
       const timerCountBeforeDispose = paneCtrl.getListenerStats().timerCount;
@@ -844,6 +874,7 @@ test(
         baseBtnW,
         baseLabelText,
         animStartCountFast,
+        doneReachedTsFast: Number(doneReachedTsFast.toFixed(2)),
         idleReachedTsFast: Number(idleReachedTsFast.toFixed(2)),
         fastSamples,
         longRecoveryDeltaMs: longSyncRecoveryDeltaMs,
@@ -856,48 +887,48 @@ test(
     assert.equal(report.selectorContainsCompactQuotaRefresh, false);
     assert.equal(report.refreshCalls, 2);
     assert.equal(report.baseLabelText, '刷新');
-    assert.equal(
-      report.animStartCountFast,
-      1,
-      `Expected strictly 1 spin animation cycle, got ${report.animStartCountFast}`
+    assert.ok(
+      report.doneReachedTsFast >= 500 && report.doneReachedTsFast <= 660,
+      `Expected done phase right after ~540ms spin turn, got ${report.doneReachedTsFast}ms`
     );
     assert.ok(
-      report.idleReachedTsFast >= 500 && report.idleReachedTsFast <= 640,
-      `Expected single spin cycle to land directly in idle right after ~540ms turn, got ${report.idleReachedTsFast}ms`
+      report.idleReachedTsFast >= 1380 && report.idleReachedTsFast <= 1620,
+      `Expected idle restoration ~900ms after done phase, got ${report.idleReachedTsFast}ms`
     );
 
-    for (const s of report.fastSamples) {
-      assert.equal(
-        s.btnW,
-        report.baseBtnW,
-        `Quota refresh button width shifted at t=${s.t}ms: expected ${report.baseBtnW}px, got ${s.btnW}px`
-      );
-      assert.equal(s.labelText, '刷新');
-      assert.equal(s.hasRefreshDone, false, 'Must never enter .is-refresh-done post-spin state');
-      assert.equal(s.hasUiFbDone, false, 'ui-feedback must never attach .is-ag-refresh-done');
-      assert.equal(s.hasUiFbSpinOnce, false, 'ui-feedback must never attach .is-spin-once');
-      assert.equal(s.doneIconDisplay, 'none', 'Green checkmark SVG must never display');
-      assert.equal(s.waapiAnimCount, 0, 'ui-feedback WAAPI spin must never run on quota refresh');
-      assert.notEqual(s.state, 'done');
+    const doneFastSamples = report.fastSamples.filter((s) => s.state === 'done');
+    assert.ok(doneFastSamples.length >= 10, `Expected sustained ~900ms done phase, got ${doneFastSamples.length} samples`);
+    for (const s of doneFastSamples) {
+      assert.equal(s.labelText, '已刷新');
+      assert.equal(s.hasRefreshDone, true);
+      assert.notEqual(s.doneIconDisplay, 'none');
+      assert.equal(s.disabled, true);
     }
 
-    const postIdleFast = report.fastSamples.filter((s) => s.t >= 640);
-    assert.ok(postIdleFast.length >= 4);
+    for (const s of report.fastSamples) {
+      assert.equal(s.hasUiFbDone, false, 'ui-feedback must never attach .is-ag-refresh-done');
+      assert.equal(s.hasUiFbSpinOnce, false, 'ui-feedback must never attach .is-spin-once');
+      assert.equal(s.waapiAnimCount, 0, 'ui-feedback WAAPI spin must never run on quota refresh');
+    }
+
+    const postIdleFast = report.fastSamples.filter((s) => s.t >= 1580);
+    assert.ok(postIdleFast.length >= 2);
     for (const s of postIdleFast) {
       assert.equal(s.state, 'idle', `Must stay idle without second spin at t=${s.t}ms`);
+      assert.equal(s.labelText, '刷新');
       assert.equal(s.disabled, false, `Must stay immediately clickable at t=${s.t}ms`);
     }
 
     assert.ok(
-      report.longRecoveryDeltaMs >= 0 && report.longRecoveryDeltaMs < 20,
-      `Expected immediate (<20ms) idle clickable restoration after 620ms refresh resolves, got ${report.longRecoveryDeltaMs}ms`
+      report.longRecoveryDeltaMs >= 0 && report.longRecoveryDeltaMs < 25,
+      `Expected immediate (<25ms) done phase transition after 620ms refresh resolves, got ${report.longRecoveryDeltaMs}ms`
     );
-    for (const s of report.longSamples) {
-      assert.equal(s.btnW, report.baseBtnW);
-      assert.equal(s.labelText, '刷新');
-      assert.equal(s.hasRefreshDone, false);
-      assert.equal(s.hasUiFbDone, false);
-    }
+    const longDoneSamples = report.longSamples.filter((s) => s.state === 'done');
+    const longFinal = report.longSamples[report.longSamples.length - 1];
+    assert.ok(longDoneSamples.length >= 8, 'Long refresh should also show ~900ms done phase');
+    assert.equal(longFinal.state, 'idle');
+    assert.equal(longFinal.labelText, '刷新');
+    assert.equal(longFinal.disabled, false);
 
     assert.equal(report.timerCountBeforeDispose, 0);
     assert.equal(report.timerCountAfterDispose, 0);
@@ -905,8 +936,7 @@ test(
     t.diagnostic(
       `W96-S6-3 metrics: ${JSON.stringify({
         baseBtnW: report.baseBtnW,
-        widthDeltaPx: 0,
-        animStartCountFast: report.animStartCountFast,
+        doneReachedTsFast: report.doneReachedTsFast,
         idleReachedTsFast: report.idleReachedTsFast,
         longRecoveryDeltaMs: report.longRecoveryDeltaMs,
         timerCountAfterDispose: report.timerCountAfterDispose

@@ -7559,14 +7559,40 @@ svg[hidden] {
 }
 
 .ag-ns-btn.is-busy .ag-ns-icon {
-  animation: ag-ns-spin 620ms linear infinite;
+  animation: ag-ns-spin 560ms linear infinite;
   transform-origin: 50% 50%;
 }
+.ag-ns-btn .ag-ns-icon-done {
+  display: none;
+  flex: none;
+  transform-origin: 50% 50%;
+}
+.ag-ns-btn.is-refresh-done {
+  color: var(--ag-viz-status-ok, #22c55e);
+  border-color: color-mix(in srgb, var(--ag-viz-status-ok, #22c55e) 42%, var(--ag-ns-border-control));
+}
+.ag-ns-btn.is-refresh-done .ag-ns-icon {
+  display: none;
+}
+.ag-ns-btn.is-refresh-done .ag-ns-icon-done {
+  display: inline-block;
+  color: var(--ag-viz-status-ok, #22c55e);
+  animation: ag-ns-done-pop 360ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
 @keyframes ag-ns-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ag-ns-done-pop {
+  0% { transform: scale(0.62); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
 html[data-ag-page-hidden="true"] .ag-ns-btn.is-busy .ag-ns-icon,
 :host([data-ag-page-hidden="true"]) .ag-ns-btn.is-busy .ag-ns-icon,
 :host-context(html[data-ag-page-hidden="true"]) .ag-ns-btn.is-busy .ag-ns-icon,
-.ag-page-hidden .ag-ns-btn.is-busy .ag-ns-icon {
+.ag-page-hidden .ag-ns-btn.is-busy .ag-ns-icon,
+html[data-ag-page-hidden="true"] .ag-ns-btn.is-refresh-done .ag-ns-icon-done,
+:host([data-ag-page-hidden="true"]) .ag-ns-btn.is-refresh-done .ag-ns-icon-done,
+:host-context(html[data-ag-page-hidden="true"]) .ag-ns-btn.is-refresh-done .ag-ns-icon-done,
+.ag-page-hidden .ag-ns-btn.is-refresh-done .ag-ns-icon-done {
   animation-play-state: paused !important;
 }
 
@@ -7592,6 +7618,7 @@ html[data-ag-page-hidden="true"] .ag-ns-btn.is-busy .ag-ns-icon,
   .ag-ns-switch::after,
   .ag-ns-chevron,
   .ag-ns-btn.is-busy .ag-ns-icon,
+  .ag-ns-btn.is-refresh-done .ag-ns-icon-done,
   .ag-ac-icon-btn.is-spinning svg,
   .ag-ns-btn.is-spinning svg,
   #ag-ac-btn-refresh.is-running svg,
@@ -10603,7 +10630,7 @@ input[type="range"].ag-cg-range:disabled,
             </div>
           </div>
           <div class="ag-ns-control ag-ns-smooth-update-actions">
-            <button type="button" id="ag-hs-btn-check-update" class="ag-ns-btn ag-ns-refresh-btn" data-ag-ns-action="checkUpdate"><svg class="ag-ns-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 0 1-9.38 3.9M2.5 8a5.5 5.5 0 0 1 9.38-3.9"/><path d="M12.2 1.9v2.5h-2.5M3.8 14.1v-2.5h2.5"/></svg><span id="ag-hs-btn-check-update-label" data-i18n="hostSettings.btn.check">重新检查</span></button>
+            <button type="button" id="ag-hs-btn-check-update" class="ag-ns-btn ag-ns-refresh-btn" data-ag-ns-action="checkUpdate" data-refresh-state="idle"><svg class="ag-ns-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 0 1-9.38 3.9M2.5 8a5.5 5.5 0 0 1 9.38-3.9"/><path d="M12.2 1.9v2.5h-2.5M3.8 14.1v-2.5h2.5"/></svg><svg class="ag-ns-icon-done" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.6"/></svg><span id="ag-hs-btn-check-update-label" data-i18n="hostSettings.btn.check">重新检查</span></button>
             <button type="button" id="ag-hs-btn-apply-update" class="ag-ns-btn is-primary" hidden data-ag-ns-action="applyUpdate" data-i18n="update.applyNow">立即下载更新</button>
             <button type="button" id="ag-hs-btn-restart-host" class="ag-ns-btn is-primary" hidden data-ag-ns-action="restartHost" data-i18n="update.restartBtn">重启客户端生效</button>
           </div>
@@ -16204,6 +16231,8 @@ input[type="range"].ag-cg-range:disabled,
           } else if (actionName === 'saveHostInstallPath') {
             var pathInp = byId(root, 'ag-ns-input-hostInstallPath');
             payload = { customPath: pathInp ? String(pathInp.value || '').trim() : '' };
+          } else if (actionName === 'restartHost') {
+            payload = { sourceId: btn.id || '' };
           }
           if (actionName === 'toggleThemeOrb') {
             if (event) event.stopPropagation();
@@ -17759,7 +17788,7 @@ input[type="range"].ag-cg-range:disabled,
     }
 
     var checkUpdateBtn = byId(root, 'ag-hs-btn-check-update');
-    if (checkUpdateBtn) {
+    if (checkUpdateBtn && checkUpdateBtn.getAttribute?.('data-ag-hs-check-managed') !== 'true') {
       var hasUpdateStage = Object.hasOwn(status, 'updateStage');
       var isCheckingUpdate = hasUpdateStage ? status.updateStage === 'checking' : Boolean(status.checkingUpdate);
       var busy = Boolean(status.checkingUpdate || isCheckingUpdate || (hasUpdateStage && status.updateStage === 'downloading'));

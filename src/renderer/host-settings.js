@@ -158,6 +158,16 @@ function createHostSettingsController(deps = {}) {
   let activeCustomPage = null;
   let activeSettingsView = 'hub';
   let activeSettingsSubpage = null;
+  const CHECK_UPDATE_MIN_SPIN_MS = 560;
+  const CHECK_UPDATE_DONE_MS = 900;
+  let checkUpdatePhase = 'idle';
+  let checkUpdateStartedAt = 0;
+  let checkUpdateMinSpinTimer = null;
+  let checkUpdateDoneTimer = null;
+  let checkUpdateBackendPending = false;
+  let checkUpdateLastStage = 'idle';
+  let checkUpdateLockedMinWidth = '';
+  let lastAutoOpenedAvailableVer = '';
   let lastReportedModalOpen = false;
   let savedHiddenNodes = [];
   let markedRightPaneAncestors = [];
@@ -6345,19 +6355,48 @@ function createHostSettingsController(deps = {}) {
             const mergedPayload = liveProxyPayload
               ? { ...(payload && typeof payload === 'object' ? payload : {}), ...liveProxyPayload }
               : payload;
+            if (actionName === 'checkUpdate') {
+              beginCheckUpdateVisualCycle();
+              const checkRes = typeof onNativeAction === 'function'
+                ? onNativeAction(actionName, mergedPayload)
+                : onCheckUpdate('host-settings', mergedPayload);
+              if (checkRes && typeof checkRes.finally === 'function') {
+                checkRes.finally(() => {
+                  if (disposed) return;
+                  checkUpdateBackendPending = false;
+                  const latestStage = String(getSnapshot()?.strictUpdateState?.stage || checkUpdateLastStage || 'idle');
+                  if (latestStage !== 'checking' && latestStage !== 'downloading') {
+                    maybeFinishCheckUpdateSpin(latestStage);
+                  }
+                });
+              }
+              return checkRes;
+            }
             if (typeof onNativeAction === 'function') {
               return onNativeAction(actionName, mergedPayload);
             }
-            if (actionName === 'checkUpdate') void onCheckUpdate('host-settings', mergedPayload);
-            else if (actionName === 'applyUpdate') void onApplyUpdate('host-settings', mergedPayload);
+            if (actionName === 'applyUpdate') void onApplyUpdate('host-settings', mergedPayload);
             return;
           }
           if (typeof onNativeAction === 'function') {
             return onNativeAction(actionName, payload);
           }
-          if (actionName === 'checkUpdate') void onCheckUpdate('host-settings');
+          if (actionName === 'checkUpdate') {
+            beginCheckUpdateVisualCycle();
+            const checkRes = onCheckUpdate('host-settings');
+            if (checkRes && typeof checkRes.finally === 'function') {
+              checkRes.finally(() => {
+                if (disposed) return;
+                checkUpdateBackendPending = false;
+                const latestStage = String(getSnapshot()?.strictUpdateState?.stage || checkUpdateLastStage || 'idle');
+                if (latestStage !== 'checking' && latestStage !== 'downloading') {
+                  maybeFinishCheckUpdateSpin(latestStage);
+                }
+              });
+            }
+          }
           else if (actionName === 'applyUpdate') void onApplyUpdate('host-settings');
-          else if (actionName === 'restartHost') void onRestartHost();
+          else if (actionName === 'restartHost') void onRestartHost(payload);
           else if (actionName === 'verifyRuntime') void onVerifyRuntime();
           else if (actionName === 'openReleasePage') void onOpenReleasePage();
           else if (actionName === 'openAccountsTab') void onOpenPluginPanel('accounts');
@@ -6374,6 +6413,137 @@ function createHostSettingsController(deps = {}) {
     }
 
     return wrap;
+  }
+
+  function isCheckUpdateReducedOrLite() {
+    if (isHostLiteModeActive()) return true;
+    try {
+      return Boolean(resolveHostWindow()?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    } catch {
+      return false;
+    }
+  }
+
+  function getCheckUpdateDoneLabel() {
+    const raw = String(t('quota.refresh.done') || '').trim();
+    if (raw && raw !== 'quota.refresh.done') {
+      const stripped = raw.replace(/^[✓✔]\s*/, '').trim();
+      if (stripped) return stripped;
+    }
+    return 'Refreshed';
+  }
+
+  function clearCheckUpdateTimers() {
+    if (checkUpdateMinSpinTimer) {
+      clearTimeout(checkUpdateMinSpinTimer);
+      checkUpdateMinSpinTimer = null;
+    }
+    if (checkUpdateDoneTimer) {
+      clearTimeout(checkUpdateDoneTimer);
+      checkUpdateDoneTimer = null;
+    }
+  }
+
+  function applyCheckUpdateButtonState(stage) {
+    const btnCheck = findElInPage('ag-hs-btn-check-update');
+    if (!btnCheck) return;
+    btnCheck.setAttribute?.('data-ag-hs-check-managed', 'true');
+    const isSpinning = checkUpdatePhase === 'spinning' || stage === 'checking';
+    const isDone = !isSpinning && checkUpdatePhase === 'done';
+    const isDownloading = stage === 'downloading';
+    btnCheck.disabled = isSpinning || isDone || isDownloading;
+    btnCheck.classList?.toggle?.('is-busy', isSpinning);
+    btnCheck.classList?.toggle?.('is-refresh-done', isDone);
+    setAttrIfChanged(btnCheck, 'data-refresh-state', isSpinning ? 'spinning' : (isDone ? 'done' : 'idle'));
+    if (isSpinning) btnCheck.setAttribute?.('aria-busy', 'true');
+    else btnCheck.removeAttribute?.('aria-busy');
+    if (btnCheck.style) {
+      if ((isSpinning || isDone) && checkUpdateLockedMinWidth) {
+        btnCheck.style.width = checkUpdateLockedMinWidth;
+        btnCheck.style.minWidth = checkUpdateLockedMinWidth;
+      } else if (!isSpinning && !isDone) {
+        btnCheck.style.width = '';
+        btnCheck.style.minWidth = '';
+      }
+    }
+    const nextLabel = isDone ? getCheckUpdateDoneLabel() : t('hostSettings.btn.check');
+    const btnCheckLabel = findElInPage('ag-hs-btn-check-update-label');
+    if (btnCheckLabel) setTextIfChanged(btnCheckLabel, nextLabel);
+    else setTextIfChanged(btnCheck, nextLabel);
+  }
+
+  function resetCheckUpdateButtonToIdle() {
+    clearCheckUpdateTimers();
+    checkUpdateBackendPending = false;
+    checkUpdatePhase = 'idle';
+    checkUpdateStartedAt = 0;
+    checkUpdateLockedMinWidth = '';
+    const latestStage = String(getSnapshot()?.strictUpdateState?.stage || checkUpdateLastStage || 'idle');
+    applyCheckUpdateButtonState(latestStage);
+  }
+
+  function completeCheckUpdateSpinToDoneOrIdle(stage) {
+    clearCheckUpdateTimers();
+    checkUpdateBackendPending = false;
+    const isFailure = stage === 'error' || stage === 'unavailable';
+    if (disposed || isFailure || isCheckUpdateReducedOrLite()) {
+      resetCheckUpdateButtonToIdle();
+      return;
+    }
+    checkUpdatePhase = 'done';
+    applyCheckUpdateButtonState(stage);
+    checkUpdateDoneTimer = setTimeout(() => {
+      checkUpdateDoneTimer = null;
+      if (!disposed && checkUpdatePhase === 'done') {
+        resetCheckUpdateButtonToIdle();
+      }
+    }, CHECK_UPDATE_DONE_MS);
+  }
+
+  function maybeFinishCheckUpdateSpin(stage) {
+    if (disposed || checkUpdatePhase !== 'spinning') return;
+    if (stage === 'checking' || stage === 'downloading') return;
+    const elapsed = Date.now() - checkUpdateStartedAt;
+    if (isCheckUpdateReducedOrLite() || elapsed >= CHECK_UPDATE_MIN_SPIN_MS) {
+      completeCheckUpdateSpinToDoneOrIdle(stage);
+    } else if (!checkUpdateMinSpinTimer) {
+      checkUpdateMinSpinTimer = setTimeout(() => {
+        checkUpdateMinSpinTimer = null;
+        if (!disposed && checkUpdatePhase === 'spinning' && !checkUpdateBackendPending) {
+          const latestStage = String(getSnapshot()?.strictUpdateState?.stage || checkUpdateLastStage || 'idle');
+          if (latestStage !== 'checking' && latestStage !== 'downloading') {
+            completeCheckUpdateSpinToDoneOrIdle(latestStage);
+          }
+        }
+      }, Math.max(0, CHECK_UPDATE_MIN_SPIN_MS - elapsed));
+    }
+  }
+
+  function beginCheckUpdateVisualCycle() {
+    if (disposed) return;
+    clearCheckUpdateTimers();
+    const btnCheck = findElInPage('ag-hs-btn-check-update');
+    if (btnCheck && !checkUpdateLockedMinWidth) {
+      try {
+        const w = Number(btnCheck.getBoundingClientRect?.().width || 0);
+        if (w > 0) checkUpdateLockedMinWidth = `${Number(w.toFixed(2))}px`;
+      } catch { }
+    }
+    checkUpdatePhase = 'spinning';
+    checkUpdateStartedAt = Date.now();
+    checkUpdateBackendPending = true;
+    applyCheckUpdateButtonState('checking');
+    if (!isCheckUpdateReducedOrLite()) {
+      checkUpdateMinSpinTimer = setTimeout(() => {
+        checkUpdateMinSpinTimer = null;
+        if (!disposed && checkUpdatePhase === 'spinning' && !checkUpdateBackendPending) {
+          const latestStage = String(getSnapshot()?.strictUpdateState?.stage || checkUpdateLastStage || 'idle');
+          if (latestStage !== 'checking' && latestStage !== 'downloading') {
+            completeCheckUpdateSpinToDoneOrIdle(latestStage);
+          }
+        }
+      }, CHECK_UPDATE_MIN_SPIN_MS);
+    }
   }
 
   function renderPage(opts = {}) {
@@ -6568,8 +6738,31 @@ function createHostSettingsController(deps = {}) {
     setText('ag-hs-val-bridge', `${sourceLabel}${snap.backendMismatch ? ` · ${t('hostSettings.versionMismatchShort')}` : ''}`);
     setText('ag-hs-val-target', targetVer);
     const techDetailsEl = findElInPage('ag-ns-update-tech-details');
-    if (techDetailsEl && snap.backendMismatch) {
-      techDetailsEl.open = true;
+    if (techDetailsEl) {
+      if (stage === 'available') {
+        const availVerKey = String(upd.targetVersion || targetVer || 'available').trim();
+        if (availVerKey && lastAutoOpenedAvailableVer !== availVerKey) {
+          techDetailsEl.open = true;
+          lastAutoOpenedAvailableVer = availVerKey;
+        }
+      } else {
+        lastAutoOpenedAvailableVer = '';
+      }
+    }
+
+    const prevCheckStage = checkUpdateLastStage;
+    checkUpdateLastStage = stage;
+    if (stage === 'checking') {
+      if (checkUpdatePhase !== 'spinning') {
+        beginCheckUpdateVisualCycle();
+      } else {
+        checkUpdateBackendPending = true;
+      }
+    } else if (stage !== 'downloading') {
+      if (checkUpdatePhase === 'spinning' && (!checkUpdateBackendPending || prevCheckStage === 'checking')) {
+        checkUpdateBackendPending = false;
+        maybeFinishCheckUpdateSpin(stage);
+      }
     }
 
     const stagePill = findElInPage('ag-hs-update-stage-pill');
@@ -6585,16 +6778,17 @@ function createHostSettingsController(deps = {}) {
       error: 'hostSettings.stage.error',
       unavailable: 'hostSettings.stage.unavailable'
     };
+    const isCheckSpinningNow = stage === 'checking' || checkUpdatePhase === 'spinning';
     if (stagePill) {
       const existingPillStage = String(stagePill.getAttribute?.('data-stage') || '').trim();
-      if (stage !== 'checking' || !existingPillStage || existingPillStage === 'checking') {
+      if (!isCheckSpinningNow || !existingPillStage || existingPillStage === 'checking') {
         stagePill.setAttribute('data-stage', stage);
         setTextIfChanged(stagePill, t(stageKeyMap[stage] || 'hostSettings.stage.idle'));
       }
     }
 
     const detailEl = findElInPage('ag-hs-update-detail');
-    if (stage === 'checking') {
+    if (isCheckSpinningNow) {
       const existingDetailText = String(detailEl?.textContent || '').trim();
       if (!existingDetailText) {
         setTextIfChanged(detailEl, t('hostSettings.stage.idleHint'));
@@ -6619,18 +6813,7 @@ function createHostSettingsController(deps = {}) {
       setTextIfChanged(detailEl, detailText);
     }
 
-    const btnCheck = findElInPage('ag-hs-btn-check-update');
-    if (btnCheck) {
-      const isChecking = stage === 'checking';
-      btnCheck.disabled = isChecking || stage === 'downloading';
-      btnCheck.classList?.toggle?.('is-busy', isChecking);
-      if (isChecking) btnCheck.setAttribute?.('aria-busy', 'true');
-      else btnCheck.removeAttribute?.('aria-busy');
-      const nextLabel = t('hostSettings.btn.check');
-      const btnCheckLabel = findElInPage('ag-hs-btn-check-update-label');
-      if (btnCheckLabel) setTextIfChanged(btnCheckLabel, nextLabel);
-      else setTextIfChanged(btnCheck, nextLabel);
-    }
+    applyCheckUpdateButtonState(stage);
     const btnApply = findElInPage('ag-hs-btn-apply-update');
     if (btnApply) {
       const showApply = stage === 'available' || (stage === 'error' && Boolean(snap.hasCachedRelease));
@@ -8765,6 +8948,12 @@ function createHostSettingsController(deps = {}) {
       }
     }
     clearLiteFlattenTimers();
+    clearCheckUpdateTimers();
+    checkUpdatePhase = 'idle';
+    checkUpdateStartedAt = 0;
+    checkUpdateBackendPending = false;
+    checkUpdateLockedMinWidth = '';
+    lastAutoOpenedAvailableVer = '';
     if (liteModeChangeHandler) {
       for (const evName of ['ag-lite-mode-change', 'ag:lite-mode-changed']) {
         if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {

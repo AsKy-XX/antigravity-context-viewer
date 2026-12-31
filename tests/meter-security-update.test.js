@@ -2170,10 +2170,11 @@ test('专项复核 17：更新浮层在应用内更新或 diskPendingRestart 时
     assert.equal(h.elements.get('btn-update-restart').hidden, false);
     assert.equal(h.elements.get('btn-update-restart').style.display, 'inline-block');
 
+    h.elements.get('global-restart-modal').hidden = true;
     h.elements.get('btn-update-restart').click();
     await h.flush();
-    assert.equal(restartCalled, false);
-    assert.equal(h.elements.get('global-restart-modal').hidden, false);
+    assert.equal(restartCalled, true);
+    assert.equal(h.elements.get('global-restart-modal').hidden, true);
   } finally {
     h.sandbox.__AGContextMeter?.dispose();
   }

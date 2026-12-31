@@ -44429,13 +44429,16 @@
     }
   }
 
-  async function invokeRestartHostApi() {
+  async function invokeRestartHostApi(payload = null) {
+    const reqPayload = payload && typeof payload === 'object' ? payload : {};
     if (typeof window !== 'undefined' && typeof window.contextMeterAPI?.restartHost === 'function') {
-      return await window.contextMeterAPI.restartHost();
+      return Object.keys(reqPayload).length > 0
+        ? await window.contextMeterAPI.restartHost(reqPayload)
+        : await window.contextMeterAPI.restartHost();
     }
     if (hasLiveHttpBridge()) {
       try {
-        return await postLiveHttpEndpoint('/restart-host', {});
+        return await postLiveHttpEndpoint('/restart-host', reqPayload);
       } catch {
         return { ok: true, supported: false };
       }
@@ -44813,48 +44816,243 @@
   });
 
   let isRestartInProgress = false;
+  const SMOOTH_RESTART_OVERLAY_ID = 'ag-smooth-restart-overlay';
+  const SMOOTH_RESTART_STYLE_ID = 'ag-smooth-restart-style';
+  const SMOOTH_RESTART_ATTR = 'data-ag-smooth-restarting';
+  const SMOOTH_RESTART_CSS = `
+    html[${SMOOTH_RESTART_ATTR}="true"] {
+      opacity: 0.35;
+      transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    #${SMOOTH_RESTART_OVERLAY_ID} {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2147483647;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--ag-host-border, rgba(255, 255, 255, 0.16));
+      background: var(--ag-panel-popover-bg, var(--ag-host-bg, #202024));
+      color: var(--ag-panel-popover-fg, var(--ag-host-fg, #f4f4f5));
+      font-family: var(--ag-host-font-family, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: none;
+    }
+    #${SMOOTH_RESTART_OVERLAY_ID} .ag-sr-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ag-viz-status-ok, var(--ag-host-accent, #22c55e));
+      flex: 0 0 auto;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html[${SMOOTH_RESTART_ATTR}="true"] {
+        transition: none !important;
+        opacity: 1 !important;
+      }
+    }
+  `;
 
-  async function executeClientRestart(fromModal = false) {
-    if (isRestartInProgress) return;
-    isRestartInProgress = true;
-    if (btnModalRestartConfirm) btnModalRestartConfirm.disabled = true;
-    if (btnRestartConfirmGo) btnRestartConfirmGo.disabled = true;
+  function resolveEffectiveTopbarUiLang() {
+    const docLang = typeof document !== 'undefined'
+      ? String(document.documentElement?.getAttribute?.('lang') || '').trim()
+      : '';
+    const panelLang = String(
+      typeof getPanelLanguage === 'function'
+        ? getPanelLanguage()
+        : (currentPanelLanguage || '')
+    ).trim();
+    if (panelLang && panelLang.toLowerCase() !== 'en' && !panelLang.toLowerCase().startsWith('en-')) {
+      return panelLang.toLowerCase();
+    }
+    if (docLang) return docLang.toLowerCase();
+    return (panelLang || 'zh-CN').toLowerCase();
+  }
 
+  function resolveSmoothRestartBannerText(targetVersion = '') {
+    const langNow = resolveEffectiveTopbarUiLang();
+    const cleanVer = String(targetVersion || '').trim().replace(/^v/i, '');
+    if (langNow.startsWith('zh-tw') || langNow.startsWith('zh-hk') || langNow.startsWith('zh-hant')) {
+      return cleanVer ? `正在平滑重啟以載入 v${cleanVer}…` : '正在平滑重啟以載入新版本…';
+    }
+    if (langNow.startsWith('zh')) {
+      return cleanVer ? `正在平滑重启以加载 v${cleanVer}…` : '正在平滑重启以加载新版本…';
+    }
+    return cleanVer ? `Restarting smoothly to load v${cleanVer}…` : 'Restarting smoothly…';
+  }
+
+  function persistPreRestartObservations() {
     try {
       const obsObj = budgetTracker ? { ...budgetTracker.exportAllObservationsByProduct() } : {};
       for (const [mid, val] of observedByModelId.entries()) obsObj[mid] = val;
       preRestartSnapshot = { requestedAt: new Date().toISOString(), observations: obsObj };
       localStorage?.setItem(CTX_PRE_RESTART_OBS_KEY, JSON.stringify(preRestartSnapshot));
     } catch { }
+  }
 
-    const feedbackEl = fromModal ? modalRestartFeedback : (modalRestartFeedback || ctxRestartFeedback);
+  function setRestartEntryButtonsBusy(busy) {
+    const flag = Boolean(busy);
+    if (btnModalRestartConfirm) btnModalRestartConfirm.disabled = flag;
+    if (btnRestartConfirmGo) btnRestartConfirmGo.disabled = flag;
+    const upRestart = el('btn-update-restart');
+    if (upRestart) upRestart.disabled = flag;
+    const hsRestart = hostSettingsCtrl?.findElementById?.('ag-hs-btn-restart-host');
+    if (hsRestart) hsRestart.disabled = flag;
+    const pillAction = typeof document !== 'undefined'
+      ? document.querySelector?.(`#${TOPBAR_PLUGIN_UPDATE_PILL_ID} [data-testid="ag-topbar-plugin-update-action"]`)
+      : null;
+    if (pillAction) pillAction.disabled = flag;
+  }
+
+  function rollbackSmoothRestartVisuals() {
+    try {
+      document?.documentElement?.removeAttribute?.(SMOOTH_RESTART_ATTR);
+    } catch { }
+    try {
+      document?.getElementById?.(SMOOTH_RESTART_OVERLAY_ID)?.remove?.();
+    } catch { }
+  }
+
+  function mountSmoothRestartVisuals(targetVersion = '') {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    try {
+      if (document.head && !document.getElementById?.(SMOOTH_RESTART_STYLE_ID)) {
+        const st = document.createElement('style');
+        st.id = SMOOTH_RESTART_STYLE_ID;
+        st.setAttribute('data-ag-ws-owned', 'true');
+        st.textContent = SMOOTH_RESTART_CSS;
+        document.head.appendChild(st);
+      }
+      if (document.body) {
+        let ov = document.getElementById?.(SMOOTH_RESTART_OVERLAY_ID);
+        if (!ov) {
+          ov = document.createElement('div');
+          ov.id = SMOOTH_RESTART_OVERLAY_ID;
+          ov.setAttribute('role', 'status');
+          ov.setAttribute('aria-live', 'polite');
+          ov.setAttribute('data-ag-ws-owned', 'true');
+          const dot = document.createElement('span');
+          dot.className = 'ag-sr-dot';
+          dot.setAttribute('aria-hidden', 'true');
+          const txt = document.createElement('span');
+          txt.className = 'ag-sr-text';
+          ov.appendChild(dot);
+          ov.appendChild(txt);
+          document.body.appendChild(ov);
+        }
+        const txtNode = ov.querySelector?.('.ag-sr-text');
+        if (txtNode) txtNode.textContent = resolveSmoothRestartBannerText(targetVersion);
+      }
+      document.documentElement.setAttribute(SMOOTH_RESTART_ATTR, 'true');
+    } catch { }
+  }
+
+  earlyDisposeHooks.push(() => {
+    rollbackSmoothRestartVisuals();
+    try { document?.getElementById?.(SMOOTH_RESTART_STYLE_ID)?.remove?.(); } catch { }
+  });
+
+  async function executeSmoothUpdateRestart(opts = {}) {
+    if (isRestartInProgress) return { ok: true, duplicate: true };
+    const {
+      targetVersion = updateTargetVersion || '',
+      source = 'post_update_smooth_restart',
+      feedbackEl = null,
+      fadeWaitMs = null
+    } = (opts && typeof opts === 'object') ? opts : {};
+
+    isRestartInProgress = true;
+    setRestartEntryButtonsBusy(true);
+    persistPreRestartObservations();
+
+    if (!hostSupportsRestart) {
+      isRestartInProgress = false;
+      setRestartEntryButtonsBusy(false);
+      const unsupportedMsg = t('client.restart.hostNotSupported');
+      if (feedbackEl) {
+        feedbackEl.textContent = unsupportedMsg;
+        feedbackEl.hidden = false;
+      }
+      try { showNativeSettingsToast?.(unsupportedMsg); } catch { }
+      try { showFeedbackToast?.(unsupportedMsg, { tone: 'warn' }); } catch { }
+      renderClientStatusBar();
+      return { ok: false, supported: false, error: unsupportedMsg };
+    }
+
     if (feedbackEl) {
       feedbackEl.textContent = t('client.restart.triggering');
       feedbackEl.hidden = false;
     }
 
-    const res = await invokeRestartHostApi();
+    const reducedMotion = Boolean(
+      typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+    const hasRealDomFade = Boolean(
+      typeof document !== 'undefined'
+      && typeof document.documentElement?.setAttribute === 'function'
+    );
+    const waitMs = !hasRealDomFade
+      ? 0
+      : ((fadeWaitMs !== null && fadeWaitMs !== undefined && Number.isFinite(Number(fadeWaitMs)))
+        ? Math.max(0, Number(fadeWaitMs))
+        : (reducedMotion ? 0 : 110));
+
+    mountSmoothRestartVisuals(targetVersion);
+    if (waitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+
+    if (state.disposed) {
+      rollbackSmoothRestartVisuals();
+      isRestartInProgress = false;
+      return { ok: false, disposed: true };
+    }
+
+    const res = await invokeRestartHostApi({
+      delayMs: 35,
+      reason: source === 'client_restart_confirm' ? 'confirmed_smooth_restart' : 'post_update_smooth_restart'
+    });
     if (!res || res.supported === false) {
       hostSupportsRestart = false;
+      rollbackSmoothRestartVisuals();
+      const unsupportedMsg = t('client.restart.hostNotSupported');
       if (feedbackEl) {
-        feedbackEl.textContent = t('client.restart.hostNotSupported');
+        feedbackEl.textContent = unsupportedMsg;
         feedbackEl.hidden = false;
       }
+      try { showNativeSettingsToast?.(unsupportedMsg); } catch { }
+      try { showFeedbackToast?.(unsupportedMsg, { tone: 'warn' }); } catch { }
       isRestartInProgress = false;
-      if (btnModalRestartConfirm) btnModalRestartConfirm.disabled = false;
-      if (btnRestartConfirmGo) btnRestartConfirmGo.disabled = false;
+      setRestartEntryButtonsBusy(false);
       renderClientStatusBar();
-      return;
+      syncHostSettingsUi();
+      syncTopbarPluginUpdatePill();
+      return { ok: false, supported: false, error: unsupportedMsg };
     }
     if (res.ok === false) {
+      rollbackSmoothRestartVisuals();
+      const errMsg = t('client.restart.failed', { err: translateBackendText(res.error) || t('msg.unknownErr') });
       if (feedbackEl) {
-        feedbackEl.textContent = t('client.restart.failed', { err: translateBackendText(res.error) || t('msg.unknownErr') });
+        feedbackEl.textContent = errMsg;
         feedbackEl.hidden = false;
       }
+      try { showNativeSettingsToast?.(errMsg); } catch { }
+      try { showFeedbackToast?.(errMsg, { tone: 'err' }); } catch { }
       isRestartInProgress = false;
-      if (btnModalRestartConfirm) btnModalRestartConfirm.disabled = false;
-      if (btnRestartConfirmGo) btnRestartConfirmGo.disabled = false;
-      return;
+      setRestartEntryButtonsBusy(false);
+      return { ok: false, supported: true, error: errMsg };
     }
 
     if (feedbackEl) {
@@ -44863,14 +45061,28 @@
     }
     if (restartTimeoutTimer) clearTimeout(restartTimeoutTimer);
     restartTimeoutTimer = setTimeout(() => {
-      if (!state.disposed && feedbackEl) {
-        feedbackEl.textContent = t('models.restart.notExited');
-        feedbackEl.hidden = false;
+      rollbackSmoothRestartVisuals();
+      if (!state.disposed) {
+        const notExitedMsg = t('models.restart.notExited');
+        if (feedbackEl) {
+          feedbackEl.textContent = notExitedMsg;
+          feedbackEl.hidden = false;
+        }
+        try { showNativeSettingsToast?.(notExitedMsg); } catch { }
       }
       isRestartInProgress = false;
-      if (btnModalRestartConfirm) btnModalRestartConfirm.disabled = false;
-      if (btnRestartConfirmGo) btnRestartConfirmGo.disabled = false;
+      setRestartEntryButtonsBusy(false);
     }, 15000);
+    return { ok: true, supported: true, fadeWaitMs: waitMs, delayMs: 35, result: res };
+  }
+
+  async function executeClientRestart(fromModal = false) {
+    const feedbackEl = fromModal ? modalRestartFeedback : (modalRestartFeedback || ctxRestartFeedback);
+    return await executeSmoothUpdateRestart({
+      targetVersion: updateTargetVersion || '',
+      source: 'client_restart_confirm',
+      feedbackEl
+    });
   }
 
   function disposeModalTopHost() {
@@ -54852,6 +55064,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   const TOPBAR_PLUGIN_UPDATE_PILL_ID = 'ag-topbar-plugin-update-pill';
   const TOPBAR_PLUGIN_UPDATE_STYLE_ID = 'ag-topbar-plugin-update-pill-style';
   const DISMISSED_PLUGIN_UPDATE_VER_KEY = 'ag_dismissed_plugin_update_ver';
+  const DISMISSED_PLUGIN_RESTART_VER_KEY = 'ag_dismissed_plugin_restart_ver';
 
   const TOPBAR_PLUGIN_UPDATE_PILL_CSS = `
     #${TOPBAR_PLUGIN_UPDATE_PILL_ID} {
@@ -54891,6 +55104,28 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-theme="light"]:hover {
       background: color-mix(in srgb, var(--ag-host-accent, #2563eb) 16%, var(--ag-host-bg, #ffffff));
       border-color: color-mix(in srgb, var(--ag-host-accent, #2563eb) 52%, var(--ag-host-border, rgba(15, 23, 42, 0.18)));
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-update-mode="pending_restart"] {
+      border-color: color-mix(in srgb, var(--ag-viz-status-ok, #22c55e) 44%, var(--ag-host-border, rgba(255, 255, 255, 0.14)));
+      background: color-mix(in srgb, var(--ag-viz-status-ok, #22c55e) 13%, var(--ag-host-bg, #181818));
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-update-mode="pending_restart"]:hover {
+      background: color-mix(in srgb, var(--ag-viz-status-ok, #22c55e) 21%, var(--ag-host-bg, #181818));
+      border-color: color-mix(in srgb, var(--ag-viz-status-ok, #22c55e) 62%, var(--ag-host-border, rgba(255, 255, 255, 0.18)));
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-theme="light"][data-update-mode="pending_restart"] {
+      border-color: color-mix(in srgb, var(--ag-viz-status-ok, #16a34a) 42%, var(--ag-host-border, rgba(15, 23, 42, 0.14)));
+      background: color-mix(in srgb, var(--ag-viz-status-ok, #16a34a) 11%, var(--ag-host-bg, #ffffff));
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-theme="light"][data-update-mode="pending_restart"]:hover {
+      background: color-mix(in srgb, var(--ag-viz-status-ok, #16a34a) 18%, var(--ag-host-bg, #ffffff));
+      border-color: color-mix(in srgb, var(--ag-viz-status-ok, #16a34a) 58%, var(--ag-host-border, rgba(15, 23, 42, 0.18)));
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-update-mode="pending_restart"] .ag-tpup-arc {
+      stroke: var(--ag-viz-status-ok, #22c55e);
+    }
+    #${TOPBAR_PLUGIN_UPDATE_PILL_ID}[data-update-mode="pending_restart"] .ag-tpup-dot {
+      fill: var(--ag-viz-status-ok, #22c55e);
     }
     #${TOPBAR_PLUGIN_UPDATE_PILL_ID} .ag-tpup-main {
       appearance: none;
@@ -54983,28 +55218,108 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     return out;
   }
 
-  function resolveAvailablePluginUpdateVersion() {
+  function resolveTopbarPendingRestartCopy(cleanVer) {
+    const langNow = resolveEffectiveTopbarUiLang();
+    const verLabel = cleanVer || String(METER_RENDERER_VERSION || '').replace(/^v/i, '');
+    if (langNow.startsWith('zh-tw') || langNow.startsWith('zh-hk') || langNow.startsWith('zh-hant')) {
+      return {
+        label: `已更新 ${verLabel} · 重啟`,
+        tooltip: `Context Viewer v${verLabel} 已就緒，點擊平滑重啟以載入新版本`,
+        dismiss: `忽略 v${verLabel} 重啟提醒`
+      };
+    }
+    if (langNow.startsWith('zh')) {
+      return {
+        label: `已更新 ${verLabel} · 重启`,
+        tooltip: `Context Viewer v${verLabel} 已就绪，点击平滑重启以加载新版本`,
+        dismiss: `忽略 v${verLabel} 重启提醒`
+      };
+    }
+    const translatedRestart = resolveTopbarUpdatePillText('update.restartBtn', null, 'Restart');
+    const translatedPending = resolveTopbarUpdatePillText('hostSettings.stage.pendingRestart', null, 'Ready');
+    if (!langNow.startsWith('en') && translatedRestart && translatedRestart !== 'Restart') {
+      return {
+        label: `v${verLabel} · ${translatedRestart}`,
+        tooltip: `Context Viewer v${verLabel} (${translatedPending}) · ${translatedRestart}`,
+        dismiss: resolveTopbarUpdatePillText('topbarUpdatePill.dismissAria', { ver: verLabel }, `Dismiss v${verLabel} restart reminder`)
+      };
+    }
+    return {
+      label: `v${verLabel} Ready · Restart`,
+      tooltip: `Context Viewer v${verLabel} is ready — click to restart smoothly`,
+      dismiss: resolveTopbarUpdatePillText('topbarUpdatePill.dismissAria', { ver: verLabel }, `Dismiss v${verLabel} restart reminder`)
+    };
+  }
+
+  function isTopbarUpdateDismissed(mode, rawVer, cleanVer) {
+    try {
+      if (typeof localStorage === 'undefined') return false;
+      const storedAvail = String(localStorage.getItem(DISMISSED_PLUGIN_UPDATE_VER_KEY) || '').trim();
+      const storedRestart = String(localStorage.getItem(DISMISSED_PLUGIN_RESTART_VER_KEY) || '').trim();
+      if (mode === 'pending_restart') {
+        const keys = new Set([`restart:${cleanVer}`, `restart:${rawVer}`, cleanVer, rawVer]);
+        if (storedRestart && keys.has(storedRestart)) return true;
+        if (storedAvail && (storedAvail === `restart:${cleanVer}` || storedAvail === `restart:${rawVer}`)) return true;
+        return false;
+      }
+      if (storedAvail && (
+        storedAvail === rawVer
+        || storedAvail === cleanVer
+        || storedAvail === `available:${cleanVer}`
+        || storedAvail === `available:${rawVer}`
+      )) {
+        return true;
+      }
+    } catch { }
+    return false;
+  }
+
+  function resolveTopbarPluginUpdateState() {
     const isEmbeddedIde = typeof isEmbeddedIdeHost === 'function' && isEmbeddedIdeHost();
     if (state.disposed || state.pluginSuspended || pluginToggleGate?.isSuspended?.() || isEmbeddedIde) {
-      return '';
+      return null;
+    }
+    const strictState = typeof recomputeStrictUpdateState === 'function' ? recomputeStrictUpdateState() : cachedStrictUpdateState;
+    const isPendingRestart = Boolean(strictState?.stage === 'pending_restart' || pendingUpdateRestart === true);
+    if (isPendingRestart) {
+      const rawRestartVer = String(
+        strictState?.targetVersion
+        || updateTargetVersion
+        || lastApplyUpdateResult?.version
+        || lastCheckUpdateResult?.installedVersion
+        || METER_RENDERER_VERSION
+        || ''
+      ).trim();
+      const cleanRestartVer = rawRestartVer.replace(/^v/i, '') || String(METER_RENDERER_VERSION || '').replace(/^v/i, '');
+      if (cleanRestartVer && !isTopbarUpdateDismissed('pending_restart', rawRestartVer || cleanRestartVer, cleanRestartVer)) {
+        return {
+          mode: 'pending_restart',
+          version: rawRestartVer || cleanRestartVer,
+          cleanVersion: cleanRestartVer
+        };
+      }
     }
     const rawVer = (cachedLatestRelease && cachedLatestRelease.hasUpdate && cachedLatestRelease.latestVersion)
       ? String(cachedLatestRelease.latestVersion).trim()
       : (typeof state.availablePluginUpdateVersion === 'string' ? state.availablePluginUpdateVersion.trim() : '');
-    if (!rawVer) return '';
+    if (!rawVer) return null;
     const cleanVer = rawVer.replace(/^v/i, '');
-    if (!cleanVer) return '';
+    if (!cleanVer) return null;
     const appliedTarget = String(updateTargetVersion || lastApplyUpdateResult?.version || '').trim().replace(/^v/i, '');
     if (lastApplyUpdateResult?.ok && appliedTarget && appliedTarget === cleanVer && !state.availablePluginUpdateVersion) {
-      return '';
+      return null;
     }
-    try {
-      if (typeof localStorage !== 'undefined') {
-        const dismissed = String(localStorage.getItem(DISMISSED_PLUGIN_UPDATE_VER_KEY) || '').trim();
-        if (dismissed && (dismissed === rawVer || dismissed === cleanVer)) return '';
-      }
-    } catch { }
-    return rawVer;
+    if (isTopbarUpdateDismissed('available', rawVer, cleanVer)) return null;
+    return {
+      mode: 'available',
+      version: rawVer,
+      cleanVersion: cleanVer
+    };
+  }
+
+  function resolveAvailablePluginUpdateVersion() {
+    const st = resolveTopbarPluginUpdateState();
+    return st && st.mode === 'available' ? st.version : '';
   }
 
   function ensureTopbarPluginUpdateStyle(doc) {
@@ -55088,6 +55403,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           || ch.id === 'ag-overview-mode-toggle-btn'
           || ch.getAttribute?.('data-testid') === 'titlebar-more-actions'
           || ch.getAttribute?.('data-testid') === 'toggle-aux-sidebar'
+          || ch.getAttribute?.('data-testid') === 'custom-window-controls'
         )
       )) || fbAnchor.beforeNode || null;
       return { parent: p, beforeNode: preferredBefore };
@@ -55100,7 +55416,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         const innerRow = Array.from(tb.children || []).find((ch) => (
           ch && ch.nodeType === 1 && !ch.hidden && !ch.hasAttribute?.('data-ag-ws-owned')
           && typeof ch.querySelector === 'function'
-          && Boolean(ch.querySelector('[data-testid="toggle-aux-sidebar"], [data-testid="titlebar-more-actions"], button'))
+          && Boolean(ch.querySelector('[data-testid="toggle-aux-sidebar"], [data-testid="titlebar-more-actions"], [data-testid="custom-window-controls"], button'))
         )) || tb;
         const ref = Array.from(innerRow.children || []).find((ch) => (
           ch && !ch.hidden && (
@@ -55108,9 +55424,36 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             || ch.id === 'ag-overview-mode-toggle-btn'
             || ch.getAttribute?.('data-testid') === 'titlebar-more-actions'
             || ch.getAttribute?.('data-testid') === 'toggle-aux-sidebar'
+            || ch.getAttribute?.('data-testid') === 'custom-window-controls'
           )
         )) || null;
         return { parent: innerRow, beforeNode: ref };
+      }
+
+      const hostBars = Array.from(doc.querySelectorAll('[class*="@container/titlebar"], [data-testid="conversation-header"], [data-testid="title-menu-bar"]'));
+      for (const bar of hostBars) {
+        if (!bar || bar.hidden) continue;
+        if (typeof cpApi?.isExcludedToolbarAncestor === 'function' && cpApi.isExcludedToolbarAncestor(bar)) continue;
+        const rightAnchor = bar.querySelector?.('[data-testid="toggle-aux-sidebar"], [data-testid="titlebar-more-actions"], [data-testid="custom-window-controls"]');
+        if (rightAnchor && rightAnchor.parentElement && !rightAnchor.hidden) {
+          const hostParent = rightAnchor.parentElement;
+          const preferredBefore = Array.from(hostParent.children || []).find((ch) => (
+            ch && !ch.hidden && (
+              ch.id === 'ag-topbar-share-btn'
+              || ch.id === 'ag-overview-mode-toggle-btn'
+              || ch === rightAnchor
+            )
+          )) || rightAnchor;
+          return { parent: hostParent, beforeNode: preferredBefore };
+        }
+        const trailingGroup = Array.from(bar.children || []).reverse().find((ch) => (
+          ch && ch.nodeType === 1 && !ch.hidden && !ch.hasAttribute?.('data-ag-ws-owned')
+          && typeof ch.querySelector === 'function'
+          && Boolean(ch.querySelector('button'))
+        ));
+        if (trailingGroup) {
+          return { parent: trailingGroup, beforeNode: trailingGroup.firstElementChild || null };
+        }
       }
     }
     return null;
@@ -55140,11 +55483,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     outer.setAttribute('stroke-opacity', '0.32');
     outer.setAttribute('stroke-width', '1.25');
     const arc = doc.createElementNS(ns, 'path');
+    arc.setAttribute('class', 'ag-tpup-arc');
     arc.setAttribute('d', 'M6 1.25A4.75 4.75 0 1 1 2.2 8.85');
     arc.setAttribute('stroke', 'var(--ag-host-accent, #3274f6)');
     arc.setAttribute('stroke-width', '1.35');
     arc.setAttribute('stroke-linecap', 'round');
     const dot = doc.createElementNS(ns, 'circle');
+    dot.setAttribute('class', 'ag-tpup-dot');
     dot.setAttribute('cx', '6');
     dot.setAttribute('cy', '6');
     dot.setAttribute('r', '1.65');
@@ -55159,8 +55504,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
       return { mounted: false };
     }
-    const latestVer = resolveAvailablePluginUpdateVersion();
-    if (!latestVer) {
+    const updateState = resolveTopbarPluginUpdateState();
+    if (!updateState || !updateState.version) {
       unmountTopbarPluginUpdatePill();
       return { mounted: false, reason: 'no_update_or_dismissed' };
     }
@@ -55170,25 +55515,37 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       return { mounted: false, reason: 'anchor_not_found' };
     }
     ensureTopbarPluginUpdateStyle(document);
-    const cleanVer = latestVer.replace(/^v/i, '');
+    const modeNow = updateState.mode === 'pending_restart' ? 'pending_restart' : 'available';
+    const latestVer = updateState.version;
+    const cleanVer = updateState.cleanVersion || latestVer.replace(/^v/i, '');
     const themeNow = (typeof resolveTheme === 'function' ? resolveTheme() : (host?.getAttribute?.('data-theme') || 'dark')) === 'light'
       ? 'light'
       : 'dark';
-    const labelText = resolveTopbarUpdatePillText(
-      'topbarUpdatePill.label',
-      { ver: cleanVer },
-      `ACV ↑ ${cleanVer}`
-    );
-    const tipText = resolveTopbarUpdatePillText(
-      'topbarUpdatePill.tooltip',
-      { ver: cleanVer },
-      `Context Viewer plugin update v${cleanVer} available (not Antigravity app update · click to view or update)`
-    );
-    const dismissText = resolveTopbarUpdatePillText(
-      'topbarUpdatePill.dismissAria',
-      { ver: cleanVer },
-      `Dismiss plugin v${cleanVer} update reminder`
-    );
+    let labelText = '';
+    let tipText = '';
+    let dismissText = '';
+    if (modeNow === 'pending_restart') {
+      const prCopy = resolveTopbarPendingRestartCopy(cleanVer);
+      labelText = prCopy.label;
+      tipText = prCopy.tooltip;
+      dismissText = prCopy.dismiss;
+    } else {
+      labelText = resolveTopbarUpdatePillText(
+        'topbarUpdatePill.label',
+        { ver: cleanVer },
+        `ACV ↑ ${cleanVer}`
+      );
+      tipText = resolveTopbarUpdatePillText(
+        'topbarUpdatePill.tooltip',
+        { ver: cleanVer },
+        `Context Viewer plugin update v${cleanVer} available (not Antigravity app update · click to view or update)`
+      );
+      dismissText = resolveTopbarUpdatePillText(
+        'topbarUpdatePill.dismissAria',
+        { ver: cleanVer },
+        `Dismiss plugin v${cleanVer} update reminder`
+      );
+    }
 
     let pill = document.getElementById?.(TOPBAR_PLUGIN_UPDATE_PILL_ID) || null;
     if (!pill) {
@@ -55201,7 +55558,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       pill.addEventListener('click', (ev) => {
         if (ev?.target?.closest?.('[data-testid="ag-topbar-plugin-update-dismiss"]')) return;
         ev?.stopPropagation?.();
-        openPluginUpdateSettingsFromPill();
+        const curMode = pill.getAttribute('data-update-mode') || 'available';
+        const curVer = pill.getAttribute('data-latest-version') || '';
+        if (curMode === 'pending_restart' && hostSupportsRestart) {
+          void executeSmoothUpdateRestart({ targetVersion: curVer, source: 'topbar_update_pill' });
+        } else {
+          openPluginUpdateSettingsFromPill();
+        }
       });
 
       const mainBtn = document.createElement('button');
@@ -55221,10 +55584,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       dismissBtn.addEventListener('click', (ev) => {
         ev?.stopPropagation?.();
         ev?.preventDefault?.();
+        const curMode = pill.getAttribute('data-update-mode') || 'available';
         const verToDismiss = pill.getAttribute('data-latest-version') || latestVer;
+        const cleanDismissVer = String(verToDismiss || '').replace(/^v/i, '');
         try {
           if (typeof localStorage !== 'undefined') {
-            localStorage.setItem(DISMISSED_PLUGIN_UPDATE_VER_KEY, String(verToDismiss));
+            if (curMode === 'pending_restart') {
+              localStorage.setItem(DISMISSED_PLUGIN_RESTART_VER_KEY, `restart:${cleanDismissVer}`);
+            } else {
+              localStorage.setItem(DISMISSED_PLUGIN_UPDATE_VER_KEY, String(verToDismiss));
+            }
           }
         } catch { }
         unmountTopbarPluginUpdatePill();
@@ -55235,6 +55604,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     }
 
     pill.setAttribute('data-theme', themeNow);
+    pill.setAttribute('data-update-mode', modeNow);
     pill.setAttribute('data-latest-version', latestVer);
     pill.setAttribute('title', tipText);
     pill.setAttribute('aria-label', tipText);
@@ -55271,7 +55641,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         return { mounted: false };
       }
     }
-    return { mounted: true, version: latestVer, label: labelText };
+    return { mounted: true, mode: modeNow, version: latestVer, label: labelText };
   }
 
   const onThemePaletteChangedForUpdatePill = () => {
@@ -55685,7 +56055,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (btnUpdateRestartInit.style) btnUpdateRestartInit.style.display = 'none';
     btnUpdateRestartInit.addEventListener('click', () => {
       hideUpdatePopover();
-      openClientRestartConfirmFlow();
+      void executeSmoothUpdateRestart({ targetVersion: updateTargetVersion || '', source: 'update_popover' });
     });
   }
 
@@ -63807,7 +64177,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           });
           return;
         }
-        if (actionName === 'checkUpdate') void checkAppUpdate(true, 'host-settings', payload);
+        if (actionName === 'checkUpdate') return checkAppUpdate(true, 'host-settings', payload);
         else if (actionName === 'hostGuardCheck') void refreshHostGuardStatus();
         else if (actionName === 'hostGuardRecover') void runHostGuardToggleOrAction('recover');
         else if (actionName === 'hostGuardLegacyEnable') void runHostGuardToggleOrAction('enable');
@@ -63823,7 +64193,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         }
         else if (actionName === 'showToast' && payload?.message) showNativeSettingsToast(payload.message);
         else if (actionName === 'applyUpdate') void applyAppUpdate(payload);
-        else if (actionName === 'restartHost') openClientRestartConfirmFlow();
+        else if (actionName === 'restartHost') {
+          if (payload?.sourceId === 'ag-hs-btn-restart-host' || pendingUpdateRestart || recomputeStrictUpdateState()?.stage === 'pending_restart') {
+            void executeSmoothUpdateRestart({ targetVersion: updateTargetVersion || '', source: payload?.sourceId || 'host_settings_restart' });
+          } else {
+            openClientRestartConfirmFlow();
+          }
+        }
         else if (actionName === 'verifyRuntime') void verifyHotReloadAndRefreshQuota();
         else if (actionName === 'openReleasePage') openOfficialReleasePage();
         else if (actionName === 'toggleThemeOrb') {
@@ -64221,7 +64597,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       },
       onCheckUpdate: (trigger, payload) => checkAppUpdate(true, trigger || 'host-settings', payload),
       onApplyUpdate: (_trigger, payload) => applyAppUpdate(payload),
-      onRestartHost: () => openClientRestartConfirmFlow(),
+      onRestartHost: (payload) => {
+        if (payload?.sourceId === 'ag-hs-btn-restart-host' || pendingUpdateRestart || recomputeStrictUpdateState()?.stage === 'pending_restart') {
+          return executeSmoothUpdateRestart({ targetVersion: updateTargetVersion || '', source: payload?.sourceId || 'host_settings_restart' });
+        }
+        return openClientRestartConfirmFlow();
+      },
       onVerifyRuntime: () => verifyHotReloadAndRefreshQuota(),
       onOpenPluginPanel: (target) => {
         if (target === 'accounts') {
@@ -66915,11 +67296,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         },
         onRefreshQuota: () => {
           if (typeof syncQuotaFromHost === 'function') {
-            const p = syncQuotaFromHost(true, { manual: true, source: 'compact_right_pane' });
+            const p = Promise.resolve(syncQuotaFromHost(true, { manual: true, source: 'compact_right_pane' }));
             syncCompactRightPaneAndTopbar({ force: true });
-            return Promise.resolve(p).finally(() => {
-              syncCompactRightPaneAndTopbar({ force: true });
+            p.finally(() => {
+              Promise.resolve().then(() => {
+                if (!state.disposed) syncCompactRightPaneAndTopbar({ force: true });
+              });
             });
+            return p;
           }
         },
         onCooldownTick: () => {
@@ -67092,6 +67476,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (displayMode !== 'compact') {
       try { compactRightPaneCtrl?.unmount?.(); } catch { }
       try { compactTopbarCtrl?.unmount?.(); } catch { }
+      try { syncTopbarPluginUpdatePill(); } catch { }
       return { active: false };
     }
     ensureCompactControllers();
@@ -67147,6 +67532,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       try { resetHostWorkbenchOverflowHiddenScroll(document, compactHost); } catch { }
     }
     try { compactTopbarCtrl?.unmount?.(); } catch { }
+    try { syncTopbarPluginUpdatePill(); } catch { }
     const tbRes = { mounted: false };
     return { active: true, rightPane: rpRes, topbar: tbRes, ctxModel, qModel };
   }
@@ -75667,6 +76053,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     resetSessionViewsForConversationSwitch(nextId, { keepCollabTab: opts.keepCollabTab === true });
     try { auxFileTabsCtrl?.syncConversationScope?.(nextId || '__draft__'); } catch { }
     syncSessionFourViewsHost();
+    try { syncTopbarPluginUpdatePill(); } catch { }
     try {
       dynamicBgCtrl?.updateHostSignal?.(
         typeof buildLiveDynamicBgHostSignal === 'function'
@@ -85241,6 +85628,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         }
         return quotaInFlightEntry.promise;
       }
+      if (quotaAbortController && typeof quotaAbortController.abort === 'function') {
+        try { quotaAbortController.abort(); } catch { }
+      }
     }
 
     if (recoveryBypassApplied) {
@@ -85299,9 +85689,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       let missingBridge = false;
       let usedBackendSource = null;
       let wasAborted = false;
+      let timedOut = false;
+      let quotaReqTimeoutTimer = null;
       const reqStartMs = Date.now();
       const myAbortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
       quotaAbortController = myAbortController;
+      const syncTimeoutMs = (Number.isFinite(Number(meta.timeoutMs)) && Number(meta.timeoutMs) > 0)
+        ? Number(meta.timeoutMs)
+        : 10000;
 
       try {
         const hasIpcGetQuota = typeof window !== 'undefined' && typeof window.contextMeterAPI?.getQuota === 'function';
@@ -85324,16 +85719,29 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             isGenerating: isGeneratingNow,
             hasUnsavedDraft: hasDraftNow
           };
-          const out = await callBackendWithPriority({
-            ipcCall: hasIpcGetQuota ? () => window.contextMeterAPI.getQuota(reqOpts) : null,
-            liveRoute: '/quota',
-            liveBody: {
-              ...reqOpts,
-              origin: typeof window !== 'undefined' ? (window.location?.origin || undefined) : undefined,
-              ...((typeof getRendererCsrfToken === 'function' && getRendererCsrfToken()) ? { csrfToken: getRendererCsrfToken() } : {})
-            },
-            liveFetchOpts: { signal: myAbortController?.signal }
+          const timeoutPromise = new Promise((_, reject) => {
+            quotaReqTimeoutTimer = setTimeout(() => {
+              quotaReqTimeoutTimer = null;
+              timedOut = true;
+              try { myAbortController?.abort?.(); } catch { }
+              const timeoutErr = new Error('Quota sync timeout');
+              timeoutErr.name = 'QuotaTimeoutError';
+              reject(timeoutErr);
+            }, syncTimeoutMs);
           });
+          const out = await Promise.race([
+            callBackendWithPriority({
+              ipcCall: hasIpcGetQuota ? () => window.contextMeterAPI.getQuota(reqOpts) : null,
+              liveRoute: '/quota',
+              liveBody: {
+                ...reqOpts,
+                origin: typeof window !== 'undefined' ? (window.location?.origin || undefined) : undefined,
+                ...((typeof getRendererCsrfToken === 'function' && getRendererCsrfToken()) ? { csrfToken: getRendererCsrfToken() } : {})
+              },
+              liveFetchOpts: { signal: myAbortController?.signal }
+            }),
+            timeoutPromise
+          ]);
           usedBackendSource = out.source;
           const resObj = out.result;
           if (resObj?.ok && resObj.data) {
@@ -85377,12 +85785,18 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           }
         }
       } catch (e) {
-        if (e?.name === 'AbortError' || myAbortController?.signal?.aborted) {
+        if (timedOut || e?.name === 'QuotaTimeoutError') {
+          rpcErr = t('accounts.quotaFetchFailed');
+        } else if (e?.name === 'AbortError' || myAbortController?.signal?.aborted) {
           wasAborted = true;
         } else {
           rpcErr = e?.message || t('accounts.quotaFetchFailed');
         }
       } finally {
+        if (quotaReqTimeoutTimer) {
+          clearTimeout(quotaReqTimeoutTimer);
+          quotaReqTimeoutTimer = null;
+        }
         if (quotaAbortController === myAbortController) quotaAbortController = null;
       }
 
@@ -88311,7 +88725,9 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
   document.addEventListener('compositionstart', onGlobalTypingActivity, { capture: true, passive: true });
   document.addEventListener('compositionupdate', onGlobalTypingActivity, { capture: true, passive: true });
   document.addEventListener('compositionend', onGlobalTypingActivity, { capture: true, passive: true });
-  window.addEventListener('blur', resetGlobalImeComposingFlag, { passive: true });
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('blur', resetGlobalImeComposingFlag, { passive: true });
+  }
   activeDisposers.add(() => {
     resetGlobalImeComposingFlag();
     try { document.removeEventListener('keydown', onGlobalTypingActivity, true); } catch { }
@@ -88768,6 +89184,9 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
     applyUpdate: () => applyAppUpdate(),
     getLatestRelease: () => cachedLatestRelease,
     syncTopbarPluginUpdatePill: () => syncTopbarPluginUpdatePill(),
+    resolveTopbarPluginUpdateStateForTest: () => resolveTopbarPluginUpdateState(),
+    executeSmoothUpdateRestartForTest: (opts) => executeSmoothUpdateRestart(opts),
+    syncQuotaFromHostForTest: (force, meta) => syncQuotaFromHost(force, meta),
     setLatestReleaseForTest: (rel) => {
       cachedLatestRelease = rel && typeof rel === 'object' ? rel : null;
       state.availablePluginUpdateVersion = (rel && rel.hasUpdate && rel.latestVersion) ? String(rel.latestVersion) : '';
@@ -89003,9 +89422,14 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
       },
       view: computeEffectiveQuotaView(Number.isFinite(nowMs) ? nowMs : Date.now())
     }),
-    setPendingUpdateRestartForTest: (val) => {
+    setPendingUpdateRestartForTest: (val, targetVer) => {
       pendingUpdateRestart = Boolean(val);
+      if (targetVer !== undefined && targetVer !== null) {
+        updateTargetVersion = String(targetVer || '');
+      }
       renderQuotaBoard(Date.now(), { animate: false });
+      syncHostSettingsUi();
+      return syncTopbarPluginUpdatePill();
     },
     applySidecarQuotaSnapshot: (payload, nowMs) => {
       if (!payload || typeof payload !== 'object' || !payload.snapshot) return false;
