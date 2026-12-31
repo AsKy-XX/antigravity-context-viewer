@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.43 (2026-12-31)</b> · 原生侧栏新增多账号 5H/7D 配额进度看板与三段式刷新完成反馈；图片灯箱新增预解码无闪烁方向切图与 25%-800% 对数平滑缩放进度条；全项目刷新按钮统一持续匀速旋转并优化免 TUN 冷启动额度同步 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.44 (2026-12-31)</b> · 修复展开已固定超屏时最近会话位置倒置 · 左侧栏 60fps 滚动去卡顿与项目文件夹 32 语种设置开关 · 文件夹切号同步与配置备份加固 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
