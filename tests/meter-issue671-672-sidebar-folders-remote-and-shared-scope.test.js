@@ -341,7 +341,11 @@ test('Hygiene Gate: zero JS comments, Object.hasOwn, and UI theme token audit pa
     [],
     'meter-sidebar-folders.test.js must have zero JS comments'
   );
-  assert.deepEqual(findJsComments(thisTestSrc), [], 'new #671/#672 test file must have zero JS comments');
+  assert.deepEqual(
+    findJsComments(thisTestSrc),
+    [],
+    'new #671/#672 test file must have zero JS comments'
+  );
 
   const forbiddenHasOwn = ['.hasOwn', 'Property('].join('');
   assert.equal(foldersSrc.includes(forbiddenHasOwn), false);
@@ -418,7 +422,10 @@ test('#671: legacy v1 unconfigured hideFiledFromNativeList=true auto-heals to fa
     assert.equal(userEnable.state.hideFiledFromNativeList, true);
     assert.equal(userEnable.state.hideFiledUserConfigured, true);
 
-    const reloadConfigured = await foldersBackend.dispatchSidebarFoldersAction({ action: 'load' }, opts);
+    const reloadConfigured = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'load' },
+      opts
+    );
     assert.equal(reloadConfigured.ok, true);
     assert.equal(reloadConfigured.state.hideFiledFromNativeList, true);
     assert.equal(reloadConfigured.state.hideFiledUserConfigured, true);
@@ -473,7 +480,12 @@ test('#671: Remote SSH / unknown-project conversations are never added to filedS
   const rcId = 'rc~host1~11111111-2222-3333-4444-555555555555';
   const diskProjects = [
     { id: 'proj-local', name: 'Local Repo', isOutsideOfProject: false, rehomeEligible: true },
-    { id: 'outside-of-project', name: 'Outside of project', isOutsideOfProject: true, rehomeEligible: true }
+    {
+      id: 'outside-of-project',
+      name: 'Outside of project',
+      isOutsideOfProject: true,
+      rehomeEligible: true
+    }
   ];
   const summaries = {
     'local-1': {
@@ -650,7 +662,10 @@ test('#672: lossless migration unions legacy per-account scopes deterministicall
     );
     assert.equal(createdOnC.ok, true);
 
-    const isolatedLoadA = await foldersBackend.dispatchSidebarFoldersAction({ action: 'load' }, optsA);
+    const isolatedLoadA = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'load' },
+      optsA
+    );
     assert.equal(isolatedLoadA.ok, true);
     assert.equal(isolatedLoadA.scopeKey, 'desktop::acct-a');
     assert.deepEqual(
@@ -1027,7 +1042,8 @@ test(
         darkMenuOverflowX: result.darkMenuMetrics.overflowX,
         lightMenuOverflowX: result.lightMenuMetrics.overflowX,
         remoteVisibleWhenHideFiledOn: result.afterEnableHideVis.remote.display !== 'none',
-        nativeRestoredOnSameClickCollapse: result.immediatelyAfterCollapseVis.local.display !== 'none',
+        nativeRestoredOnSameClickCollapse:
+          result.immediatelyAfterCollapseVis.local.display !== 'none',
         nativeRehiddenOnSameClickExpand: result.immediatelyAfterExpandVis.local.display === 'none',
         sharedSwitchZeroFlash: result.immediateDuringSharedSwitch.hasSharedFolderImmediately
       })

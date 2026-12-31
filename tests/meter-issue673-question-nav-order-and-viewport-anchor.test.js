@@ -93,15 +93,31 @@ function extractFunctionBlock(src, marker) {
 function createMiniDomEnv() {
   const storageMap = new Map();
   const localStorage = {
-    getItem(k) { return storageMap.has(String(k)) ? storageMap.get(String(k)) : null; },
-    setItem(k, v) { storageMap.set(String(k), String(v)); },
-    removeItem(k) { storageMap.delete(String(k)); }
+    getItem(k) {
+      return storageMap.has(String(k)) ? storageMap.get(String(k)) : null;
+    },
+    setItem(k, v) {
+      storageMap.set(String(k), String(v));
+    },
+    removeItem(k) {
+      storageMap.delete(String(k));
+    }
   };
 
   class ClassList {
-    constructor(el) { this.el = el; }
-    _set() { return new Set(String(this.el.className || '').split(/\s+/).filter(Boolean)); }
-    contains(tok) { return this._set().has(tok); }
+    constructor(el) {
+      this.el = el;
+    }
+    _set() {
+      return new Set(
+        String(this.el.className || '')
+          .split(/\s+/)
+          .filter(Boolean)
+      );
+    }
+    contains(tok) {
+      return this._set().has(tok);
+    }
   }
 
   class El {
@@ -127,12 +143,15 @@ function createMiniDomEnv() {
     get isConnected() {
       let cur = this;
       while (cur) {
-        if (cur === this.ownerDocument?.body || cur === this.ownerDocument?.documentElement) return true;
+        if (cur === this.ownerDocument?.body || cur === this.ownerDocument?.documentElement)
+          return true;
         cur = cur.parentElement || cur.parentNode;
       }
       return false;
     }
-    get innerHTML() { return this._innerHTML; }
+    get innerHTML() {
+      return this._innerHTML;
+    }
     set innerHTML(v) {
       this._innerHTML = String(v || '');
       this.textContent = this._innerHTML.replace(/<[^>]+>/g, '');
@@ -151,8 +170,12 @@ function createMiniDomEnv() {
       if (key === 'id') this.id = val;
       if (key === 'class') this.className = val;
     }
-    getAttribute(k) { return this.attributes.has(String(k)) ? this.attributes.get(String(k)) : null; }
-    removeAttribute(k) { this.attributes.delete(String(k)); }
+    getAttribute(k) {
+      return this.attributes.has(String(k)) ? this.attributes.get(String(k)) : null;
+    }
+    removeAttribute(k) {
+      this.attributes.delete(String(k));
+    }
     appendChild(ch) {
       if (!ch) return ch;
       ch.remove?.();
@@ -170,7 +193,9 @@ function createMiniDomEnv() {
       }
       return ch;
     }
-    remove() { if (this.parentElement) this.parentElement.removeChild(this); }
+    remove() {
+      if (this.parentElement) this.parentElement.removeChild(this);
+    }
     contains(target) {
       let cur = target;
       while (cur) {
@@ -183,38 +208,60 @@ function createMiniDomEnv() {
       if (!this.listeners.has(type)) this.listeners.set(type, new Set());
       this.listeners.get(type).add(fn);
     }
-    removeEventListener(type, fn) { this.listeners.get(type)?.delete(fn); }
+    removeEventListener(type, fn) {
+      this.listeners.get(type)?.delete(fn);
+    }
     dispatchEvent(ev) {
       const e = ev || { type: '' };
       if (!e.target) e.target = this;
-      if (!e.preventDefault) e.preventDefault = () => { e.defaultPrevented = true; };
-      if (!e.stopPropagation) e.stopPropagation = () => { e.stopped = true; };
+      if (!e.preventDefault)
+        e.preventDefault = () => {
+          e.defaultPrevented = true;
+        };
+      if (!e.stopPropagation)
+        e.stopPropagation = () => {
+          e.stopped = true;
+        };
       let cur = this;
       while (cur && !e.stopped) {
         const set = cur.listeners?.get?.(e.type);
-        if (set) { for (const fn of Array.from(set)) fn(e); }
+        if (set) {
+          for (const fn of Array.from(set)) fn(e);
+        }
         cur = cur.parentElement || cur.parentNode;
       }
       if (!e.stopped) {
         const docSet = this.ownerDocument?.listeners?.get?.(e.type);
-        if (docSet) { for (const fn of Array.from(docSet)) fn(e); }
+        if (docSet) {
+          for (const fn of Array.from(docSet)) fn(e);
+        }
       }
       return !e.defaultPrevented;
     }
-    click() { this.dispatchEvent({ type: 'click', target: this }); }
-    getBoundingClientRect() { return this._rect; }
+    click() {
+      this.dispatchEvent({ type: 'click', target: this });
+    }
+    getBoundingClientRect() {
+      return this._rect;
+    }
     matches(sel) {
-      return String(sel || '').split(',').map((s) => s.trim()).some((part) => {
-        if (!part) return false;
-        if (part.startsWith('#')) return this.id === part.slice(1);
-        if (part.startsWith('.')) return String(this.className || '').split(/\s+/).includes(part.slice(1));
-        const attrM = part.match(/^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/);
-        if (attrM) {
-          const val = this.getAttribute(attrM[1]);
-          return attrM[2] !== undefined ? val === attrM[2] : val !== null;
-        }
-        return this.tagName === part.toUpperCase();
-      });
+      return String(sel || '')
+        .split(',')
+        .map((s) => s.trim())
+        .some((part) => {
+          if (!part) return false;
+          if (part.startsWith('#')) return this.id === part.slice(1);
+          if (part.startsWith('.'))
+            return String(this.className || '')
+              .split(/\s+/)
+              .includes(part.slice(1));
+          const attrM = part.match(/^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/);
+          if (attrM) {
+            const val = this.getAttribute(attrM[1]);
+            return attrM[2] !== undefined ? val === attrM[2] : val !== null;
+          }
+          return this.tagName === part.toUpperCase();
+        });
     }
     closest(sel) {
       let cur = this;
@@ -235,7 +282,9 @@ function createMiniDomEnv() {
       walk(this);
       return out;
     }
-    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    querySelector(sel) {
+      return this.querySelectorAll(sel)[0] || null;
+    }
   }
 
   const doc = {
@@ -244,12 +293,16 @@ function createMiniDomEnv() {
     body: null,
     documentElement: null,
     listeners: new Map(),
-    createElement(tag) { return new El(tag, doc); },
+    createElement(tag) {
+      return new El(tag, doc);
+    },
     addEventListener(type, fn) {
       if (!this.listeners.has(type)) this.listeners.set(type, new Set());
       this.listeners.get(type).add(fn);
     },
-    removeEventListener(type, fn) { this.listeners.get(type)?.delete(fn); },
+    removeEventListener(type, fn) {
+      this.listeners.get(type)?.delete(fn);
+    },
     getElementById(id) {
       const walk = (n) => {
         if (!n) return null;
@@ -262,8 +315,12 @@ function createMiniDomEnv() {
       };
       return walk(this.documentElement);
     },
-    querySelectorAll(sel) { return this.documentElement.querySelectorAll(sel); },
-    querySelector(sel) { return this.documentElement.querySelector(sel); }
+    querySelectorAll(sel) {
+      return this.documentElement.querySelectorAll(sel);
+    },
+    querySelector(sel) {
+      return this.documentElement.querySelector(sel);
+    }
   };
   doc.documentElement = new El('html', doc);
   doc.head = new El('head', doc);
@@ -277,8 +334,8 @@ function createMiniDomEnv() {
     document: doc,
     localStorage,
     location: { pathname: '/c/sess-673', hash: '' },
-    addEventListener() { },
-    removeEventListener() { }
+    addEventListener() {},
+    removeEventListener() {}
   };
   doc.defaultView = win;
   return { doc, win, localStorage };
@@ -300,20 +357,32 @@ function createResolveNavHarness({
     mainSrc,
     'resolveNavigationTarget: (direction, turns, session, helpers = {}) =>'
   );
-  const resolveFnCode = resolvePropCode.replace(/^resolveNavigationTarget:\s*/, 'const resolveNavigationTarget = ');
+  const resolveFnCode = resolvePropCode.replace(
+    /^resolveNavigationTarget:\s*/,
+    'const resolveNavigationTarget = '
+  );
 
   let clockMs = 10000;
   let curScrollTop = initialScrollTop;
   const scroller = {
     scrollHeight,
     clientHeight: scrollerHeight,
-    get scrollTop() { return curScrollTop; },
+    get scrollTop() {
+      return curScrollTop;
+    },
     set scrollTop(v) {
       const maxTop = Math.max(0, this.scrollHeight - this.clientHeight);
       curScrollTop = Math.max(0, Math.min(maxTop, Number(v) || 0));
     },
     getBoundingClientRect() {
-      return { top: 40, bottom: 40 + this.clientHeight, left: 0, right: 800, width: 800, height: this.clientHeight };
+      return {
+        top: 40,
+        bottom: 40 + this.clientHeight,
+        left: 0,
+        right: 800,
+        width: 800,
+        height: this.clientHeight
+      };
     },
     addEventListener() {},
     removeEventListener() {}
@@ -351,7 +420,10 @@ function createResolveNavHarness({
     Array,
     Date: { now: () => clockMs },
     performance: { now: () => clockMs },
-    requestAnimationFrame: (fn) => { fn(clockMs); return 1; },
+    requestAnimationFrame: (fn) => {
+      fn(clockMs);
+      return 1;
+    },
     cancelAnimationFrame: () => {},
     setTimeout: () => 1,
     clearTimeout: () => {},
@@ -385,7 +457,10 @@ function createResolveNavHarness({
     getActiveConvRoot: () => ({ querySelector: () => null }),
     collectNativeDomUserMessages: () => domTurns,
     resolveCmdPaletteSessionId: () => String(sessionRoute).toLowerCase(),
-    normalizeCmdPaletteSessionId: (v) => String(v || '').trim().toLowerCase()
+    normalizeCmdPaletteSessionId: (v) =>
+      String(v || '')
+        .trim()
+        .toLowerCase()
   };
 
   vm.createContext(sandbox);
@@ -400,7 +475,9 @@ function createResolveNavHarness({
     sandbox,
     scrollElementIntoViewport: exportsObj.scrollElementIntoViewport,
     resolveNavigationTarget: exportsObj.resolveNavigationTarget,
-    advanceClock: (ms) => { clockMs += ms; }
+    advanceClock: (ms) => {
+      clockMs += ms;
+    }
   };
 }
 
@@ -457,14 +534,28 @@ test('Issue673-Unit-1: getUserTurns preserves DOM document order with mixed/inve
     };
   });
 
-  const scrambledInput = [domNodes[7], domNodes[2], domNodes[9], domNodes[0], domNodes[5], domNodes[1], domNodes[8], domNodes[3], domNodes[6], domNodes[4]];
+  const scrambledInput = [
+    domNodes[7],
+    domNodes[2],
+    domNodes[9],
+    domNodes[0],
+    domNodes[5],
+    domNodes[1],
+    domNodes[8],
+    domNodes[3],
+    domNodes[6],
+    domNodes[4]
+  ];
   const orderedDom = ctrl.getUserTurns(scrambledInput);
   assert.deepEqual(
     orderedDom.map((m) => m.turnIndex),
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     'DOM-backed turns must sort strictly by document position even when stepIndex values are inverted/mixed'
   );
-  assert.deepEqual(orderedDom.map((m) => m.stepIndex), mixedSteps);
+  assert.deepEqual(
+    orderedDom.map((m) => m.stepIndex),
+    mixedSteps
+  );
 
   const disconnectedNodes = [
     { role: 'user', stepIndex: 88, turnIndex: 1, text: 'D1', _domEl: { textContent: 'D1' } },
@@ -482,10 +573,18 @@ test('Issue673-Unit-1: getUserTurns preserves DOM document order with mixed/inve
   jumped.length = 0;
   const prevFallback = ctrl.jumpToQuestion('prev');
   assert.equal(prevFallback.ok, true);
-  assert.equal(prevFallback.target.stepIndex, 53, 'DOM fallback prev from step 14 (idx 2) must step to idx 1 (step 53)');
+  assert.equal(
+    prevFallback.target.stepIndex,
+    53,
+    'DOM fallback prev from step 14 (idx 2) must step to idx 1 (step 53)'
+  );
   const nextFallback = ctrl.jumpToQuestion('next');
   assert.equal(nextFallback.ok, true);
-  assert.equal(nextFallback.target.stepIndex, 54, 'DOM fallback next from step 14 (idx 2) must step to idx 3 (step 54)');
+  assert.equal(
+    nextFallback.target.stepIndex,
+    54,
+    'DOM fallback next from step 14 (idx 2) must step to idx 3 (step 54)'
+  );
 
   const deepFiberEl = env.doc.createElement('div');
   deepFiberEl.setAttribute('data-testid', 'user-message');
@@ -513,14 +612,26 @@ test('Issue673-Unit-2: viewport geometric baseline handles non-scrollable short 
     initialScrollTop: 0,
     turnOffsets: [16, 110, 210, 310, 410]
   });
-  const shortPrev = shortH.resolveNavigationTarget('prev', shortH.domTurns, { cascadeId: shortH.sandbox.state.route });
+  const shortPrev = shortH.resolveNavigationTarget('prev', shortH.domTurns, {
+    cascadeId: shortH.sandbox.state.route
+  });
   assert.equal(shortPrev.handled, true);
   assert.equal(shortPrev.boundary, undefined);
-  assert.equal(shortPrev.target.turnIndex, 4, 'Non-scrollable 5-turn chat prev without navAnchor must step to Turn 4, not stick at Turn 1');
+  assert.equal(
+    shortPrev.target.turnIndex,
+    4,
+    'Non-scrollable 5-turn chat prev without navAnchor must step to Turn 4, not stick at Turn 1'
+  );
 
-  const shortNext = shortH.resolveNavigationTarget('next', shortH.domTurns, { cascadeId: shortH.sandbox.state.route });
+  const shortNext = shortH.resolveNavigationTarget('next', shortH.domTurns, {
+    cascadeId: shortH.sandbox.state.route
+  });
   assert.equal(shortNext.handled, true);
-  assert.equal(shortNext.target.turnIndex, 2, 'Non-scrollable 5-turn chat next without navAnchor must step to Turn 2');
+  assert.equal(
+    shortNext.target.turnIndex,
+    2,
+    'Non-scrollable 5-turn chat next without navAnchor must step to Turn 2'
+  );
 
   const longReplyH = createResolveNavHarness({
     scrollerHeight: 600,
@@ -528,9 +639,15 @@ test('Issue673-Unit-2: viewport geometric baseline handles non-scrollable short 
     initialScrollTop: 3000,
     turnOffsets: [20, 620, 1220, 1820, 2600]
   });
-  const bringLastInView = longReplyH.resolveNavigationTarget('prev', longReplyH.domTurns, { cascadeId: longReplyH.sandbox.state.route });
+  const bringLastInView = longReplyH.resolveNavigationTarget('prev', longReplyH.domTurns, {
+    cascadeId: longReplyH.sandbox.state.route
+  });
   assert.equal(bringLastInView.handled, true);
-  assert.equal(bringLastInView.target.turnIndex, 5, 'When last turn prompt scrolled above viewport at bottom, prev must bring Turn 5 into view first');
+  assert.equal(
+    bringLastInView.target.turnIndex,
+    5,
+    'When last turn prompt scrolled above viewport at bottom, prev must bring Turn 5 into view first'
+  );
 
   const cidLower = 'aabbccdd-1111-4111-8111-111111111111';
   const cidUpper = 'AABBCCDD-1111-4111-8111-111111111111';
@@ -545,15 +662,31 @@ test('Issue673-Unit-2: viewport geometric baseline handles non-scrollable short 
   assert.equal(anchorH.sandbox.navAnchor.sessionId, cidLower);
   assert.equal(anchorH.sandbox.navAnchor.expectedScrollTop, 1202);
 
-  const upperRes = anchorH.resolveNavigationTarget('next', anchorH.domTurns, { cascadeId: cidUpper });
+  const upperRes = anchorH.resolveNavigationTarget('next', anchorH.domTurns, {
+    cascadeId: cidUpper
+  });
   assert.equal(upperRes.handled, true);
-  assert.equal(upperRes.target.turnIndex, 5, 'Case-insensitive UUID sessionId must keep navAnchor intact via sameRouteId');
+  assert.equal(
+    upperRes.target.turnIndex,
+    5,
+    'Case-insensitive UUID sessionId must keep navAnchor intact via sameRouteId'
+  );
 
   anchorH.scroller.scrollTop = 402;
-  const afterManualDrag = anchorH.resolveNavigationTarget('next', anchorH.domTurns, { cascadeId: cidLower });
+  const afterManualDrag = anchorH.resolveNavigationTarget('next', anchorH.domTurns, {
+    cascadeId: cidLower
+  });
   assert.equal(afterManualDrag.handled, true);
-  assert.equal(anchorH.sandbox.navAnchor, null, 'Manual scroll drift > 28px from expectedScrollTop must invalidate navAnchor');
-  assert.equal(afterManualDrag.target.turnIndex, 3, 'After manual scroll to Turn 2, next must land on Turn 3 instead of stale Turn 5');
+  assert.equal(
+    anchorH.sandbox.navAnchor,
+    null,
+    'Manual scroll drift > 28px from expectedScrollTop must invalidate navAnchor'
+  );
+  assert.equal(
+    afterManualDrag.target.turnIndex,
+    3,
+    'After manual scroll to Turn 2, next must land on Turn 3 instead of stale Turn 5'
+  );
 
   const mainSrc = readRepoUtf8('src/renderer/main.js');
   assert.match(
@@ -1067,7 +1200,11 @@ test(
         'At scrollTop=0 with 84px banner pushing Turn 1 to vpTop+84, next must land on Turn 2 (idx 1)'
       );
 
-      assert.equal(e2eResult.scenarioC.beforeManualDragTurn, 4, 'Four next clicks from Turn 1 land on Turn 5 (idx 4)');
+      assert.equal(
+        e2eResult.scenarioC.beforeManualDragTurn,
+        4,
+        'Four next clicks from Turn 1 land on Turn 5 (idx 4)'
+      );
       assert.equal(
         e2eResult.scenarioC.afterManualDragTurn,
         2,

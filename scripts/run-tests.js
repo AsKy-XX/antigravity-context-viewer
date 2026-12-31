@@ -672,7 +672,9 @@ const TEST_FILES = [
   'tests/meter-w97-refresh-flow-update-pill-and-restart.test.js',
   'tests/meter-w97-sidebar-popover-and-scroll-harmony.test.js',
   'tests/meter-w97-skills-fast-tabs-and-thinking-topbar.test.js',
-  'tests/meter-w97-lightbox-msphotos-ux.test.js'
+  'tests/meter-w97-lightbox-msphotos-ux.test.js',
+  'tests/meter-issue671-672-sidebar-folders-remote-and-shared-scope.test.js',
+  'tests/meter-issue673-question-nav-order-and-viewport-anchor.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);

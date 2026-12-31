@@ -1,22 +1,20 @@
-# v1.2.37
+# v1.2.38
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.37_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.37_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.37_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.37.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.38_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.38_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.38_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.38.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **三处刷新按钮统一三段式状态流与概览额度无限转圈修复**. 为精简概览底栏 `刷新额度`、设置 `关于与更新 -> 检查更新` 以及 `技能与插件管理 -> 刷新` 统一补全 `点击旋转 -> 完成后显示「已刷新」与绿色小勾弹入动画 -> 自动恢复可点击` 三段式状态流, 锁定按钮宽度消除文字切换抖动, 并为概览额度请求与视图层增设超时保护与防挂死收口, 彻底解决异常挂起时的无限转圈.
-- **会话右上角更新/待重启胶囊、一键平滑渐隐重启与运行通道按需折叠**. 会话顶栏右上角胶囊同时覆盖 `发现新版本` 与 `已更新待重启` 两种状态, 已更新态支持一键触发磨砂提示与窗口 `140ms` 平滑渐隐过渡后重启客户端; 修复 `关于与更新` 点击检查更新在已是最新版时误自动展开 `运行通道与发行说明` 的问题, 仅在检测到新版本时自动展开.
-- **项目文件夹设置弹窗客户端配色与开关统一, 以及侧栏滚轮归属与吸顶防双标题闪烁**. 将 `项目文件夹` 设置浮层按客户端主题引擎令牌重构为标准开关行并扩宽单行排版消除末尾孤字换行; 修复展开项目文件夹滚轮误抬升 `最近会话`、折叠态无溢出误下滚隐藏顶部内容以及回滚过程中出现两份重叠 `最近会话` 标题闪烁的问题.
-- **技能与插件管理页 420 项零节点重建秒切、去除顶部泛光与思考态聊天顶栏毛玻璃融合**. 切换同集合筛选标签 (`全部 420 -> 已启用 420`) 复用已挂载节点实现零子节点重建与毫秒级胶囊滑块响应, 停用全屏页顶部微泛光避免抽搐; 开启思考动态背景时将聊天区最顶部横条切换为透明毛玻璃并将动态极光背景铺满至 `top: 0`, 思考结束后平滑恢复常态.
-- **媒体灯箱去除外圈椭圆黑影、精简左上角复制文件名与仿微软照片查看器交互, 并修复 `#669` 代理握手分类**. 在 100% 保留现有纯中性深浅灰调色板的前提下移除灯箱窗口外圈椭圆投影, 去掉左上角 `< 3 / 7 >` 切图按钮并新增 `一键复制文件名` 绿色小勾反馈按钮, 将四角全屏按钮移至右下角, 左右切图升级为边缘区域悬停显影的小巧圆角竖胶囊方向键与 `165ms` 光标锚点平滑缩放过渡; 同时修复本地 CloudCode 代理将 TLS 握手断开/超时 (`ECONNRESET` / `ETIMEDOUT`) 误分类为 `cert_untrusted` 的问题 (`#669`), 继续优化.
+- **修复侧栏项目文件夹默认隐藏导致原生项目列表空白及远程 SSH 项目对话消失 (`#671`, 感谢 `@EXCADOGOD`)**. 将 `归类后从原列表隐藏` 默认改为关闭并对未手动配置过的旧版状态文件自动修复还原; 收紧已归类集合判定仅纳入实际已渲染在项目文件夹内的会话, 确保不在本地 `projects` 目录中的 Remote SSH 远程项目对话永不被隐藏; 折叠 `项目文件夹` 分区时即时恢复原生列表显示, 并补齐 `rc~...` 远程会话 ID 的 `~` 正则支持.
+- **项目文件夹默认跨账号共享置顶与布局状态并支持一键切换 (`#672`, 感谢 `@china-ztl`)**. 对齐桌面端同机多账号共用本地项目与会话列表的机制, 默认跨账号共享文件夹置顶、展开/折叠状态、自定义虚拟文件夹与会话归类且切号零闪白重置, 自动无损合并升级既有分账号配置, 并在 `项目文件夹 -> ⚙ 显示选项` 中新增 `跨账号共享置顶与文件夹布局` 开关供按需切换回单账号隔离模式.
+- **修复提问导航悬浮条「上一提问 / 下一提问」跳转顺序错乱、漏跳与反向跳 (`#673`, 感谢 `@china-ztl`)**. 对页面实时提问节点严格按 DOM 文档上下顺序排列而非按混合来源的 `stepIndex` 重排, 彻底解决打开历史对话默认停在底部、向上加载更早消息或 Fiber 步数与备用编号混排引起的跳回底部和提前卡住问题; 重构无锚点视口几何基准替代硬编码 `+72px` / `-16px` 阈值, 手动滚动后即时失效旧锚点并通过 `sameRouteId` 统一会话 ID 比对, 继续优化.
 
 ### 致谢
 
@@ -24,29 +22,41 @@
 
 </details>
 
-<details id="v1237-en">
+<details id="v1238-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.37_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.37_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.37_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.37.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.38_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.38_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.38_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.38.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Unified 3-Stage Green-Check Refresh Flow & Overview Infinite-Spin Fix**. Restored the complete 3-stage `spin -> "Refreshed" green checkmark pop -> clickable idle` state flow with stable button widths across Overview bottom `Refresh Quota`, Settings `About & Updates -> Check for Updates`, and `Skills & Plugins Manager -> Refresh`, while adding request and UI watchdog timeouts to eliminate infinite spinning on hung quota calls.
-- **Conversation Top-Right Update/Restart Pill, Smooth Fade Restart & Conditional Channel Folding**. Extended the conversation top-right update pill to surface both `New Version Available` and `Updated · Restart` states with 1-click frosted `140ms` smooth window fade-out restart, and kept `Runtime Channel & Release Notes` collapsed by default when already on the latest version (auto-expanding only when an update is available).
-- **Unified Project Folders Options Popover & Flicker-Free Sidebar Scroll Ownership**. Unified the `Project Folders` options popover with host client theme tokens, standard toggle switches, and single-line CJK layout without orphan character wrapping, while fixing mouse-wheel ownership inside expanded folders, preventing non-overflow downward sidebar drift, and eliminating dual overlapping `Recent` headers on upward scroll.
-- **Zero-Mutation 420-Item Skills Tab Switch, Zero Top Glow & Thinking-State Frosted Chat Topbar**. Reused cached row subtrees for zero-mutation instant `All 420 -> Active 420` tab glider transitions and suppressed top ambient glow in `Skills & Plugins Manager`, while fusing the chat top bar into a transparent frosted layer with `top: 0` dynamic aurora coverage during active thinking and smooth post-thinking restoration.
-- **Halo-Free Media Lightbox, Copy-Filename Header, Microsoft Photos Zoom/Arrows/Fullscreen & CloudCode TLS Fix (`#669`)**. Removed the outer elliptical dialog shadow while preserving the neutral dark/light palette intact, replaced top-left `< 3 / 7 >` buttons with `filename + 1-click Copy Filename + page counter`, moved the 4-corner Fullscreen control to the bottom-right dock, upgraded prev/next arrows to edge-hover-materializing compact vertical capsules with `165ms` cursor-anchored smooth zoom, and fixed `classifyCloudCodeUpstreamError` misclassifying TLS handshake `ECONNRESET` / `ETIMEDOUT` transport errors as `cert_untrusted` (`#669`), with continued optimizations.
+- **Fix Blank Native Project Lists & Missing Remote SSH Conversations in Sidebar Folders (`#671`, thanks `@EXCADOGOD`)**. Changed `hideFiledFromNativeList` to default to `false` with automatic self-healing for unconfigured legacy state files, restricted `filedSessionIds` strictly to conversations actually rendered inside visible folders so Remote SSH projects never vanish from both lists, restored native rows immediately whenever `Project Folders` is collapsed, and added `~` regex support for `rc~...` remote session IDs.
+- **Share Project Folders Pins & Layout Across Accounts by Default with Toggle Option (`#672`, thanks `@china-ztl`)**. Matched Antigravity Desktop's shared local project and conversation model by sharing folder pins, collapsed states, custom virtual folders, and session assignments across accounts by default without account-switch flash resets, losslessly merging existing per-account configurations on upgrade while adding a `Share pins & folder layout across accounts` switch in `⚙ Display options`.
+- **Fix Question Navigation Capsule `Prev / Next` Out-of-Order, Skipped & Reverse Jumps (`#673`, thanks `@china-ztl`)**. Preserved strict top-to-bottom DOM document order (`compareDocumentPosition`) for live conversation prompt nodes instead of re-sorting by mixed-source `stepIndex` values, replaced hardcoded `+72px` / `-16px` viewport thresholds with scroll-boundary-aware `±1` anchor baseline resolution, invalidated stale anchors immediately on manual scroll deviation, and unified `navAnchor.sessionId` comparison via `sameRouteId`, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.38 (2026-12-31)
+
+### 中文说明
+
+- 修复侧栏项目文件夹默认隐藏导致原生项目列表空白及远程 SSH 项目对话消失 (`#671`, 感谢 `@EXCADOGOD`). 将 `hideFiledFromNativeList` 默认改为 `false` 并自动修复未手动配置过的旧版状态文件, 仅对实际已渲染在项目文件夹内的会话参与隐藏使远程项目对话始终可见, 折叠项目文件夹即时恢复原生列表并支持 `rc~...` 远程会话 ID.
+- 项目文件夹默认跨账号共享置顶与布局状态 (`#672`, 感谢 `@china-ztl`). 默认跨账号共享文件夹置顶、折叠态、自定义虚拟文件夹与会话归类并自动无损合并既有分账号配置, 同时在 `⚙ 显示选项` 新增 `跨账号共享置顶与文件夹布局` 开关支持按需切回单账号隔离.
+- 修复提问导航悬浮条「上一提问 / 下一提问」跳转顺序错乱 (`#673`, 感谢 `@china-ztl`). 对实时 DOM 提问节点按文档上下位置保序排列不再受混合 `stepIndex` 干扰, 重构无锚点视口首尾与对齐线 `±1` 几何基准并在手动滚动后即时失效旧锚点, 统一使用 `sameRouteId` 比对会话 ID, 继续优化.
+
+### English
+
+- Fix blank native project lists and missing Remote SSH conversations in Sidebar Folders (`#671`, thanks `@EXCADOGOD`). Defaulted `hideFiledFromNativeList` to `false` with automatic self-healing for unconfigured legacy files, restricted native-row hiding strictly to conversations rendered inside visible folders, restored native rows immediately on section collapse, and supported `rc~...` remote session IDs.
+- Share Project Folders pins and layout across accounts by default (`#672`, thanks `@china-ztl`). Shared folder pins, collapsed states, custom virtual folders, and session assignments across accounts by default with lossless legacy migration and zero-flash account switching, plus a `Share pins & folder layout across accounts` toggle in `⚙ Display options`.
+- Fix Question Navigation capsule `Prev / Next` jump ordering and viewport baseline (`#673`, thanks `@china-ztl`). Ordered live DOM prompt nodes strictly by document position instead of mixed `stepIndex` values, replaced hardcoded `+72px` / `-16px` offsets with scroll-boundary-aware `±1` geometric baseline resolution, invalidated stale anchors on manual scroll, and unified `navAnchor.sessionId` checks via `sameRouteId`, with continued optimizations.
 
 ## v1.2.37 (2026-12-31)
 
