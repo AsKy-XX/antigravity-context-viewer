@@ -171,7 +171,7 @@ function createUsageBillingCenter(deps) {
       let turns = 0;
       const turn = () => {
         const a = svg.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
-          { duration: turns ? 640 : 540, easing: turns ? 'linear' : EASE });
+          { duration: 560, easing: 'linear' });
         turns++;
         a.onfinish = () => (settled || turns > 40 ? done(false) : turn());
         a.oncancel = () => done(true);

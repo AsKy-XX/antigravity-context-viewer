@@ -3044,7 +3044,7 @@ function agSpinRefreshIcon(button, pending, opts = {}) {
     : 640;
   const firstEasing = typeof opts?.easing === 'string' && opts.easing.trim()
     ? opts.easing.trim()
-    : 'cubic-bezier(0.22, 1, 0.36, 1)';
+    : 'linear';
 
   let showDoneCheck = opts?.showDoneCheck !== false;
   let doneDurationMs = opts?.doneDurationMs;
@@ -3235,20 +3235,26 @@ function isOverviewModeToggleExcludedNode(node) {
   return false;
 }
 
+const SELF_MANAGED_REFRESH_SPIN_SEL = [
+  '#ag-hs-btn-check-update',
+  '[data-testid="ag-compact-quota-refresh"]',
+  '#ag-sa-act-refresh',
+  '[data-ag-sm-refresh]',
+  '[data-cl-action="sync"]',
+  '[data-cl-action="refresh-thread"]',
+  '#ag-ssu-refresh-btn',
+  '[data-ssu-action="refresh"]',
+  '[data-ub-action="refresh"]'
+].join(', ');
+
 function isSelfManagedRefreshSpinNode(node) {
   if (!node || node.nodeType !== 1) return false;
-  if (node.id === 'ag-hs-btn-check-update') return true;
+  if (node.id === 'ag-hs-btn-check-update' || node.id === 'ag-sa-act-refresh' || node.id === 'ag-ssu-refresh-btn') return true;
   if (node.getAttribute?.('data-testid') === 'ag-compact-quota-refresh') return true;
-  if (
-    typeof node.matches === 'function'
-    && node.matches('#ag-hs-btn-check-update, [data-testid="ag-compact-quota-refresh"]')
-  ) {
+  if (typeof node.matches === 'function' && node.matches(SELF_MANAGED_REFRESH_SPIN_SEL)) {
     return true;
   }
-  if (
-    typeof node.closest === 'function'
-    && node.closest('#ag-hs-btn-check-update, [data-testid="ag-compact-quota-refresh"]')
-  ) {
+  if (typeof node.closest === 'function' && node.closest(SELF_MANAGED_REFRESH_SPIN_SEL)) {
     return true;
   }
   return false;

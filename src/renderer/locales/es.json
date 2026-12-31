@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Monitor de contexto y cuotas",
   "sidecar.detecting": "Detectando",
   "sidecar.refresh": "Actualizar",
+  "sidecar.refreshDone": "Actualizado",
   "sidecar.refreshTitle": "Actualizar datos",
   "sidecar.ctxWindow": "Ventana de contexto",
   "sidecar.waitingSession": "Esperando sesión activa",

@@ -616,7 +616,7 @@
         background: var(--ag-sf-row-hover-bg);
       }
       .ag-sf-icon-btn.is-refreshing svg {
-        animation: ag-sf-spin 560ms cubic-bezier(0.36, 0, 0.24, 1) infinite;
+        animation: ag-sf-spin 560ms linear infinite;
         transform-origin: 50% 50%;
       }
       html[data-ag-page-hidden="true"] .ag-sf-icon-btn.is-refreshing svg {

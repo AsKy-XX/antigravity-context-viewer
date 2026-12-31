@@ -6143,12 +6143,12 @@
     #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-spinning .ag-cp-refresh-icon .ag-cp-ico-refresh,
     #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-spin-once .ag-cp-refresh-icon .ag-cp-ico-refresh {
       transform-origin: 50% 50%;
-      animation: ag-cp-spin 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+      animation: ag-cp-spin 540ms linear infinite;
     }
     #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refreshing.is-spin-alt .ag-cp-refresh-icon .ag-cp-ico-refresh,
     #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-spinning.is-spin-alt .ag-cp-refresh-icon .ag-cp-ico-refresh {
       transform-origin: 50% 50%;
-      animation: ag-cp-spin-alt 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+      animation: ag-cp-spin 540ms linear infinite;
     }
     #${COMPACT_ROOT_ID} .ag-cp-link-btn.is-refresh-done {
       color: var(--ag-viz-status-ok, var(--ag-cp-ok, #22c55e));
@@ -8464,7 +8464,6 @@
           quotaRefreshTurnTimer = null;
           if (disposed || quotaRefreshPhase !== 'spinning' || !persistentQuotaRefreshBtn) return;
           if (isQuotaRefreshBusy()) {
-            persistentQuotaRefreshBtn.classList.toggle('is-spin-alt');
             scheduleTurn();
             return;
           }

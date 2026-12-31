@@ -1972,6 +1972,22 @@
       return qbResolveBucketRemainingFraction(b7) === null && qbResolveBucketRemainingFraction(b5) === null;
     };
 
+    const resolvePoolActiveWindowTag = (pool) => {
+      if (!pool) return '5h';
+      const pb = pool.primaryBucket;
+      const raw = String(pb?.windowKey || pb?.windowShort || '').trim().toLowerCase();
+      if (raw === 'weekly' || raw === '7d') return '7d';
+      if (raw === '5h') return '5h';
+      const b5 = findBucketByWindow(pool, '5h');
+      const b7 = findBucketByWindow(pool, 'weekly');
+      if (qbResolveBucketRemainingFraction(b5) === null && qbResolveBucketRemainingFraction(b7) !== null) {
+        return '7d';
+      }
+      return '5h';
+    };
+    const geminiActiveWin = resolvePoolActiveWindowTag(geminiPool);
+    const sharedActiveWin = resolvePoolActiveWindowTag(sharedPool);
+
     const items = [];
     if (isPoolEnterpriseSharedOnly(geminiPool)) {
       const isGemPayg = geminiPool.quotaModel === 'payg_usage';
@@ -2003,7 +2019,7 @@
           pool: geminiPool,
           bucket: findBucketByWindow(geminiPool, 'weekly'),
           defaultTotalSec: 7 * 86400,
-          isCurrentPool: Boolean(geminiPool && currentPoolKey && geminiPool.poolKey === currentPoolKey)
+          isCurrentPool: Boolean(geminiPool && currentPoolKey && geminiPool.poolKey === currentPoolKey && geminiActiveWin === '7d')
         }),
         buildRowItem({
           rowId: 'gemini-5h',
@@ -2017,7 +2033,7 @@
           pool: geminiPool,
           bucket: findBucketByWindow(geminiPool, '5h'),
           defaultTotalSec: 5 * 3600,
-          isCurrentPool: Boolean(geminiPool && currentPoolKey && geminiPool.poolKey === currentPoolKey)
+          isCurrentPool: Boolean(geminiPool && currentPoolKey && geminiPool.poolKey === currentPoolKey && geminiActiveWin === '5h')
         })
       );
     }
@@ -2052,7 +2068,7 @@
           pool: sharedPool,
           bucket: findBucketByWindow(sharedPool, 'weekly'),
           defaultTotalSec: 7 * 86400,
-          isCurrentPool: Boolean(sharedPool && currentPoolKey && sharedPool.poolKey === currentPoolKey)
+          isCurrentPool: Boolean(sharedPool && currentPoolKey && sharedPool.poolKey === currentPoolKey && sharedActiveWin === '7d')
         }),
         buildRowItem({
           rowId: 'shared-5h',
@@ -2066,7 +2082,7 @@
           pool: sharedPool,
           bucket: findBucketByWindow(sharedPool, '5h'),
           defaultTotalSec: 5 * 3600,
-          isCurrentPool: Boolean(sharedPool && currentPoolKey && sharedPool.poolKey === currentPoolKey)
+          isCurrentPool: Boolean(sharedPool && currentPoolKey && sharedPool.poolKey === currentPoolKey && sharedActiveWin === '5h')
         })
       );
     }

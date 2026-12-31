@@ -2921,11 +2921,11 @@
     }
     .ag-cl-btn.is-refreshing .ag-cl-refresh-icon-wrap .ag-cl-ico-refresh {
       transform-origin: 50% 50%;
-      animation: ag-cl-refresh-turn 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+      animation: ag-cl-refresh-turn 540ms linear infinite;
     }
     .ag-cl-btn.is-refreshing.is-spin-alt .ag-cl-refresh-icon-wrap .ag-cl-ico-refresh {
       transform-origin: 50% 50%;
-      animation: ag-cl-refresh-turn-alt 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+      animation: ag-cl-refresh-turn 540ms linear infinite;
     }
     .ag-cl-btn.is-refresh-done .ag-cl-refresh-icon-wrap .ag-cl-ico-refresh {
       display: none;
@@ -6184,7 +6184,6 @@
           if (st.turnTimer === tt) st.turnTimer = null;
           if (disposed || st.phase !== 'spinning') return;
           if (!settled) {
-            btn.classList.toggle('is-spin-alt');
             scheduleTurnTick();
             return;
           }

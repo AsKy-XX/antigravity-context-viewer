@@ -84933,13 +84933,15 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     if (tReset) {
       let resetStr = t('quota.dial.pending');
       if (view.activeReset?.hasResetTime) {
+        const activeWinRaw = String(view.activePool?.primaryBucket?.windowShort || view.activePool?.primaryBucket?.windowKey || '').trim().toUpperCase();
+        const activeWinTag = activeWinRaw === 'WEEKLY' ? '7D' : ((activeWinRaw === '5H' || activeWinRaw === '7D' || activeWinRaw === '24H') ? activeWinRaw : '');
         const cleanResetTxt = typeof qbNormalizeResetTimeText === 'function'
           ? qbNormalizeResetTimeText(view.activeReset.resetTimeText)
           : String(view.activeReset.resetTimeText || '').trim();
         const diffText = view.activeReset.isResetPassed
           ? t('quota.resetPassReason')
           : formatCountdownMsCompact((view.activeReset.resetAtMs || 0) - nowMs);
-        resetStr = [cleanResetTxt, diffText].filter(Boolean).join(' · ') || t('quota.dial.pending');
+        resetStr = [activeWinTag, cleanResetTxt, diffText].filter(Boolean).join(' · ') || t('quota.dial.pending');
       }
       setQuotaTextIfChanged(tReset, resetStr);
       if (tReset.title !== resetStr) tReset.title = resetStr;
@@ -85703,7 +85705,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       quotaAbortController = myAbortController;
       const syncTimeoutMs = (Number.isFinite(Number(meta.timeoutMs)) && Number(meta.timeoutMs) > 0)
         ? Number(meta.timeoutMs)
-        : 10000;
+        : 24000;
 
       try {
         const hasIpcGetQuota = typeof window !== 'undefined' && typeof window.contextMeterAPI?.getQuota === 'function';

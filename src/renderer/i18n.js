@@ -5463,6 +5463,7 @@ const PANEL_I18N = {
   'sidecar.subtitle': { 'zh-CN': "上下文与配额监控", 'zh-TW': "上下文與配額監控", en: "Context & quota monitor" },
   'sidecar.detecting': { 'zh-CN': "检测中", 'zh-TW': "偵測中", en: "Detecting" },
   'sidecar.refresh': { 'zh-CN': "刷新", 'zh-TW': "重新整理", en: "Refresh" },
+  'sidecar.refreshDone': { 'zh-CN': "已刷新", 'zh-TW': "已重新整理", en: "Updated" },
   'sidecar.refreshTitle': { 'zh-CN': "刷新数据", 'zh-TW': "重新整理資料", en: "Refresh data" },
   'sidecar.ctxWindow': { 'zh-CN': "上下文窗口", 'zh-TW': "上下文視窗", en: "Context window" },
   'sidecar.waitingSession': { 'zh-CN': "等待活跃会话", 'zh-TW': "等待活躍工作階段", en: "Waiting for active session" },

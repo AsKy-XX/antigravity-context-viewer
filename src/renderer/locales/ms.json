@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "Pemantau konteks & kuota",
   "sidecar.detecting": "Mengesan",
   "sidecar.refresh": "Segar semula",
+  "sidecar.refreshDone": "Dimuat semula",
   "sidecar.refreshTitle": "Muat semula data",
   "sidecar.ctxWindow": "Tetingkap konteks",
   "sidecar.waitingSession": "Menunggu sesi aktif",

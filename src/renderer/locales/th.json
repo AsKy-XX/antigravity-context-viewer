@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "ตัวติดตามบริบทและโควตา",
   "sidecar.detecting": "กำลังตรวจจับ",
   "sidecar.refresh": "รีเฟรช",
+  "sidecar.refreshDone": "สดชื่น",
   "sidecar.refreshTitle": "รีเฟรชข้อมูล",
   "sidecar.ctxWindow": "หน้าต่างบริบท",
   "sidecar.waitingSession": "รอเซสชันที่ใช้งานอยู่",

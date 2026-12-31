@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "কনটেক্সট ও কোটা মনিটর",
   "sidecar.detecting": "শনাক্ত করা হচ্ছে",
   "sidecar.refresh": "রিফ্রেশ করুন",
+  "sidecar.refreshDone": "রিফ্রেশ করা হয়েছে",
   "sidecar.refreshTitle": "ডেটা রিফ্রেশ করুন",
   "sidecar.ctxWindow": "কনটেক্সট উইন্ডো",
   "sidecar.waitingSession": "সক্রিয় সেশনের অপেক্ষায়",

@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "Monitor context și cotă",
   "sidecar.detecting": "Se detectează",
   "sidecar.refresh": "Reîmprospătează",
+  "sidecar.refreshDone": "Reîmprospătat",
   "sidecar.refreshTitle": "Reîmprospătează datele",
   "sidecar.ctxWindow": "Fereastră de context",
   "sidecar.waitingSession": "Se așteaptă o sesiune activă",

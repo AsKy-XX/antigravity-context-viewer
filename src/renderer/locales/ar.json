@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "مراقبة السياق والحصص",
   "sidecar.detecting": "جارٍ الكشف",
   "sidecar.refresh": "تحديث",
+  "sidecar.refreshDone": "محدث",
   "sidecar.refreshTitle": "تحديث البيانات",
   "sidecar.ctxWindow": "نافذة السياق",
   "sidecar.waitingSession": "بانتظار جلسة نشطة",

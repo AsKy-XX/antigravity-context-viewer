@@ -776,7 +776,7 @@ html[data-ag-skills-fullpage="true"] [data-ag-dynbg-chrome="topbar"] {
   color: var(--sm-fg);
 }
 :is(${scope}) [data-ag-sm-refresh].is-refreshing .ag-sm-ico-refresh {
-  animation: ag-sm-refresh-spin ${REFRESH_SPIN_CYCLE_MS}ms cubic-bezier(0.36, 0, 0.24, 1) infinite;
+  animation: ag-sm-refresh-spin ${REFRESH_SPIN_CYCLE_MS}ms linear infinite;
   transform-origin: 50% 50%;
 }
 :is(${scope}) [data-ag-sm-refresh].is-refresh-done,

@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Kontext- & Kontingentmonitor",
   "sidecar.detecting": "Erkenne…",
   "sidecar.refresh": "Aktualisieren",
+  "sidecar.refreshDone": "Aktualisiert",
   "sidecar.refreshTitle": "Daten aktualisieren",
   "sidecar.ctxWindow": "Kontextfenster",
   "sidecar.waitingSession": "Warte auf aktive Sitzung",

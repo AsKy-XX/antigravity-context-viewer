@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "컨텍스트 및 할당량 모니터",
   "sidecar.detecting": "감지 중",
   "sidecar.refresh": "새로고침",
+  "sidecar.refreshDone": "새로고침됨",
   "sidecar.refreshTitle": "데이터 새로고침",
   "sidecar.ctxWindow": "컨텍스트 창",
   "sidecar.waitingSession": "활성 세션 대기 중",

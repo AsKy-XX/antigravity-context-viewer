@@ -839,9 +839,71 @@ test(
     await click(
       'document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-edge-prev\\"]")'
     );
-    await waitFor(
-      'document.querySelector("[data-ag-media-lightbox]")?.shadowRoot?.querySelector(".ag-lb-page-count")?.textContent === "1 / 3" && document.querySelector("[data-ag-media-lightbox]")?.shadowRoot?.querySelector("[data-stage] img")?.naturalWidth === 960'
-    );
+    const switchTransitionAudit = await evaluate(`(async () => {
+      const sr = document.querySelector('[data-ag-media-lightbox]').shadowRoot;
+      const stage = sr.querySelector('[data-stage]');
+      let sawLoadingText = false;
+      let maxImgNodes = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 230) {
+        if ((stage.textContent || '').includes('加载中')) sawLoadingText = true;
+        maxImgNodes = Math.max(maxImgNodes, stage.querySelectorAll('img').length);
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return {
+        sawLoadingText,
+        maxImgNodes,
+        ghostClearedAfter: stage.querySelectorAll('.ag-lb-stage-ghost').length === 0,
+        finalWidth: stage.querySelector('img')?.naturalWidth || 0
+      };
+    })()`);
+    assert.equal(switchTransitionAudit.sawLoadingText, false);
+    assert.equal(switchTransitionAudit.maxImgNodes, 1);
+    assert.equal(switchTransitionAudit.ghostClearedAfter, true);
+    assert.equal(switchTransitionAudit.finalWidth, 960);
+
+    const sliderAudit = await evaluate(`(async () => {
+      const sr = document.querySelector('[data-ag-media-lightbox]').shadowRoot;
+      const stage = sr.querySelector('[data-stage]');
+      const img = stage.querySelector('img');
+      const slider = sr.querySelector('[data-testid="ag-lb-zoom-slider"]');
+      const output = sr.querySelector('footer output');
+      if (!slider) return { present: false };
+      const initialVal = Number(slider.value);
+      slider.value = '600';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      const sampled = [];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 170) {
+        sampled.push(window.__parseTransform(img.style.transform).scale);
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      const scaleAt600 = window.__parseTransform(img.style.transform).scale;
+      const readoutAt600 = output.textContent;
+      slider.value = '405';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 150));
+      const scaleAfterSnap100 = window.__parseTransform(img.style.transform).scale;
+      const valAfterSnap100 = Number(slider.value);
+      return {
+        present: true,
+        initialVal,
+        hasIntermediate: sampled.some((s) => s > 1.04 && s < 1.96),
+        scaleAt600,
+        readoutAt600,
+        scaleAfterSnap100,
+        valAfterSnap100
+      };
+    })()`);
+    assert.equal(sliderAudit.present, true);
+    assert.equal(sliderAudit.initialVal, 400);
+    assert.equal(sliderAudit.hasIntermediate, true);
+    assert.ok(Math.abs(sliderAudit.scaleAt600 - 2) <= 0.02);
+    assert.equal(sliderAudit.readoutAt600, '200%');
+    assert.ok(Math.abs(sliderAudit.scaleAfterSnap100 - 1) <= 0.01);
+    assert.equal(sliderAudit.valAfterSnap100, 400);
 
     await moveMouse(10, 10);
     await evaluate('new Promise((r) => setTimeout(r, 180))');

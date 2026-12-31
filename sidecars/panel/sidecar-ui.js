@@ -5,6 +5,7 @@
     subtitle: document.getElementById('ag-sc-subtitle'),
     modePill: document.getElementById('ag-sc-mode-pill'),
     refreshBtn: document.getElementById('ag-sc-refresh-btn'),
+    refreshLabel: document.getElementById('ag-sc-refresh-label'),
     banner: document.getElementById('ag-sc-banner'),
     migrationBanner: document.getElementById('ag-sc-migration-banner'),
     ctxModel: document.getElementById('ag-sc-ctx-model'),
@@ -18,6 +19,7 @@
     planTag: document.getElementById('ag-sc-plan-tag'),
     quotaRows: document.getElementById('ag-sc-quota-rows'),
     accCount: document.getElementById('ag-sc-acc-count'),
+    accRefreshAllBtn: document.getElementById('ag-sc-acc-refresh-all'),
     accList: document.getElementById('ag-sc-acc-list'),
     versionTag: document.getElementById('ag-sc-version-tag'),
     dualDesc: document.getElementById('ag-sc-dual-desc'),
@@ -1840,6 +1842,7 @@
     const pools = Array.isArray(view?.pools) && view.pools.length
       ? view.pools
       : (Array.isArray(quota?.pools) ? quota.pools : []);
+    const nowMs = Date.now();
 
     const flatRows = [];
     for (const pool of pools) {
@@ -1854,7 +1857,7 @@
             key: `${pool.key || poolTitle}:${b.windowKey || winTag}`,
             label: winTag ? `${poolTitle} · ${winTag}` : poolTitle,
             pct: pctRaw !== null && Number.isFinite(Number(pctRaw)) ? Math.max(0, Math.min(100, Number(pctRaw))) : null,
-            resetText: b.resetText || ''
+            resetText: resolveSidecarResetDisplay(b, nowMs)
           });
         }
       } else {
@@ -1863,7 +1866,7 @@
           key: String(pool.key || poolTitle),
           label: poolTitle,
           pct: pctRaw !== null && Number.isFinite(Number(pctRaw)) ? Math.max(0, Math.min(100, Number(pctRaw))) : null,
-          resetText: pool.resetText || ''
+          resetText: resolveSidecarResetDisplay(pool, nowMs)
         });
       }
     }
@@ -1950,6 +1953,256 @@
     }
   }
 
+  function formatSidecarCompactCountdown(diffMs) {
+    if (!Number.isFinite(diffMs) || diffMs <= 0) return '';
+    const totalMins = Math.max(1, Math.ceil(diffMs / 60000));
+    const days = Math.floor(totalMins / 1440);
+    const hours = Math.floor((totalMins % 1440) / 60);
+    const mins = totalMins % 60;
+    if (days > 0) {
+      return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+    }
+    if (hours > 0) {
+      return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+    }
+    return `${mins}m`;
+  }
+
+  function resolveSidecarResetMs(target) {
+    if (!target || typeof target !== 'object') return 0;
+    const directMs = Number(target.resetAtMs);
+    if (Number.isFinite(directMs) && directMs > 0) return directMs;
+    const rawIso = String(target.resetTimeIso || target.resetTime || '').trim();
+    if (!rawIso) return 0;
+    const parsed = Date.parse(rawIso);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  function resolveSidecarResetDisplay(target, nowMs = Date.now()) {
+    if (!target || typeof target !== 'object') return '';
+    const explicit = String(target.resetText || target.countdownText || '').trim();
+    if (explicit) return explicit;
+    const resetMs = resolveSidecarResetMs(target);
+    if (resetMs > nowMs) return formatSidecarCompactCountdown(resetMs - nowMs);
+    return '';
+  }
+
+  function resolveQuotaBarColor(pct) {
+    if (pct === null || !Number.isFinite(pct)) return '#64748B';
+    if (pct <= 10) return '#EF4444';
+    if (pct <= 30) return '#F59E0B';
+    return '#10B981';
+  }
+
+  function extractSidecarAccountQuotaCells(acc, liveActiveQuota, isActive, nowMs) {
+    const activeSnap = isActive && liveActiveQuota
+      ? (liveActiveQuota.snapshot || liveActiveQuota.view || liveActiveQuota)
+      : null;
+    const snap = (Array.isArray(acc?.quotaSnapshot?.pools) && acc.quotaSnapshot.pools.length > 0)
+      ? acc.quotaSnapshot
+      : (Array.isArray(activeSnap?.pools) && activeSnap.pools.length > 0 ? activeSnap : null);
+    const pools = Array.isArray(snap?.pools) ? snap.pools.filter(Boolean) : [];
+    if (pools.length === 0) return [];
+    const fetchedAtMs = Number(snap?.fetchedAtMs || acc?.lastQuotaUpdatedAtMs || 0);
+
+    const readBucketPctAndReset = (bucket, windowDurMs) => {
+      if (!bucket) return { pct: null, resetText: '' };
+      const resetMs = resolveSidecarResetMs(bucket);
+      if (resetMs > 0 && resetMs <= nowMs) {
+        return { pct: 100, resetText: '' };
+      }
+      if (!resetMs && !isActive && fetchedAtMs > 0 && windowDurMs > 0 && (nowMs - fetchedAtMs) >= windowDurMs) {
+        return { pct: 100, resetText: '' };
+      }
+      const rawPct = bucket.remainingPercent ?? (
+        bucket.remainingFraction !== null && bucket.remainingFraction !== undefined && Number.isFinite(Number(bucket.remainingFraction))
+          ? Number(bucket.remainingFraction) * 100
+          : null
+      );
+      const pct = rawPct !== null && Number.isFinite(Number(rawPct))
+        ? Math.max(0, Math.min(100, Number(rawPct)))
+        : null;
+      return {
+        pct,
+        resetText: resolveSidecarResetDisplay(bucket, nowMs)
+      };
+    };
+
+    const findWinBucket = (pool, targetWin) => {
+      const buckets = Array.isArray(pool?.buckets) ? pool.buckets : [];
+      if (targetWin === '5h') {
+        return buckets.find((b) => {
+          const wk = String(b?.windowKey || b?.window || '').toLowerCase();
+          const ws = String(b?.windowShort || '').toLowerCase();
+          return wk === '5h' || ws === '5h';
+        }) || null;
+      }
+      return buckets.find((b) => {
+        const wk = String(b?.windowKey || b?.window || '').toLowerCase();
+        const ws = String(b?.windowShort || '').toLowerCase();
+        return wk === 'weekly' || wk === '7d' || ws === '7d';
+      }) || null;
+    };
+
+    const geminiPool = pools.find((p) => p.poolKey === 'shared_gemini_main' || /gemini/i.test(String(p.poolKey || p.key || p.title || p.label || ''))) || null;
+    const sharedPool = pools.find((p) => p !== geminiPool && (
+      p.poolKey === 'shared_3p_pool'
+      || /claude|gpt|3p|shared|open\s*weight/i.test(String(p.poolKey || p.key || p.title || p.label || ''))
+    )) || null;
+
+    const cells = [];
+    const appendPoolCells = (pool, familyLabel, prefixKey) => {
+      if (!pool || pool.noPermission) return;
+      if (pool.isEnterpriseShared || pool.isEnterpriseCredits || pool.quotaModel === 'payg_usage') {
+        const tag = pool.quotaModel === 'payg_usage' ? 'PAYG' : 'TEAM';
+        const b = pool.primaryBucket || pool.buckets?.[0] || pool;
+        const info = readBucketPctAndReset(b, 7 * 86400000);
+        cells.push({
+          key: `${prefixKey}:${tag.toLowerCase()}`,
+          label: `${familyLabel} ${tag}`,
+          pct: info.pct,
+          resetText: info.resetText,
+          color: resolveQuotaBarColor(info.pct)
+        });
+        return;
+      }
+      const b5 = findWinBucket(pool, '5h');
+      const b7 = findWinBucket(pool, '7d');
+      if (b5 || b7) {
+        if (b5) {
+          const i5 = readBucketPctAndReset(b5, 5 * 3600000);
+          cells.push({
+            key: `${prefixKey}:5h`,
+            label: `${familyLabel} 5H`,
+            pct: i5.pct,
+            resetText: i5.resetText,
+            color: resolveQuotaBarColor(i5.pct)
+          });
+        }
+        if (b7) {
+          const i7 = readBucketPctAndReset(b7, 7 * 86400000);
+          cells.push({
+            key: `${prefixKey}:7d`,
+            label: `${familyLabel} 7D`,
+            pct: i7.pct,
+            resetText: i7.resetText,
+            color: resolveQuotaBarColor(i7.pct)
+          });
+        }
+        return;
+      }
+      const fallbackBucket = pool.primaryBucket || pool.buckets?.[0] || pool;
+      const fallbackInfo = readBucketPctAndReset(fallbackBucket, 0);
+      if (fallbackInfo.pct !== null) {
+        cells.push({
+          key: `${prefixKey}:main`,
+          label: familyLabel,
+          pct: fallbackInfo.pct,
+          resetText: fallbackInfo.resetText,
+          color: resolveQuotaBarColor(fallbackInfo.pct)
+        });
+      }
+    };
+
+    appendPoolCells(geminiPool, 'Gemini', 'gemini');
+    appendPoolCells(sharedPool, 'Claude/GPT', 'shared');
+
+    if (cells.length === 0) {
+      for (const p of pools.slice(0, 2)) {
+        const title = String(p.title || p.label || p.poolKey || p.key || 'Quota').slice(0, 14);
+        appendPoolCells(p, title, String(p.poolKey || p.key || title));
+      }
+    }
+    return cells.slice(0, 4);
+  }
+
+  function createRefreshButtonIcons() {
+    const iconSpin = createSidecarSvgIcon('M13.5 8a5.5 5.5 0 1 1-1.35-3.61 M13.5 2.5v2.6h-2.6', 'ag-sc-refresh-icon');
+    const iconDone = createSidecarSvgIcon('M3.2 8.4L6.4 11.6L12.8 4.6', 'ag-sc-ico-done');
+    return { iconSpin, iconDone };
+  }
+
+  const refreshBtnTimers = new WeakMap();
+  async function runSidecarRefreshButton3Stage(btn, opts = {}, taskFn) {
+    if (!btn || typeof taskFn !== 'function') return false;
+    const prevState = refreshBtnTimers.get(btn);
+    if (prevState?.spinning) return false;
+    if (prevState?.doneTimer) {
+      clearTimeout(prevState.doneTimer);
+      refreshBtnTimers.delete(btn);
+    }
+    const labelEl = opts.labelEl || null;
+    const idleI18nKey = opts.idleI18nKey || 'sidecar.refresh';
+    const doneI18nKey = opts.doneI18nKey || 'sidecar.refreshDone';
+    const turnMs = Number(opts.turnMs) > 0 ? Number(opts.turnMs) : 560;
+    const doneMs = Number(opts.doneMs) > 0 ? Number(opts.doneMs) : 900;
+
+    if (labelEl && btn.offsetWidth > 0) {
+      btn.style.minWidth = `${Math.ceil(btn.offsetWidth)}px`;
+    }
+    if (labelEl) {
+      labelEl.setAttribute('data-i18n', idleI18nKey);
+      setTextIfChanged(labelEl, st(idleI18nKey, null, 'Refresh'));
+    }
+    btn.classList.remove('is-refresh-done');
+    btn.classList.add('is-spinning');
+    btn.setAttribute('aria-busy', 'true');
+    btn.setAttribute('data-refresh-state', 'spinning');
+    btn.disabled = true;
+    const stateRec = { spinning: true, doneTimer: null };
+    refreshBtnTimers.set(btn, stateRec);
+
+    const startedAt = Date.now();
+    let succeeded = false;
+    try {
+      const out = await taskFn();
+      succeeded = out !== false && (!out || out.ok !== false || out.partialOk === true);
+      return out;
+    } catch (err) {
+      showToast(st('sidecar.opFailed', { err: err?.message || err }, `Error: ${err?.message || err}`));
+      return false;
+    } finally {
+      const elapsed = Math.max(0, Date.now() - startedAt);
+      const targetSpinMs = Math.max(turnMs, Math.ceil(Math.max(1, elapsed) / turnMs) * turnMs);
+      const remainSpinMs = Math.max(0, targetSpinMs - elapsed);
+      if (remainSpinMs > 0) {
+        await new Promise((r) => setTimeout(r, remainSpinMs));
+      }
+      stateRec.spinning = false;
+      btn.classList.remove('is-spinning');
+      btn.removeAttribute('aria-busy');
+      btn.disabled = false;
+      if (succeeded) {
+        btn.classList.add('is-refresh-done');
+        btn.setAttribute('data-refresh-state', 'done');
+        if (labelEl) {
+          labelEl.setAttribute('data-i18n', doneI18nKey);
+          setTextIfChanged(labelEl, st(doneI18nKey, null, 'Updated'));
+        }
+        stateRec.doneTimer = setTimeout(() => {
+          stateRec.doneTimer = null;
+          refreshBtnTimers.delete(btn);
+          btn.classList.remove('is-refresh-done');
+          btn.setAttribute('data-refresh-state', 'idle');
+          if (labelEl) {
+            labelEl.setAttribute('data-i18n', idleI18nKey);
+            setTextIfChanged(labelEl, st(idleI18nKey, null, 'Refresh'));
+          }
+          btn.style.minWidth = '';
+        }, doneMs);
+      } else {
+        refreshBtnTimers.delete(btn);
+        btn.classList.remove('is-refresh-done');
+        btn.setAttribute('data-refresh-state', 'idle');
+        if (labelEl) {
+          labelEl.setAttribute('data-i18n', idleI18nKey);
+          setTextIfChanged(labelEl, st(idleI18nKey, null, 'Refresh'));
+        }
+        btn.style.minWidth = '';
+      }
+    }
+  }
+
   function snapAccountListRowHeight() {
     const box = els.accList;
     if (!box || !box.style || !box.children || box.children.length <= 5) {
@@ -1973,13 +2226,18 @@
       : (Array.isArray(accountsRes?.data?.accounts) ? accountsRes.data.accounts : []);
     const activeEmail = accountsRes?.activeAccountEmail || accountsRes?.data?.activeAccountEmail || '';
     const countText = st('sidecar.accCount', { n: list.length }, `${list.length}`);
+    const nowMs = Date.now();
     const visibleList = list.slice(0, 12).map((acc) => {
       const email = acc.email || '';
       const isActive = Boolean(activeEmail && email.toLowerCase() === activeEmail.toLowerCase());
+      const quotaCells = extractSidecarAccountQuotaCells(acc, latestSnapshot?.quota || null, isActive, nowMs);
+      const canRefreshQuota = Boolean(isActive || acc.hasRefreshToken || acc.hasAccessToken);
       return {
         email,
         masked: maskEmail(email),
         isActive,
+        canRefreshQuota,
+        quotaCells,
         tier: String(acc.planLabel || acc.tier || st('sidecar.authorized', null, 'Authorized')),
         actionLabel: isActive ? st('sidecar.current', null, 'Current') : st('sidecar.switch', null, 'Switch')
       };
@@ -1987,8 +2245,8 @@
     const emptyText = visibleList.length === 0 ? st('sidecar.noAccounts', null, 'No registered accounts detected') : '';
     const structSig = visibleList.length === 0
       ? '__empty__'
-      : visibleList.map((a) => `${a.email.toLowerCase()}:${a.isActive ? '1' : '0'}`).join('|');
-    const dataSig = `${countText}|${emptyText}|${visibleList.map((a) => `${a.email.toLowerCase()}:${a.isActive ? '1' : '0'}:${a.masked}:${a.tier}:${a.actionLabel}`).join(',')}`;
+      : visibleList.map((a) => `${a.email.toLowerCase()}:${a.isActive ? '1' : '0'}:${a.canRefreshQuota ? 'r' : 'n'}:${a.quotaCells.map((c) => c.key).join('+')}`).join('|');
+    const dataSig = `${countText}|${emptyText}|${visibleList.map((a) => `${a.email.toLowerCase()}:${a.isActive ? '1' : '0'}:${a.masked}:${a.tier}:${a.actionLabel}:${a.quotaCells.map((c) => `${c.key}=${c.pct === null ? 'n' : c.pct.toFixed(1)}@${c.resetText}`).join('+')}`).join(',')}`;
 
     if (dataSig === lastAccountsSig) {
       renderStats.accountsSkips += 1;
@@ -1996,6 +2254,9 @@
     }
     lastAccountsSig = dataSig;
     setTextIfChanged(els.accCount, countText);
+    if (els.accRefreshAllBtn) {
+      els.accRefreshAllBtn.hidden = visibleList.length === 0;
+    }
 
     if (visibleList.length === 0) {
       if (lastAccountsStructSig === '__empty__' && els.accList.children.length === 1) {
@@ -2013,6 +2274,8 @@
       return;
     }
 
+    const formatCellVal = (cell) => `${cell.pct !== null ? `${cell.pct.toFixed(0)}%` : '--'}${cell.resetText ? ` · ${cell.resetText}` : ''}`;
+
     const canPatchInPlace = structSig === lastAccountsStructSig
       && els.accList.children.length === visibleList.length
       && Boolean(els.accList.children[0]?.__agAccRefs);
@@ -2025,6 +2288,19 @@
         setTextIfChanged(refs.emailEl, acc.masked);
         setTextIfChanged(refs.tierEl, acc.tier);
         setTextIfChanged(refs.tailEl, acc.actionLabel);
+        if (refs.refreshBtn) {
+          setAttrIfChanged(refs.refreshBtn, 'title', st('sidecar.refreshTitle', null, 'Refresh data'));
+        }
+        if (Array.isArray(refs.cellRefs) && refs.cellRefs.length === acc.quotaCells.length) {
+          for (let j = 0; j < acc.quotaCells.length; j++) {
+            const cell = acc.quotaCells[j];
+            const cr = refs.cellRefs[j];
+            setTextIfChanged(cr.lbl, cell.label);
+            setTextIfChanged(cr.val, formatCellVal(cell));
+            setStyleIfChanged(cr.fill, 'width', `${cell.pct ?? 0}%`);
+            setStyleIfChanged(cr.fill, 'backgroundColor', cell.color);
+          }
+        }
       }
       return;
     }
@@ -2039,6 +2315,9 @@
       item.className = `ag-sc-acc-item${acc.isActive ? ' active' : ''}`;
       item.setAttribute('data-account-email', email.toLowerCase());
 
+      const headRow = document.createElement('div');
+      headRow.className = 'ag-sc-acc-head';
+
       const mainRow = document.createElement('div');
       mainRow.className = 'ag-sc-acc-main';
       const dot = document.createElement('span');
@@ -2052,14 +2331,43 @@
       mainRow.appendChild(dot);
       mainRow.appendChild(emailEl);
       mainRow.appendChild(tierEl);
-      item.appendChild(mainRow);
+      headRow.appendChild(mainRow);
+
+      const actionsWrap = document.createElement('div');
+      actionsWrap.className = 'ag-sc-acc-actions';
+
+      let refreshBtn = null;
+      if (acc.canRefreshQuota) {
+        refreshBtn = document.createElement('button');
+        refreshBtn.className = 'ag-sc-btn ag-sc-btn-ghost ag-sc-icon-refresh-btn ag-sc-acc-refresh-btn';
+        refreshBtn.type = 'button';
+        refreshBtn.setAttribute('data-refresh-state', 'idle');
+        refreshBtn.title = st('sidecar.refreshTitle', null, 'Refresh data');
+        const { iconSpin, iconDone } = createRefreshButtonIcons();
+        refreshBtn.appendChild(iconSpin);
+        refreshBtn.appendChild(iconDone);
+        refreshBtn.onclick = () => {
+          void runSidecarRefreshButton3Stage(refreshBtn, {}, async () => {
+            const out = await runWithMutationGuard(() => apiPost('/api/invoke', {
+              route: '/accounts-action',
+              body: { action: 'refresh_quota', email, force: true, manual: true }
+            }));
+            if (!out?.ok) {
+              showToast(st('sidecar.opFailed', { err: out?.error || '' }));
+            }
+            await refreshSnapshot({ bypassCache: true, manualQuota: acc.isActive });
+            return out;
+          });
+        };
+        actionsWrap.appendChild(refreshBtn);
+      }
 
       let tailEl = null;
       if (acc.isActive) {
         const curTag = document.createElement('span');
         curTag.className = 'ag-sc-acc-badge-current';
         curTag.textContent = acc.actionLabel;
-        item.appendChild(curTag);
+        actionsWrap.appendChild(curTag);
         tailEl = curTag;
       } else {
         const btn = document.createElement('button');
@@ -2071,10 +2379,46 @@
           showToast(out?.ok ? st('sidecar.switchingTo', { email: maskEmail(email) }, maskEmail(email)) : st('sidecar.opFailed', { err: out?.error || '' }));
           await refreshSnapshot({ bypassCache: true, manualQuota: false });
         });
-        item.appendChild(btn);
+        actionsWrap.appendChild(btn);
         tailEl = btn;
       }
-      item.__agAccRefs = { emailEl, tierEl, tailEl };
+      headRow.appendChild(actionsWrap);
+      item.appendChild(headRow);
+
+      const cellRefs = [];
+      if (acc.quotaCells.length > 0) {
+        const grid = document.createElement('div');
+        grid.className = 'ag-sc-acc-quotas';
+        for (const cell of acc.quotaCells) {
+          const qcell = document.createElement('div');
+          qcell.className = 'ag-sc-acc-qcell';
+          qcell.setAttribute('data-acc-quota-key', cell.key);
+          const qmeta = document.createElement('div');
+          qmeta.className = 'ag-sc-acc-qmeta';
+          const lbl = document.createElement('span');
+          lbl.className = 'ag-sc-acc-qlbl';
+          lbl.textContent = cell.label;
+          const val = document.createElement('span');
+          val.className = 'ag-sc-acc-qval';
+          val.textContent = formatCellVal(cell);
+          qmeta.appendChild(lbl);
+          qmeta.appendChild(val);
+          const qbar = document.createElement('div');
+          qbar.className = 'ag-sc-acc-qbar';
+          const fill = document.createElement('div');
+          fill.className = 'ag-sc-acc-qfill';
+          fill.style.width = `${cell.pct ?? 0}%`;
+          fill.style.backgroundColor = cell.color;
+          qbar.appendChild(fill);
+          qcell.appendChild(qmeta);
+          qcell.appendChild(qbar);
+          grid.appendChild(qcell);
+          cellRefs.push({ lbl, val, fill });
+        }
+        item.appendChild(grid);
+      }
+
+      item.__agAccRefs = { emailEl, tierEl, tailEl, refreshBtn, cellRefs };
       els.accList.appendChild(item);
     }
     if (savedScrollTop > 0 && els.accList) {
@@ -2309,31 +2653,31 @@
     }
   }
 
-  let refreshSpinTimer = null;
-  bindActionButton(els.refreshBtn, async () => {
-    const startedAt = Date.now();
-    if (els.refreshBtn) {
-      if (refreshSpinTimer) { clearTimeout(refreshSpinTimer); refreshSpinTimer = null; }
-      els.refreshBtn.setAttribute('aria-busy', 'true');
-      if (els.refreshBtn.classList) {
-        els.refreshBtn.classList.remove('is-spinning');
-        void els.refreshBtn.offsetWidth;
-        els.refreshBtn.classList.add('is-spinning');
-      }
-    }
-    try {
-      await refreshSnapshot({ bypassCache: true, manualQuota: true });
-    } finally {
-      if (els.refreshBtn) {
-        els.refreshBtn.removeAttribute('aria-busy');
-        const remain = Math.max(0, 520 - (Date.now() - startedAt));
-        refreshSpinTimer = setTimeout(() => {
-          refreshSpinTimer = null;
-          els.refreshBtn?.classList?.remove('is-spinning');
-        }, remain);
-      }
-    }
-  });
+  if (els.refreshBtn) {
+    els.refreshBtn.onclick = () => {
+      void runSidecarRefreshButton3Stage(
+        els.refreshBtn,
+        { labelEl: els.refreshLabel, idleI18nKey: 'sidecar.refresh', doneI18nKey: 'sidecar.refreshDone' },
+        () => refreshSnapshot({ bypassCache: true, manualQuota: true })
+      );
+    };
+  }
+
+  if (els.accRefreshAllBtn) {
+    els.accRefreshAllBtn.onclick = () => {
+      void runSidecarRefreshButton3Stage(els.accRefreshAllBtn, {}, async () => {
+        const out = await runWithMutationGuard(() => apiPost('/api/invoke', {
+          route: '/accounts-action',
+          body: { action: 'refresh_quota', force: true, manual: true }
+        }));
+        if (!out?.ok && !out?.partialOk) {
+          showToast(st('sidecar.opFailed', { err: out?.error || '' }));
+        }
+        await refreshSnapshot({ bypassCache: true, manualQuota: true });
+        return out;
+      });
+    };
+  }
 
   bindActionButton(els.toggleDualBtn, async () => {
     const curMode = latestSnapshot?.nativeBridgeState?.mountMode === 'sidecar-only' ? 'sidecar-only' : 'dual';

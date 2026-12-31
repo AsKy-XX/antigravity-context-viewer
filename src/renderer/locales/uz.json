@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "Kontekst va kvota monitori",
   "sidecar.detecting": "Aniqlanmoqda",
   "sidecar.refresh": "Yangilash",
+  "sidecar.refreshDone": "Yangilandi",
   "sidecar.refreshTitle": "Ma’lumotni yangilash",
   "sidecar.ctxWindow": "Kontekst oynasi",
   "sidecar.waitingSession": "Faol sessiya kutilmoqda",

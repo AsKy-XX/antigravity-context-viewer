@@ -56,9 +56,10 @@ SOFTWARE.
       </div>
       <div class="ag-sc-header-actions">
         <span id="ag-sc-mode-pill" class="ag-sc-pill" data-i18n="sidecar.detecting">检测中</span>
-        <button id="ag-sc-refresh-btn" class="ag-sc-btn ag-sc-btn-ghost ag-sc-refresh-btn" type="button" title="刷新数据" data-i18n-title="sidecar.refreshTitle">
+        <button id="ag-sc-refresh-btn" class="ag-sc-btn ag-sc-btn-ghost ag-sc-refresh-btn" type="button" data-refresh-state="idle" title="刷新数据" data-i18n-title="sidecar.refreshTitle">
           <svg class="ag-sc-refresh-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.61"/><path d="M13.5 2.5v2.6h-2.6"/></svg>
-          <span data-i18n="sidecar.refresh">刷新</span>
+          <svg class="ag-sc-ico-done" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4L6.4 11.6L12.8 4.6"/></svg>
+          <span id="ag-sc-refresh-label" data-i18n="sidecar.refresh">刷新</span>
         </button>
       </div>
     </header>
@@ -140,7 +141,13 @@ SOFTWARE.
         <section class="ag-sc-card" id="ag-sc-accounts-card">
           <div class="ag-sc-card-hd">
             <span data-i18n="sidecar.multiAccount">多账号管理</span>
-            <span id="ag-sc-acc-count" class="ag-sc-badge-tag">0</span>
+            <div class="ag-sc-card-hd-actions">
+              <span id="ag-sc-acc-count" class="ag-sc-badge-tag">0</span>
+              <button id="ag-sc-acc-refresh-all" class="ag-sc-btn ag-sc-btn-ghost ag-sc-icon-refresh-btn" type="button" data-refresh-state="idle" title="刷新数据" data-i18n-title="sidecar.refreshTitle">
+                <svg class="ag-sc-refresh-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.61"/><path d="M13.5 2.5v2.6h-2.6"/></svg>
+                <svg class="ag-sc-ico-done" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4L6.4 11.6L12.8 4.6"/></svg>
+              </button>
+            </div>
           </div>
           <div id="ag-sc-acc-list" class="ag-sc-acc-scroll"></div>
         </section>

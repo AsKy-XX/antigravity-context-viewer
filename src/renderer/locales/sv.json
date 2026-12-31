@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "Kontext- & kvotövervakare",
   "sidecar.detecting": "Identifierar",
   "sidecar.refresh": "Uppdatera",
+  "sidecar.refreshDone": "Uppdaterad",
   "sidecar.refreshTitle": "Uppdatera data",
   "sidecar.ctxWindow": "Kontextfönster",
   "sidecar.waitingSession": "Väntar på aktiv session",

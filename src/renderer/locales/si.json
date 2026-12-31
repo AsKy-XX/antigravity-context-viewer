@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "සන්දර්භ සහ කෝටා නිරීක්ෂකය",
   "sidecar.detecting": "හඳුනාගනිමින්",
   "sidecar.refresh": "නැවුම් කරන්න",
+  "sidecar.refreshDone": "නැවුම් කරන ලදි",
   "sidecar.refreshTitle": "දත්ත නැවුම් කරන්න",
   "sidecar.ctxWindow": "සන්දර්භ කවුළුව",
   "sidecar.waitingSession": "සක්‍රිය සැසියක් සඳහා රැඳී සිටියි",

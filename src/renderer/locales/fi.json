@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "Konteksti- ja kiintiövalvonta",
   "sidecar.detecting": "Tunnistetaan",
   "sidecar.refresh": "Päivitä",
+  "sidecar.refreshDone": "Päivitetty",
   "sidecar.refreshTitle": "Päivitä tiedot",
   "sidecar.ctxWindow": "Konteksti-ikkuna",
   "sidecar.waitingSession": "Odotetaan aktiivista istuntoa",

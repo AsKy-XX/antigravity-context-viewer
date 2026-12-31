@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "コンテキストとクォータ監視",
   "sidecar.detecting": "検出中",
   "sidecar.refresh": "更新",
+  "sidecar.refreshDone": "更新完了",
   "sidecar.refreshTitle": "データを更新",
   "sidecar.ctxWindow": "コンテキストウィンドウ",
   "sidecar.waitingSession": "アクティブなセッションを待機中",

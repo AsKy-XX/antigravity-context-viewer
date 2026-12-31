@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "Monitor ng konteksto at kota",
   "sidecar.detecting": "Tinutukoy",
   "sidecar.refresh": "I-refresh",
+  "sidecar.refreshDone": "Na-refresh",
   "sidecar.refreshTitle": "I-refresh ang data",
   "sidecar.ctxWindow": "Window ng konteksto",
   "sidecar.waitingSession": "Naghihintay ng aktibong sesyon",

@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "Контекст және квота мониторы",
   "sidecar.detecting": "Анықталуда",
   "sidecar.refresh": "Жаңарту",
+  "sidecar.refreshDone": "Жаңартылды",
   "sidecar.refreshTitle": "Деректерді жаңарту",
   "sidecar.ctxWindow": "Контекст терезесі",
   "sidecar.waitingSession": "Белсенді сессия күтілуде",

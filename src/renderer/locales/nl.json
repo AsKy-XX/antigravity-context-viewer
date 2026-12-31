@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Context- en quotummonitor",
   "sidecar.detecting": "Detecteren",
   "sidecar.refresh": "Vernieuwen",
+  "sidecar.refreshDone": "Vernieuwd",
   "sidecar.refreshTitle": "Gegevens vernieuwen",
   "sidecar.ctxWindow": "Contextvenster",
   "sidecar.waitingSession": "Wachten op actieve sessie",

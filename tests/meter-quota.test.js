@@ -5437,3 +5437,63 @@ test('(Issue #164): 自动查询额度总开关、统一关卡限速、默认 15
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { }
   }
 });
+
+test('Issue #161: 顶栏当前额度重置显式携带 5H/7D 主瓶颈窗口标签且双窗口池仅主瓶颈窗口标记当前使用', () => {
+  const h = createQuotaRendererHarness();
+  try {
+    while (h.quotaRequests.length > 0) h.quotaRequests.shift().resolve({ ok: false, error: 'init-noop' });
+    const api = h.sandbox.__AGContextMeter;
+    const nowMs = Date.now();
+    const f5h = new Date(nowMs + 38 * 60000).toISOString();
+    const fWeek = new Date(nowMs + (2 * 24 + 18) * 3600000).toISOString();
+    const { userStatusRes, quotaSummaryRes } = buildRealistic2321Fixtures(new Date(nowMs).toISOString(), f5h, fWeek);
+    api.setContextLatestForTest(
+      { model: 'Gemini 4 Hydrogen (High)', modelId: 'MODEL_PLACEHOLDER_M28', actual: 1200, budget: 256000 },
+      userStatusRes.userStatus.cascadeModelConfigData.clientModelConfigs
+    );
+    api.showQuotaPanelForTest(true);
+    while (h.quotaRequests.length > 0) h.quotaRequests.shift().resolve({ ok: false, error: 'noop' });
+
+    quotaSummaryRes.response.groups[0].buckets = [
+      { bucketId: 'gemini-weekly', window: 'weekly', remainingFraction: 0.90, resetTime: fWeek },
+      { bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.72, resetTime: f5h }
+    ];
+    api.setQuotaSnapshotForTest({
+      accountScopeKey: 'acct_issue161_win',
+      fetchedAtMs: nowMs,
+      lastSuccessAtMs: nowMs,
+      userStatusRes,
+      quotaSummaryRes
+    }, nowMs);
+
+    const resetStrip5h = h.elements.get('quota-time-reset').textContent;
+    assert.match(resetStrip5h, /^5H\s*·\s*/, `5H 为主瓶颈时顶栏重置必须以 5H · 开头，实际=${resetStrip5h}`);
+    const rows5h = api.getQuotaBoardStateForTest().rows;
+    const gem7dWhen5h = rows5h.find((r) => r.id === 'gemini-7d');
+    const gem5hWhen5h = rows5h.find((r) => r.id === 'gemini-5h');
+    assert.equal(gem5hWhen5h.badges.includes('当前使用'), true);
+    assert.equal(gem7dWhen5h.badges.includes('当前使用'), false);
+
+    quotaSummaryRes.response.groups[0].buckets = [
+      { bucketId: 'gemini-weekly', window: 'weekly', remainingFraction: 0.12, resetTime: fWeek },
+      { bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.95, resetTime: f5h }
+    ];
+    api.setQuotaSnapshotForTest({
+      accountScopeKey: 'acct_issue161_win',
+      fetchedAtMs: nowMs + 1000,
+      lastSuccessAtMs: nowMs + 1000,
+      userStatusRes,
+      quotaSummaryRes
+    }, nowMs + 1000);
+
+    const resetStrip7d = h.elements.get('quota-time-reset').textContent;
+    assert.match(resetStrip7d, /^7D\s*·\s*/, `7D 为主瓶颈时顶栏重置必须以 7D · 开头，实际=${resetStrip7d}`);
+    const rows7d = api.getQuotaBoardStateForTest().rows;
+    const gem7dWhen7d = rows7d.find((r) => r.id === 'gemini-7d');
+    const gem5hWhen7d = rows7d.find((r) => r.id === 'gemini-5h');
+    assert.equal(gem7dWhen7d.badges.includes('当前使用'), true);
+    assert.equal(gem5hWhen7d.badges.includes('当前使用'), false);
+  } finally {
+    h.sandbox.__AGContextMeter.dispose();
+  }
+});

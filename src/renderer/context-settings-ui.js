@@ -1103,7 +1103,7 @@ const {
   to { transform: rotate(360deg); }
 }
 .ag-gemini-reset-card .ag-ns-refresh-btn.is-spinning svg {
-  animation: ag-gr-smooth-spin 540ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: ag-gr-smooth-spin 540ms linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .ag-gemini-reset-card.is-refreshing,
@@ -14606,7 +14606,7 @@ input[type="range"].ag-cg-range:disabled,
             var svg = btn.querySelector?.('svg');
             var reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
             if (svg && !reduced && typeof svg.animate === 'function') {
-              svg.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+              svg.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 540, easing: 'linear' });
             }
           } catch { }
         }

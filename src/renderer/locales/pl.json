@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Monitor kontekstu i limitów",
   "sidecar.detecting": "Wykrywanie",
   "sidecar.refresh": "Odśwież",
+  "sidecar.refreshDone": "Odświeżony",
   "sidecar.refreshTitle": "Odśwież dane",
   "sidecar.ctxWindow": "Okno kontekstu",
   "sidecar.waitingSession": "Oczekiwanie na aktywną sesję",

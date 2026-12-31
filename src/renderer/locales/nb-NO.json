@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Kontekst- og kvoteovervåker",
   "sidecar.detecting": "Oppdager",
   "sidecar.refresh": "Oppdater",
+  "sidecar.refreshDone": "Oppdatert",
   "sidecar.refreshTitle": "Oppdater data",
   "sidecar.ctxWindow": "Kontekstvindu",
   "sidecar.waitingSession": "Venter på aktiv økt",

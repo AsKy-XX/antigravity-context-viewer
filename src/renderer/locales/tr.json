@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Bağlam ve kota izleyicisi",
   "sidecar.detecting": "Algılanıyor",
   "sidecar.refresh": "Yenile",
+  "sidecar.refreshDone": "Yenilendi",
   "sidecar.refreshTitle": "Verileri yenile",
   "sidecar.ctxWindow": "Bağlam penceresi",
   "sidecar.waitingSession": "Aktif oturum bekleniyor",

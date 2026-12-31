@@ -4258,6 +4258,7 @@
   "sidecar.subtitle": "Monitor kontextu a kvót",
   "sidecar.detecting": "Zjišťování",
   "sidecar.refresh": "Obnovit",
+  "sidecar.refreshDone": "Obnoveno",
   "sidecar.refreshTitle": "Obnovit data",
   "sidecar.ctxWindow": "Kontextové okno",
   "sidecar.waitingSession": "Čekání na aktivní relaci",

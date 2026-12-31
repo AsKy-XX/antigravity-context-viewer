@@ -249,12 +249,33 @@ strong, b {
   border-radius: 999px !important;
 }
 
+.ag-sc-card-hd-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ag-sc-icon-refresh-btn {
+  width: 23px !important;
+  height: 23px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  flex-shrink: 0;
+}
+
 .ag-sc-refresh-icon {
   width: 12.5px;
   height: 12.5px;
   flex-shrink: 0;
-  will-change: transform;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 50% 50%;
+}
+
+.ag-sc-ico-done {
+  display: none;
+  width: 12.5px;
+  height: 12.5px;
+  flex-shrink: 0;
+  transform-origin: 50% 50%;
 }
 
 @keyframes agScSpin360 {
@@ -262,12 +283,35 @@ strong, b {
   to { transform: rotate(360deg); }
 }
 
-.ag-sc-refresh-btn.is-spinning .ag-sc-refresh-icon {
-  animation: agScSpin360 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+@keyframes agScDonePop {
+  0% { transform: scale(0.62); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
-.ag-sc-refresh-btn[aria-busy="true"] .ag-sc-refresh-icon {
-  animation: agScSpin360 0.72s linear infinite;
+.ag-sc-refresh-btn.is-spinning .ag-sc-refresh-icon,
+.ag-sc-refresh-btn[aria-busy="true"] .ag-sc-refresh-icon,
+.ag-sc-icon-refresh-btn.is-spinning .ag-sc-refresh-icon,
+.ag-sc-icon-refresh-btn[aria-busy="true"] .ag-sc-refresh-icon {
+  animation: agScSpin360 0.56s linear infinite;
+}
+
+.ag-sc-refresh-btn.is-refresh-done,
+.ag-sc-icon-refresh-btn.is-refresh-done {
+  border-color: var(--sc-ok-border) !important;
+  background: var(--sc-ok-soft) !important;
+  color: var(--sc-ok) !important;
+}
+
+.ag-sc-refresh-btn.is-refresh-done .ag-sc-refresh-icon,
+.ag-sc-icon-refresh-btn.is-refresh-done .ag-sc-refresh-icon {
+  display: none;
+}
+
+.ag-sc-refresh-btn.is-refresh-done .ag-sc-ico-done,
+.ag-sc-icon-refresh-btn.is-refresh-done .ag-sc-ico-done {
+  display: inline-block;
+  animation: agScDonePop 0.34s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
 }
 
 .ag-sc-banner {
@@ -552,8 +596,8 @@ strong, b {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-height: 171px;
+  gap: 5px;
+  max-height: 292px;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -572,15 +616,88 @@ strong, b {
 
 .ag-sc-acc-item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 6px 8px;
   min-height: 29px;
   border-radius: 7px;
   border: 1px solid var(--sc-border);
   background: var(--sc-inset);
   transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.ag-sc-acc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ag-sc-acc-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ag-sc-acc-quotas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--sc-border);
+}
+
+@media (max-width: 300px) {
+  .ag-sc-acc-quotas {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ag-sc-acc-qcell {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  min-width: 0;
+}
+
+.ag-sc-acc-qmeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10.5px;
+  line-height: 1.25;
+}
+
+.ag-sc-acc-qlbl {
+  color: var(--sc-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-sc-acc-qval {
+  color: var(--sc-fg-sub);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ag-sc-acc-qbar {
+  height: 3.5px;
+  border-radius: 999px;
+  background: var(--sc-border-strong);
+  overflow: hidden;
+}
+
+.ag-sc-acc-qfill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.18s ease, background-color 0.18s ease;
 }
 
 .ag-sc-acc-item:hover {
@@ -1684,12 +1801,16 @@ input.cv-toggle-switch:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .ag-sc-refresh-btn.is-spinning .ag-sc-refresh-icon,
   .ag-sc-refresh-btn[aria-busy="true"] .ag-sc-refresh-icon,
+  .ag-sc-icon-refresh-btn.is-spinning .ag-sc-refresh-icon,
+  .ag-sc-icon-refresh-btn[aria-busy="true"] .ag-sc-refresh-icon,
+  .ag-sc-refresh-btn.is-refresh-done .ag-sc-ico-done,
+  .ag-sc-icon-refresh-btn.is-refresh-done .ag-sc-ico-done,
   .ag-sc-dd-menu {
     animation: none !important;
-    will-change: auto;
   }
 
   .ag-sc-bar-seg,
+  .ag-sc-acc-qfill,
   .ag-sc-btn,
   .ag-sc-status-btn,
   .ag-sc-refresh-btn,

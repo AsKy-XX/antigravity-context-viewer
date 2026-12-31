@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Giám sát ngữ cảnh & hạn mức",
   "sidecar.detecting": "Đang phát hiện",
   "sidecar.refresh": "Làm mới",
+  "sidecar.refreshDone": "Làm mới",
   "sidecar.refreshTitle": "Làm mới dữ liệu",
   "sidecar.ctxWindow": "Cửa sổ ngữ cảnh",
   "sidecar.waitingSession": "Đang chờ phiên hoạt động",

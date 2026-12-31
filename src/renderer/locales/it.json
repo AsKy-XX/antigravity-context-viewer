@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Monitor contesto e quote",
   "sidecar.detecting": "Rilevamento",
   "sidecar.refresh": "Aggiorna",
+  "sidecar.refreshDone": "Aggiornato",
   "sidecar.refreshTitle": "Aggiorna dati",
   "sidecar.ctxWindow": "Finestra di contesto",
   "sidecar.waitingSession": "In attesa di sessione attiva",

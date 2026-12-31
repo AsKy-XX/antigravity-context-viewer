@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Монітор контексту та квот",
   "sidecar.detecting": "Виявлення",
   "sidecar.refresh": "Оновити",
+  "sidecar.refreshDone": "Оновлено",
   "sidecar.refreshTitle": "Оновити дані",
   "sidecar.ctxWindow": "Вікно контексту",
   "sidecar.waitingSession": "Очікування активної сесії",

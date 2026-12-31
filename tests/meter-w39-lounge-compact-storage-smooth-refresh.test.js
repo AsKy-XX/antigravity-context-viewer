@@ -1247,8 +1247,8 @@ test('W39-A5-2 T2: compact-right-pane 配额刷新按钮与进度条保持同一
   );
   assert.match(
     cpSrc,
-    /ag-cp-spin\s+540ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/,
-    '精简右栏刷新图标必须使用 >=520ms 的 cubic-bezier(0.22, 1, 0.36, 1) 整圈旋转'
+    /ag-cp-spin\s+540ms\s+linear\s+infinite/,
+    '精简右栏刷新图标必须使用 >=520ms 的 linear infinite 持续匀速旋转'
   );
   assert.match(cpSrc, /const OVERVIEW_MODE_TOGGLE_ID = 'ag-overview-mode-toggle-btn';/);
 
@@ -1406,9 +1406,13 @@ test('W39-A5-2 T2: compact-right-pane 配额刷新按钮与进度条保持同一
     await sleep(75);
     assert.equal(
       refreshBtnBefore.getAttribute('data-refresh-state'),
-      'idle',
-      '满 >=520ms 单圈旋转完成后直接恢复 idle，无重复完成态动画'
+      'done',
+      '满 >=520ms 整圈旋转完成后进入 done 小绿勾完成态'
     );
+    assert.equal(refreshBtnBefore.classList.contains('is-refresh-done'), true);
+
+    await sleep(980);
+    assert.equal(refreshBtnBefore.getAttribute('data-refresh-state'), 'idle');
     assert.equal(refreshBtnBefore.classList.contains('is-refresh-done'), false);
     assert.equal(refreshBtnBefore.disabled, false);
   } finally {

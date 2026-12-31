@@ -3359,3 +3359,243 @@ test('Issues #677/#678/#679: external hooks uninstall cleanup, Windows non-ASCII
     try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { }
   }
 });
+
+test('Issue #680 & Sidecar 3-Stage Refresh: continuous linear spin -> green checkmark Updated + multi-account 5H/7D quota bars', async (t) => {
+  const verifyMod = await import(pathToFileURL(path.join(ROOT, 'scripts', 'verify-rework-v3.mjs')).href);
+  const browserPath = verifyMod.findBrowserExecutable();
+  if (!browserPath) {
+    t.skip('No local Chromium/Edge binary available for headless CDP test');
+    return;
+  }
+  const html = fs.readFileSync(path.join(ROOT, 'sidecars', 'panel', 'sidecar-ui.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'sidecars', 'panel', 'sidecar-ui.css'), 'utf8');
+  const js = fs.readFileSync(path.join(ROOT, 'sidecars', 'panel', 'sidecar-ui.js'), 'utf8');
+  const i18nAll = JSON.parse(fs.readFileSync(path.join(ROOT, 'sidecars', 'panel', 'sidecar-i18n.json'), 'utf8'));
+  assert.match(css, /agScSpin360\s+0\.56s\s+linear\s+infinite/);
+  assert.doesNotMatch(css, /agScSpin360\s+0\.52s\s+cubic-bezier/);
+
+  const nowMs = Date.now();
+  const r5h = new Date(nowMs + 2 * 3600000 + 18 * 60000).toISOString();
+  const r7d = new Date(nowMs + 4 * 86400000 + 6 * 3600000).toISOString();
+  let refreshCount = 0;
+  let lastAccountsAction = null;
+  const mockSnap = {
+    ok: true,
+    version: '1.2.43',
+    panelLanguage: 'zh-CN',
+    isRtl: false,
+    i18n: i18nAll['zh-CN'],
+    nativeBridgeState: { mountMode: 'sidecar-only', cdpConnected: false, injectedWindowCount: 0 },
+    scan: { latest: { modelLabel: 'Gemini 4 Carbon', used: 42000, budget: 200000, percent: 21 } },
+    quota: {
+      planLabel: 'Google AI Ultra',
+      pools: [{
+        key: 'shared_gemini_main',
+        title: 'Gemini',
+        buckets: [
+          { windowKey: '5h', windowShort: '5H', remainingFraction: 0.84, resetTimeIso: r5h },
+          { windowKey: 'weekly', windowShort: '7D', remainingFraction: 0.91, resetTimeIso: r7d }
+        ]
+      }]
+    },
+    accounts: {
+      activeAccountEmail: 'alpha@example.com',
+      accounts: [
+        {
+          email: 'alpha@example.com',
+          isActive: true,
+          hasRefreshToken: true,
+          planLabel: 'AI Ultra',
+          quotaSnapshot: {
+            fetchedAtMs: nowMs,
+            pools: [
+              {
+                poolKey: 'shared_gemini_main',
+                buckets: [
+                  { windowKey: '5h', windowShort: '5H', remainingFraction: 0.84, resetTimeIso: r5h },
+                  { windowKey: 'weekly', windowShort: '7D', remainingFraction: 0.91, resetTimeIso: r7d }
+                ]
+              },
+              {
+                poolKey: 'shared_3p_pool',
+                buckets: [
+                  { windowKey: '5h', windowShort: '5H', remainingFraction: 0.25, resetTimeIso: r5h },
+                  { windowKey: 'weekly', windowShort: '7D', remainingFraction: 0.62, resetTimeIso: r7d }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          email: 'backup@example.com',
+          isActive: false,
+          hasRefreshToken: true,
+          planLabel: 'AI Pro',
+          quotaSnapshot: {
+            fetchedAtMs: nowMs,
+            pools: [
+              {
+                poolKey: 'shared_gemini_main',
+                buckets: [
+                  { windowKey: '5h', windowShort: '5H', remainingFraction: 0.08, resetTimeIso: r5h },
+                  { windowKey: 'weekly', windowShort: '7D', remainingFraction: 0.50, resetTimeIso: r7d }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    modules: { data: { modules: { proxy: { enabled: false, proxyUrl: 'http://127.0.0.1:7897' } } } },
+    cloudCodeContext: { enabled: false, running: false }
+  };
+
+  const srv = http.createServer(async (req, res) => {
+    if (req.method === 'GET' && (req.url === '/' || req.url.startsWith('/?'))) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html.replace('__AG_SIDECAR_VIEW_MODE__', 'aux'));
+      return;
+    }
+    if (req.method === 'GET' && req.url === '/preload.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript' });
+      res.end('window.__ANTIGRAVITY_SIDECAR_CONFIG__ = { token: "t-680" };');
+      return;
+    }
+    if (req.method === 'GET' && req.url === '/sidecar-ui.css') {
+      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
+      res.end(css);
+      return;
+    }
+    if (req.method === 'GET' && req.url === '/sidecar-ui.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+      res.end(js);
+      return;
+    }
+    if (req.method === 'POST' && req.url === '/api/snapshot') {
+      let raw = '';
+      for await (const c of req) raw += c;
+      const body = JSON.parse(raw || '{}');
+      if (body.manualQuota) refreshCount += 1;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(mockSnap));
+      return;
+    }
+    if (req.method === 'POST' && req.url === '/api/invoke') {
+      let raw = '';
+      for await (const c of req) raw += c;
+      const body = JSON.parse(raw || '{}');
+      if (body.route === '/accounts-action') lastAccountsAction = body.body;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+    if (req.method === 'POST' && req.url === '/api/custom-models') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, presets: [], prices: {}, config: { enabled: false, providers: [] } }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  const { spawn } = require('child_process');
+  const tmpProfile = makeTmpDir('ag-sc-680-test-');
+  const dbgPort = 32000 + Math.floor(Math.random() * 10000);
+  const proc = spawn(browserPath, [
+    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    `--remote-debugging-port=${dbgPort}`, `--user-data-dir=${tmpProfile}`,
+    '--window-size=440,860', `http://127.0.0.1:${port}/`
+  ], { stdio: 'ignore', windowsHide: true });
+
+  let cdp = null;
+  try {
+    let targets = null;
+    for (let i = 0; i < 40; i++) {
+      try {
+        const r = await fetch(`http://127.0.0.1:${dbgPort}/json/list`);
+        if (r.ok) {
+          const arr = await r.json();
+          if (arr.some((x) => x.type === 'page' && x.webSocketDebuggerUrl)) { targets = arr; break; }
+        }
+      } catch { }
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    assert.ok(targets);
+    const pageTarget = targets.find((x) => x.type === 'page' && x.webSocketDebuggerUrl);
+    cdp = new verifyMod.CdpClient(pageTarget.webSocketDebuggerUrl);
+    await cdp.connect();
+    await cdp.send('Page.enable');
+    await new Promise((r) => setTimeout(r, 450));
+
+    const out = await cdp.evaluate(`(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const btn = document.getElementById('ag-sc-refresh-btn');
+      const lbl = document.getElementById('ag-sc-refresh-label');
+      const widthIdle = btn.getBoundingClientRect().width;
+      btn.click();
+      await wait(120);
+      const stateDuringSpin = btn.getAttribute('data-refresh-state');
+      const isSpinning = btn.classList.contains('is-spinning');
+      await wait(520);
+      const stateDuringDone = btn.getAttribute('data-refresh-state');
+      const isDone = btn.classList.contains('is-refresh-done');
+      const labelDone = lbl.textContent.trim();
+      const doneIconVisible = getComputedStyle(btn.querySelector('.ag-sc-ico-done')).display !== 'none';
+      const widthDone = btn.getBoundingClientRect().width;
+      await wait(980);
+      const stateAfterReset = btn.getAttribute('data-refresh-state');
+      const labelIdleAfter = lbl.textContent.trim();
+
+      const accItems = Array.from(document.querySelectorAll('#ag-sc-acc-list .ag-sc-acc-item'));
+      const firstCells = Array.from(accItems[0].querySelectorAll('.ag-sc-acc-qcell')).map((c) => ({
+        key: c.getAttribute('data-acc-quota-key'),
+        label: c.querySelector('.ag-sc-acc-qlbl')?.textContent?.trim(),
+        val: c.querySelector('.ag-sc-acc-qval')?.textContent?.trim(),
+        fillWidth: c.querySelector('.ag-sc-acc-qfill')?.style?.width
+      }));
+      const secondFirstColor = getComputedStyle(accItems[1].querySelector('.ag-sc-acc-qfill')).backgroundColor;
+      const perAccRefreshBtn = accItems[1].querySelector('.ag-sc-acc-refresh-btn');
+      perAccRefreshBtn.click();
+      await wait(640);
+      const perAccDone = perAccRefreshBtn.classList.contains('is-refresh-done');
+      return {
+        widthIdle, widthDone, stateDuringSpin, isSpinning, stateDuringDone, isDone, labelDone, doneIconVisible,
+        stateAfterReset, labelIdleAfter, accCount: accItems.length, firstCells, secondFirstColor, perAccDone
+      };
+    })()`);
+
+    assert.equal(out.stateDuringSpin, 'spinning');
+    assert.equal(out.isSpinning, true);
+    assert.equal(out.stateDuringDone, 'done');
+    assert.equal(out.isDone, true);
+    assert.equal(out.labelDone, '已刷新');
+    assert.equal(out.doneIconVisible, true);
+    assert.ok(out.widthDone >= out.widthIdle, '切换到已刷新不得缩小宽度抖动');
+    assert.equal(out.stateAfterReset, 'idle');
+    assert.equal(out.labelIdleAfter, '刷新');
+    assert.ok(refreshCount >= 1);
+    assert.equal(out.accCount, 2);
+    assert.equal(out.firstCells.length, 4);
+    assert.deepEqual(out.firstCells.map((c) => c.key), ['gemini:5h', 'gemini:7d', 'shared:5h', 'shared:7d']);
+    assert.match(out.firstCells[0].val, /^84%\s*·\s*2h\s*18m/);
+    assert.equal(out.secondFirstColor, 'rgb(239, 68, 68)');
+    assert.equal(out.perAccDone, true);
+    assert.equal(lastAccountsAction?.action, 'refresh_quota');
+    assert.equal(lastAccountsAction?.email, 'backup@example.com');
+  } finally {
+    try { cdp?.close(); } catch { }
+    try {
+      if (process.platform === 'win32' && proc.pid) {
+        require('child_process').spawnSync('taskkill.exe', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+      } else {
+        proc.kill('SIGKILL');
+      }
+    } catch { }
+    try { srv.closeAllConnections?.(); await new Promise((r) => srv.close(r)); } catch { }
+    for (let i = 0; i < 6; i++) {
+      try { fs.rmSync(tmpProfile, { recursive: true, force: true }); break; } catch { await new Promise((r) => setTimeout(r, 150)); }
+    }
+  }
+});

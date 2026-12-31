@@ -3415,12 +3415,12 @@ ${sharedTierBadgeCss}
 .sa-action.is-spinning svg.sa-ico-refresh,
 .sa-action.is-spin-once svg.sa-ico-refresh {
   transform-origin: 50% 50%;
-  animation: sa-spin 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  animation: sa-spin 540ms linear infinite;
 }
 .sa-action.is-refreshing.is-spin-alt .sa-ico-refresh,
 .sa-action.is-spinning.is-spin-alt .sa-ico-refresh {
   transform-origin: 50% 50%;
-  animation: sa-spin-alt 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  animation: sa-spin 540ms linear infinite;
 }
 .sa-action.is-refresh-done .sa-ico-refresh { display: none; }
 .sa-action.is-refresh-done .sa-ico-done { display: inline-block; }
@@ -5363,9 +5363,7 @@ ${sharedTierBadgeCss}
       refreshTurnTimer = setTimeout(() => {
         refreshTurnTimer = null;
         if (disposed || refreshVisualPhase !== 'spinning') return;
-        const curBtn = getPopEl('ag-sa-act-refresh');
         if (refreshingActive) {
-          if (curBtn) curBtn.classList.toggle('is-spin-alt');
           scheduleNextTurn();
           return;
         }

@@ -2778,11 +2778,11 @@
       }
       .ag-scc-refresh-btn.is-refreshing .ag-scc-ico-refresh-slot {
         transform-origin: 50% 50%;
-        animation: ag-scc-refresh-turn 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+        animation: ag-scc-refresh-turn 540ms linear infinite;
       }
       .ag-scc-refresh-btn.is-refreshing.is-spin-alt .ag-scc-ico-refresh-slot {
         transform-origin: 50% 50%;
-        animation: ag-scc-refresh-turn-alt 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+        animation: ag-scc-refresh-turn 540ms linear infinite;
       }
       .ag-scc-refresh-btn.is-refresh-done .ag-scc-ico-refresh-slot {
         display: none;
@@ -5417,17 +5417,7 @@
         rescanTurnTimer = setTimeout(() => {
           rescanTurnTimer = null;
           if (disposed || rescanVisualPhase !== 'spinning') return;
-          const curBtn = modalRefs?.refreshBtn;
           if (!settled) {
-            if (curBtn) {
-              if (typeof curBtn.classList?.toggle === 'function') {
-                curBtn.classList.toggle('is-spin-alt');
-              } else if (curBtn.classList?.contains?.('is-spin-alt')) {
-                curBtn.classList?.remove?.('is-spin-alt');
-              } else {
-                curBtn.classList?.add?.('is-spin-alt');
-              }
-            }
             scheduleNextTurn();
             return;
           }

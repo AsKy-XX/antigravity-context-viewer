@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "संदर्भ और कोटा मॉनिटर",
   "sidecar.detecting": "पहचान जारी",
   "sidecar.refresh": "रीफ़्रेश",
+  "sidecar.refreshDone": "ताज़ा",
   "sidecar.refreshTitle": "डेटा रीफ़्रेश करें",
   "sidecar.ctxWindow": "संदर्भ विंडो",
   "sidecar.waitingSession": "सक्रिय सत्र की प्रतीक्षा",

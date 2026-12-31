@@ -538,7 +538,7 @@ test('W39-A5-1 2: 50ms 极速返回下完整跑满 >=500ms 整圈旋转 + is-ag-
   assert.equal(btn.classList.contains('is-spin-once'), true);
   assert.equal(env.animateCalls.length, 1);
   assert.ok(env.animateCalls[0].options.duration >= 500 && env.animateCalls[0].options.duration <= 600);
-  assert.equal(env.animateCalls[0].options.easing, 'cubic-bezier(0.22, 1, 0.36, 1)');
+  assert.equal(env.animateCalls[0].options.easing, 'linear');
 
   await spinP;
   const elapsed = Date.now() - startedAt;

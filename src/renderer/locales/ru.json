@@ -4231,6 +4231,7 @@
   "sidecar.subtitle": "Монитор контекста и квот",
   "sidecar.detecting": "Определение",
   "sidecar.refresh": "Обновить",
+  "sidecar.refreshDone": "Обновлено",
   "sidecar.refreshTitle": "Обновить данные",
   "sidecar.ctxWindow": "Окно контекста",
   "sidecar.waitingSession": "Ожидание активной сессии",
