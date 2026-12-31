@@ -108,6 +108,24 @@
   </picture>
 </p>
 
+### 08　解锁你的 16 型 AI 创作人格图鉴
+
+在「使用报告与分享工坊」（由 **[@Leon40818](https://github.com/Leon40818)** 通过 **PR #640 / #652** 贡献）中一键生成可分享报告，按 **专精/多模 (`F/M`) × 军团/独行 (`T/S`) × 夜行/日光 (`N/D`) × 深潜/快闪 (`L/Q`)** 四维基因解码出 4 大阵营共 **16 款潮玩开盒人格卡**，附带个人荣誉徽章与本地隐私脱敏.
+
+<p align="center"><a href="../assets/archetypes/archetypes-grid-4x4.webp"><img src="../assets/archetypes/archetypes-grid-4x4.webp" width="960" alt="使用报告与分享工坊 16 型 AI 创作人格图鉴总览（紫晶星轨 FT / 翡翠琉璃 FS / 极光湛蓝 MT / 炽阳熔金 MS 四大阵营）" /></a></p>
+
+<details>
+<summary><b>展开全部 16 张完整人格单卡（含四维基因解码与荣誉徽章）</b></summary>
+
+| FT · 紫晶星轨（专精 × 军团） | FS · 翡翠琉璃（专精 × 独行） | MT · 极光湛蓝（多模 × 军团） | MS · 炽阳熔金（多模 × 独行） |
+| --- | --- | --- | --- |
+| [<img src="../assets/archetypes/archetype-01-ftnl.webp" width="220" alt="NO.01 FTNL 星夜炼金团长" />](../assets/archetypes/archetype-01-ftnl.webp)<br /><sub><b>NO.01 · FTNL</b><br />星夜炼金团长</sub> | [<img src="../assets/archetypes/archetype-05-fsnl.webp" width="220" alt="NO.05 FSNL 午夜水晶工匠" />](../assets/archetypes/archetype-05-fsnl.webp)<br /><sub><b>NO.05 · FSNL</b><br />午夜水晶工匠</sub> | [<img src="../assets/archetypes/archetype-09-mtnl.webp" width="220" alt="NO.09 MTNL 暗夜机甲总督" />](../assets/archetypes/archetype-09-mtnl.webp)<br /><sub><b>NO.09 · MTNL</b><br />暗夜机甲总督</sub> | [<img src="../assets/archetypes/archetype-13-msnl.webp" width="220" alt="NO.13 MSNL 深渊重装观测者" />](../assets/archetypes/archetype-13-msnl.webp)<br /><sub><b>NO.13 · MSNL</b><br />深渊重装观测者</sub> |
+| [<img src="../assets/archetypes/archetype-02-ftnq.webp" width="220" alt="NO.02 FTNQ 霓虹编队闪灵" />](../assets/archetypes/archetype-02-ftnq.webp)<br /><sub><b>NO.02 · FTNQ</b><br />霓虹编队闪灵</sub> | [<img src="../assets/archetypes/archetype-06-fsnq.webp" width="220" alt="NO.06 FSNQ 幽影琉璃游侠" />](../assets/archetypes/archetype-06-fsnq.webp)<br /><sub><b>NO.06 · FSNQ</b><br />幽影琉璃游侠</sub> | [<img src="../assets/archetypes/archetype-10-mtnq.webp" width="220" alt="NO.10 MTNQ 超新星突击队长" />](../assets/archetypes/archetype-10-mtnq.webp)<br /><sub><b>NO.10 · MTNQ</b><br />超新星突击队长</sub> | [<img src="../assets/archetypes/archetype-14-msnq.webp" width="220" alt="NO.14 MSNQ 裂隙电光猎手" />](../assets/archetypes/archetype-14-msnq.webp)<br /><sub><b>NO.14 · MSNQ</b><br />裂隙电光猎手</sub> |
+| [<img src="../assets/archetypes/archetype-03-ftdl.webp" width="220" alt="NO.03 FTDL 晨曦水晶领航员" />](../assets/archetypes/archetype-03-ftdl.webp)<br /><sub><b>NO.03 · FTDL</b><br />晨曦水晶领航员</sub> | [<img src="../assets/archetypes/archetype-07-fsdl.webp" width="220" alt="NO.07 FSDL 圣殿棱镜学者" />](../assets/archetypes/archetype-07-fsdl.webp)<br /><sub><b>NO.07 · FSDL</b><br />圣殿棱镜学者</sub> | [<img src="../assets/archetypes/archetype-11-mtdl.webp" width="220" alt="NO.11 MTDL 破晓机能舰长" />](../assets/archetypes/archetype-11-mtdl.webp)<br /><sub><b>NO.11 · MTDL</b><br />破晓机能舰长</sub> | [<img src="../assets/archetypes/archetype-15-msdl.webp" width="220" alt="NO.15 MSDL 赤金工坊锻造师" />](../assets/archetypes/archetype-15-msdl.webp)<br /><sub><b>NO.15 · MSDL</b><br />赤金工坊锻造师</sub> |
+| [<img src="../assets/archetypes/archetype-04-ftdq.webp" width="220" alt="NO.04 FTDQ 晴空风铃调度官" />](../assets/archetypes/archetype-04-ftdq.webp)<br /><sub><b>NO.04 · FTDQ</b><br />晴空风铃调度官</sub> | [<img src="../assets/archetypes/archetype-08-fsdq.webp" width="220" alt="NO.08 FSDQ 晶刃晨风剑客" />](../assets/archetypes/archetype-08-fsdq.webp)<br /><sub><b>NO.08 · FSDQ</b><br />晶刃晨风剑客</sub> | [<img src="../assets/archetypes/archetype-12-mtdq.webp" width="220" alt="NO.12 MTDQ 烈阳涡轮先锋" />](../assets/archetypes/archetype-12-mtdq.webp)<br /><sub><b>NO.12 · MTDQ</b><br />烈阳涡轮先锋</sub> | [<img src="../assets/archetypes/archetype-16-msdq.webp" width="220" alt="NO.16 MSDQ 白昼极速冲刺手" />](../assets/archetypes/archetype-16-msdq.webp)<br /><sub><b>NO.16 · MSDQ</b><br />白昼极速冲刺手</sub> |
+
+</details>
+
 <details>
 <summary><b>展开高清界面总览</b></summary>
 

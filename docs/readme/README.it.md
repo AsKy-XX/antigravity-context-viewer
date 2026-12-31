@@ -73,6 +73,24 @@ Salva preset separati per modalità Compatta e Completa. Gestisci limiti per mod
 
 <p align="center"><a href="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/feature-settings.webp"><img src="https://raw.githubusercontent.com/elvisc06/antigravity-context-viewer/promo-assets/v1.0.97-live/en/feature-settings.webp" width="960" alt="Configura il tuo spazio di lavoro" /></a></p>
 
+### 07　Scopri i tuoi 16 archetipi creativi AI
+
+Generate a shareable **Usage Report & Share Studio** poster (**[@Leon40818](https://github.com/Leon40818)** · **PR #640 / #652**) decoding 4-axis DNA (**`F/M × T/S × N/D × L/Q`**) into **16 collectible blind-box archetypes** across 4 faction palettes with honor badges.
+
+<p align="center"><a href="../assets/archetypes/archetypes-grid-4x4.webp"><img src="../assets/archetypes/archetypes-grid-4x4.webp" width="960" alt="All 16 AI Creator Archetypes (FT / FS / MT / MS)" /></a></p>
+
+<details>
+<summary><b>Browse all 16 full archetype cards (DNA decode &amp; honor badges)</b></summary>
+
+| FT · Amethyst (F×T) | FS · Emerald (F×S) | MT · Aurora (M×T) | MS · Solar (M×S) |
+| --- | --- | --- | --- |
+| [<img src="../assets/archetypes/archetype-01-ftnl.webp" width="220" alt="NO.01 FTNL" />](../assets/archetypes/archetype-01-ftnl.webp)<br /><sub><b>NO.01 · FTNL</b></sub> | [<img src="../assets/archetypes/archetype-05-fsnl.webp" width="220" alt="NO.05 FSNL" />](../assets/archetypes/archetype-05-fsnl.webp)<br /><sub><b>NO.05 · FSNL</b></sub> | [<img src="../assets/archetypes/archetype-09-mtnl.webp" width="220" alt="NO.09 MTNL" />](../assets/archetypes/archetype-09-mtnl.webp)<br /><sub><b>NO.09 · MTNL</b></sub> | [<img src="../assets/archetypes/archetype-13-msnl.webp" width="220" alt="NO.13 MSNL" />](../assets/archetypes/archetype-13-msnl.webp)<br /><sub><b>NO.13 · MSNL</b></sub> |
+| [<img src="../assets/archetypes/archetype-02-ftnq.webp" width="220" alt="NO.02 FTNQ" />](../assets/archetypes/archetype-02-ftnq.webp)<br /><sub><b>NO.02 · FTNQ</b></sub> | [<img src="../assets/archetypes/archetype-06-fsnq.webp" width="220" alt="NO.06 FSNQ" />](../assets/archetypes/archetype-06-fsnq.webp)<br /><sub><b>NO.06 · FSNQ</b></sub> | [<img src="../assets/archetypes/archetype-10-mtnq.webp" width="220" alt="NO.10 MTNQ" />](../assets/archetypes/archetype-10-mtnq.webp)<br /><sub><b>NO.10 · MTNQ</b></sub> | [<img src="../assets/archetypes/archetype-14-msnq.webp" width="220" alt="NO.14 MSNQ" />](../assets/archetypes/archetype-14-msnq.webp)<br /><sub><b>NO.14 · MSNQ</b></sub> |
+| [<img src="../assets/archetypes/archetype-03-ftdl.webp" width="220" alt="NO.03 FTDL" />](../assets/archetypes/archetype-03-ftdl.webp)<br /><sub><b>NO.03 · FTDL</b></sub> | [<img src="../assets/archetypes/archetype-07-fsdl.webp" width="220" alt="NO.07 FSDL" />](../assets/archetypes/archetype-07-fsdl.webp)<br /><sub><b>NO.07 · FSDL</b></sub> | [<img src="../assets/archetypes/archetype-11-mtdl.webp" width="220" alt="NO.11 MTDL" />](../assets/archetypes/archetype-11-mtdl.webp)<br /><sub><b>NO.11 · MTDL</b></sub> | [<img src="../assets/archetypes/archetype-15-msdl.webp" width="220" alt="NO.15 MSDL" />](../assets/archetypes/archetype-15-msdl.webp)<br /><sub><b>NO.15 · MSDL</b></sub> |
+| [<img src="../assets/archetypes/archetype-04-ftdq.webp" width="220" alt="NO.04 FTDQ" />](../assets/archetypes/archetype-04-ftdq.webp)<br /><sub><b>NO.04 · FTDQ</b></sub> | [<img src="../assets/archetypes/archetype-08-fsdq.webp" width="220" alt="NO.08 FSDQ" />](../assets/archetypes/archetype-08-fsdq.webp)<br /><sub><b>NO.08 · FSDQ</b></sub> | [<img src="../assets/archetypes/archetype-12-mtdq.webp" width="220" alt="NO.12 MTDQ" />](../assets/archetypes/archetype-12-mtdq.webp)<br /><sub><b>NO.12 · MTDQ</b></sub> | [<img src="../assets/archetypes/archetype-16-msdq.webp" width="220" alt="NO.16 MSDQ" />](../assets/archetypes/archetype-16-msdq.webp)<br /><sub><b>NO.16 · MSDQ</b></sub> |
+
+</details>
+
 <details>
 <summary><b>Apri la galleria completa dell’interfaccia</b></summary>
 

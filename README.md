@@ -108,6 +108,24 @@ Open the built-in Community Hub right from the left sidebar to browse every repo
   </picture>
 </p>
 
+### 08　Discover your 16 AI Creator Archetypes
+
+Generate a shareable **Usage Report & Share Studio** poster (contributed by **[@Leon40818](https://github.com/Leon40818)** in **PR #640 / #652**) that decodes your 4-axis creation DNA — **Focused / Mixed (`F/M`) × Team / Solo (`T/S`) × Night / Day (`N/D`) × Long / Quick (`L/Q`)** — into one of **16 collectible blind-box archetypes** across four faction palettes, complete with honor badges and local privacy sanitization.
+
+<p align="center"><a href="docs/assets/archetypes/archetypes-grid-4x4.webp"><img src="docs/assets/archetypes/archetypes-grid-4x4.webp" width="960" alt="All 16 AI Creator Archetypes from Usage Report and Share Studio across four faction palettes: FT Amethyst, FS Emerald, MT Aurora, and MS Solar" /></a></p>
+
+<details>
+<summary><b>Browse all 16 full archetype cards (DNA decode &amp; honor badges)</b></summary>
+
+| FT · Amethyst (Focused × Team) | FS · Emerald (Focused × Solo) | MT · Aurora (Mixed × Team) | MS · Solar (Mixed × Solo) |
+| --- | --- | --- | --- |
+| [<img src="docs/assets/archetypes/archetype-01-ftnl.webp" width="220" alt="NO.01 FTNL Nebula Alchemist" />](docs/assets/archetypes/archetype-01-ftnl.webp)<br /><sub><b>NO.01 · FTNL</b><br />Nebula Alchemist</sub> | [<img src="docs/assets/archetypes/archetype-05-fsnl.webp" width="220" alt="NO.05 FSNL Midnight Jeweler" />](docs/assets/archetypes/archetype-05-fsnl.webp)<br /><sub><b>NO.05 · FSNL</b><br />Midnight Jeweler</sub> | [<img src="docs/assets/archetypes/archetype-09-mtnl.webp" width="220" alt="NO.09 MTNL Void Commander" />](docs/assets/archetypes/archetype-09-mtnl.webp)<br /><sub><b>NO.09 · MTNL</b><br />Void Commander</sub> | [<img src="docs/assets/archetypes/archetype-13-msnl.webp" width="220" alt="NO.13 MSNL Abyss Watcher" />](docs/assets/archetypes/archetype-13-msnl.webp)<br /><sub><b>NO.13 · MSNL</b><br />Abyss Watcher</sub> |
+| [<img src="docs/assets/archetypes/archetype-02-ftnq.webp" width="220" alt="NO.02 FTNQ Pulse Conductor" />](docs/assets/archetypes/archetype-02-ftnq.webp)<br /><sub><b>NO.02 · FTNQ</b><br />Pulse Conductor</sub> | [<img src="docs/assets/archetypes/archetype-06-fsnq.webp" width="220" alt="NO.06 FSNQ Shadow Prism" />](docs/assets/archetypes/archetype-06-fsnq.webp)<br /><sub><b>NO.06 · FSNQ</b><br />Shadow Prism</sub> | [<img src="docs/assets/archetypes/archetype-10-mtnq.webp" width="220" alt="NO.10 MTNQ Nova Striker" />](docs/assets/archetypes/archetype-10-mtnq.webp)<br /><sub><b>NO.10 · MTNQ</b><br />Nova Striker</sub> | [<img src="docs/assets/archetypes/archetype-14-msnq.webp" width="220" alt="NO.14 MSNQ Rift Runner" />](docs/assets/archetypes/archetype-14-msnq.webp)<br /><sub><b>NO.14 · MSNQ</b><br />Rift Runner</sub> |
+| [<img src="docs/assets/archetypes/archetype-03-ftdl.webp" width="220" alt="NO.03 FTDL Solar Alchemist" />](docs/assets/archetypes/archetype-03-ftdl.webp)<br /><sub><b>NO.03 · FTDL</b><br />Solar Alchemist</sub> | [<img src="docs/assets/archetypes/archetype-07-fsdl.webp" width="220" alt="NO.07 FSDL Prism Scholar" />](docs/assets/archetypes/archetype-07-fsdl.webp)<br /><sub><b>NO.07 · FSDL</b><br />Prism Scholar</sub> | [<img src="docs/assets/archetypes/archetype-11-mtdl.webp" width="220" alt="NO.11 MTDL Dawn Admiral" />](docs/assets/archetypes/archetype-11-mtdl.webp)<br /><sub><b>NO.11 · MTDL</b><br />Dawn Admiral</sub> | [<img src="docs/assets/archetypes/archetype-15-msdl.webp" width="220" alt="NO.15 MSDL Forge Artisan" />](docs/assets/archetypes/archetype-15-msdl.webp)<br /><sub><b>NO.15 · MSDL</b><br />Forge Artisan</sub> |
+| [<img src="docs/assets/archetypes/archetype-04-ftdq.webp" width="220" alt="NO.04 FTDQ Aero Maestro" />](docs/assets/archetypes/archetype-04-ftdq.webp)<br /><sub><b>NO.04 · FTDQ</b><br />Aero Maestro</sub> | [<img src="docs/assets/archetypes/archetype-08-fsdq.webp" width="220" alt="NO.08 FSDQ Crystal Duelist" />](docs/assets/archetypes/archetype-08-fsdq.webp)<br /><sub><b>NO.08 · FSDQ</b><br />Crystal Duelist</sub> | [<img src="docs/assets/archetypes/archetype-12-mtdq.webp" width="220" alt="NO.12 MTDQ Flare Vanguard" />](docs/assets/archetypes/archetype-12-mtdq.webp)<br /><sub><b>NO.12 · MTDQ</b><br />Flare Vanguard</sub> | [<img src="docs/assets/archetypes/archetype-16-msdq.webp" width="220" alt="NO.16 MSDQ Velocity Sprinter" />](docs/assets/archetypes/archetype-16-msdq.webp)<br /><sub><b>NO.16 · MSDQ</b><br />Velocity Sprinter</sub> |
+
+</details>
+
 <details>
 <summary><b>Open the full interface gallery</b></summary>
 
