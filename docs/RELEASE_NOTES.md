@@ -1,38 +1,52 @@
-# v1.2.44
+# v1.2.45
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.44_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.44_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.44_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.44.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.45_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.45_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.45_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.45.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复展开「已固定」超出视口时「最近会话」位置倒置问题** (`#681`, 感谢 `@Leon40818`). 当原生虚拟列表已挂载 `pinned-section-header` 且末尾 `spacer-section-pinned` 尚在视口下方时进入 `pinned-spacer-pending` 待命态并在滚动帧即时重挂, 不再退化插到「已固定」上方, 也不误触吸顶条.
-- **左侧栏 60fps 滚动去卡顿与「项目文件夹」32 语种设置开关** (`#681`, 感谢 `@Leon40818`). 移除全局非被动 `wheel` 监听、静止态常驻 `window` `pointermove` 与 `document.body` 宽泛观察器, 并新增流式结构签名快路径跳过无变化整树重建; 在设置 → 会话与侧栏新增 `侧栏显示「项目文件夹」分区` 开关（默认保持开启与原有位置, 关闭后完整卸载目录树、样式与后台监听）.
-- **项目文件夹多账号切换同步与配置备份加固** (`#681`, 感谢 `@Leon40818`). 将账号作用域校验移入文件锁内部、写盘前自动保留 `.bak` 快照、限制迁移重映射仅作用于 `fld_*` 虚拟文件夹、补齐 `main.js` 全部切号作用域同步点, 并将 `sidebar_folders_v1.json` 纳入 `meter-config-sync` 配置导出与快照备份, 继续优化.
+- **用量深度报告荣誉徽章重设计为 1 比 1 竖版收藏大卡**. 将第一幕个人专属荣誉徽章单行 6 卡与第 11 幕荣耀殿堂全部 16 枚徽章统一升级为 `312×512` 纯内联矢量收藏卡牌, 覆盖黑铁、白银、黄金、海克斯晶蓝与棱彩 5 阶官方实测配色及 16 枚三层精雕矢量图标, 精简卡面超额角标、阶位铭文与暗琉璃底座数值布局, 原生兼容报告严格 CSP.
+- **新增 3D 翻牌揭晓交互与高清大卡检视模态窗**. 交互版报告默认呈现带对应品阶边缘微光与海克斯符文印记的盖牌卡背态, 支持单卡点击 3D 翻牌能量扫光揭晓、第一幕与第 11 幕一键全部交错波浪揭晓及重新盖牌, 翻开后悬停触发轻量 3D 视差倾角与对角金属棱彩扫光, 再次点击弹出居中高清大卡检视窗展示完整 5 阶晋升轨迹、解锁日期与超额倍率.
+- **静态导出与长图 PDF 默认自动展示正面完整徽章并精简位图体积**. 静态导出、长图与 PDF 模式下自动展开全部卡牌正面态无需脚本翻牌, 同时移除旧版横向铜金铭牌冗余位图资源减小构建体积, 继续优化.
 </details>
 
-<details id="v1244-en">
+<details id="v1245-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.44_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.44_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.44_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.44.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.45_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.45_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.45_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.45.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fix Recent Sessions Inverting Above Expanded Pinned Folders** (`#681`, thanks `@Leon40818`). Introduced an explicit `pinned-spacer-pending` state with same-frame scroll reattachment when `pinned-section-header` is mounted in the virtual list while `spacer-section-pinned` is still offscreen below, keeping Pinned strictly above Recent Sessions without false sticky-bar activation.
-- **60fps Sidebar Scroll Optimization & 32-Language Project Folders Toggle** (`#681`, thanks `@Leon40818`). Removed the global non-passive `wheel` listener, idle `window` `pointermove` listener, and broad `document.body` observer, added a streaming structure-signature fast path to skip redundant full-tree rebuilds, and added a 32-language `sidebarFoldersEnabled` toggle in Settings (enabled by default in its existing top position; unmounts DOM, styles, and listeners cleanly when disabled).
-- **Project Folders Account-Switch Sync & Config Backup Hardening** (`#681`, thanks `@Leon40818`). Moved account-scope validation inside the file lock, saved a rolling `.bak` snapshot before writes, scoped rehome remapping to `fld_*` virtual folders, synchronized all account-switch scope sites in `main.js`, and included `sidebar_folders_v1.json` in `meter-config-sync` exports and snapshots, with continued optimizations.
+- **1-to-1 Vertical Collectible Card Redesign for Usage Report Honor Badges**. Upgraded both the Act 01 single-row 6-card personal honor showcase and all 16 Act 11 Honor Vault badges to `312×512` pure inline SVG collectible cards across 5 sampled tiers from Iron, Silver, Gold, and Hextech Blue to Prismatic with 16 three-layer sculpted vector icons and strict CSP compatibility.
+- **3D Card Flip Reveal & High-Definition Card Lightbox Inspector**. Interactive reports open face-down by default with subtle tier-tinted edge aura glow and Hextech rune sigils, supporting single-card 3D `rotateY(180deg)` flip shimmer bursts, batch staggered wave reveal and re-cover actions, post-flip 3D parallax tilt with diagonal foil sheen, and a centered lightbox inspector displaying the full 5-tier trajectory, unlock date, and overdrive multiplier.
+- **Automatic Front-Face Static Export & Bundle Slimming**. Static HTML, stitched PNG, and PDF exports (`html.ag-static-export`) render all honor cards directly face-up without requiring script interaction, while removing legacy raster plaque assets to reduce bundle size, with continued optimizations.
 </details>
+
+## v1.2.45 (2027-01-01)
+
+### 中文说明
+
+- 用量深度报告荣誉徽章重设计为 1 比 1 竖版收藏大卡. 将第一幕个人专属荣誉徽章单行 6 卡与第 11 幕荣耀殿堂全部 16 枚徽章统一升级为 `312×512` 纯内联矢量收藏卡牌, 覆盖黑铁、白银、黄金、海克斯晶蓝与棱彩 5 阶官方实测配色及 16 枚三层精雕矢量图标, 精简卡面超额角标、阶位铭文与暗琉璃底座数值布局, 原生兼容报告严格 CSP.
+- 新增 3D 翻牌揭晓交互与高清大卡检视模态窗. 交互版报告默认呈现带对应品阶边缘微光与海克斯符文印记的盖牌卡背态, 支持单卡点击 3D 翻牌能量扫光揭晓、第一幕与第 11 幕一键全部交错波浪揭晓及重新盖牌, 翻开后悬停触发轻量 3D 视差倾角与对角金属棱彩扫光, 再次点击弹出居中高清大卡检视窗展示完整 5 阶晋升轨迹、解锁日期与超额倍率.
+- 静态导出与长图 PDF 默认自动展示正面完整徽章并精简位图体积. 静态导出、长图与 PDF 模式下自动展开全部卡牌正面态无需脚本翻牌, 同时移除旧版横向铜金铭牌冗余位图资源减小构建体积, 继续优化.
+
+### English
+
+- Redesigned Usage Report Honor Badges into 1-to-1 vertical `312×512` inline SVG collectible cards across Act 01 personal 6-card showcase and all 16 Act 11 Honor Vault emblems with 5 sampled tiers from Iron to Prismatic, 16 three-layer sculpted vector icons, clean dark-glass plinth metrics, and strict CSP compliance.
+- Added 3D Card Flip Reveal and a centered Card Lightbox Inspector. Interactive reports default to face-down card backs with subtle tier-tinted edge aura glow and Hextech rune sigils, single-card `rotateY(180deg)` flip bursts, batch staggered wave reveal and re-cover buttons, post-flip 3D parallax tilt with diagonal foil sheen, and a full 5-tier trajectory inspector modal.
+- Rendered static HTML, stitched PNG, and PDF exports (`html.ag-static-export`) directly face-up by default and removed legacy raster plaque data URIs to reduce bundle size, with continued optimizations.
 
 ## v1.2.44 (2026-12-31)
 

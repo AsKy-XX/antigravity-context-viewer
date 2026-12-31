@@ -4280,10 +4280,11 @@ test('Wrapped 6.0: Faction-synced persona theme, 16-Persona Codex, 108 BPM audio
     'Act 10 must render 7-petal weekday firepower rose SVG'
   );
   assert.ok(
-    scrollHtml.includes('class="ach-title-ribbon"') &&
-      scrollHtml.includes('class="gacha-card-slab"') &&
+    scrollHtml.includes('class="hd-face') &&
+      scrollHtml.includes('class="hd-plinth"') &&
+      scrollHtml.includes('class="hd-frame-svg"') &&
       !scrollHtml.includes('class="ach-corner-zoom"'),
-    'Act 11 cards must use clean regal ribbon & 3D physical slab without corner magnifying-glass clutter'
+    'Act 11 cards must use 1:1 Haidou A frame & dark-glass plinth without corner magnifying-glass clutter'
   );
   assert.equal(
     scrollHtml.includes('vault-seal-core'),
@@ -4331,7 +4332,7 @@ test('Wrapped 6.0: Faction-synced persona theme, 16-Persona Codex, 108 BPM audio
   for (const mFace of sealedFaces) {
     const sealedInner = mFace[1];
     assert.equal(
-      /(?:初心锈铁|百战青铜|荣耀黄金|璀璨钻石|炫彩星河|精良|史诗|传说|神话|终极|算力巨匠|缓存炼金师|蜂群统帅|心流马拉松|极速光年|超额|破界)/.test(
+      /(?:黑铁|白银|海克斯晶蓝|棱彩|初心锈铁|百战青铜|荣耀黄金|璀璨钻石|炫彩星河|精良|史诗|传说|神话|终极|算力巨匠|缓存炼金师|蜂群统帅|心流马拉松|极速光年|超额|破界)/.test(
         sealedInner
       ),
       false,
@@ -4361,7 +4362,7 @@ test('Wrapped 6.0: Faction-synced persona theme, 16-Persona Codex, 108 BPM audio
     'Act 08 cards must expose overdrive tiering and comparison badges'
   );
   assert.ok(
-    scrollHtml.includes('class="ach-val-thr"'),
+    scrollHtml.includes('class="ach-val-thr hd-thr"'),
     'Act 08 cards must display actual / threshold contrast'
   );
   const convAch = sampleAchs.find((a) => a.id === 'grand_convocation');
@@ -5328,7 +5329,11 @@ test('Wrapped 6.2/6.3: Full-Width 20x5 Waffle Matrix, Scroll-Scrubbed Corner-Pee
       lockedNode.click();
       await new Promise((r) => setTimeout(r, 100));
       const insOpenFromCodex = Boolean(document.getElementById('ag-inspector-dialog')?.matches(':popover-open'));
-      const insUsesHdCrestClass = /crest-art-[a-z_]+-[1-5]/.test(document.querySelector('#ag-inspector-dialog .inspector-crest-img')?.className || '');
+      const insUsesHdCrestClass = Boolean(
+        document.querySelector('#ag-inspector-dialog .hd-frame-svg') &&
+        document.querySelector('#ag-inspector-dialog .hd-icon-svg') &&
+        document.querySelectorAll('#ag-inspector-dialog .inspector-tier-btn .ins-tr-thr').length === 5
+      );
       const previewBtn = document.querySelector('#ag-inspector-dialog .inspector-preview-toggle');
       let previewToggleWorked = false;
       if (previewBtn && !previewBtn.hidden) {
@@ -5347,16 +5352,35 @@ test('Wrapped 6.2/6.3: Full-Width 20x5 Waffle Matrix, Scroll-Scrubbed Corner-Pee
       const pLbOpen = Boolean(document.querySelector('#ag-persona-lightbox')?.matches(':popover-open'));
       try { document.querySelector('#ag-persona-lightbox')?.hidePopover?.(); } catch {}
 
-      // Wrapped 6.10: Clicking Act 01 personal honor emblem opens 3D Inspector, and clicking .prelude-scroll-cue scrolls smoothly without changing location.href!
       window.scrollTo({ top: 0, behavior: 'instant' });
       await new Promise((r) => setTimeout(r, 80));
       const honorBtn0 = document.querySelector('#act-prelude .honor-emblem-card[data-honor-series]');
+      const honorCb0 = honorBtn0 ? honorBtn0.previousElementSibling : null;
+      const preCbs = Array.from(document.querySelectorAll('#act-prelude .prelude-card-toggle'));
+      const preAllBtn = document.querySelector('#act-prelude .prelude-all-btn');
+      let honorStartsFaceDown = Boolean(honorCb0 && !honorCb0.checked);
+      let honorFirstClickFlipsOnly = false;
       let honorOpensInspector = false;
-      if (honorBtn0) {
+      let preBatchRevealWorked = false;
+      let preBatchResetWorked = false;
+      if (honorBtn0 && honorCb0) {
         honorBtn0.click();
         await new Promise((r) => setTimeout(r, 80));
-        honorOpensInspector = Boolean(document.querySelector('#ag-inspector-dialog')?.matches(':popover-open'));
+        honorFirstClickFlipsOnly = Boolean(
+          honorCb0.checked && !document.getElementById('ag-inspector-dialog')?.matches(':popover-open')
+        );
+        honorBtn0.click();
+        await new Promise((r) => setTimeout(r, 80));
+        honorOpensInspector = Boolean(document.getElementById('ag-inspector-dialog')?.matches(':popover-open'));
         try { document.querySelector('#ag-inspector-dialog')?.hidePopover?.(); } catch {}
+      }
+      if (preAllBtn && preCbs.length > 0) {
+        preAllBtn.click();
+        await new Promise((r) => setTimeout(r, 700));
+        preBatchRevealWorked = preCbs.every((c) => c.checked);
+        preAllBtn.click();
+        await new Promise((r) => setTimeout(r, 80));
+        preBatchResetWorked = preCbs.every((c) => !c.checked);
       }
       const hrefBeforeCue = window.location.href;
       const cueBtn = document.querySelector('#act-prelude .prelude-scroll-cue');
@@ -5373,6 +5397,7 @@ test('Wrapped 6.2/6.3: Full-Width 20x5 Waffle Matrix, Scroll-Scrubbed Corner-Pee
         beforeHoverTilt, duringHoverTilt, duringHoverSheenOp, afterLeaveTilt, afterLeaveSheenOp,
         codexHoverTilt, codexAfterTilt, pLbOpen,
         insOpenFromCodex, insUsesHdCrestClass, previewToggleWorked, codexStillOpenAfterInsClose, insClosedProperly,
+        honorStartsFaceDown, honorFirstClickFlipsOnly, preBatchRevealWorked, preBatchResetWorked,
         honorOpensInspector, cueTag, hrefSame: hrefBeforeCue === hrefAfterCue, scrollAfterCue
       };
     })()`);
@@ -5571,9 +5596,29 @@ test('Wrapped 6.2/6.3: Full-Width 20x5 Waffle Matrix, Scroll-Scrubbed Corner-Pee
       'Clicking Persona artwork must open HD persona lightbox dialog'
     );
     assert.equal(
+      vaultCheck.honorStartsFaceDown,
+      true,
+      'Act 01 Haidou cards must start face-down in interactive report'
+    );
+    assert.equal(
+      vaultCheck.honorFirstClickFlipsOnly,
+      true,
+      'First click on face-down Act 01 Haidou card must flip it face-up without opening Inspector'
+    );
+    assert.equal(
       vaultCheck.honorOpensInspector,
       true,
-      'Clicking Act 01 personal honor emblem must directly open 3D Inspector dialog'
+      'Clicking already-flipped Act 01 Haidou card must open Click Lightbox Inspector'
+    );
+    assert.equal(
+      vaultCheck.preBatchRevealWorked,
+      true,
+      'Act 01 Reveal All button must flip all 6 Haidou cards open in a staggered wave'
+    );
+    assert.equal(
+      vaultCheck.preBatchResetWorked,
+      true,
+      'Act 01 Face Down button must reseal all 6 Haidou cards'
     );
     assert.equal(
       vaultCheck.cueTag,
@@ -6798,11 +6843,18 @@ test('Wrapped 6.12/M2: 16-Series 80-Tier Evergreen Matrix ($20/$50 fast early, $
     'Header & Codex badge must show dynamic 80-tier total'
   );
   assert.ok(
-    renderedGateHtml.includes('class="honor-plaque-3d"') &&
-      renderedGateHtml.includes('honor-plaque-art-') &&
-      renderedGateHtml.includes('class="honor-plaque-rail"') &&
-      renderedGateHtml.includes('class="honor-emblem-crest-shadow'),
-    'Act 01 must render calibrated 3D metal commendation plaques with sheen rail and flat-inlay drop shadow'
+    renderedGateHtml.includes('class="honor-emblem-grid is-haidou-row"') &&
+      renderedGateHtml.includes('class="hd-frame-svg" viewBox="0 0 312 512"') &&
+      renderedGateHtml.includes('class="hd-icon-svg" viewBox="0 0 128 128"') &&
+      renderedGateHtml.includes('id="ag-prelude-all"') &&
+      renderedGateHtml.includes('polygon points="36,36 62,26 73,54 47,64"') &&
+      renderedGateHtml.includes('polygon points="61,35 96,17 102,27 67,46"'),
+    'Act 01 & Act 11 must render 1:1 312x512 Haidou A SVG cards with flip-reveal and corrected forge_calls hammer geometry'
+  );
+  assert.equal(
+    renderedGateHtml.includes('class="honor-plaque-3d"'),
+    false,
+    'Legacy Act 01 horizontal honor-plaque-3d frames must be completely replaced'
   );
   assert.ok(
     renderedGateHtml.includes('.crest-art-standard_backbone-5') &&
@@ -6820,16 +6872,15 @@ test('Wrapped 6.12/M2: 16-Series 80-Tier Evergreen Matrix ($20/$50 fast early, $
     'Inspector/Codex must clearly display totalFocus compound gate for Tier IV'
   );
   assert.ok(
-    renderedGateHtml.includes('class="ach-dual-gate') &&
-      renderedGateHtml.includes('class="codex-node-gate') &&
-      renderedGateHtml.includes('class="inspector-dual-box"'),
-    'Dual-condition achievements must surface both conditions across Vault face, Codex mini-cards and Inspector checklist'
+    renderedGateHtml.includes('class="codex-node-gate') &&
+      renderedGateHtml.includes('class="inspector-dual-box"') &&
+      renderedGateHtml.includes('class="inspector-tier-switcher is-trajectory"'),
+    'Dual-condition achievements must surface in Codex & Inspector while Inspector shows full 5-tier Haidou trajectory'
   );
-  assert.ok(
-    renderedGateHtml.includes('class="vault-frame-depth') &&
-      renderedGateHtml.includes('class="ach-crest-extrude') &&
-      renderedGateHtml.includes('class="card-cast-shadow"'),
-    '3D cards must use non-flattening cast shadow + extruded metal frame wall + sculpted crest side-wall'
+  assert.equal(
+    /\.hd-card\.is-tilting[\s\S]{0,160}scale\(/.test(renderedGateHtml),
+    false,
+    'Act 01 Haidou hover tilt must NOT use GPU-blurring scale()'
   );
   assert.equal(
     /\.gacha-card\.is-tilting[\s\S]{0,160}scale\(/.test(renderedGateHtml),

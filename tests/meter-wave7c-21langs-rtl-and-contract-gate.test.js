@@ -769,6 +769,7 @@ test.describe('Group 5: 全仓安装器依赖模块导出契约与纯加载无�
     'meter-mcp.js': ['safeMaskEmail', 'deepStripSensitiveFields', 'validateMcpPayloadBounds'],
     'meter-task-quota.js': ['buildQuotaCalibrationKey', 'getEffectiveTokensPerPp'],
     'meter-usage-report-art.js': ['getMbtiArtDataUri', 'getPersonaArtDataUri', 'getAchievementArtDataUri', 'getAchievementTierArtDataUri', 'getAchievementCrestDataUri', 'getTierGemArtDataUri', 'getTarotBackDataUri', 'isSafeEmbeddedArtDataUri'],
+    'meter-usage-report-haidou.js': ['resolveHaidouLevel', 'buildOfficialRiotHaidouFrame', 'renderMastercraftIconSvg', 'renderHaidouCardFaceHtml', 'renderHaidouCardBackHtml', 'buildHaidouInspectorHostHtml', 'buildHaidouClientEngineSnippet', 'buildHaidouCss'],
     'meter-usage-report.js': ['normalizeUsageReportQuery', 'buildUsageReportPayload', 'renderUsageReportDocument', 'buildAiGithubPagesHandoffPrompt'],
     'meter-quota-ledger.js': ['claimBoundary', 'exportQuotaLedgerJson', 'isSubagentCall'],
     'meter-next-prompt.js': ['computeNextPromptContextHash', 'buildNextPromptCacheKey'],

@@ -1398,10 +1398,11 @@ test('Export V2-10: Desktop titlebar floor, inert exemption, wheel lock, backgro
     exportMode: 'static-png'
   });
   assert.ok(
-    pngStaticHtml.includes('html.ag-static-export .honor-plaque-enamel') &&
-      pngStaticHtml.includes('html.ag-static-export .honor-emblem-crest') &&
-      pngStaticHtml.includes('html.ag-static-export .ach-crest-extrude'),
-    'Static export CSS must flatten all nested translateZ/preserve-3d layers on plaques and achievement cards'
+    pngStaticHtml.includes('html.ag-static-export .hd-card-front-side') &&
+      pngStaticHtml.includes('is-static-open') &&
+      !pngStaticHtml.slice(pngStaticHtml.indexOf('<body>')).includes('hd-card-back-side') &&
+      !pngStaticHtml.slice(pngStaticHtml.indexOf('<body>')).includes('gacha-sealed'),
+    'Static export must render all Act 01 and Act 11 Haidou cards directly face-up without card backs'
   );
   const seenDprOverrides = [];
   class TallRetinaProbeWindow {

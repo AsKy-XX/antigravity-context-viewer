@@ -176,6 +176,7 @@ const mandatoryRuntimeModules = [
   'meter-sidebar-decorations.js',
   'meter-session-export.js',
   'meter-usage-report-art.js',
+  'meter-usage-report-haidou.js',
   'meter-usage-report.js',
   'meter-redaction.js',
   'meter-ledger-export.js',
