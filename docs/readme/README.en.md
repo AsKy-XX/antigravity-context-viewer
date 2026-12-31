@@ -122,7 +122,7 @@ Configure everything inside the native Context Viewer settings section with sepa
 
 - **Context & Proxy Boundaries**: Actual context capacity depends on model, client, and server limits—not every model can expand indefinitely. Per-model settings configure context budgets without changing the active chat model. The TUN-free proxy routes through your own local proxy and is not a free network service.
 - **21 Built-In Panel & Extension Languages**: Both the desktop panel and VS Code extension include **21 UI languages** (简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch, Português (Brasil), Italiano, Русский, Українська, العربية, हिन्दी, Bahasa Indonesia, Tiếng Việt, ไทย, Türkçe, Nederlands, Polski, Norsk bokmål) with instant switching across all tabs, charts, cost calculators, and settings (`src/renderer/i18n.js`).
-- **Client Localization & Attribution**: The desktop UI switches cleanly between **Simplified Chinese** and **Original English**, built on [Antigravity-Chinese-Localization](https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization) (incrementally merged from Release `v2.34.0` through `v2.39.0+`). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) for MIT license and copyright notices. Because `qqxpee/antigravity2-cn` lacks an open-source license, Traditional Chinese applies only to the plugin panel.
+- **Client UI Language**: Desktop UI localization follows the official Antigravity client natively. Plugin panel languages are built in and managed independently.
 
 <details>
 <summary><b>2.34.0–2.40.0+ Compatibility & macOS Signature Protection</b></summary>
@@ -252,7 +252,6 @@ Verified on **Visual Studio Code** with 21 UI languages and strict per-workspace
 
 </details>
 
-
 ---
 
 ## Testing
@@ -380,7 +379,7 @@ antigravity-context-viewer/
 <sub><code>Phase&#160;05&#160;·&#160;12.16&#8209;NEXT&#160;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#160;5/5</code></sub>
 </td></tr></table>
 
-Want to contribute? Read [`CONTRIBUTING.md`](../../CONTRIBUTING.md) before opening a PR. Open-source licenses and upstream attributions (including [Antigravity-Chinese-Localization](https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization) by aabbWei and antigravity-cn-community, and optional global quota-reset announcement data from [Gemini Resets](https://gemini-resets.com/zh-CN?ref=gh-agy-context-viewer)) are listed in [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
+Want to contribute? Read [`CONTRIBUTING.md`](../../CONTRIBUTING.md) before opening a PR. Open-source licenses and upstream data sources (including optional global quota-reset announcements from [Gemini Resets](https://gemini-resets.com/zh-CN?ref=gh-agy-context-viewer)) are listed in [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
 
 <a id="sponsor"></a>
 

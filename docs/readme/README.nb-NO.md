@@ -97,7 +97,6 @@ Lagre egne oppsett for Kompakt og Full modus. Administrer modellbudsjetter, loka
 
 - **Kontekst- og proxygrenser**: Faktisk kontekstkapasitet avhenger av modell-, klient- og servergrenser. Modellinnstillinger styrer kun budsjett og bytter ikke aktiv samtalemodell. Proxy uten TUN ruter gjennom din egen lokale proxy.
 - **21 innebygde språk**: Både skrivebordspanelet og VS Code-utvidelsen støtter **21 grensesnittspråk** (简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch, Português (Brasil), Italiano, Русский, Українська, العربية, हिन्दी, Bahasa Indonesia, Tiếng Việt, ไทย, Türkçe, Nederlands, Polski, Norsk bokmål) på tvers av faner, grafer og innstillinger (`src/renderer/i18n.js`).
-- **Klientoversettelse og lisens**: Skrivebordsklienten kan bytte mellom forenklet kinesisk og engelsk original basert på [Antigravity-Chinese-Localization](https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization) (`v2.34.0`–`v2.39.0+`). Se [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) for MIT-lisens og opphavsrett.
 
 <details>
 <summary><b>2.34.0–2.40.0+ kompatibilitet og macOS-signaturbeskyttelse</b></summary>
@@ -224,7 +223,6 @@ Verifisert på **Visual Studio Code** med 21 grensesnittspråk og streng arbeids
 - **Funksjonsgrenser**: Tilbyr statuslinjeindikator, sidefeltvisning, full redigeringsfane, økteksport og direkte åpning av lokale minne-/ferdighets-/MCP-filer. Skrivebordsspesifikke funksjoner er ekskludert.
 
 </details>
-
 
 ---
 
