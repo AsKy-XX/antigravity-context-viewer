@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.37 (2026-12-31)</b> · 三处刷新键三段式绿勾状态流与概览防挂死、会话右上角待重启胶囊与140ms平滑渐隐重启、项目文件夹设置弹窗主题统一与侧栏无闪烁滚轮归属、技能页420项零重建秒切与思考顶栏融合、微软照片风格灯箱与#669代理握手修复 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.38 (2026-12-31)</b> · 修复侧栏项目文件夹默认隐藏导致原生与Remote SSH远程项目对话空白消失(#671)、项目文件夹默认跨账号共享置顶与布局并支持一键切换(#672)、修复提问导航悬浮条上下提问按DOM真实顺序与视口±1锚点精确跳转(#673) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
