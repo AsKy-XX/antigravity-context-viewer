@@ -17,7 +17,6 @@ const proxy = require('../lib/meter-proxy');
 const MAIN_SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'main.js'), 'utf8');
 const STYLES_SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles.css'), 'utf8');
 const CLI_SRC = fs.readFileSync(path.join(__dirname, '..', 'cli.js'), 'utf8');
-const I18N_RUNTIME_SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'i18n', 'i18n-runtime.js'), 'utf8');
 
 test('Phase 8 (PR #90 / #92 / #81 / #86): 性能收敛结构检验与超长文本/marketplace短路量化', () => {
   assert.match(STYLES_SRC, /\.ag-dropdown-menu\s*\{\s*display:\s*none;/);
@@ -28,7 +27,6 @@ test('Phase 8 (PR #90 / #92 / #81 / #86): 性能收敛结构检验与超长文�
   assert.match(CLI_SRC, /queryLiveWindow\(\{\s*\.\.\.options,\s*lightProbe:\s*true\s*\}\)/);
   assert.match(MAIN_SRC, /if \(active && host\.getAttribute\?\.\('data-marketplace-active'\) === 'true'\) return true;/);
 
-  assert.match(I18N_RUNTIME_SRC, /normalized\.length > 280/);
   const longText = 'This is an extremely long assistant markdown response paragraph explaining compiler optimization details and AST lowering steps across multiple passes without UI labels. '.repeat(3);
   assert.ok(longText.length > 280);
   const t0 = performance.now();

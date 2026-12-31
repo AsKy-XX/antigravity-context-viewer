@@ -185,8 +185,6 @@ test('R9-02: runMacDockLauncher reads runtimeI18nActive without 6000ms timeout a
   assert.equal(runLiveCalls, 0);
   assert.ok(elapsedLaunch < 1500);
 
-  let i18nCalls = 0;
-  let capturedI18nOpts = null;
   const liveRes = await cli.runLiveCommand(
     {
       port: 58326,
@@ -197,19 +195,10 @@ test('R9-02: runMacDockLauncher reads runtimeI18nActive without 6000ms timeout a
     },
     null,
     {
-      source: 'cli-launcher',
-      _injectRuntimeI18n: async (opts) => {
-        i18nCalls++;
-        capturedI18nOpts = opts;
-        return { ok: true, injectedCount: 1, skippedCount: 0, targetCount: 1 };
-      }
+      source: 'cli-launcher'
     }
   );
   assert.equal(liveRes.ok, true);
-  assert.equal(i18nCalls, 1);
-  assert.equal(liveRes.runtimeI18n?.ok, true);
-  assert.equal(capturedI18nOpts?.port, 58326);
-  assert.equal(capturedI18nOpts?.chineseConfig?.shouldInject, true);
 });
 
 test('R9-02: statusline parses chunked nested-brace JSON up to 64KB and rejects oversized payloads safely', async () => {

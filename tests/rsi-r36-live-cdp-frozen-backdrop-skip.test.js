@@ -394,39 +394,6 @@ test('R36-02: Antigravity 2.43.1 双层 WebContentsView 真机模拟，/json/lis
   assert.equal(attachBackdrop.reason, 'ignored_non_workbench_target');
   await bridgeMgr.syncPages(rawJsonList);
 
-  const i18nBundle = liveI18n.buildRuntimeI18nBundle({
-    chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english' }
-  });
-  const directI18nSkip = await liveI18n.injectRuntimeI18nTarget(backdropLoading, i18nBundle, {
-    connectTimeoutMs: 120,
-    evalTimeoutMs: 120
-  });
-  assert.equal(directI18nSkip.ok, true);
-  assert.equal(directI18nSkip.skipped, true);
-  assert.equal(directI18nSkip.reason, 'ignored_non_workbench_target');
-
-  const i18nRes = await liveI18n.injectRuntimeI18nIntoTargets({
-    chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english', shouldInject: true },
-    connectTimeoutMs: 150,
-    evalTimeoutMs: 150,
-    injectTimeoutMs: 1500,
-    _discoverCdp: async () => ({ port, pages: rawJsonList, allPages: rawJsonList })
-  });
-  assert.equal(i18nRes.ok, true);
-  assert.equal(i18nRes.targetCount, 1);
-  assert.equal(i18nRes.injectedCount, 1);
-  assert.equal(i18nRes.targets[0].id, 'workbench-main');
-
-  const probeRes = await liveI18n.probeRuntimeI18nTargets({
-    chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english', shouldInject: true },
-    connectTimeoutMs: 150,
-    evalTimeoutMs: 150,
-    _discoverCdp: async () => ({ port, pages: rawJsonList, allPages: rawJsonList })
-  });
-  assert.equal(probeRes.totalTargets, 1);
-  assert.equal(probeRes.activeTargets, 1);
-  assert.equal(probeRes.targets[0].id, 'workbench-main');
-
   const elapsedMs = performance.now() - tStart;
   const forbiddenIds = new Set(['backdrop-blank', 'backdrop-loading', 'about-blank', 'devtools-panel']);
   assert.deepEqual(
@@ -518,32 +485,6 @@ test('R36-03: 单目标 WebSocket 握手超时与 Runtime.evaluate 硬超时立�
   await new Promise((r) => setTimeout(r, 150));
   assert.ok(mock.wsClosedIds.includes('hung-eval-tab'), 'timed-out eval target WebSocket must be closed');
   assert.ok(mock.wsClosedIds.includes('hung-handshake-tab'), 'timed-out handshake socket must be closed');
-
-  const i18nStart = performance.now();
-  const i18nOut = await liveI18n.injectRuntimeI18nIntoTargets({
-    chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english', shouldInject: true },
-    connectTimeoutMs: 90,
-    evalTimeoutMs: 90,
-    injectTimeoutMs: 1500,
-    _discoverCdp: async () => ({ port, pages: mixedPages, allPages: mixedPages })
-  });
-  const i18nElapsed = performance.now() - i18nStart;
-  assert.equal(i18nOut.injectedCount, 1);
-  assert.equal(i18nOut.failedCount, 2);
-  assert.equal(i18nOut.targets.find(x => x.id === 'healthy-tab')?.ok, true);
-  assert.match(String(i18nOut.targets.find(x => x.id === 'hung-eval-tab')?.error || ''), /timeout/i);
-  assert.ok(i18nElapsed < 1500, `live-i18n parallel timeout elapsed ${i18nElapsed.toFixed(1)}ms`);
-
-  const probeOut = await liveI18n.probeRuntimeI18nTargets({
-    chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english', shouldInject: true },
-    connectTimeoutMs: 90,
-    evalTimeoutMs: 90,
-    _discoverCdp: async () => ({ port, pages: mixedPages, allPages: mixedPages })
-  });
-  assert.equal(probeOut.totalTargets, 3);
-  assert.equal(probeOut.activeTargets, 1);
-  assert.equal(probeOut.targets.find(x => x.id === 'healthy-tab')?.i18nActive, true);
-  assert.match(String(probeOut.targets.find(x => x.id === 'hung-eval-tab')?.error || ''), /timeout/i);
 
   let lateWsClosed = 0;
   const lateConnectFactory = () => new Promise((resolve) => {

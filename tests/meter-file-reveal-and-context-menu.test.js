@@ -711,12 +711,6 @@ test('6. 插件版无主进程 IPC 时停用兼容模式并安全回退增强菜
   const settingsUiSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'context-settings-ui.js'), 'utf8');
   assert.match(settingsUiSrc, /sidebarContextMenuCompatUnsupportedDesc/);
   assert.match(settingsUiSrc, /compatModeBtn\.disabled\s*=\s*!compatSupported/);
-
-  const zhDict = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'i18n', 'zh-CN.json'), 'utf8'));
-  assert.equal(zhDict.exact['Fork'], '分支会话');
-  assert.equal(zhDict.exact['Fork Conversation'], '创建分支会话');
-  assert.equal(zhDict.exact['Fork in New Branch'], '在新分支中创建分支会话');
-  assert.equal(zhDict.exact['Fork in new branch'], '在新分支中创建分支会话');
 });
 
 test('7. 三级安全打开策略：可执行禁默认打开、脚本强制纯文本打开、打开方式自担风险、软链双校验、双后缀/空格点/ADS/UNC 拦截', async () => {
@@ -1148,11 +1142,6 @@ test('9. 渲染层分级右键菜单、文件预览顶栏注入、外部浏览�
     hub.dispose();
   }
   assert.equal(previewHdr.querySelector('[data-testid="ag-file-preview-actions"]'), null, 'dispose 后须清理预览顶栏注入节点');
-
-  const i18nRuntimeSrc = fs.readFileSync(path.join(__dirname, '..', 'i18n', 'i18n-runtime.js'), 'utf8');
-  for (const cls of ['syntax-highlighter', 'file-preview-code', 'cm-editor', 'language-html']) {
-    assert.ok(i18nRuntimeSrc.includes(cls), `i18n-runtime.js 须豁免 HTML 预览高亮容器 ${cls}`);
-  }
 
   const { getPluginSettings, savePluginSettings } = require('../lib/meter-collector');
   const tmpCfgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-html-guard-pref-'));
@@ -1716,12 +1705,8 @@ test('12. 深度安全与竞态加固：父目录 UNC 软链零 SMB 拦截、rev
   }
 });
 
-test('13. 现有系统集成：#350 宿主主题色板继承与事件清理、文件/产物列表及插件视图右键扩展、启停门禁协同与 i18n-runtime 字节一致', async () => {
+test('13. 现有系统集成：#350 宿主主题色板继承与事件清理、文件/产物列表及插件视图右键扩展与启停门禁协同', async () => {
   const { createPluginToggleGate } = require('../src/renderer/plugin-gate');
-
-  const runtimeA = fs.readFileSync(path.join(__dirname, '..', 'i18n', 'i18n-runtime.js'));
-  const runtimeB = fs.readFileSync(path.join(__dirname, '..', 'src', 'i18n', 'i18n-runtime.js'));
-  assert.equal(Buffer.compare(runtimeA, runtimeB), 0, 'i18n/i18n-runtime.js 必须与 src/i18n/i18n-runtime.js 字节完全一致');
 
   const docListeners = new Map();
   const winListeners = new Map();
@@ -2192,10 +2177,6 @@ test('15. 全插件 6 处本地文件入口功能一致性：openContextInventor
   const { createIdeBridge, IDE_BRIDGE_CAPABILITIES } = require('../lib/ide-bridge');
   const compactPane = require('../src/renderer/compact-right-pane');
   const core = require('../lib/meter-core');
-
-  const rtA = fs.readFileSync(path.join(__dirname, '..', 'i18n', 'i18n-runtime.js'));
-  const rtB = fs.readFileSync(path.join(__dirname, '..', 'src', 'i18n', 'i18n-runtime.js'));
-  assert.equal(Buffer.compare(rtA, rtB), 0, 'i18n/i18n-runtime.js 与 src/i18n/i18n-runtime.js 必须保持字节完全一致');
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-pr1-r4-ctx-'));
   try {

@@ -410,8 +410,7 @@ test('R12-11: isAlivePid handles Windows EPERM boundary via tasklist verificatio
 });
 
 test('R12-11: REQUIRED_NATIVE_PLUGIN_FILES enforces core subdirectory assets and inspectNativePluginIntegrity is read-only by default', async (t) => {
-  assert.ok(installer.REQUIRED_NATIVE_PLUGIN_FILES.includes('i18n/zh-CN.json'));
-  assert.ok(installer.REQUIRED_NATIVE_PLUGIN_FILES.includes('i18n/i18n-runtime.js'));
+  assert.ok(installer.REQUIRED_NATIVE_PLUGIN_FILES.includes('i18n/panel-locales-packed.json'));
   assert.ok(installer.REQUIRED_NATIVE_PLUGIN_FILES.includes('assets/logo.png'));
   assert.ok(installer.REQUIRED_NATIVE_PLUGIN_FILES.includes('autoguard/auto_guard_hook.js'));
   assert.ok(installer.REQUIRED_NATIVE_PLUGIN_FILES.includes('rehydrate/rehydrate_after_compact.py'));
@@ -463,14 +462,13 @@ test('R12-11: REQUIRED_NATIVE_PLUGIN_FILES enforces core subdirectory assets and
   assert.equal(reconcileCheck.healthy, true);
   const reconciledMarker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
   assert.equal(reconciledMarker.version, pkg.version);
-  assert.ok(reconciledMarker.fileDigests['i18n/zh-CN.json']?.sha256);
-  assert.ok(reconciledMarker.fileDigests['i18n/i18n-runtime.js']?.sha256);
+  assert.ok(reconciledMarker.fileDigests['i18n/panel-locales-packed.json']?.sha256);
 
-  fs.unlinkSync(path.join(pluginDir, 'i18n', 'zh-CN.json'));
+  fs.unlinkSync(path.join(pluginDir, 'i18n', 'panel-locales-packed.json'));
   const missingI18nCheck = installer.inspectNativePluginIntegrity(pluginDir);
   assert.equal(missingI18nCheck.healthy, false);
   assert.equal(missingI18nCheck.repairNeeded, true);
-  assert.ok(missingI18nCheck.missingFiles.includes('i18n/zh-CN.json'));
+  assert.ok(missingI18nCheck.missingFiles.includes('i18n/panel-locales-packed.json'));
 });
 
 test('R12-12: loadSwarmTopologyFromDisk reads tail window on >16MB board.jsonl while preserving first record metadata and latest completion state', (t) => {

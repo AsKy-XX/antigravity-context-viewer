@@ -937,11 +937,6 @@ test('renderer: 顶栏胶囊在真实锚点逻辑下隔离更新按钮并在四�
   const dynBgSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'dynamic-bg.js'), 'utf8');
   assert.ok(dynBgSrc.includes('[data-testid="app-update-button"], [data-testid="manual-update-button"]'));
 
-  const i18nSrc = fs.readFileSync(path.join(ROOT, 'i18n', 'i18n-runtime.js'), 'utf8');
-  assert.ok(i18nSrc.includes("'app-update-button'"));
-  assert.ok(i18nSrc.includes("'manual-update-button'"));
-  assert.ok(i18nSrc.includes('[data-testid="app-update-button"], [data-testid="manual-update-button"]'));
-
   const makeEl = (tag, attrs = {}, children = []) => {
     const el = {
       nodeType: 1,
@@ -976,6 +971,7 @@ test('renderer: 顶栏胶囊在真实锚点逻辑下隔离更新按钮并在四�
   };
 
   const ctx = {
+    TOPBAR_PLUGIN_UPDATE_PILL_ID: 'ag-topbar-plugin-update-pill',
     isNodeInsideAuxOrSystemControls: () => false,
     isPluginOwnedNode: (n) => Boolean(n && String(n.id || '').startsWith('ag-')),
     getComputedStyle: (n) => ({ display: n.hidden ? 'none' : 'flex', visibility: n.hidden ? 'hidden' : 'visible' })

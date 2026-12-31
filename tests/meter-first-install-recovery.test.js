@@ -18,7 +18,7 @@ const {
   inspectDiskModules,
   invalidateDiskModulesCache
 } = require('../lib/modules-config');
-const { generateChinesePreloadCode, TAGS } = require('../lib/modular-installer');
+const { TAGS } = require('../lib/modular-installer');
 const {
   inspectHostRecoveryState,
   backupHostAsarByVersion,
@@ -296,32 +296,6 @@ test('1: 首次全新安装 4 项可选增强默认全关，缺失字段 fail-cl
     assert.equal(c.modules.chinese.language, 'en');
   }
 
-  const preloadGate = generateChinesePreloadCode('{}', '/* runtime */');
-  assert.equal(preloadGate.includes('_ch.enabled === true'), true);
-  assert.equal(preloadGate.includes('_ch.enabled !== false'), false);
-
-  const vmSandbox = {
-    window: {},
-    globalThis: {},
-    electron_1: undefined,
-    require: (id) => {
-      if (id === 'fs') {
-        return {
-          existsSync: (p) => p === modPath1,
-          readFileSync: () => JSON.stringify({ modules: { chinese: {} } })
-        };
-      }
-      if (id === 'path') return path;
-      if (id === 'os') return os;
-      return {};
-    },
-    process: { platform: 'win32', env: { AG_METER_STATE_DIR: stateDir1 } },
-    document: null
-  };
-  vm.createContext(vmSandbox);
-  vm.runInContext(preloadGate, vmSandbox);
-  assert.equal(vmSandbox.window.__AGY_I18N_CONFIG__?.enabled, undefined, '缺 enabled 的配置在 preload 门禁中必须提前 return 不执行汉化');
-
   fs.writeFileSync(modPath1, JSON.stringify({
     schemaVersion: DEFAULT_CONFIG.schemaVersion,
     modules: { ...DEFAULT_CONFIG.modules, chinese: { enabled: true } }
@@ -483,7 +457,6 @@ test('宿主更新覆盖自动检测、按版本备份隔离、模块与增强�
   assert.equal(recRes.changed, true);
   assert.equal(recRes.hostVersion, '2.34.0');
   assert.equal(recRes.diskAfter.meterReady, true);
-  assert.equal(recRes.diskAfter.chineseReady, true);
   assert.equal(loadModulesConfig({ stateDir }).modules.chinese.enabled, true, '恢复后必须保留用户之前开启的汉化配置');
   assert.ok(recRes.backupsByVersion['2.33.1']?.backup, '必须保留 2.33.1 原版备份');
   assert.ok(recRes.backupsByVersion['2.34.0']?.backup, '必须新建 2.34.0 版本隔离备份');

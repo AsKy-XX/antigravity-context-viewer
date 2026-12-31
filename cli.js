@@ -49,11 +49,7 @@ const { redactProxyUrl } = require(resolveLibModule('meter-proxy'));
 const { analyzeBinaryAsync, applyUnlock, restoreUnlock, detectCliBinary, AUTHOR_INFO } = require(resolveLibModule('meter-context-unlock'));
 const {
   isAllowedPluginIframeUrl,
-  buildEmptyRuntimeI18nProbe,
-  resolveRuntimeChineseConfig,
-  buildRuntimeI18nBundle,
-  injectRuntimeI18nIntoTargets,
-  probeRuntimeI18nTargets
+  buildEmptyRuntimeI18nProbe
 } = require(resolveLibModule('live-i18n'));
 const {
   parseDevToolsActivePortFile,
@@ -2745,10 +2741,6 @@ async function runWatchDaemon(options = {}) {
   let controlledRestartState = null;
   let controlledRestartCount = 0;
   const controlledRestartHistory = [];
-  const seenPluginIframes = new Map();
-  const i18nFailureState = new Map();
-  const iframeReverifyIntervalMs = Number.isFinite(options.iframeReverifyIntervalMs) ? options.iframeReverifyIntervalMs : 15000;
-  const i18nRetryBaseMs = Number.isFinite(options.i18nRetryBaseMs) ? options.i18nRetryBaseMs : Math.max(pollIntervalMs, 1000);
   const stopBridgeFn = typeof options._stopLiveBridge === 'function'
     ? options._stopLiveBridge
     : (opts) => stopLiveBridge(opts);
@@ -2846,15 +2838,6 @@ async function runWatchDaemon(options = {}) {
   const hotDisposeFn = typeof options._hotDispose === 'function'
     ? options._hotDispose
     : () => tryHotDispose(options);
-  const injectRuntimeI18nFn = typeof options._injectRuntimeI18n === 'function'
-    ? options._injectRuntimeI18n
-    : (i18nOpts) => injectRuntimeI18nIntoTargets({
-        _discoverCdp: discoverCdpTargetsWithBrowserFallback,
-        _createCdpClient: createPageCdpClientWithBrowserFallback,
-        ...options,
-        ...i18nOpts,
-        stateDir
-      });
 
   const closeGuardFsWatcher = () => {
     if (guardFsWatcher) {
@@ -3947,109 +3930,6 @@ async function runWatchDaemon(options = {}) {
         }
       }
 
-      const canRunRuntimeI18n = typeof options._injectRuntimeI18n === 'function' || !options._discoverWindow || Boolean(options.port);
-      if (canRunRuntimeI18n) {
-        const i18nCfg = resolveRuntimeChineseConfig({
-          stateDir,
-          modulesConfig: modCfgSnapshot,
-          ...(typeof options.chinese === 'boolean' ? { enabled: options.chinese } : {})
-        });
-        if (i18nCfg.shouldInject) {
-          const i18nBundle = buildRuntimeI18nBundle({ rootDir, chineseConfig: i18nCfg });
-          const expectedIframeSig = `${i18nBundle.buildHash}|${i18nBundle.configSig}`;
-          const pluginIframes = Array.isArray(live.pluginIframes) ? live.pluginIframes : [];
-          const activeIframeKeys = new Set();
-          for (const pf of pluginIframes) {
-            const key = pf.id || pf.url;
-            if (key) activeIframeKeys.add(key);
-          }
-          for (const key of seenPluginIframes.keys()) {
-            if (!activeIframeKeys.has(key)) seenPluginIframes.delete(key);
-          }
-          for (const key of i18nFailureState.keys()) {
-            if (key !== '__main__' && !activeIframeKeys.has(key)) i18nFailureState.delete(key);
-          }
-          if (!live.runtimeI18nActive) {
-            seenPluginIframes.clear();
-            i18nFailureState.delete('__main__');
-          }
-
-          const nowMs = Date.now();
-          const isReadyForRetry = (key) => {
-            const st = i18nFailureState.get(key);
-            if (!st) return true;
-            if (st.reloadRequiredSig === expectedIframeSig) return false;
-            return nowMs >= st.nextRetryAt;
-          };
-          const recordFailure = (key, reloadRequired) => {
-            const prev = i18nFailureState.get(key) || { count: 0, nextRetryAt: 0, reloadRequiredSig: null };
-            const count = prev.count + 1;
-            const delay = Math.min(30000, i18nRetryBaseMs * Math.pow(2, Math.min(count - 1, 4)));
-            i18nFailureState.set(key, {
-              count,
-              nextRetryAt: Date.now() + delay,
-              reloadRequiredSig: reloadRequired ? expectedIframeSig : prev.reloadRequiredSig
-            });
-          };
-
-          const rawMainNeeds = Boolean(
-            !live.runtimeI18nActive ||
-            live.runtimeI18nBuildHash !== i18nBundle.buildHash ||
-            live.runtimeI18nConfigSig !== i18nBundle.configSig
-          );
-          const mainNeedsI18n = rawMainNeeds && isReadyForRetry('__main__');
-          const iframeNeedsI18n = pluginIframes.some(pf => {
-            if (pf.hasWs === false) return false;
-            const key = pf.id || pf.url;
-            if (!key || !isReadyForRetry(key)) return false;
-            const seen = seenPluginIframes.get(key);
-            if (!seen) return true;
-            if (seen.sig !== expectedIframeSig || seen.url !== (pf.url || '')) return true;
-            return (nowMs - seen.checkedAt) >= iframeReverifyIntervalMs;
-          });
-
-          if (mainNeedsI18n || iframeNeedsI18n) {
-            try {
-              const i18nRes = await injectRuntimeI18nFn({
-                rootDir,
-                chineseConfig: i18nCfg,
-                port: live.cdpPort || options.port,
-                ...(options.strictPort ? { strictPort: true } : {})
-              });
-              if (i18nRes && typeof i18nRes.injectedCount === 'number') {
-                runtimeI18nInjectedCount += i18nRes.injectedCount;
-              }
-              const targetResults = Array.isArray(i18nRes?.targets) ? i18nRes.targets : [];
-              if (targetResults.length > 0) {
-                for (const t of targetResults) {
-                  const key = t.type === 'page' ? '__main__' : (t.id || t.url);
-                  if (t.ok) {
-                    if (t.type === 'iframe' && key) {
-                      seenPluginIframes.set(key, {
-                        sig: expectedIframeSig,
-                        url: t.url || '',
-                        checkedAt: Date.now()
-                      });
-                    }
-                    if (key) i18nFailureState.delete(key);
-                  } else if (key) {
-                    if (t.type === 'iframe') seenPluginIframes.delete(key);
-                    recordFailure(key, Boolean(t.reloadRequired));
-                  }
-                }
-              } else if (!i18nRes?.ok && !i18nRes?.skipped) {
-                recordFailure('__main__', Boolean(i18nRes?.reloadRequired));
-              }
-            } catch {
-              recordFailure('__main__', false);
-            }
-          }
-        } else {
-          seenPluginIframes.clear();
-          i18nFailureState.clear();
-        }
-      }
-
       if (cycles >= maxCycles) {
         exitReason = 'max_cycles';
         break;
@@ -4218,15 +4098,7 @@ async function cmdStatus(customPath, cdpOptions = {}) {
   const py = resolvePython();
   let runtimeI18n = null;
   try {
-    runtimeI18n = (live?.cdpEnabled && !live?.pageFrozen)
-      ? await probeRuntimeI18nTargets({
-          _discoverCdp: discoverCdpTargetsWithBrowserFallback,
-          _createCdpClient: createPageCdpClientWithBrowserFallback,
-          ...cdpOptions,
-          stateDir: effectiveStateDir,
-          port: live.cdpPort || cdpOptions.port
-        })
-      : buildEmptyRuntimeI18nProbe({ stateDir: effectiveStateDir });
+    runtimeI18n = buildEmptyRuntimeI18nProbe({ stateDir: effectiveStateDir });
   } catch {}
   let hostRecovery = null;
   let hostGuardOverview = null;
@@ -4498,31 +4370,8 @@ async function cmdLive(customPath = null, cdpOptions = {}, options = {}) {
   if (bridgePrep.previousLiveInfo && (!deferKillPid || Number(bridgePrep.previousLiveInfo.pid) !== deferKillPid)) {
     await shutdownLiveHostGracefully(bridgePrep.previousLiveInfo);
   }
-  let runtimeI18nReport = null;
-  const canRunRuntimeI18n = typeof options._injectRuntimeI18n === 'function' || !options._hotInject;
-  if (canRunRuntimeI18n) {
-    const i18nCfg = resolveRuntimeChineseConfig({
-      stateDir: options.stateDir,
-      ...(typeof options.chinese === 'boolean' ? { enabled: options.chinese } : {})
-    });
-    if (i18nCfg.shouldInject) {
-      const injectFn = typeof options._injectRuntimeI18n === 'function'
-        ? options._injectRuntimeI18n
-        : injectRuntimeI18nIntoTargets;
-      runtimeI18nReport = await injectFn({
-        _discoverCdp: discoverCdpTargetsWithBrowserFallback,
-        _createCdpClient: createPageCdpClientWithBrowserFallback,
-        ...effectiveCdpOptions,
-        stateDir: options.stateDir,
-        chineseConfig: i18nCfg
-      });
-    }
-  }
   if (!options.silent) {
     console.log(`已通过 CDP 热注入当前运行的 ${report.injectedCount}/${report.windowCount} 个 Antigravity 窗口。`);
-    if (runtimeI18nReport?.ok && runtimeI18nReport.targetCount > 0) {
-      console.log(`已同步通过 CDP 注入运行时简体中文界面 (${runtimeI18nReport.injectedCount} 新注入 / ${runtimeI18nReport.skippedCount} 已激活，共 ${runtimeI18nReport.targetCount} 个目标)`);
-    }
   }
   const reportBackendVersion = report.backendVersion || bridgePrep.backendVersion || meterVersion;
   const reportBackendSource = report.backendSource || bridgePrep.backendSource || null;
@@ -4537,7 +4386,7 @@ async function cmdLive(customPath = null, cdpOptions = {}, options = {}) {
       liveHostPid: bridgePrep.liveInfo?.pid || null
     }));
   }
-  return { ...report, ...(runtimeI18nReport ? { runtimeI18n: runtimeI18nReport } : {}), action: ensured.action, port: ensured.port, backendVersion: reportBackendVersion, backendSource: reportBackendSource };
+  return { ...report, action: ensured.action, port: ensured.port, backendVersion: reportBackendVersion, backendSource: reportBackendSource };
 }
 
 async function cmdUpdate(customPath = null, cdpOptions = {}, options = {}) {
@@ -5039,37 +4888,7 @@ async function runLiveCommand(cdpOptions = {}, customPath = null, options = {}) 
   if (bridgePrep.previousLiveInfo) {
     await shutdownLiveHostGracefully(bridgePrep.previousLiveInfo);
   }
-  let runtimeI18nReport = null;
-  const injectRuntimeI18nOverride = typeof extraOpts._injectRuntimeI18n === 'function'
-    ? extraOpts._injectRuntimeI18n
-    : (typeof cdpOptions._injectRuntimeI18n === 'function' ? cdpOptions._injectRuntimeI18n : null);
-  const canRunRuntimeI18n = Boolean(injectRuntimeI18nOverride) || !hotInjectOverride;
-  if (canRunRuntimeI18n) {
-    const chineseOpt = typeof extraOpts.chinese === 'boolean' ? extraOpts.chinese : cdpOptions.chinese;
-    const i18nCfg = resolveRuntimeChineseConfig({
-      stateDir: effectiveStateDir,
-      ...(typeof chineseOpt === 'boolean' ? { enabled: chineseOpt } : {})
-    });
-    if (i18nCfg.shouldInject) {
-      const injectFn = injectRuntimeI18nOverride || injectRuntimeI18nIntoTargets;
-      const effectivePort = cdpOptions.port || liveBefore?.cdpPort || liveBefore?.port || undefined;
-      try {
-        runtimeI18nReport = await injectFn({
-          _discoverCdp: discoverCdpTargetsWithBrowserFallback,
-          _createCdpClient: createPageCdpClientWithBrowserFallback,
-          ...cdpOptions,
-          ...(effectivePort ? { port: effectivePort } : {}),
-          ...(effectiveStateDir ? { stateDir: effectiveStateDir } : {}),
-          ...(extraOpts.rootDir ? { rootDir: extraOpts.rootDir } : {}),
-          ...(extraOpts.bundleDir ? { rootDir: path.resolve(extraOpts.bundleDir) } : {}),
-          chineseConfig: i18nCfg
-        });
-      } catch (i18nErr) {
-        runtimeI18nReport = { ok: false, error: i18nErr?.message || String(i18nErr) };
-      }
-    }
-  }
-  return runtimeI18nReport ? { ...report, runtimeI18n: runtimeI18nReport } : report;
+  return report;
 }
 
 const CLI_VALUE_FLAGS = new Set([
@@ -6829,9 +6648,10 @@ async function main() {
     console.log(`   - 配置状态: ${cfg.modules.meter.enabled ? '已启用' : '已禁用'}`);
     console.log(`   - 磁盘注入: ${asarUtils.includes('installContextMeter') ? '已注入' : '未注入'}`);
 
+    const { TAGS } = require(resolveLibModule('modular-installer'));
     console.log('2. 客户端界面汉化 (Chinese Desktop):');
     console.log(`   - 配置状态: ${cfg.modules.chinese.enabled ? '已启用' : '已禁用'}`);
-    console.log(`   - 磁盘注入: ${asarPreload.includes('Antigravity Chinese Localization') ? '已注入' : '未注入'}`);
+    console.log(`   - 磁盘注入: ${asarPreload.includes(TAGS.CHINESE_START) ? '已注入' : '未注入'}`);
     if (cfg.modules.chinese.migratedFrom) {
       console.log(`   - 迁移来源: ${cfg.modules.chinese.migratedFrom}`);
     }
@@ -6889,18 +6709,9 @@ async function main() {
       cfg.modules.chinese.language = nextLang;
       cfg.modules.chinese.lastUpdated = nextUpdatedAt;
       saveModulesConfig(cfg, stateOpt);
-      if (enable) {
-        const liveRes = await injectRuntimeI18nIntoTargets({ ...cdpOptions, force: true });
-        if (liveRes.ok) {
-          console.log(`已开启简体中文配置并立即通过 CDP 注入 ${liveRes.targetCount} 个运行中目标（未修改 app.asar）。`);
-        } else if (liveRes.reloadRequired) {
-          console.log('已保存简体中文配置（免改盘模式）。检测到窗口存在旧版或外部汉化运行时，请刷新窗口（Cmd/Ctrl+R）后生效。');
-        } else {
-          console.log('已保存简体中文配置（免改盘模式）。请运行 `node cli.js watch` 或 `node cli.js live` 启动/挂载客户端即可生效。');
-        }
-      } else {
-        console.log('已关闭简体中文配置（未修改 app.asar）。请刷新（Cmd/Ctrl+R）或重启客户端恢复官方英文界面。');
-      }
+      console.log(enable
+        ? '官方客户端现已内置原生简体中文支持，已保存本地配置（未修改 app.asar）。'
+        : '已关闭简体中文配置（未修改 app.asar）。');
     } else {
       await install({
         path: customPath,
@@ -6908,13 +6719,7 @@ async function main() {
         allowIntegrityOverride: isForceMacAsar,
         modules: { chinese: { enabled: enable, language: nextLang, lastUpdated: nextUpdatedAt } }
       });
-      if (enable) {
-        const liveRes = await injectRuntimeI18nIntoTargets({ ...cdpOptions, force: true });
-        if (liveRes.ok && liveRes.targetCount > 0) {
-          console.log(`已同步通过 CDP 注入当前运行的 ${liveRes.targetCount} 个目标。`);
-        }
-      }
-      console.log(`客户端界面汉化模块已${enable ? '开启' : '关闭'}并完成 ASAR 注入同步。`);
+      console.log(`客户端界面语言配置已${enable ? '开启' : '关闭'}并完成 ASAR 同步。`);
     }
   } else if (cmd === 'proxy:enable' || cmd === 'proxy:disable') {
     const { loadModulesConfig, saveModulesConfig, testProxyHealth, inspectDiskModules, clearLaunchProxyStatus } = require(resolveLibModule('modules-config'));

@@ -15,7 +15,6 @@ const { EventEmitter } = require('node:events');
 const core = require('../lib/meter-core');
 const ledger = require('../lib/meter-quota-ledger');
 const storage = require('../lib/meter-storage');
-const liveI18n = require('../lib/live-i18n');
 const nativeBin = require('../lib/native-bin');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -448,114 +447,6 @@ test('R10-08: 流式账本单条损坏 JSON 独立容错、非空纯对象校验
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test('R10-01A: live-i18n 仅屏蔽 0~50ms 写入窗口、空预探测关闭汉化正常热还原与多 iframe 受控并发探测', async (t) => {
-  liveI18n.clearRuntimeI18nCacheForTest();
-  const tmpDir = makeTempDir('ag-r10-01-i18n-');
-  t.after(() => {
-    liveI18n.clearRuntimeI18nCacheForTest();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
-
-  const dictPath = path.join(tmpDir, 'zh-CN.json');
-  const runtimePath = path.join(tmpDir, 'i18n-runtime.js');
-  fs.writeFileSync(dictPath, JSON.stringify({ exact: { Settings: '设置' } }), 'utf8');
-  fs.writeFileSync(runtimePath, 'window.__AGY_I18N_INITIALIZED__ = true; window.__AGY_I18N_HOT_UPDATE__ = function(d, c){ window.__AGY_I18N_CONFIG__ = c; };', 'utf8');
-
-  const futureDate = new Date(Date.now() + 60_000);
-  fs.utimesSync(dictPath, futureDate, futureDate);
-  fs.utimesSync(runtimePath, futureDate, futureDate);
-
-  const cfgOn = { enabled: true, language: 'zh-CN', brandTitle: 'english' };
-  const bFuture1 = liveI18n.buildRuntimeI18nBundle({ dictPath, runtimePath, chineseConfig: cfgOn });
-  const bFuture2 = liveI18n.buildRuntimeI18nBundle({ dictPath, runtimePath, chineseConfig: cfgOn });
-  assert.equal(bFuture1, bFuture2);
-  assert.equal(liveI18n.getRuntimeI18nCacheStats().assetStatHits, 1);
-
-  const recentDate = new Date(Date.now() - 10);
-  fs.utimesSync(dictPath, recentDate, recentDate);
-  fs.utimesSync(runtimePath, recentDate, recentDate);
-  liveI18n.buildRuntimeI18nBundle({ dictPath, runtimePath, chineseConfig: cfgOn });
-  assert.equal(liveI18n.getRuntimeI18nCacheStats().assetReads, 2);
-
-  const cfgOff = { enabled: false, language: 'en', brandTitle: 'english', shouldInject: true };
-  const offBundle = liveI18n.buildRuntimeI18nBundle({ dictPath, runtimePath, chineseConfig: cfgOff });
-  const target = {
-    id: 'page-disable',
-    type: 'page',
-    url: 'http://127.0.0.1:41000/c/1',
-    webSocketDebuggerUrl: 'ws://127.0.0.1:58321/devtools/page/page-disable'
-  };
-
-  for (const preCase of [
-    { name: 'null_config', pre: { init: true, hasHotUpdate: true, meta: { buildHash: offBundle.buildHash, configSig: '1:zh-CN:english' }, config: null, contextMeterActive: true, isHostPage: true } },
-    { name: 'null_meta', pre: { init: true, hasHotUpdate: true, meta: null, config: null, contextMeterActive: true, isHostPage: true } },
-    { name: 'null_pre', pre: null }
-  ]) {
-    let hotUpdateInvoked = false;
-    let brandOnlySeen = false;
-    let fullInjectInvoked = false;
-    const factory = async () => ({
-      async evaluateValue(expr) {
-        if (expr.includes('isHostPage:')) return preCase.pre;
-        if (expr.includes('const brandOnly =')) {
-          if (expr.includes('const brandOnly = true;')) brandOnlySeen = true;
-          if (expr.includes('window.__AGY_I18N_HOT_UPDATE__(null, nextCfg)')) hotUpdateInvoked = true;
-          return {
-            init: true,
-            meta: { buildHash: offBundle.buildHash, configSig: offBundle.configSig },
-            contextMeterActive: true
-          };
-        }
-        fullInjectInvoked = true;
-        return {
-          init: true,
-          hotUpdated: true,
-          reloadRequired: false,
-          meta: { buildHash: offBundle.buildHash, configSig: offBundle.configSig },
-          contextMeterActive: true
-        };
-      },
-      close() {}
-    });
-
-    const res = await liveI18n.injectRuntimeI18nTarget(target, offBundle, { _createCdpClient: factory });
-    assert.equal(res.ok, true, `case ${preCase.name} must succeed`);
-    assert.equal(brandOnlySeen, false, `case ${preCase.name} must not enter brandOnly path`);
-    assert.equal(hotUpdateInvoked || fullInjectInvoked, true, `case ${preCase.name} must hot-restore`);
-    assert.equal(res.hotUpdated, true, `case ${preCase.name} must report hotUpdated`);
-  }
-
-  let inFlight = 0;
-  let peakConcurrency = 0;
-  const iframes = Array.from({ length: 8 }, (_, idx) => ({
-    id: `iframe-${idx}`,
-    type: 'iframe',
-    url: `plugin://swarm--panel-${idx}/`,
-    webSocketDebuggerUrl: `ws://127.0.0.1:58321/devtools/page/iframe-${idx}`
-  }));
-  const t0 = Date.now();
-  const probe = await liveI18n.probeRuntimeI18nTargets({
-    probeConcurrency: 4,
-    _discoverCdp: async () => ({ port: 58321, pages: [], allPages: iframes }),
-    _createCdpClient: async (wsUrl) => ({
-      async evaluateValue() {
-        inFlight++;
-        if (inFlight > peakConcurrency) peakConcurrency = inFlight;
-        await new Promise(r => setTimeout(r, 45));
-        inFlight--;
-        return { i18nActive: true, chineseActive: true, mode: 'cdp-runtime', buildHash: 'abc', configSig: '1:zh-CN:english', dictEntries: 1, contextMeterActive: true };
-      },
-      close() {}
-    })
-  });
-  const elapsedMs = Date.now() - t0;
-  assert.equal(probe.totalTargets, 8);
-  assert.equal(probe.activeTargets, 8);
-  assert.deepEqual(probe.targets.map(x => x.id), iframes.map(x => x.id));
-  assert.ok(peakConcurrency >= 2 && peakConcurrency <= 4, `peakConcurrency=${peakConcurrency}`);
-  assert.ok(elapsedMs < 320, `bounded concurrent probe took ${elapsedMs}ms`);
 });
 
 test('R10-01B: native-bin StringDecoder 消除跨块中文路径乱码、超时二段强杀与权限错误短路', async () => {

@@ -9,7 +9,6 @@ const vm = require('node:vm');
 
 const workStepsMod = require('../src/renderer/work-steps-translator.js');
 const stepTranslator = require('../lib/meter-step-translator.js');
-const liveI18n = require('../lib/live-i18n.js');
 const navAlign = require('../src/renderer/host-settings-nav-align.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -280,54 +279,6 @@ test('2. meter-step-translator: 并发相同/相似短语 Single-Flight 合并�
     assert.ok(statsAfterTpl.templateHits >= 1, '模板 LRU 命中计数应递增');
   } finally {
     stepTranslator.clearWorkStepsTranslationCacheForTest();
-  }
-});
-
-test('3. live-i18n: buildRuntimeI18nBundle 有界 LRU 缓存复用与单条淘汰（不整表清空）', () => {
-  liveI18n.clearRuntimeI18nCacheForTest();
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-w4c-live-i18n-'));
-  try {
-    const runtimePath = path.join(ROOT, 'i18n', 'i18n-runtime.js');
-    const baseDictPath = path.join(ROOT, 'i18n', 'zh-CN.json');
-
-    const b1 = liveI18n.buildRuntimeI18nBundle({
-      dictPath: baseDictPath,
-      runtimePath,
-      chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english' }
-    });
-    const b2 = liveI18n.buildRuntimeI18nBundle({
-      dictPath: baseDictPath,
-      runtimePath,
-      chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english' }
-    });
-    assert.equal(b1, b2, '相同 buildHash 与 configSig 必须复用同一份缓存 bundle 对象');
-    const st1 = liveI18n.getRuntimeI18nCacheStats();
-    assert.equal(st1.bundleHits, 1);
-    assert.equal(st1.assetStatHits, 1, '稳定文件二次调用应走 stat 指纹 LRU 命中，跳过重复读盘');
-
-    const limit = liveI18n.BUNDLE_CACHE_LIMIT;
-    for (let i = 0; i < limit + 3; i++) {
-      const p = path.join(tmpDir, `dict-${i}.json`);
-      fs.writeFileSync(p, JSON.stringify({ exact: { [`Key_${i}`]: `值_${i}` } }), 'utf8');
-      liveI18n.buildRuntimeI18nBundle({
-        dictPath: p,
-        runtimePath,
-        chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english' }
-      });
-      if (i === Math.floor(limit / 2)) {
-        liveI18n.buildRuntimeI18nBundle({
-          dictPath: baseDictPath,
-          runtimePath,
-          chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english' }
-        });
-      }
-    }
-    const st2 = liveI18n.getRuntimeI18nCacheStats();
-    assert.equal(st2.bundleSize, limit, `bundleCache 必须严格保持有界容量 ${limit}`);
-    assert.ok(st2.evictions >= 3, '超出容量时应逐条淘汰最久未用项而非整表清空');
-  } finally {
-    liveI18n.clearRuntimeI18nCacheForTest();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 

@@ -6427,7 +6427,7 @@ function createHostSettingsController(deps = {}) {
   function getCheckUpdateDoneLabel() {
     const raw = String(t('quota.refresh.done') || '').trim();
     if (raw && raw !== 'quota.refresh.done') {
-      const stripped = raw.replace(/^[✓✔]\s*/, '').trim();
+      const stripped = raw.replace(/^[✓\u2714]\s*/, '').trim();
       if (stripped) return stripped;
     }
     return 'Refreshed';

@@ -1653,18 +1653,16 @@ test('三模块组合验证 10：单模块、双模块、三模块按需开启�
     await install({ path: targetAsar, modules: { chinese: { enabled: true } } });
     let u3 = builtinAsar.extractFile(targetAsar, 'dist/utils.js').toString('utf8');
     let p3 = builtinAsar.extractFile(targetAsar, 'dist/preload.js').toString('utf8');
-    assert.ok(u3.includes(TAGS.PROXY_START), '三模块共存时免 TUN 仍存在');
-    assert.ok(u3.includes(TAGS.METER_UTILS_START), '三模块共存时上下文仍存在');
-    assert.ok(p3.includes(TAGS.CHINESE_START), '三模块共存时汉化标记必须成功注入');
+    assert.ok(u3.includes(TAGS.PROXY_START), '模块共存时免 TUN 仍存在');
+    assert.ok(u3.includes(TAGS.METER_UTILS_START), '模块共存时上下文仍存在');
+    assert.equal(p3.includes(TAGS.CHINESE_START), false);
     assert.ok(validateSyntax(u3, 'dist/utils.js'));
     assert.ok(validateSyntax(p3, 'dist/preload.js'));
 
     await install({ path: targetAsar, injectProxy: false, modules: { proxy: { enabled: false } } });
     let u4 = builtinAsar.extractFile(targetAsar, 'dist/utils.js').toString('utf8');
-    let p4 = builtinAsar.extractFile(targetAsar, 'dist/preload.js').toString('utf8');
     assert.equal(u4.includes(TAGS.PROXY_START), false, '免 TUN 模块清洗后，其标记与代码必须被干净移除');
     assert.ok(u4.includes(TAGS.METER_UTILS_START), '关闭免 TUN 模块时，上下文模块必须完好保留');
-    assert.ok(p4.includes(TAGS.CHINESE_START), '关闭免 TUN 模块时，汉化模块必须完好保留');
     assert.ok(validateSyntax(u4, 'dist/utils.js'));
 
     await install({ path: targetAsar, injectProxy: false, injectChinese: false, modules: { chinese: { enabled: false } } });
@@ -1816,7 +1814,7 @@ test('专项复核 13：汉化与三模块重复安装、资源缺失防护与�
     const host = await createMockHostAsar(tmpDir, '2.31.2');
     fs.copyFileSync(host, targetAsar);
 
-    const { TAGS, validateSyntax, generateChinesePreloadCode } = require('../lib/modular-installer');
+    const { TAGS } = require('../lib/modular-installer');
 
     const installSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'install.js'), 'utf8');
     assert.equal(installSrc.includes('D:\\AI_plugin'), false, 'install.js 严禁包含作者绝对开发路径');
@@ -1825,22 +1823,17 @@ test('专项复核 13：汉化与三模块重复安装、资源缺失防护与�
 
     await install({ path: targetAsar, modules: { meter: { enabled: true }, chinese: { enabled: true }, proxy: { enabled: true } } });
     const p1 = builtinAsar.extractFile(targetAsar, 'dist/preload.js').toString('utf8');
-    assert.ok(p1.includes(TAGS.CHINESE_START), '首次安装汉化标记必须存在');
+    assert.equal(p1.includes(TAGS.CHINESE_START), false);
 
     await assert.doesNotReject(async () => {
       await install({ path: targetAsar, modules: { meter: { enabled: true }, chinese: { enabled: true }, proxy: { enabled: true } } });
-    }, '同版本或已有 i18n 资源存在时重新安装必须平滑通过');
+    }, '同版本重新安装必须平滑通过');
 
     await restore({ path: targetAsar });
     const entriesAfterRestore = builtinAsar.listPackage(targetAsar);
     assert.equal(entriesAfterRestore.includes('/dist/i18n/zh-CN.json'), false, '原位解构卸载后 dist/i18n 必须被干净移除');
     assert.equal(entriesAfterRestore.includes('/dist/i18n/i18n-runtime.js'), false, '原位解构卸载后 i18n-runtime.js 必须被移除');
-
-    const dummyDict = '{"exact":{}}';
-    const dummyRuntime = 'console.log("rt");';
-    const code = generateChinesePreloadCode(dummyDict, dummyRuntime);
-    assert.ok(validateSyntax(code, 'preload.js'), '生成的 preload 汉化注入代码必须通过语法检查');
-    assert.ok(code.includes('chinese.enabled === false'), '生成的 preload 汉化代码必须包含配置门禁检查');
+    assert.equal(entriesAfterRestore.includes('/dist/i18n/panel-locales-packed.json'), false);
   } finally {
     if (prevStateDir !== undefined) process.env.AG_METER_STATE_DIR = prevStateDir;
     else delete process.env.AG_METER_STATE_DIR;
@@ -1884,35 +1877,9 @@ test('专项复核 14：隔离集成测试：状态机三分模型、目标定�
     assert.equal(status1.disk.chinese, false);
 
     const firstEnable = await handleToggleModule(fakeEvent, 'chinese', true, { asarPath: targetAsar });
-    assert.equal(firstEnable.ok, true, firstEnable.error);
-    assert.equal(firstEnable.status, 'config_toggled');
-    assert.equal(firstEnable.disk.chineseReady, true);
-    assert.equal(firstEnable.runtime.chineseActive, false);
-    assert.equal(firstEnable.restartRequired, true);
-    assert.equal(loadModulesConfig().modules.chinese.enabled, true);
-
-    process.env.AG_METER_STATE_DIR = path.join(tmpDir, 'state-boot-zh');
-    const targetAsarBootZh = path.join(tmpDir, 'app-boot-zh.asar');
-    fs.copyFileSync(host, targetAsarBootZh);
-    await install({ path: targetAsarBootZh, modules: { chinese: { enabled: true } } });
-    const readyDisk = inspectDiskModules(targetAsarBootZh);
-    assert.equal(readyDisk.chinese, true, '此时磁盘已注入汉化');
-    assert.equal(readyDisk.chineseReady, true, '此时磁盘深层核实完整运行时与字典已就绪');
-    assert.equal(readyDisk.chineseStatus, 'ready');
-
-    const resClose = await handleToggleModule(fakeEvent, 'chinese', false, { asarPath: targetAsarBootZh });
-    assert.equal(resClose.ok, true);
-    assert.equal(resClose.status, 'config_toggled', '必须命中 config_toggled 结果类型');
-    assert.equal(resClose.restartRequired, true, '必须提示需重启客户端生效');
-    const cfgClosed = loadModulesConfig();
-    assert.equal(cfgClosed.modules.chinese.enabled, false, '配置已正确更新为关闭');
-
-    const resReOpen = await handleToggleModule(fakeEvent, 'chinese', true, { asarPath: targetAsarBootZh });
-    assert.equal(resReOpen.ok, true);
-    assert.equal(resReOpen.status, 'config_toggled');
-    assert.equal(resReOpen.restartRequired, false, '切回与启动态一致后不得再误报需要重启');
-    const cfgReOpen = loadModulesConfig();
-    assert.equal(cfgReOpen.modules.chinese.enabled, true, '配置已正确更新为开启');
+    assert.equal(firstEnable.ok, false);
+    assert.equal(firstEnable.status, 'install_failed');
+    assert.equal(firstEnable.disk.chineseReady, false);
 
     const brokenDictStaging = path.join(tmpDir, 'mock-broken-dict');
     fs.mkdirSync(path.join(brokenDictStaging, 'dist'), { recursive: true });
@@ -1981,7 +1948,7 @@ test('专项复核 15：真实 Electron/ASAR 模块加载环境验证：运行�
     const diskFromNode = inspectDiskModules(targetAsar);
     assert.equal(process.noAsar, beforeNodeNoAsar, 'Node 环境下 inspectDiskModules 不得篡改 process.noAsar');
     assert.equal(diskFromNode.found, true);
-    assert.equal(diskFromNode.chinese, true);
+    assert.equal(diskFromNode.chinese, false);
     assert.equal(diskFromNode.proxy, true);
 
     const electronCandidates = [
@@ -2015,8 +1982,8 @@ const disk = inspectDiskModules(testAsar);
 assert.equal(disk.found, true);
 assert.equal(disk.meter, true);
 assert.equal(disk.meterReady, true, 'Electron ASAR 内运行不得误报 disk.meterReady = false');
-assert.equal(disk.chinese, true);
-assert.equal(disk.chineseReady, true);
+assert.equal(disk.chinese, false);
+assert.equal(disk.chineseReady, false);
 assert.equal(disk.proxy, true);
 assert.equal(disk.proxyReady, true);
 assert.equal(process.noAsar, undefined, '调用 inspectDiskModules 后 process.noAsar 必须依然为 undefined');
@@ -2064,12 +2031,12 @@ test('专项复核 16：Electron original-fs 回退、ASAR 路径分隔符统一
     const nodeDisk = inspectDiskModules(targetAsar);
     assert.equal(nodeDisk.found, true);
     assert.equal(nodeDisk.meterReady, true);
-    assert.equal(nodeDisk.chineseReady, true);
+    assert.equal(nodeDisk.chineseReady, false);
 
     const winSlashDisk = inspectDiskModules(targetAsar, {
       _builtinAsar: {
         extractFile: (p, rel) => require('../lib/asar-engine').builtinAsar.extractFile(p, rel),
-        listPackage: () => ['dist\\meter-main.js', 'dist\\meter-core.js', 'dist\\i18n\\zh-CN.json']
+        listPackage: () => ['dist\\meter-main.js', 'dist\\meter-core.js', 'dist\\i18n\\panel-locales-packed.json']
       }
     });
     assert.equal(winSlashDisk.meterReady, true, 'Windows 反斜杠与无前导斜杠清单不得导致 meterReady 误报 false');
@@ -2123,7 +2090,7 @@ test('专项复核 16：Electron original-fs 回退、ASAR 路径分隔符统一
       assert.equal(originalFsCalled, true, 'Electron 环境下必须通过 original-fs 读取 ASAR');
       assert.equal(eDisk.found, true);
       assert.equal(eDisk.meterReady, true, 'Electron 模拟下 disk.meterReady 必须为 true');
-      assert.equal(eDisk.chineseReady, true);
+      assert.equal(eDisk.chineseReady, false);
     } finally {
       Module._load = origLoad;
       if (prevElectronVer === undefined) delete process.versions.electron;

@@ -761,22 +761,18 @@ test('4. 代理参数一致性（无端口默认端口 & bypassList 清空持久
   }
 });
 
-test('5. 汉化切回一致状态不误报重启、live-host 缺 meter 错误正确提示、品牌 hidden->english/translated 热恢复与停扫', async () => {
+test('5. live-host 缺 meter 错误正确提示与关闭未注入模块安全返回', async () => {
   const sb = makeTempSandbox('ag-v085-i18n-');
   try {
     await withIsolatedEnv(sb, async () => {
       const hostDir = path.join(sb.root, 'host');
       fs.mkdirSync(hostDir, { recursive: true });
       const targetAsar = await createHostAsarFixture(hostDir);
-      await install({ path: targetAsar, modules: { chinese: { enabled: true } } });
+      await install({ path: targetAsar, modules: { meter: { enabled: true } } });
 
       const fakeEvent = { senderFrame: { url: 'https://127.0.0.1:42000/index.html' }, sender: { getURL: () => 'https://127.0.0.1:42000/index.html' } };
       const offRes = await handleToggleModule(fakeEvent, 'chinese', false, { language: 'en', asarPath: targetAsar });
       assert.equal(offRes.ok, true);
-      assert.equal(offRes.restartRequired, true);
-      const backOnRes = await handleToggleModule(fakeEvent, 'chinese', true, { language: 'zh-CN', asarPath: targetAsar });
-      assert.equal(backOnRes.ok, true);
-      assert.equal(backOnRes.restartRequired, false, '切回启动快照一致状态后 restartRequired 必须为 false');
 
       const cleanHostDir = path.join(sb.root, 'clean-host');
       fs.mkdirSync(cleanHostDir, { recursive: true });
@@ -814,99 +810,9 @@ test('5. 汉化切回一致状态不误报重启、live-host 缺 meter 错误正
 
         const offLive = await postJson('/toggle-module', { name: 'chinese', enable: false, opts: { language: 'en', asarPath: targetAsar } });
         assert.equal(offLive.ok, true);
-        assert.equal(offLive.restartRequired, true);
-        const onLive = await postJson('/toggle-module', { name: 'chinese', enable: true, opts: { language: 'zh-CN', asarPath: targetAsar } });
-        assert.equal(onLive.ok, true);
-        assert.equal(onLive.restartRequired, false);
       } finally {
         srv.close();
       }
-
-      const parentEl = {
-        nodeType: 1,
-        tagName: 'DIV',
-        attributes: { 'data-testid': 'title-menu-bar-item' },
-        style: {},
-        nextSibling: null,
-        getAttribute(k) { return this.attributes[k] || null; },
-        setAttribute(k, v) { this.attributes[k] = String(v); },
-        hasAttribute(k) { return Object.hasOwn(this.attributes, k); },
-        closest(sel) { return sel.includes('title-menu-bar-item') ? this : null; },
-        matches() { return false; }
-      };
-      const brandNode = {
-        nodeType: 3,
-        nodeValue: 'Antigravity',
-        parentElement: parentEl,
-        parentNode: parentEl,
-        previousSibling: null,
-        nextSibling: null
-      };
-      parentEl.firstChild = brandNode;
-      parentEl.childNodes = [brandNode];
-
-      const docMock = {
-        body: {
-          nodeType: 1,
-          tagName: 'BODY',
-          parentElement: null,
-          firstChild: parentEl,
-          childNodes: [parentEl],
-          hasAttribute: () => false,
-          getAttribute: () => null,
-          matches: () => false,
-          closest: () => null
-        },
-        documentElement: null,
-        getElementById: () => null,
-        createTreeWalker(rootNode) {
-          const stack = [];
-          function collectTexts(n) {
-            if (n.nodeType === 3) stack.push(n);
-            else if (n.childNodes) for (const c of n.childNodes) collectTexts(c);
-          }
-          collectTexts(rootNode);
-          let idx = -1;
-          return { nextNode: () => (++idx < stack.length ? stack[idx] : null) };
-        }
-      };
-      docMock.documentElement = docMock.body;
-
-      let intervalCb = null;
-      let idleCallCount = 0;
-      const winMock = {
-        __AGY_I18N_CONFIG__: { enabled: false, language: 'en', brandTitle: 'hidden' },
-        __AGY_I18N_DATA__: { exact: {}, regex: [] },
-        document: docMock,
-        NodeFilter: { SHOW_TEXT: 4, SHOW_ELEMENT: 1 },
-        requestIdleCallback(fn) { idleCallCount++; fn(); },
-        setInterval(fn) { intervalCb = fn; return 1; },
-        setTimeout(fn) { fn(); return 1; },
-        clearTimeout() {},
-        location: { href: 'vscode-file://vscode-app/index.html' }
-      };
-      winMock.window = winMock;
-      winMock.globalThis = winMock;
-      const runtimeSrc = fs.readFileSync(path.join(ROOT_DIR, 'i18n', 'i18n-runtime.js'), 'utf8');
-      vm.runInNewContext(runtimeSrc, winMock);
-
-      assert.equal(brandNode.nodeValue, '');
-      assert.equal(brandNode._agyHiddenOrigBrand, 'Antigravity');
-
-      winMock.__AGY_I18N_CONFIG__.brandTitle = 'english';
-      winMock.__AGY_RUN_FULL_SCAN__();
-      assert.equal(brandNode.nodeValue, 'Antigravity', 'hidden -> english 必须恢复为 Antigravity');
-
-      const beforeIdleCheck = idleCallCount;
-      if (intervalCb) intervalCb();
-      assert.equal(idleCallCount, beforeIdleCheck, '未启用汉化且英文品牌时不该继续触发全树空闲扫描');
-
-      winMock.__AGY_I18N_CONFIG__.brandTitle = 'hidden';
-      winMock.__AGY_RUN_FULL_SCAN__();
-      assert.equal(brandNode.nodeValue, '');
-      winMock.__AGY_I18N_CONFIG__.brandTitle = 'translated';
-      winMock.__AGY_RUN_FULL_SCAN__();
-      assert.equal(brandNode.nodeValue, '反重力', 'hidden -> translated 必须恢复为 反重力');
     });
   } finally {
     try { fs.rmSync(sb.root, { recursive: true, force: true }); } catch {}
@@ -1111,27 +1017,18 @@ test('8. PR #40 补充: builtinAsar.createPackage 与测试 ASAR 路径透传至
       await builtinAsar.createPackage(extB, asarB);
       assert.ok(fs.existsSync(asarA) && fs.existsSync(asarB));
 
-      await install({ path: asarA, modules: { chinese: { enabled: true } } });
-      const { loadModulesConfig, saveModulesConfig } = require('../lib/modules-config');
-      const initCfg = loadModulesConfig();
-      initCfg.modules.chinese.enabled = true;
-      initCfg.modules.chinese.language = 'zh-CN';
-      saveModulesConfig(initCfg);
+      await install({ path: asarA, modules: { meter: { enabled: true }, proxy: { enabled: true } } });
       const fakeEvent = { senderFrame: { url: 'https://127.0.0.1:12345/' } };
 
       const statusA = await handleModulesStatus(fakeEvent, asarA);
       assert.equal(statusA.ok, true);
-      assert.equal(statusA.disk.chineseReady, true);
-      assert.equal(statusA.runtime.chineseActive, true, '显式 asarA 具备汉化组件时启动快照与运行时应为激活');
+      assert.equal(statusA.disk.meterReady, true);
+      assert.equal(statusA.disk.proxyReady, true);
 
       const statusB = await handleModulesStatus(fakeEvent, asarB);
       assert.equal(statusB.ok, true);
-      assert.equal(statusB.disk.chineseReady, false);
-      assert.equal(statusB.runtime.chineseActive, false, '未注入的 asarB 不得串用 asarA 的启动汉化快照缓存');
-
-      const stToggleA = await handleToggleModule(fakeEvent, 'chinese', true, { asarPath: asarA, language: 'zh-CN' });
-      assert.equal(stToggleA.ok, true);
-      assert.equal(stToggleA.runtime.chineseActive, true);
+      assert.equal(statusB.disk.meterReady, false);
+      assert.equal(statusB.disk.proxyReady, false);
 
       const toggleFailB = await handleToggleModule(fakeEvent, 'chinese', true, { asarPath: asarB, language: 'zh-CN' });
       assert.equal(toggleFailB.ok, false);

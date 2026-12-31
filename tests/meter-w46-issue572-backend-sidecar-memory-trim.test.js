@@ -66,33 +66,6 @@ function makeUuidForIndex(idx, groupPrefix = '46000000') {
   return `${groupPrefix}-aaaa-4aaa-8aaa-${String(idx).padStart(12, '0')}`;
 }
 
-function writeMinimalI18nAssets(rootDir, extraWord = 'Workspace') {
-  const i18nDir = path.join(rootDir, 'i18n');
-  fs.mkdirSync(i18nDir, { recursive: true });
-  const dictPath = path.join(i18nDir, 'zh-CN.json');
-  const runtimePath = path.join(i18nDir, 'i18n-runtime.js');
-  const dictObj = {
-    exact: {
-      Settings: '设置',
-      [extraWord]: '工作区',
-      MemoryPayload: 'M'.repeat(4096)
-    }
-  };
-  const runtimeCode = [
-    '(function () {',
-    '  var g = typeof window !== "undefined" ? window : globalThis;',
-    '  g.__AGY_I18N_INITIALIZED__ = true;',
-    '  g.__AGY_I18N_HOT_UPDATE__ = function (_d, cfg) { if (cfg) g.__AGY_I18N_CONFIG__ = cfg; };',
-    '})();'
-  ].join('\n');
-  fs.writeFileSync(dictPath, JSON.stringify(dictObj), 'utf8');
-  fs.writeFileSync(runtimePath, runtimeCode, 'utf8');
-  const pastSec = (Date.now() - 5000) / 1000;
-  fs.utimesSync(dictPath, pastSec, pastSec);
-  fs.utimesSync(runtimePath, pastSec, pastSec);
-  return { dictPath, runtimePath };
-}
-
 function scanJsOrdinaryComments(rawCode) {
   let code = String(rawCode || '');
   let line = 1;
@@ -486,74 +459,15 @@ test('Issue #572 (2): meter-main 对 >256KB 大源码文件短周期瞬态复用
   }
 });
 
-test('Issue #572 (3): live-i18n 的 trimRuntimeI18nCaches 与空闲定时器自动清空大字符串且后续无缝按需重读磁盘', async (t) => {
+test('Issue #572 (3): live-i18n 的 trimRuntimeI18nCaches 与统计契约保持零残留', () => {
   liveI18n.clearRuntimeI18nCacheForTest();
-  const root = makeIsolatedTempDir('ag-w46-572-live-i18n-');
-  t.after(() => {
-    liveI18n.clearRuntimeI18nCacheForTest();
-    fs.rmSync(root, { recursive: true, force: true });
-  });
-
   assert.equal(liveI18n.RUNTIME_I18N_IDLE_RELEASE_MS, 30000);
-  writeMinimalI18nAssets(root, 'Terminal');
-  const chineseConfig = { enabled: true, language: 'zh-CN', brandTitle: 'chinese', shouldInject: true };
-
-  const b1 = liveI18n.buildRuntimeI18nBundle({ rootDir: root, chineseConfig });
-  assert.ok(b1 && typeof b1.code === 'string' && b1.code.length > 4096);
-  const st1 = liveI18n.getRuntimeI18nCacheStats();
-  assert.equal(st1.assetCacheSize, 1);
-  assert.equal(st1.bundleCacheSize, 1);
-  assert.equal(st1.assetReads, 1);
-  assert.equal(st1.bundleMisses, 1);
-  assert.equal(st1.bundleHits, 0);
-  assert.equal(st1.hasIdleReleaseTimer, true);
-
-  const b2 = liveI18n.buildRuntimeI18nBundle({ rootDir: root, chineseConfig });
-  assert.equal(b2, b1);
-  const st2 = liveI18n.getRuntimeI18nCacheStats();
-  assert.equal(st2.bundleHits, 1);
-  assert.equal(st2.assetStatHits, 1);
-
   const released = liveI18n.trimRuntimeI18nCaches();
-  assert.equal(released, 2);
-  const stAfterManualTrim = liveI18n.getRuntimeI18nCacheStats();
-  assert.equal(stAfterManualTrim.assetCacheSize, 0);
-  assert.equal(stAfterManualTrim.bundleCacheSize, 0);
-  assert.equal(stAfterManualTrim.hasIdleReleaseTimer, false);
-  assert.equal(stAfterManualTrim.assetReads, 1);
-  assert.equal(stAfterManualTrim.bundleHits, 1);
-  assert.equal(stAfterManualTrim.bundleMisses, 1);
-
-  const b3 = liveI18n.buildRuntimeI18nBundle({
-    rootDir: root,
-    chineseConfig,
-    idleReleaseMs: 45
-  });
-  assert.equal(b3.buildHash, b1.buildHash);
-  assert.equal(b3.code, b1.code);
-  const st3 = liveI18n.getRuntimeI18nCacheStats();
-  assert.equal(st3.assetCacheSize, 1);
-  assert.equal(st3.bundleCacheSize, 1);
-  assert.equal(st3.assetReads, 2);
-  assert.equal(st3.bundleMisses, 2);
-  assert.equal(st3.bundleHits, 1);
-
-  await new Promise((resolve) => setTimeout(resolve, 110));
-
-  const stAfterIdle = liveI18n.getRuntimeI18nCacheStats();
-  assert.equal(stAfterIdle.assetCacheSize, 0);
-  assert.equal(stAfterIdle.bundleCacheSize, 0);
-  assert.equal(stAfterIdle.hasIdleReleaseTimer, false);
-  assert.equal(stAfterIdle.assetReads, 2);
-  assert.equal(stAfterIdle.bundleMisses, 2);
-
-  const b4 = liveI18n.buildRuntimeI18nBundle({ rootDir: root, chineseConfig });
-  assert.equal(b4.buildHash, b1.buildHash);
-  const st4 = liveI18n.getRuntimeI18nCacheStats();
-  assert.equal(st4.assetCacheSize, 1);
-  assert.equal(st4.bundleCacheSize, 1);
-  assert.equal(st4.assetReads, 3);
-  assert.equal(st4.bundleMisses, 3);
+  assert.equal(released, 0);
+  const st = liveI18n.getRuntimeI18nCacheStats();
+  assert.equal(st.assetCacheSize, 0);
+  assert.equal(st.bundleCacheSize, 0);
+  assert.equal(st.hasIdleReleaseTimer, false);
 });
 
 test('Issue #572 (4): 收紧重型缓存上限且 trimCollectorIdleMemory 在常规/轻量/激进模式下驱逐陈旧缓存并保护 activeCascadeId', async (t) => {
@@ -767,11 +681,9 @@ test('Issue #572 (5): sidecars/panel/main.mjs 空闲周期主动清理过期 sin
   const agDir = path.join(root, 'ag');
   const agCliDir = path.join(root, 'ag-cli');
   const stateDir = path.join(root, 'state');
-  const i18nRoot = path.join(root, 'i18n-assets');
   fs.mkdirSync(agDir, { recursive: true });
   fs.mkdirSync(agCliDir, { recursive: true });
   fs.mkdirSync(stateDir, { recursive: true });
-  writeMinimalI18nAssets(i18nRoot, 'Explorer');
 
   let rt = null;
   t.after(async () => {
@@ -797,13 +709,8 @@ test('Issue #572 (5): sidecars/panel/main.mjs 空闲周期主动清理过期 sin
   await collector.collectSessionTimelineAsync(activeCid, tlOpts);
   await collector.collectSessionTimelineAsync(staleCid, tlOpts);
 
-  liveI18n.buildRuntimeI18nBundle({
-    rootDir: i18nRoot,
-    chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'chinese', shouldInject: true }
-  });
   meterMain.getMeterSource();
 
-  assert.ok(liveI18n.getRuntimeI18nCacheStats().bundleCacheSize >= 1);
   assert.ok(meterMain.getMeterSourceCacheStatsForTest().largeEntryCount >= 1);
 
   const mockEmbeddedHost = {

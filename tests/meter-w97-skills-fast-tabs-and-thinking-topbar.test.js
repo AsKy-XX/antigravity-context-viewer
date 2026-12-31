@@ -14,7 +14,6 @@ const { spawn } = require('node:child_process');
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SKILLS_UI_PATH = path.join(REPO_ROOT, 'src', 'renderer', 'skills-manager-ui.js');
 const DYNAMIC_BG_PATH = path.join(REPO_ROOT, 'src', 'renderer', 'dynamic-bg.js');
-const I18N_RUNTIME_PATH = path.join(REPO_ROOT, 'i18n', 'i18n-runtime.js');
 const THEME_CHECK_SCRIPT = path.join(REPO_ROOT, 'scripts', 'check-ui-theme-tokens.js');
 const { auditUiThemeTokens } = require(THEME_CHECK_SCRIPT);
 
@@ -312,7 +311,6 @@ test(
       await browser.close();
     });
 
-    await browser.evaluate(fs.readFileSync(I18N_RUNTIME_PATH, 'utf8'));
     await browser.evaluate(fs.readFileSync(SKILLS_UI_PATH, 'utf8'));
 
     const metrics = await browser.evaluate(`(async () => {

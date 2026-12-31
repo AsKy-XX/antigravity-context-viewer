@@ -295,17 +295,6 @@ test('3. GEMINI.md 源头中文步骤规则标记块读写、共存与移除（�
   }
 });
 
-test('4. src/i18n/i18n-runtime.js 兼容 2.41.1 作用域并跳过 [data-ag-ws-i18n] 节点', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'src', 'i18n', 'i18n-runtime.js'), 'utf8');
-  const mirror = fs.readFileSync(path.join(ROOT, 'i18n', 'i18n-runtime.js'), 'utf8');
-  assert.equal(src, mirror, 'src/i18n/i18n-runtime.js 与 i18n/i18n-runtime.js 必须完全一致');
-  assert.equal(src.includes('agent-response'), true);
-  assert.equal(src.includes('assistant-message'), true);
-  assert.equal(src.includes('worked-for-collapsible'), true);
-  assert.equal(src.includes('data-bubble-side'), true);
-  assert.equal(src.includes('data-ag-ws-i18n'), true);
-});
-
 const RAW_SAMPLE_PAIRS = [
   [
     "First, let's check launcher.log around 21:06:25 and inspect whether LARP_DISABLE_CACHE resolves the clothing flicker in vodka.exe.",

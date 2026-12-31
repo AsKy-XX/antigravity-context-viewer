@@ -50,9 +50,6 @@ function extractUnexpectedChinese(text, allowedSnippets = []) {
 
 function buildI18nAcceptanceHtml(verifyMod, { width, height }) {
   const baseHtml = verifyMod.createAntigravityHostFixtureHtml({ width, height });
-  const zhDictPath = path.join(__dirname, '..', 'i18n', 'zh-CN.json');
-  const runtimePath = path.join(__dirname, '..', 'i18n', 'i18n-runtime.js');
-  const rawDict = JSON.parse(fs.readFileSync(zhDictPath, 'utf8'));
   const extraExact = {
     'Context Details': '上下文详情',
     'Last 7 Days': '最近 7 天',
@@ -73,11 +70,6 @@ function buildI18nAcceptanceHtml(verifyMod, { width, height }) {
     'Trace': '追踪',
     'Context': '上下文'
   };
-  const mergedDict = {
-    ...rawDict,
-    exact: { ...(rawDict.exact || {}), ...extraExact }
-  };
-  const runtimeCode = fs.readFileSync(runtimePath, 'utf8');
 
   const patchScript = `
   <script>
@@ -216,13 +208,21 @@ function buildI18nAcceptanceHtml(verifyMod, { width, height }) {
         return data;
       };
     }
-    // 激活生产级宿主中文汉化引擎
-    window.__AGY_I18N_CONFIG__ = { enabled: true, language: 'zh-CN', brandTitle: 'english' };
-    window.__AGY_I18N_DATA__ = ${JSON.stringify(mergedDict)};
+    document.documentElement.setAttribute('lang', 'zh-CN');
+    document.documentElement.setAttribute('data-ag-native-i18n', 'zh-CN');
+    const hostMap = ${JSON.stringify(extraExact)};
+    const walkHost = (root) => {
+      const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = tw.nextNode())) {
+        const p = n.parentElement;
+        if (!p || p.closest('#ag-context-meter, [data-ag-plugin-owned], script, style')) continue;
+        const k = String(n.nodeValue || '').trim();
+        if (Object.hasOwn(hostMap, k)) n.nodeValue = hostMap[k];
+      }
+    };
+    if (document.body) walkHost(document.body);
   })();
-  </script>
-  <script>
-  ${runtimeCode}
   </script>`;
   return baseHtml.replace('</body>', `${patchScript}\n</body>`);
 }
@@ -622,7 +622,8 @@ test('第四项真 Chromium 验收：宿主开启中文汉化时插件切 Englis
 
     const expectedLangs = [
       'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'pt-BR', 'it',
-      'ru', 'uk', 'ar', 'hi', 'id', 'vi', 'th', 'tr', 'nl', 'pl', 'nb-NO'
+      'ru', 'uk', 'ar', 'hi', 'id', 'vi', 'th', 'tr', 'nl', 'pl', 'nb-NO',
+      'es-419', 'bn', 'cs', 'fi', 'fil', 'kk', 'ms', 'ro', 'si', 'sv', 'uz'
     ];
     const picker = await cdp.evaluate(`(async () => {
       const tick = (ms = 60) => new Promise(r => setTimeout(r, ms));

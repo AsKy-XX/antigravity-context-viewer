@@ -31,16 +31,11 @@ const WHITELIST_JS_FILES = [
   'lib/meter-main.js',
   'lib/live-host.js',
   'lib/live-i18n.js',
-  'i18n/i18n-runtime.js',
-  'src/i18n/i18n-runtime.js',
   'sidecars/panel/main.mjs',
   'lib/meter-rehydrate.js',
   'tests/meter-w56-modules-config-atomic-merge.test.js',
-  'tests/meter-w56-live-i18n-restore-and-race.test.js',
   'tests/meter-w56-rehydrate-hook-array-coexistence.test.js',
-  'tests/meter-sidecar-runtime-i18n-recovery.test.js',
-  'tests/meter-rehydrate.test.js',
-  'tests/meter-cdp-runtime-i18n.test.js'
+  'tests/meter-rehydrate.test.js'
 ];
 
 function scanJsOrdinaryComments(code) {
@@ -655,14 +650,7 @@ test('W56-2 修复1C: 主进程 IPC 与 live-host HTTP 全子模块写入路由�
   }
 });
 
-test('W56-2 硬门禁: 11 个白名单文件词法级 0 普通注释与双份 i18n-runtime SHA-256 100% 一致', () => {
-  const bufA = fs.readFileSync(path.join(ROOT_DIR, 'i18n', 'i18n-runtime.js'));
-  const bufB = fs.readFileSync(path.join(ROOT_DIR, 'src', 'i18n', 'i18n-runtime.js'));
-  const shaA = crypto.createHash('sha256').update(bufA).digest('hex');
-  const shaB = crypto.createHash('sha256').update(bufB).digest('hex');
-  assert.equal(shaA, shaB, 'i18n/i18n-runtime.js 与 src/i18n/i18n-runtime.js SHA-256 必须完全一致');
-  assert.equal(Buffer.compare(bufA, bufB), 0);
-
+test('W56-2 硬门禁: 白名单文件词法级 0 普通注释', () => {
   for (const rel of WHITELIST_JS_FILES) {
     const abs = path.join(ROOT_DIR, rel);
     assert.equal(fs.existsSync(abs), true, `missing whitelist file: ${rel}`);

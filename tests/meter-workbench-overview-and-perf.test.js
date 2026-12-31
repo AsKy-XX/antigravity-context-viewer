@@ -18,7 +18,6 @@ const TEMPLATE_PATH = path.join(ROOT, 'src', 'renderer', 'template.html');
 const CORE_PATH = path.join(ROOT, 'lib', 'meter-core.js');
 const I18N_PATH = path.join(ROOT, 'src', 'renderer', 'i18n.js');
 const TRI_PATH = path.join(ROOT, 'src', 'renderer', 'theme-tri-switch.js');
-const ZH_DICT_PATH = path.join(ROOT, 'src', 'i18n', 'zh-CN.json');
 
 function loadFspModule() {
   const src = fs.readFileSync(FSP_PATH, 'utf8');
@@ -214,7 +213,8 @@ async function launchFspBrowserFixture(t, viewport = { width: 1440, height: 860 
   const templateSrc = fs.readFileSync(TEMPLATE_PATH, 'utf8');
   const stylesSrc = fs.readFileSync(STYLES_PATH, 'utf8');
   const triSrc = fs.readFileSync(TRI_PATH, 'utf8');
-  const zhDict = JSON.parse(fs.readFileSync(ZH_DICT_PATH, 'utf8'));
+  const packedLocales = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'panel-locales-packed.json'), 'utf8'));
+  const zhDict = packedLocales['zh-CN'] || {};
   const i18nSrc = fs.readFileSync(I18N_PATH, 'utf8')
     .replace('/* @INSERT_PANEL_LOCALES */ {}', JSON.stringify({ 'zh-CN': zhDict }));
   const coreSrc = fs.readFileSync(CORE_PATH, 'utf8');

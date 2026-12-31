@@ -1,46 +1,6 @@
 # 第三方开源许可与致谢声明 (Third-Party Notices)
 
-## 1. Antigravity-Chinese-Localization（Antigravity 客户端界面汉化）
-
-Antigravity 界面汉化基于 Antigravity-Chinese-Localization，感谢 aabbWei 与 antigravity-cn-community 贡献者。
-
-- **上游仓库**：<https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization>
-- **采用版本**：基于 Release `v2.34.0`（2026-11-21 发布）增量合并至 Release `v2.39.0`（2026-12-08 发布；以下登记当前采用组件及 SHA-256 哈希）
-- **采用组件与 SHA-256**：
-  - `src/dictionary.js`（增量合并上游 `v2.39.0` 新增词条并保留既有定制与 `v2.34.0`~`v2.38.0` 词条，上游文件 SHA-256：`40cb5e9fd8741b283312515d36a05e38e3798f35f49b5a07f0f248fe615cac4c`）
-  - `src/dom-translator.js`（参考 DOM 物理隔离规则、Issue #68 权限审批动态规则、Orchestrator / `Extra High` 修复、Side Question、分屏、`v2.34.0`~`v2.39.0` 5 小时滚动限额与防误译保护，上游文件 SHA-256：`16bd6ebd9abc5048b161bfa923258aeb8609b628b536d769af2f5aad1dbc3811`）
-  - `LICENSE`（上游文件 SHA-256：`2f667ef94b55589c70d814289ce24327200f3d56cbb31ef35b4dac64ba0addb1`）
-
-### 完整 MIT 许可证原文
-
-```text
-MIT License
-
-Copyright (c) 2026 aabbWei
-Copyright (c) 2026 antigravity-cn-community contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## 2. 上游协议参考与授权声明
+## 1. 上游协议参考与授权声明
 
 1. **vscode-antigravity-cockpit**
    - 仓库：<https://github.com/jlcodes99/vscode-antigravity-cockpit>
@@ -60,7 +20,7 @@ SOFTWARE.
 
 ---
 
-## 3. 技术方案参考、外部费率目录与社区致谢
+## 2. 技术方案参考、外部费率目录与社区致谢
 
 1. **Linux.do @23375**
    - 用途：`meter-context-unlock.js` 中对客户端二进制上下文长度调整的技术分析思路参考
@@ -80,7 +40,7 @@ SOFTWARE.
 
 ---
 
-## 4. 本轮与近期 PR / Issue 社区贡献采用明细（按 GitHub 账号去重）
+## 3. 本轮与近期 PR / Issue 社区贡献采用明细（按 GitHub 账号去重）
 
 | GitHub 账号 | 关联 PR / Issue | 参考提交 (HEAD) | 本仓库采用范围与代码归属 |
 | :--- | :--- | :--- | :--- |

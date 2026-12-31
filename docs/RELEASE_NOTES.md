@@ -1,36 +1,44 @@
-# v1.2.40
+# v1.2.41
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.40_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.40_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.40_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.40.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.41_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.41_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.41_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.41.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复设置分类导航悬停底块从顶部掉落的视觉抖动 (`#161`, 感谢 `@HXHXXYXH`)**. 修复指针跨越左侧分类项 `2px` 间隙时误将 `.ag-seg-hover-pill` 归零重置回顶部 `(0, 0)` 的问题, 首次移入目标项时直接原地淡入, 相邻分类项上下移动时保持平滑跟随过渡.
-- **修复开启免 TUN 代理后点击插件内「立即重启客户端」未能自动加载插件 (`#161`, 感谢 `@HXHXXYXH`)**. Sidecar 触发应用内重启返回前立即释放旧 `.sidecar-lease.json` 租约并在响应发出后平滑退场, 清理重启子进程残留的旧宿主 `ANTIGRAVITY_*` 环境变量, 同时在主进程 `handleRestartHost` 中实时同步最新免 TUN 代理启动参数与环境变量, 无需手动完全退出重开即可正常挂载插件, 继续优化.
+- **精简旧版宿主界面汉化词典与运行时注入链路**. 鉴于官方桌面客户端现已内置原生简体中文界面支持, 移除冗余宿主界面汉化词典资产与运行时 DOM/CDP 翻译注入逻辑, 同步精简第三方许可声明并减小安装包体积, 插件自身内置 32 语种面板保持不变, 继续优化.
 </details>
 
-<details id="v1240-en">
+<details id="v1241-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.40_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.40_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.40_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.40.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.41_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.41_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.41_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.41.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fix Settings Category Hover Highlight Dropping From Top (`#161`, thanks `@HXHXXYXH`)**. Preserved `.ag-seg-hover-pill` coordinates across `2px` button gaps instead of snapping back to `(0, 0)`, snapping in place with opacity fade on cold entry and gliding smoothly between adjacent items.
-- **Fix Plugin Failing to Load After Enabling Tun-Free Proxy & Clicking In-App Restart (`#161`, thanks `@HXHXXYXH`)**. Released stale `.sidecar-lease.json` immediately and retired the outgoing sidecar cleanly when triggering host relaunch, stripped inherited `ANTIGRAVITY_*` sidecar environment keys across relaunch workers, and synced active proxy flags and environment variables in `handleRestartHost` so the plugin mounts reliably on restart without requiring a full manual quit, with continued optimizations.
+- **Remove Obsolete Host-UI Localization Assets & Runtime Injection Hooks**. Since the official desktop client now ships native Simplified Chinese UI support, removed redundant bundled host localization assets and runtime DOM/CDP translation hooks alongside outdated third-party notice entries to slim release packages while preserving the plugin's built-in 32-language UI, with continued optimizations.
 </details>
+
+## v1.2.41 (2026-12-31)
+
+### 中文说明
+
+- 精简旧版宿主界面汉化词典与运行时注入链路. 鉴于官方桌面客户端现已内置原生简体中文界面支持, 移除冗余宿主界面汉化词典资产与运行时 DOM/CDP 翻译注入逻辑, 同步精简第三方许可声明并减小安装包体积, 插件自身内置 32 语种面板保持不变, 继续优化.
+
+### English
+
+- Remove obsolete host-UI localization assets and runtime injection hooks. Since the official desktop client now ships native Simplified Chinese UI support, removed redundant bundled host localization assets and runtime DOM/CDP translation hooks alongside outdated third-party notice entries to slim release packages while preserving the plugin's built-in 32-language UI, with continued optimizations.
 
 ## v1.2.40 (2026-12-31)
 

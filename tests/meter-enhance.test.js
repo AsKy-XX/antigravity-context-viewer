@@ -155,44 +155,6 @@ test('客户端语言与品牌选项默认不暗中启用，支持三态品牌�
   assert.equal(modulesCfg.normalizeBrandTitle('hidden'), 'hidden');
   assert.equal(modulesCfg.normalizeBrandTitle('translated'), 'translated');
   assert.equal(modulesCfg.normalizeBrandTitle('unknown-val'), 'english');
-
-  const runtimeCode = fs.readFileSync(path.join(__dirname, '..', 'i18n', 'i18n-runtime.js'), 'utf8');
-  const testBrandMode = (mode, rawTitle) => {
-    const textNode = { nodeType: 3, nodeValue: rawTitle };
-    const parentEl = {
-      nodeType: 1,
-      tagName: 'DIV',
-      className: 'window-title',
-      attributes: [],
-      firstChild: textNode,
-      childNodes: [textNode],
-      closest: (sel) => String(sel || '').includes('.window-title'),
-      hasAttribute: () => false,
-      getAttribute: () => null,
-      setAttribute: () => {}
-    };
-    textNode.parentElement = parentEl;
-    textNode.parentNode = parentEl;
-    const sandbox = {
-      __AGY_I18N_CONFIG__: { enabled: true, language: 'zh-CN', brandTitle: mode },
-      __AGY_I18N_DICT__: { exact: { Settings: '设置' }, patterns: [] },
-      window: null,
-      document: { addEventListener: () => {} },
-      setTimeout,
-      clearTimeout
-    };
-    sandbox.window = sandbox;
-    vm.runInNewContext(runtimeCode, sandbox);
-    sandbox.__AGY_CREATE_ENGINE__(sandbox.__AGY_I18N_DICT__);
-    sandbox.__AGY_TRANSLATE_EL__(parentEl);
-    return textNode.nodeValue;
-  };
-
-  assert.equal(testBrandMode('english', 'Antigravity'), 'Antigravity');
-  assert.equal(testBrandMode('hidden', 'Antigravity'), '');
-  assert.equal(testBrandMode('translated', 'Antigravity'), '反重力');
-  assert.equal(testBrandMode('hidden', 'Workspace - Antigravity'), 'Workspace - Antigravity');
-  assert.equal(testBrandMode('translated', 'Workspace - Antigravity'), 'Workspace - Antigravity');
 });
 
 test('安全隔离回归：测试下缺失 targets 或误传单数字段时绝对禁止探测/写入真实客户端', () => {

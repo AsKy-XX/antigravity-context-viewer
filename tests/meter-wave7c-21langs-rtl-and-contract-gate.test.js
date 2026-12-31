@@ -792,6 +792,8 @@ test.describe('Group 5: 全仓安装器依赖模块导出契约与纯加载无�
     'session-lifecycle-service.js': ['createNativeConversationClientPool', 'createSessionLifecycleService', 'getDefaultSessionLifecycleService'],
     'meter-session-bookmarks.js': ['readSessionBookmarksStoreSync', 'writeSessionBookmarksStoreSync', 'dispatchSessionBookmarksAction', 'sanitizeBookmarksResponseForClient'],
     'meter-sidebar-decorations.js': ['readSidebarDecorationsStoreSync', 'writeSidebarDecorationsStoreSync', 'dispatchSidebarDecorationsAction', 'sanitizeDecorationsResponseForClient', 'deriveDecorationScopeKey', 'sanitizeDecorationSpec'],
+    'meter-sidebar-folders.js': ['resolveFoldersFilePath', 'resolveProjectsConfigDir', 'deriveScopeKey', 'dispatchSidebarFoldersAction'],
+    'meter-skills-manager.js': ['parseSkillMarkdown', 'listSkillsAndPlugins', 'setSkillVaultState', 'dispatchSkillsManagerAction'],
     'meter-session-search-index.js': ['normalizeTag', 'normalizeTagList', 'normalizeCascadeId'],
     'meter-annotations.js': ['listRequestAnnotations', 'upsertRequestAnnotation', 'deleteRequestAnnotation'],
     'meter-ledger-filter.js': ['normalizeLedgerFilter', 'matchesLedgerFilter', 'pickLedgerQueryRequest'],

@@ -135,13 +135,6 @@ test('32 语言词典完整性、无中文残留及客户端汉化跳过插件�
     }
   }
 
-  for (const rtRel of ['i18n/i18n-runtime.js', 'src/i18n/i18n-runtime.js']) {
-    const rtSrc = fs.readFileSync(path.join(ROOT, rtRel), 'utf8');
-    assert.match(rtSrc, /['"]composer-status-bar['"]/, `${rtRel} 必须保护 composer-status-bar`);
-    assert.match(rtSrc, /['"]ag-sidebar-quota-portal-host['"]/, `${rtRel} 必须保护 ag-sidebar-quota-portal-host`);
-    assert.match(rtSrc, /PLUGIN_OWNED_ID_PREFIX_RE/, `${rtRel} 必须包含插件 ID 前缀保护规则`);
-  }
-
   const tpl = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'template.html'), 'utf8');
   for (const reqKey of [
     'composer.card.cacheRw',

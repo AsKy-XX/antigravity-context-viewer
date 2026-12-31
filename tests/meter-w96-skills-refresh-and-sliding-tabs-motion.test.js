@@ -13,7 +13,6 @@ const { spawn, execFileSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SKILLS_UI_PATH = path.join(REPO_ROOT, 'src', 'renderer', 'skills-manager-ui.js');
-const I18N_RUNTIME_PATH = path.join(REPO_ROOT, 'i18n', 'i18n-runtime.js');
 const THIS_TEST_PATH = __filename;
 const THEME_CHECK_SCRIPT = path.join(REPO_ROOT, 'scripts', 'check-ui-theme-tokens.js');
 const skillsUiMod = require(SKILLS_UI_PATH);
@@ -494,7 +493,6 @@ test(
   { timeout: 45000 },
   async (t) => {
     const skillsSrc = fs.readFileSync(SKILLS_UI_PATH, 'utf8');
-    const i18nSrc = fs.readFileSync(I18N_RUNTIME_PATH, 'utf8');
     const browser = await launchHeadlessChromium();
     try {
       await browser.evaluate(`(() => {
@@ -525,7 +523,6 @@ test(
         return true;
       })()`);
 
-      await browser.evaluate(i18nSrc);
       await browser.evaluate(skillsSrc);
 
       const metrics = await browser.evaluate(`(async () => {

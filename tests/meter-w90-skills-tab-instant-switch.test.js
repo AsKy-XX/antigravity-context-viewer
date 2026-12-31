@@ -7,7 +7,6 @@ const { spawn, execFileSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SKILLS_UI_PATH = path.join(REPO_ROOT, 'src', 'renderer', 'skills-manager-ui.js');
-const I18N_RUNTIME_PATH = path.join(REPO_ROOT, 'i18n', 'i18n-runtime.js');
 const THIS_TEST_PATH = __filename;
 const THEME_CHECK_SCRIPT = path.join(REPO_ROOT, 'scripts', 'check-ui-theme-tokens.js');
 
@@ -251,7 +250,6 @@ async function launchHeadlessChromium() {
 test('W90-1: Zero-comment hygiene, Object.hasOwn, i18n fast-skip IDs/selectors, and UI theme token gate', () => {
   const skillsSrc = fs.readFileSync(SKILLS_UI_PATH, 'utf8');
   const testSrc = fs.readFileSync(THIS_TEST_PATH, 'utf8');
-  const i18nSrc = fs.readFileSync(I18N_RUNTIME_PATH, 'utf8');
 
   assert.deepEqual(
     findJsComments(skillsSrc),
@@ -293,27 +291,6 @@ test('W90-1: Zero-comment hygiene, Object.hasOwn, i18n fast-skip IDs/selectors, 
     'row CSS must include layout style paint containment'
   );
 
-  assert.ok(
-    i18nSrc.includes("'ag-skills-manager-page': 1"),
-    'i18n PROTECTED_ID_SET must include ag-skills-manager-page'
-  );
-  assert.ok(
-    i18nSrc.includes("'ag-skills-manager-modal': 1"),
-    'i18n PROTECTED_ID_SET must include ag-skills-manager-modal'
-  );
-  assert.ok(
-    i18nSrc.includes("'ag-sidebar-skills-btn': 1"),
-    'i18n PROTECTED_ID_SET must include ag-sidebar-skills-btn'
-  );
-  assert.ok(
-    i18nSrc.includes("'#ag-skills-manager-page'"),
-    'i18n PLUGIN_OWNED_SELECTORS must include #ag-skills-manager-page'
-  );
-  assert.ok(
-    i18nSrc.includes("'#ag-skills-manager-modal'"),
-    'i18n PLUGIN_OWNED_SELECTORS must include #ag-skills-manager-modal'
-  );
-
   const out = execFileSync(process.execPath, [THEME_CHECK_SCRIPT, '--diff-base', 'HEAD'], {
     cwd: REPO_ROOT,
     encoding: 'utf8'
@@ -323,7 +300,6 @@ test('W90-1: Zero-comment hygiene, Object.hasOwn, i18n fast-skip IDs/selectors, 
 
 test('W90-2: Real headless Chromium 450-item tab switch benchmark (<16ms frame-1, <250ms full populate, cache reuse & mutation invalidation)', async (t) => {
   const skillsSrc = fs.readFileSync(SKILLS_UI_PATH, 'utf8');
-  const i18nSrc = fs.readFileSync(I18N_RUNTIME_PATH, 'utf8');
   const browser = await launchHeadlessChromium();
   try {
     await browser.evaluate(`(() => {
@@ -351,7 +327,6 @@ test('W90-2: Real headless Chromium 450-item tab switch benchmark (<16ms frame-1
       return true;
     })()`);
 
-    await browser.evaluate(i18nSrc);
     await browser.evaluate(skillsSrc);
 
     const result = await browser.evaluate(`(async () => {

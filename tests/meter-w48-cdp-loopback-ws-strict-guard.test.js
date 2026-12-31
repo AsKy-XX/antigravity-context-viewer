@@ -597,10 +597,6 @@ test('W48-3-03: /json/list、DevToolsActivePort Browser WS 管道与全部 CDP �
     };
   };
 
-  const bundle = liveI18n.buildRuntimeI18nBundle({
-    chineseConfig: { enabled: true, language: 'zh-CN', brandTitle: 'english', shouldInject: true }
-  });
-
   for (const badWs of [
     'ws://evil.com:9222/devtools/page/1',
     `wss://[::1]:${port}/devtools/page/1`,
@@ -621,14 +617,6 @@ test('W48-3-03: /json/list、DevToolsActivePort Browser WS 管道与全部 CDP �
     );
     await assert.rejects(
       () => liveI18n.openCdpClientWithTimeout(spyFactory, badWs, 300),
-      /仅允许连接本机回环 CDP WebSocket 地址/
-    );
-    await assert.rejects(
-      () => liveI18n.injectRuntimeI18nTarget(
-        { id: 'bad-t', type: 'page', url: `http://127.0.0.1:${port}/c/1`, webSocketDebuggerUrl: badWs },
-        bundle,
-        { _createCdpClient: spyFactory }
-      ),
       /仅允许连接本机回环 CDP WebSocket 地址/
     );
     await assert.rejects(
