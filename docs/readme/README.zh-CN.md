@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.36 (2026-12-31)</b> · 技能管理 560ms 刷新旋转与胶囊滑块；侧栏项目文件夹无框融合与空目录默认折叠；媒体灯箱官方表格中性色与模糊/透明背景及全屏切换；设置圆角搜索胶囊回弹与更新卡片稳定双行高度；精简模式仅挂载官方概览、无冷却单圈额度刷新、隐藏每轮 [|] 按钮与 500Hz 平滑滚动跳转 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.37 (2026-12-31)</b> · 三处刷新键三段式绿勾状态流与概览防挂死、会话右上角待重启胶囊与140ms平滑渐隐重启、项目文件夹设置弹窗主题统一与侧栏无闪烁滚轮归属、技能页420项零重建秒切与思考顶栏融合、微软照片风格灯箱与#669代理握手修复 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
