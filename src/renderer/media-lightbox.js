@@ -528,8 +528,10 @@
   const LB_ICONS = Object.freeze({
     prev: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5L5.5 8L10 12.5"/></svg>',
     next: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5"/></svg>',
-    edgePrev: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.25L5.25 8L10 12.75"/></svg>',
-    edgeNext: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.25L10.75 8L6 12.75"/></svg>',
+    edgePrev: '<svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" aria-hidden="true"><path d="M8.5 2.5Q8.5 1.2 7.41 1.91L2.19 5.29Q1.1 6 2.19 6.71L7.41 10.09Q8.5 10.8 8.5 9.5Z"/></svg>',
+    edgeNext: '<svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" aria-hidden="true"><path d="M1.5 2.5Q1.5 1.2 2.59 1.91L7.81 5.29Q8.9 6 7.81 6.71L2.59 10.09Q1.5 10.8 1.5 9.5Z"/></svg>',
+    copy: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V3.9A1.4 1.4 0 0 0 9.1 2.5H3.9A1.4 1.4 0 0 0 2.5 3.9v5.2a1.4 1.4 0 0 0 1.4 1.4h1.6"/></svg>',
+    copied: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4l3.1 3.1 6.5-6.8"/></svg>',
     close: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
     zoomOut: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M5.2 7.2h4M10.7 10.7L14 14"/></svg>',
     zoomIn: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M5.2 7.2h4M7.2 5.2v4M10.7 10.7L14 14"/></svg>',
@@ -549,8 +551,8 @@
     folder: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 4.5a1.2 1.2 0 0 1 1.2-1.2h3l1.3 1.5h4.9a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z"/></svg>',
     backdropBlur: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.3" width="12.4" height="11.4" rx="2.2" opacity=".55"/><rect x="4.5" y="4.8" width="7" height="6.4" rx="1.2"/><path d="M3.1 4.2h.01M12.9 4.2h.01M3.1 11.8h.01M12.9 11.8h.01" stroke-width="1.9"/></svg>',
     backdropTransparent: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.3" width="12.4" height="11.4" rx="2.2" stroke-dasharray="2.1 2.1"/><rect x="4.6" y="4.9" width="6.8" height="6.2" rx="1.2"/></svg>',
-    fullscreenEnter: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 2.5h3.7v3.7M13.3 2.7L9.4 6.6M6.2 13.5H2.5V9.8M2.7 13.3l3.9-3.9M2.5 6.2V2.5h3.7M13.5 9.8v3.7H9.8"/></svg>',
-    fullscreenExit: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 2.5v3.7H2.5M9.8 2.5v3.7h3.7M2.5 9.8h3.7v3.7M13.5 9.8H9.8v3.7"/></svg>'
+    fullscreenEnter: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.2V2.5h3.7M9.8 2.5h3.7v3.7M2.5 9.8v3.7h3.7M13.5 9.8v3.7H9.8"/></svg>',
+    fullscreenExit: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 2.5v3.7H2.5M9.8 2.5v3.7h3.7M2.5 9.8h3.7v3.7M13.5 9.8H9.8v3.7"/></svg>'
   });
 
   const BACKDROP_MODE_STORAGE_KEY = 'ag_media_lightbox_backdrop_mode';
@@ -2592,7 +2594,9 @@
       --media-pill-bg:color-mix(in srgb,var(--media-header-bg) 95%,transparent);
       --media-backdrop:rgba(0,0,0,.22);
       --media-highlight:transparent;
-      --media-shadow:0 24px 72px rgba(0,0,0,.50), 0 0 0 1px rgba(0,0,0,.24)
+      --media-edge-idle-bg:rgba(40,40,40,.38);
+      --media-edge-idle-border:rgba(255,255,255,.06);
+      --media-shadow:none
     }
     :host([data-theme="light"]:not([data-panel-tone="dark"])),
     :host([data-panel-tone="light"]) {
@@ -2617,7 +2621,9 @@
       --media-pill-bg:color-mix(in srgb,var(--media-popover) 96%,transparent);
       --media-backdrop:rgba(15,23,42,.12);
       --media-highlight:transparent;
-      --media-shadow:0 24px 68px rgba(15,23,42,.20), 0 0 0 1px rgba(15,23,42,.08)
+      --media-edge-idle-bg:rgba(245,245,245,.52);
+      --media-edge-idle-border:rgba(24,24,27,.08);
+      --media-shadow:none
     }
     dialog {
       pointer-events:auto; background-color:var(--media-base-opaque);
@@ -2626,7 +2632,7 @@
       width:min(88vw,1380px); max-width:88vw; height:min(86vh,900px); max-height:86vh; padding:0;
       box-sizing:border-box;
       font:13.5px/1.45 var(--ag-host-font-family,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);
-      overflow:hidden; box-shadow:var(--media-shadow);
+      overflow:hidden; box-shadow:none;
       transition:opacity 180ms var(--ease-out), transform 180ms var(--ease-out)
     }
     :host([data-fullscreen="true"]) dialog,
@@ -2635,23 +2641,28 @@
       inset:0 !important;
       width:100vw !important; max-width:100vw !important;
       height:100vh !important; max-height:100vh !important;
-      margin:0 !important; border-radius:0 !important; border-width:0 !important;
+      margin:0 !important; border-radius:0 !important; border:0 !important; border-width:0 !important;
+      box-shadow:none !important;
       transform:none !important
     }
     @starting-style { dialog[open] { opacity:0; transform:scale(0.96) } }
     dialog[open] { display:flex; flex-direction:column }
     dialog::backdrop {
       background:var(--media-backdrop);
+      background-image:none;
+      box-shadow:none;
       backdrop-filter:blur(14px) saturate(108%);
       -webkit-backdrop-filter:blur(14px) saturate(108%)
     }
     :host([data-backdrop-mode="transparent"]) dialog::backdrop,
     dialog[data-backdrop-mode="transparent"]::backdrop {
       background:transparent !important;
+      background-image:none !important;
+      box-shadow:none !important;
       backdrop-filter:none !important;
       -webkit-backdrop-filter:none !important
     }
-    header, footer, nav, .video, .external, .ag-lb-head-nav, .ag-lb-vbar { display:flex; align-items:center; gap:6px }
+    header, footer, nav, .video, .external, .ag-lb-title, .ag-lb-vbar { display:flex; align-items:center; gap:6px }
     header {
       flex:0 0 auto; min-height:50px; box-sizing:border-box;
       padding:10px 14px; background:var(--media-header-bg); color:var(--media-fg);
@@ -2662,13 +2673,33 @@
     header button[aria-pressed="true"] {
       background:var(--media-row); border-color:var(--media-border)
     }
-    .ag-lb-head-nav {
-      padding:2px; border-radius:10px; background:var(--media-row);
-      border:1px solid var(--media-border); gap:2px
+    .ag-lb-title {
+      flex:1 1 auto; min-width:0; overflow:hidden; gap:6px
     }
-    header strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:32px; font-weight:500; letter-spacing:-0.01em; color:var(--media-fg) }
-    [data-progress], .info, output, [data-hd-badge], .ag-lb-vtime { font-variant-numeric:tabular-nums; color:var(--media-fg); white-space:nowrap; font-size:12px }
-    [data-progress] { padding:2px 8px; border-radius:7px; direction:ltr; font-weight:500; color:var(--media-fg) }
+    header strong,
+    header strong.ag-lb-filename {
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      flex:0 1 auto; min-width:24px; font-weight:500; letter-spacing:-0.01em; color:var(--media-fg)
+    }
+    header button.ag-lb-copy-name {
+      flex:0 0 auto; width:26px; height:26px; min-width:26px; min-height:26px;
+      padding:0; border-radius:7px; color:var(--media-fg-muted);
+      background:transparent; border:1px solid transparent
+    }
+    header button.ag-lb-copy-name:hover:not(:disabled) {
+      color:var(--media-fg); background:var(--media-elevated); border-color:var(--media-border)
+    }
+    header button.ag-lb-copy-name[data-copied="true"],
+    header button.ag-lb-copy-name[data-copied="true"]:hover:not(:disabled) {
+      color:var(--ag-status-emerald,#22c55e);
+      background:color-mix(in srgb,var(--ag-status-emerald,#22c55e) 12%,transparent);
+      border-color:color-mix(in srgb,var(--ag-status-emerald,#22c55e) 34%,transparent)
+    }
+    [data-progress], .ag-lb-page-count, .info, output, [data-hd-badge], .ag-lb-vtime { font-variant-numeric:tabular-nums; color:var(--media-fg); white-space:nowrap; font-size:12px }
+    [data-progress], .ag-lb-page-count {
+      flex:0 0 auto; padding:2px 8px; border-radius:7px; direction:ltr; font-weight:500;
+      color:var(--media-fg-muted); background:var(--media-row); border:1px solid var(--media-border)
+    }
     .info { color:var(--media-fg-muted) }
     [data-hd-badge] { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:500; color:var(--media-fg);
       border:1px solid var(--media-border); background:var(--media-row) }
@@ -2686,27 +2717,34 @@
     }
     [data-stage] > video { width:100%; height:100% }
     button.ag-lb-edge-nav {
-      position:absolute; top:50%; transform:translateY(-50%); z-index:4;
-      width:44px; height:44px; padding:0; border-radius:999px;
+      position:absolute; top:50%; transform:translateY(-50%) scale(1); z-index:4;
+      width:28px; height:56px; min-width:28px; min-height:56px; padding:0; border-radius:8px;
       display:inline-flex; align-items:center; justify-content:center;
-      background:var(--media-pill-bg); color:var(--media-fg);
-      border:1px solid var(--media-border);
-      backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-      box-shadow:0 8px 24px rgba(0,0,0,.22);
+      opacity:0.18;
+      background:var(--media-edge-idle-bg); color:var(--media-fg);
+      border:1px solid var(--media-edge-idle-border);
+      box-shadow:none;
       direction:ltr;
-      transition:background-color 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out), opacity 200ms var(--ease-out)
+      transition:opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 150ms ease
     }
-    button.ag-lb-edge-nav.is-prev { left:18px }
-    button.ag-lb-edge-nav.is-next { right:18px }
-    button.ag-lb-edge-nav:hover:not(:disabled) {
-      background:var(--media-elevated); border-color:var(--media-accent-border);
-      transform:translateY(-50%) scale(1.04)
+    button.ag-lb-edge-nav.is-prev { left:14px }
+    button.ag-lb-edge-nav.is-next { right:14px }
+    dialog[data-edge-hover="prev"] button.ag-lb-edge-nav.is-prev:not(:disabled),
+    [data-stage][data-edge-hover="prev"] ~ button.ag-lb-edge-nav.is-prev:not(:disabled),
+    dialog[data-edge-hover="next"] button.ag-lb-edge-nav.is-next:not(:disabled),
+    [data-stage][data-edge-hover="next"] ~ button.ag-lb-edge-nav.is-next:not(:disabled),
+    button.ag-lb-edge-nav:hover:not(:disabled),
+    button.ag-lb-edge-nav:focus-visible:not(:disabled) {
+      opacity:0.96;
+      background:var(--media-card); border-color:var(--media-border);
+      transform:translateY(-50%) scale(1)
     }
     button.ag-lb-edge-nav:active:not(:disabled) {
+      opacity:1;
       transform:translateY(-50%) scale(0.95)
     }
     button.ag-lb-edge-nav:disabled {
-      opacity:0.32; cursor:default
+      opacity:0; cursor:default
     }
     [data-filmstrip] {
       flex:0 0 auto; height:50px; min-height:50px; box-sizing:border-box;
@@ -2734,10 +2772,31 @@
       background:var(--media-accent-soft-bg); color:var(--media-accent-on-soft); font-weight:500
     }
     .ag-lb-dock {
-      flex:0 0 auto; width:100%; box-sizing:border-box;
-      display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 14px 12px;
+      flex:0 0 auto; width:100%; box-sizing:border-box; position:relative;
+      display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 56px 12px;
       background:linear-gradient(to top, color-mix(in srgb,var(--media-stage-bg) 88%,transparent), transparent);
       z-index:3; transition:opacity 200ms var(--ease-out)
+    }
+    button.ag-lb-fullscreen-btn {
+      position:absolute; right:14px; bottom:17px;
+      width:36px; height:36px; min-width:36px; min-height:36px; padding:0;
+      display:inline-flex; align-items:center; justify-content:center;
+      border-radius:10px;
+      background:var(--media-pill-bg); color:var(--media-fg);
+      border:1px solid var(--media-border);
+      backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+      box-shadow:none;
+      transition:background-color 120ms ease, border-color 120ms ease, transform 100ms var(--ease-out), opacity 120ms ease
+    }
+    button.ag-lb-fullscreen-btn:hover:not(:disabled) {
+      background:var(--media-elevated); border-color:var(--media-border)
+    }
+    button.ag-lb-fullscreen-btn[aria-pressed="true"],
+    button.ag-lb-fullscreen-btn[aria-pressed="true"]:hover:not(:disabled) {
+      background:var(--media-row); border-color:var(--media-accent-border)
+    }
+    button.ag-lb-fullscreen-btn:active:not(:disabled) {
+      transform:scale(0.95)
     }
     .ag-lb-vbar {
       width:min(760px, 100%); padding:6px 12px; border-radius:12px; gap:10px;
@@ -2825,15 +2884,17 @@
     [role="status"] { font-size:12px; color:var(--media-fg-muted) }
     dialog[data-chrome-idle="true"] header,
     dialog[data-chrome-idle="true"] .ag-lb-dock,
-    dialog[data-chrome-idle="true"] [data-filmstrip],
-    dialog[data-chrome-idle="true"] .ag-lb-edge-nav { opacity:0.16 }
+    dialog[data-chrome-idle="true"] [data-filmstrip] { opacity:0.16 }
+    dialog[data-chrome-idle="true"] button.ag-lb-edge-nav:not(:disabled) { opacity:0.18 }
+    dialog[data-chrome-idle="true"][data-edge-hover="prev"] button.ag-lb-edge-nav.is-prev:not(:disabled),
+    dialog[data-chrome-idle="true"][data-edge-hover="next"] button.ag-lb-edge-nav.is-next:not(:disabled),
     dialog[data-chrome-idle="true"] button.ag-lb-edge-nav:hover:not(:disabled),
-    dialog[data-chrome-idle="true"] button.ag-lb-edge-nav:focus-visible { opacity:1 }
+    dialog[data-chrome-idle="true"] button.ag-lb-edge-nav:focus-visible:not(:disabled) { opacity:0.96 }
     @media (hover:hover) and (pointer:fine) {
       .ag-fs-item:hover { transform:translateY(-1px) }
     }
     @media (prefers-reduced-transparency:reduce) {
-      header, footer, .ag-lb-vbar, .ag-lb-rate-menu, [data-filmstrip], .ag-lb-edge-nav {
+      header, footer, .ag-lb-fullscreen-btn, .ag-lb-vbar, .ag-lb-rate-menu, [data-filmstrip], .ag-lb-edge-nav {
         background:var(--media-card); backdrop-filter:none; -webkit-backdrop-filter:none
       }
       dialog::backdrop { backdrop-filter:none }
@@ -2841,7 +2902,7 @@
     @media (prefers-reduced-motion:reduce) {
       dialog, header, .ag-lb-dock, [data-filmstrip], .ag-fs-item, .ag-lb-rate-menu, .ag-lb-edge-nav, button { transition:none !important }
       @starting-style { dialog[open], .ag-lb-rate-menu:not([hidden]) { transform:none } }
-      footer button:active, header button:active, .ag-lb-vbar button:active { transform:none !important }
+      footer button:active, header button:active, .ag-lb-vbar button:active, .ag-lb-fullscreen-btn:active { transform:none !important }
       button.ag-lb-edge-nav:hover:not(:disabled), button.ag-lb-edge-nav:active:not(:disabled) { transform:translateY(-50%) !important }
     }
     @media(max-width:680px) {
@@ -2849,8 +2910,8 @@
       .info { order:1; width:100%; text-align:center; font-size:11.5px }
       .ag-lb-btn-lbl { display:none }
       .ag-lb-vol { display:none }
-      .ag-lb-dock { padding:6px 8px 8px }
-      button.ag-lb-edge-nav { width:38px; height:38px }
+      .ag-lb-dock { padding:6px 48px 8px }
+      button.ag-lb-fullscreen-btn { right:8px; bottom:13px; width:34px; height:34px; min-width:34px; min-height:34px }
       button.ag-lb-edge-nav.is-prev { left:10px }
       button.ag-lb-edge-nav.is-next { right:10px }
     }
@@ -2860,12 +2921,12 @@
       --media-glass:var(--media-card);
       --media-pill-bg:var(--media-card);
       --media-backdrop:rgba(0,0,0,.52);
-      --media-shadow:0 12px 32px rgba(0,0,0,.42)
+      --media-shadow:none
     }
     :host([${LITE_MODE_ATTR}="true"][data-theme="light"]:not([data-panel-tone="dark"])),
     :host([${LITE_MODE_ATTR}="true"][data-panel-tone="light"]) {
       --media-backdrop:rgba(15,23,42,.28);
-      --media-shadow:0 12px 30px rgba(15,23,42,.18)
+      --media-shadow:none
     }
     :host([${LITE_MODE_ATTR}="true"][data-theme="light"]:not([data-panel-tone="dark"])) dialog::backdrop,
     :host([${LITE_MODE_ATTR}="true"][data-panel-tone="light"]) dialog::backdrop {
@@ -2893,18 +2954,21 @@
     }
     :host([${LITE_MODE_ATTR}="true"]) header,
     :host([${LITE_MODE_ATTR}="true"]) footer,
+    :host([${LITE_MODE_ATTR}="true"]) .ag-lb-fullscreen-btn,
     :host([${LITE_MODE_ATTR}="true"]) .ag-lb-vbar,
     :host([${LITE_MODE_ATTR}="true"]) .ag-lb-rate-menu,
     :host([${LITE_MODE_ATTR}="true"]) [data-filmstrip],
     :host([${LITE_MODE_ATTR}="true"]) .ag-lb-edge-nav,
     :host-context(html[${LITE_MODE_ATTR}="true"]) header,
     :host-context(html[${LITE_MODE_ATTR}="true"]) footer,
+    :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-fullscreen-btn,
     :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-vbar,
     :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-rate-menu,
     :host-context(html[${LITE_MODE_ATTR}="true"]) [data-filmstrip],
     :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-edge-nav,
     :host-context(body[${LITE_MODE_ATTR}="true"]) header,
     :host-context(body[${LITE_MODE_ATTR}="true"]) footer,
+    :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-fullscreen-btn,
     :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-vbar,
     :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-rate-menu,
     :host-context(body[${LITE_MODE_ATTR}="true"]) [data-filmstrip],
@@ -2933,14 +2997,17 @@
     }
     :host([${LITE_MODE_ATTR}="true"]) footer button:active,
     :host([${LITE_MODE_ATTR}="true"]) header button:active,
+    :host([${LITE_MODE_ATTR}="true"]) .ag-lb-fullscreen-btn:active,
     :host([${LITE_MODE_ATTR}="true"]) .ag-lb-vbar button:active,
     :host([${LITE_MODE_ATTR}="true"]) .ag-fs-item:hover,
     :host-context(html[${LITE_MODE_ATTR}="true"]) footer button:active,
     :host-context(html[${LITE_MODE_ATTR}="true"]) header button:active,
+    :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-fullscreen-btn:active,
     :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-lb-vbar button:active,
     :host-context(html[${LITE_MODE_ATTR}="true"]) .ag-fs-item:hover,
     :host-context(body[${LITE_MODE_ATTR}="true"]) footer button:active,
     :host-context(body[${LITE_MODE_ATTR}="true"]) header button:active,
+    :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-fullscreen-btn:active,
     :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-lb-vbar button:active,
     :host-context(body[${LITE_MODE_ATTR}="true"]) .ag-fs-item:hover {
       transform:none !important
@@ -3077,31 +3144,43 @@
     const dialog = element('dialog');
     dialog.setAttribute('aria-label', t('media.preview'));
     const header = element('header');
-    const headNav = element('div');
-    headNav.className = 'ag-lb-head-nav';
-    const progress = element('span');
-    progress.dataset.progress = '';
+    const titleWrap = element('div');
+    titleWrap.className = 'ag-lb-title';
+    titleWrap.dataset.testid = 'ag-lb-title';
     const title = element('strong');
+    title.className = 'ag-lb-filename';
     title.dir = 'auto';
     title.setAttribute('aria-live', 'polite');
+    const isZhLocale = () => {
+      const cand = String(lang || (typeof document !== 'undefined' && document.documentElement?.getAttribute?.('lang')) || '');
+      return /^zh/i.test(cand);
+    };
+    const resolveCopyLabel = (copied) => copied
+      ? resolveLbText(t('codeCollapse.copied'), 'codeCollapse.copied', isZhLocale() ? '已复制' : 'Copied')
+      : resolveLbText(t('codeCollapse.copy'), 'codeCollapse.copy', isZhLocale() ? '复制' : 'Copy');
+    const copyNameBtn = button('copyFilename', resolveCopyLabel(false), '', LB_ICONS.copy);
+    copyNameBtn.className = 'ag-lb-copy-name';
+    copyNameBtn.dataset.testid = 'ag-lb-copy-filename';
+    const progress = element('span');
+    progress.className = 'ag-lb-page-count';
+    progress.dataset.progress = '';
+    titleWrap.append(title, copyNameBtn, progress);
     const hdBadge = element('span');
     hdBadge.dataset.hdBadge = '';
     hdBadge.hidden = true;
     const info = element('span');
     info.className = 'info';
-    const prev = button('previous', t('media.previous'), '', LB_ICONS.prev);
-    const next = button('next', t('media.next'), '', LB_ICONS.next);
     const backdropBtn = element('button');
     backdropBtn.type = 'button';
     backdropBtn.dataset.action = 'toggleBackdrop';
     backdropBtn.dataset.testid = 'ag-lb-backdrop-toggle';
     const fullscreenBtn = element('button');
     fullscreenBtn.type = 'button';
+    fullscreenBtn.className = 'ag-lb-fullscreen-btn';
     fullscreenBtn.dataset.action = 'toggleFullscreen';
-    fullscreenBtn.dataset.testid = 'ag-lb-fullscreen-toggle';
+    fullscreenBtn.dataset.testid = 'ag-lb-fullscreen-btn';
     const close = button('close', t('common.close'), '', LB_ICONS.close);
-    headNav.append(prev, progress, next);
-    header.append(headNav, title, hdBadge, info, backdropBtn, fullscreenBtn, close);
+    header.append(titleWrap, hdBadge, info, backdropBtn, close);
     const stage = element('div');
     stage.dataset.stage = '';
     stage.tabIndex = -1;
@@ -3223,11 +3302,12 @@
     const status = element('span');
     status.setAttribute('role', 'status');
     footer.append(nav, videoTools, external, status);
-    dock.append(vbar, footer);
+    dock.append(vbar, footer, fullscreenBtn);
     dialog.append(header, stage, edgePrev, edgeNext, filmstrip, dock);
     root.append(dialog);
     document.body.append(host);
 
+    const ZOOM_GLIDE_MS = 165;
     let index = first;
     let revision = 0;
     let activeReads = 0;
@@ -3236,16 +3316,25 @@
     let actionPath;
     let ticket = null;
     let disposed = false;
-    let scale = 1;
+    let targetScale = 1;
+    let targetOffsetX = 0;
+    let targetOffsetY = 0;
+    let renderScale = 1;
+    let renderOffsetX = 0;
+    let renderOffsetY = 0;
+    let zoomRafId = null;
+    let zoomStartScale = 1;
+    let zoomStartX = 0;
+    let zoomStartY = 0;
+    let zoomStartMs = 0;
     let angle = 0;
-    let x = 0;
-    let y = 0;
     let drag = null;
     let suppressNextVideoClick = false;
     let blankPointerDown = null;
     let suppressNextBlankClick = false;
     let frameDuration = 1 / 30;
     let idleTimer = null;
+    let copyResetTimer = null;
     let savedVolume = 1;
     let upgradeTimer = null;
     let upgradePausedState = null;
@@ -3497,6 +3586,7 @@
     }
 
     function unload(keepChromeStable = false) {
+      cancelZoomRaf(false);
       clearUpgradeRetry();
       closeRateMenu();
       const focused = root.activeElement;
@@ -3596,8 +3686,7 @@
         }
       }
       if (changed) {
-        clampPan();
-        transform();
+        commitZoomTarget(targetScale, targetOffsetX, targetOffsetY, true);
       }
     }
 
@@ -3624,9 +3713,147 @@
     syncBackdropUi();
     syncFullscreenUi();
 
+    function nowZoomMs() {
+      return (typeof performance !== 'undefined' && typeof performance.now === 'function')
+        ? performance.now()
+        : Date.now();
+    }
+
+    function cancelZoomRaf(snapToTarget = false) {
+      if (zoomRafId != null) {
+        if (typeof cancelAnimationFrame === 'function') {
+          try { cancelAnimationFrame(zoomRafId); } catch { }
+        }
+        zoomRafId = null;
+      }
+      if (snapToTarget) {
+        renderScale = targetScale;
+        renderOffsetX = targetOffsetX;
+        renderOffsetY = targetOffsetY;
+      }
+    }
+
+    function shouldSnapZoomImmediately(forceSnap = false) {
+      if (forceSnap || disposed || drag !== null || !media) return true;
+      if (typeof requestAnimationFrame !== 'function') return true;
+      if (host.getAttribute(LITE_MODE_ATTR) === 'true') return true;
+      if (readDomLiteModeFlag(typeof document !== 'undefined' ? document : null) === true) return true;
+      try {
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+          && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          return true;
+        }
+      } catch { }
+      return false;
+    }
+
+    function resetCopyBtnState(clearStatus = false) {
+      if (copyResetTimer != null) {
+        clearTimeout(copyResetTimer);
+        copyResetTimer = null;
+      }
+      delete copyNameBtn.dataset.copied;
+      const lbl = resolveCopyLabel(false);
+      copyNameBtn.setAttribute('aria-label', lbl);
+      copyNameBtn.title = lbl;
+      copyNameBtn.innerHTML = LB_ICONS.copy;
+      if (clearStatus && status.dataset.copyFeedback === 'true') {
+        delete status.dataset.copyFeedback;
+        status.textContent = '';
+      }
+    }
+
+    async function writeClipboardFilename(rawText) {
+      const str = String(rawText || '');
+      if (!str) return false;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(str);
+          return true;
+        }
+      } catch { }
+      try {
+        if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+          const container = (dialog && dialog.open) ? dialog : document.body;
+          if (!container) return false;
+          const prevFocus = root.activeElement || document.activeElement || null;
+          const ta = document.createElement('textarea');
+          ta.value = str;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none';
+          container.appendChild(ta);
+          ta.focus({ preventScroll: true });
+          if (typeof ta.select === 'function') ta.select();
+          if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(0, str.length);
+          const ok = typeof document.execCommand === 'function' ? Boolean(document.execCommand('copy')) : false;
+          ta.remove();
+          if (prevFocus && typeof prevFocus.focus === 'function') {
+            try { prevFocus.focus({ preventScroll: true }); } catch { }
+          }
+          return ok;
+        }
+      } catch { }
+      return false;
+    }
+
+    function setEdgeHoverZone(zone) {
+      if (zone === 'prev' || zone === 'next') {
+        if (dialog.dataset.edgeHover !== zone) dialog.dataset.edgeHover = zone;
+        if (stage.dataset.edgeHover !== zone) stage.dataset.edgeHover = zone;
+      } else {
+        if (dialog.dataset.edgeHover !== undefined) delete dialog.dataset.edgeHover;
+        if (stage.dataset.edgeHover !== undefined) delete stage.dataset.edgeHover;
+      }
+    }
+
+    function updateEdgeHoverFromPointer(event) {
+      if (disposed || entries.length <= 1 || !event) {
+        setEdgeHoverZone('');
+        return;
+      }
+      const tgt = event.target;
+      if (tgt && typeof tgt.closest === 'function') {
+        const navBtn = tgt.closest('.ag-lb-edge-nav');
+        if (navBtn === edgePrev && !edgePrev.disabled) {
+          setEdgeHoverZone('prev');
+          return;
+        }
+        if (navBtn === edgeNext && !edgeNext.disabled) {
+          setEdgeHoverZone('next');
+          return;
+        }
+        if (tgt.closest('header, .ag-lb-dock, [data-filmstrip]')) {
+          setEdgeHoverZone('');
+          return;
+        }
+      }
+      const stageRect = typeof stage.getBoundingClientRect === 'function' ? stage.getBoundingClientRect() : null;
+      if (!stageRect || !(stageRect.width > 0) || !(stageRect.height > 0)) {
+        setEdgeHoverZone('');
+        return;
+      }
+      const cx = event.clientX;
+      const cy = event.clientY;
+      if (!Number.isFinite(cx) || !Number.isFinite(cy) || cy < stageRect.top || cy > stageRect.bottom || cx < stageRect.left || cx > stageRect.right) {
+        setEdgeHoverZone('');
+        return;
+      }
+      const zoneW = Math.min(130, stageRect.width * 0.20);
+      if (cx - stageRect.left <= zoneW && !edgePrev.disabled) {
+        setEdgeHoverZone('prev');
+      } else if (stageRect.right - cx <= zoneW && !edgeNext.disabled) {
+        setEdgeHoverZone('next');
+      } else {
+        setEdgeHoverZone('');
+      }
+    }
+
     function dispose() {
       if (disposed) return;
       disposed = true;
+      cancelZoomRaf(false);
+      resetCopyBtnState(false);
+      setEdgeHoverZone('');
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('fullscreenchange', onFullscreenChange);
       }
@@ -3665,68 +3892,134 @@
       opener = null;
     }
 
-    function clampPan() {
-      if (!media || scale <= 1) {
-        x = y = 0;
-        return;
-      }
+    function clampPanFor(curScale, panX, panY) {
+      if (!media || curScale <= 1) return { x: 0, y: 0 };
       const mediaRect = typeof media.getBoundingClientRect === 'function' ? media.getBoundingClientRect() : null;
       const stageRect = typeof stage.getBoundingClientRect === 'function' ? stage.getBoundingClientRect() : null;
-      const mediaW = media.clientWidth || media.offsetWidth || (mediaRect && scale > 0 ? mediaRect.width / scale : 0);
-      const mediaH = media.clientHeight || media.offsetHeight || (mediaRect && scale > 0 ? mediaRect.height / scale : 0);
+      const mediaW = media.clientWidth || media.offsetWidth || (mediaRect && renderScale > 0 ? mediaRect.width / renderScale : 0);
+      const mediaH = media.clientHeight || media.offsetHeight || (mediaRect && renderScale > 0 ? mediaRect.height / renderScale : 0);
       const stageW = stage.clientWidth || stageRect?.width || 0;
       const stageH = stage.clientHeight || stageRect?.height || 0;
-      const clamped = computeClampedPan(x, y, mediaW, mediaH, stageW, stageH, scale, angle);
-      x = clamped.x;
-      y = clamped.y;
+      return computeClampedPan(panX, panY, mediaW, mediaH, stageW, stageH, curScale, angle);
     }
 
-    function transform(factor = 1, anchor = null) {
-      const prevScale = scale;
+    function applyMediaTransform() {
+      zoom.textContent = Math.round(targetScale * 100) + '%';
+      if (!media) return;
+      media.style.transform = 'translate(' + renderOffsetX + 'px,' + renderOffsetY + 'px) rotate(' + angle + 'deg) scale(' + renderScale + ')';
+      media.style.cursor = drag ? 'grabbing' : (Math.max(targetScale, renderScale) > 1 ? 'grab' : '');
+    }
+
+    function commitZoomTarget(nextScale, nextX, nextY, immediate = false) {
+      targetScale = Math.max(0.25, Math.min(8, Number(nextScale) || 1));
+      const clamped = clampPanFor(targetScale, nextX, nextY);
+      targetOffsetX = clamped.x;
+      targetOffsetY = clamped.y;
+      if (shouldSnapZoomImmediately(immediate)) {
+        cancelZoomRaf(true);
+        applyMediaTransform();
+        return;
+      }
+      const scaleDiff = Math.abs(targetScale - renderScale);
+      const xDiff = Math.abs(targetOffsetX - renderOffsetX);
+      const yDiff = Math.abs(targetOffsetY - renderOffsetY);
+      if (scaleDiff <= 0.001 && xDiff <= 0.25 && yDiff <= 0.25) {
+        cancelZoomRaf(true);
+        applyMediaTransform();
+        return;
+      }
+      zoomStartScale = renderScale;
+      zoomStartX = renderOffsetX;
+      zoomStartY = renderOffsetY;
+      const kickMs = 16;
+      zoomStartMs = nowZoomMs() - kickMs;
+      const u0 = Math.min(1, kickMs / ZOOM_GLIDE_MS);
+      const eased0 = 1 - Math.pow(1 - u0, 3);
+      renderScale = zoomStartScale + (targetScale - zoomStartScale) * eased0;
+      renderOffsetX = zoomStartX + (targetOffsetX - zoomStartX) * eased0;
+      renderOffsetY = zoomStartY + (targetOffsetY - zoomStartY) * eased0;
+      applyMediaTransform();
+      if (zoomRafId == null) {
+        const stepZoom = () => {
+          zoomRafId = null;
+          if (disposed || !media || drag !== null || shouldSnapZoomImmediately(false)) {
+            renderScale = targetScale;
+            renderOffsetX = targetOffsetX;
+            renderOffsetY = targetOffsetY;
+            applyMediaTransform();
+            return;
+          }
+          const elapsed = Math.max(kickMs, nowZoomMs() - zoomStartMs);
+          const u = Math.min(1, elapsed / ZOOM_GLIDE_MS);
+          const eased = 1 - Math.pow(1 - u, 3);
+          const nextRScale = zoomStartScale + (targetScale - zoomStartScale) * eased;
+          const nextRX = zoomStartX + (targetOffsetX - zoomStartX) * eased;
+          const nextRY = zoomStartY + (targetOffsetY - zoomStartY) * eased;
+          if (
+            u >= 1
+            || (Math.abs(targetScale - nextRScale) <= 0.001
+              && Math.abs(targetOffsetX - nextRX) <= 0.25
+              && Math.abs(targetOffsetY - nextRY) <= 0.25)
+          ) {
+            renderScale = targetScale;
+            renderOffsetX = targetOffsetX;
+            renderOffsetY = targetOffsetY;
+            applyMediaTransform();
+            return;
+          }
+          renderScale = nextRScale;
+          renderOffsetX = nextRX;
+          renderOffsetY = nextRY;
+          applyMediaTransform();
+          zoomRafId = requestAnimationFrame(stepZoom);
+        };
+        zoomRafId = requestAnimationFrame(stepZoom);
+      }
+    }
+
+    function transform(factor = 1, anchor = null, immediate = false) {
+      const prevScale = targetScale;
       const nextScale = Math.max(0.25, Math.min(8, prevScale * factor));
       if (anchor && Number.isFinite(anchor.clientX) && Number.isFinite(anchor.clientY) && media) {
         const stageRect = typeof stage.getBoundingClientRect === 'function' ? stage.getBoundingClientRect() : null;
         const anchored = computeCursorAnchoredZoom({
           scale: prevScale,
           nextScale,
-          x,
-          y,
+          x: targetOffsetX,
+          y: targetOffsetY,
           clientX: anchor.clientX,
           clientY: anchor.clientY,
           stageRect
         });
-        scale = anchored.scale;
-        x = anchored.x;
-        y = anchored.y;
+        commitZoomTarget(anchored.scale, anchored.x, anchored.y, immediate);
       } else {
-        scale = nextScale;
+        commitZoomTarget(nextScale, targetOffsetX, targetOffsetY, immediate);
       }
-      clampPan();
-      zoom.textContent = Math.round(scale * 100) + '%';
-      if (!media) return;
-      media.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + angle + 'deg) scale(' + scale + ')';
-      media.style.cursor = drag ? 'grabbing' : (scale > 1 ? 'grab' : '');
     }
 
-    function reset() {
-      scale = 1;
-      angle = x = y = 0;
+    function reset(immediate = false) {
+      const hadAngle = angle !== 0;
+      angle = 0;
       drag = null;
       blankPointerDown = null;
       suppressNextBlankClick = false;
       stage.style.cursor = '';
-      transform();
+      commitZoomTarget(1, 0, 0, immediate || hadAngle);
     }
 
     function updateProgress() {
       const hasMulti = entries.length > 1;
       progress.textContent = (index + 1) + ' / ' + entries.length;
-      prev.disabled = !hasMulti || index <= 0;
-      next.disabled = !hasMulti || index >= entries.length - 1;
+      const prevDisabled = !hasMulti || index <= 0;
+      const nextDisabled = !hasMulti || index >= entries.length - 1;
       edgePrev.hidden = !hasMulti;
       edgeNext.hidden = !hasMulti;
-      edgePrev.disabled = prev.disabled;
-      edgeNext.disabled = next.disabled;
+      edgePrev.disabled = prevDisabled;
+      edgeNext.disabled = nextDisabled;
+      if ((dialog.dataset.edgeHover === 'prev' && (!hasMulti || prevDisabled))
+        || (dialog.dataset.edgeHover === 'next' && (!hasMulti || nextDisabled))) {
+        setEdgeHoverZone('');
+      }
       renderFilmstrip();
     }
 
@@ -3767,6 +4060,12 @@
 
     function show(position) {
       const current = ++revision;
+      cancelZoomRaf(false);
+      targetScale = renderScale = 1;
+      targetOffsetX = renderOffsetX = 0;
+      targetOffsetY = renderOffsetY = 0;
+      angle = 0;
+      resetCopyBtnState(true);
       unload(true);
       wakeChrome(false);
       index = (position + entries.length) % entries.length;
@@ -3775,6 +4074,7 @@
       updateProgress();
       title.title = title.textContent = item.name || t('media.preview');
       info.textContent = status.textContent = '';
+      delete status.dataset.copyFeedback;
       hdBadge.hidden = true;
       external.hidden = isRemoteEntryOrData(item, null) || !(item.path || item.revealPath);
       stage.textContent = t('common.loading');
@@ -3851,7 +4151,7 @@
       updateHdBadge(item, usedFallback);
       const node = element(isVideo ? 'video' : 'img');
       media = node;
-      reset();
+      reset(true);
       external.hidden = isRemoteEntryOrData(item, activeData) || !(item.path || item.revealPath);
 
       const applyUpgradedImage = (nextSrc, nextHdSource, nextData, nextPath) => {
@@ -4222,7 +4522,7 @@
         }
         const shownBytes = usedFallback ? undefined : (activeData?.bytes ?? item.bytes);
         info.textContent = [w && h ? (w + ' × ' + h) : '', sizeText(shownBytes)].filter(Boolean).join(' · ');
-        if (scale > 1) transform();
+        if (targetScale > 1) commitZoomTarget(targetScale, targetOffsetX, targetOffsetY, true);
         nav.hidden = false;
         setNavLoadingState(false);
         videoTools.hidden = !isVideo;
@@ -4308,6 +4608,28 @@
         if (isFullscreen) setFullscreen(false);
         return dispose();
       }
+      if (action === 'copyFilename') {
+        const currentName = String(title.textContent || '').trim();
+        if (!currentName) return;
+        await writeClipboardFilename(currentName);
+        if (disposed) return;
+        if (copyResetTimer != null) {
+          clearTimeout(copyResetTimer);
+          copyResetTimer = null;
+        }
+        const copiedLbl = resolveCopyLabel(true);
+        copyNameBtn.dataset.copied = 'true';
+        copyNameBtn.setAttribute('aria-label', copiedLbl);
+        copyNameBtn.title = copiedLbl;
+        copyNameBtn.innerHTML = LB_ICONS.copied;
+        status.textContent = copiedLbl;
+        status.dataset.copyFeedback = 'true';
+        copyResetTimer = setTimeout(() => {
+          copyResetTimer = null;
+          if (!disposed) resetCopyBtnState(true);
+        }, 1400);
+        return;
+      }
       if (action === 'toggleBackdrop') {
         setBackdropMode(backdropMode === 'transparent' ? 'blur' : 'transparent');
         return;
@@ -4323,8 +4645,8 @@
       }
       if (action === 'zoomIn') return transform(1.25);
       if (action === 'zoomOut') return transform(0.8);
-      if (action === 'reset') return reset();
-      if (action === 'rotate') { angle = (angle + 90) % 360; return transform(); }
+      if (action === 'reset') return reset(false);
+      if (action === 'rotate') { angle = (angle + 90) % 360; return commitZoomTarget(targetScale, targetOffsetX, targetOffsetY, true); }
       if (['reveal', 'open', 'open_with'].includes(action) && !external.hidden) {
         const item = entries[index];
         if (!actionPath || isRemoteEntryOrData(item, currentData)) return;
@@ -4427,7 +4749,19 @@
         blankPointerDown = null;
         suppressNextBlankClick = true;
       }
+      updateEdgeHoverFromPointer(event);
       wakeChrome(true);
+    });
+    dialog.addEventListener('pointerleave', () => {
+      setEdgeHoverZone('');
+    });
+    stage.addEventListener('pointermove', event => {
+      updateEdgeHoverFromPointer(event);
+    });
+    stage.addEventListener('pointerleave', event => {
+      const rel = event?.relatedTarget;
+      if (rel === edgePrev || rel === edgeNext || edgePrev.contains?.(rel) || edgeNext.contains?.(rel)) return;
+      setEdgeHoverZone('');
     });
     dialog.addEventListener('pointercancel', () => {
       blankPointerDown = null;
@@ -4577,8 +4911,30 @@
       if (!media || !event.deltaY) return;
       event.preventDefault();
       const factor = computeWheelZoomFactor(event.deltaY, Boolean(event.ctrlKey), event.deltaMode);
-      transform(factor, { clientX: event.clientX, clientY: event.clientY });
+      transform(factor, { clientX: event.clientX, clientY: event.clientY }, Boolean(event.ctrlKey));
     }, { passive: false });
+    stage.addEventListener('dblclick', event => {
+      wakeChrome(true);
+      if (!media || media.tagName !== 'IMG' || event.target !== media) return;
+      event.preventDefault();
+      blankPointerDown = null;
+      suppressNextBlankClick = true;
+      if (targetScale > 1.01) {
+        commitZoomTarget(1, 0, 0, false);
+      } else {
+        const stageRect = typeof stage.getBoundingClientRect === 'function' ? stage.getBoundingClientRect() : null;
+        const anchored = computeCursorAnchoredZoom({
+          scale: targetScale,
+          nextScale: 2,
+          x: targetOffsetX,
+          y: targetOffsetY,
+          clientX: event.clientX,
+          clientY: event.clientY,
+          stageRect
+        });
+        commitZoomTarget(anchored.scale, anchored.x, anchored.y, false);
+      }
+    });
     const endDrag = () => {
       if (!drag) return;
       const activePointerId = drag.pointerId;
@@ -4586,16 +4942,26 @@
       blankPointerDown = null;
       suppressNextBlankClick = true;
       stage.style.cursor = '';
-      if (media) media.style.cursor = scale > 1 ? 'grab' : '';
+      if (media) media.style.cursor = Math.max(targetScale, renderScale) > 1 ? 'grab' : '';
       if (activePointerId != null && typeof stage.releasePointerCapture === 'function') {
         try { stage.releasePointerCapture(activePointerId); } catch { }
       }
     };
     stage.onpointerdown = event => {
       wakeChrome(true);
-      if (scale <= 1 || event.button !== 0 || event.target !== media) return;
+      if (Math.max(targetScale, renderScale) <= 1 || event.button !== 0 || event.target !== media) return;
+      if (zoomRafId != null) {
+        cancelZoomRaf(true);
+        applyMediaTransform();
+      }
       suppressNextVideoClick = false;
-      drag = { pointerId: event.pointerId, x: event.clientX - x, y: event.clientY - y, startX: event.clientX, startY: event.clientY };
+      drag = {
+        pointerId: event.pointerId,
+        x: event.clientX - renderOffsetX,
+        y: event.clientY - renderOffsetY,
+        startX: event.clientX,
+        startY: event.clientY
+      };
       stage.style.cursor = 'grabbing';
       if (media) media.style.cursor = 'grabbing';
       try { stage.setPointerCapture(event.pointerId); } catch { }
@@ -4609,9 +4975,12 @@
       if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 4) {
         suppressNextVideoClick = true;
       }
-      x = event.clientX - drag.x;
-      y = event.clientY - drag.y;
-      transform();
+      cancelZoomRaf(false);
+      const clamped = clampPanFor(renderScale, event.clientX - drag.x, event.clientY - drag.y);
+      targetScale = renderScale;
+      targetOffsetX = renderOffsetX = clamped.x;
+      targetOffsetY = renderOffsetY = clamped.y;
+      applyMediaTransform();
     };
     stage.onpointerup = endDrag;
     stage.onpointercancel = endDrag;

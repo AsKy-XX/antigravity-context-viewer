@@ -453,9 +453,10 @@ test(
         const header = sr.querySelector('header');
         const stage = sr.querySelector('[data-stage]');
         const filmstrip = sr.querySelector('[data-filmstrip]');
+        const dock = sr.querySelector('.ag-lb-dock');
         const footer = sr.querySelector('footer');
         const bdBtn = sr.querySelector('[data-testid="ag-lb-backdrop-toggle"]');
-        const fsBtn = sr.querySelector('[data-testid="ag-lb-fullscreen-toggle"]');
+        const fsBtn = sr.querySelector('[data-testid="ag-lb-fullscreen-btn"]');
         const closeBtn = sr.querySelector('header [data-action="close"]');
         const dCs = getComputedStyle(dialog);
         const hCs = getComputedStyle(header);
@@ -464,6 +465,7 @@ test(
         const ftCs = getComputedStyle(footer);
         const bdCs = getComputedStyle(dialog, '::backdrop');
         const rect = dialog.getBoundingClientRect();
+        const fsRect = fsBtn ? fsBtn.getBoundingClientRect() : null;
         const headerChildren = Array.from(header.children).map((el) => el.dataset.testid || el.dataset.action || el.tagName.toLowerCase());
         return {
           open: Boolean(dialog.open),
@@ -475,7 +477,8 @@ test(
           storedBackdropMode: localStorage.getItem('ag_media_lightbox_backdrop_mode'),
           hostFullscreen: host.dataset.fullscreen || '',
           dialogFullscreen: dialog.dataset.fullscreen || '',
-          headerOrderTail: headerChildren.slice(-3),
+          hasHeadNav: Boolean(sr.querySelector('.ag-lb-head-nav')),
+          headerOrderTail: headerChildren.slice(-2),
           rect: {
             left: rect.left,
             top: rect.top,
@@ -489,7 +492,8 @@ test(
             bgImage: dCs.backgroundImage,
             borderColor: dCs.borderTopColor,
             borderWidth: dCs.borderTopWidth,
-            borderRadius: dCs.borderRadius
+            borderRadius: dCs.borderRadius,
+            boxShadow: dCs.boxShadow
           },
           headerStyle: {
             bgColor: hCs.backgroundColor,
@@ -528,7 +532,10 @@ test(
             ariaLabel: fsBtn?.getAttribute('aria-label') || '',
             title: fsBtn?.title || '',
             hasSvg: Boolean(fsBtn?.querySelector('svg')),
-            closeFollows: closeBtn === fsBtn?.nextElementSibling
+            inDock: Boolean(dock && fsBtn && dock.contains(fsBtn)),
+            closeFollowsBackdrop: closeBtn === bdBtn?.nextElementSibling,
+            rightGap: fsRect ? rect.right - fsRect.right : -1,
+            bottomGap: fsRect ? rect.bottom - fsRect.bottom : -1
           }
         };
       };
@@ -543,12 +550,16 @@ test(
     const darkSnap = await evaluate('window.__snapW96()');
     assert.equal(darkSnap.open, true);
     assert.equal(darkSnap.theme, 'dark');
+    assert.equal(darkSnap.hasHeadNav, false);
+    assert.equal(darkSnap.dialogStyle.boxShadow, 'none');
     assert.deepEqual(darkSnap.headerOrderTail, [
       'ag-lb-backdrop-toggle',
-      'ag-lb-fullscreen-toggle',
       'close'
     ]);
-    assert.equal(darkSnap.fullscreenBtn.closeFollows, true);
+    assert.equal(darkSnap.fullscreenBtn.closeFollowsBackdrop, true);
+    assert.equal(darkSnap.fullscreenBtn.inDock, true);
+    assert.ok(darkSnap.fullscreenBtn.rightGap >= 8 && darkSnap.fullscreenBtn.rightGap <= 24);
+    assert.ok(darkSnap.fullscreenBtn.bottomGap >= 8 && darkSnap.fullscreenBtn.bottomGap <= 28);
 
     assert.ok(
       darkSnap.headerStyle.rgb && darkSnap.headerStyle.rgb.rbDiff <= 3,
@@ -697,7 +708,7 @@ test(
     assert.equal(restoredBlurSnap.fullscreenBtn.ariaLabel, '全屏查看 (F)');
 
     await click(
-      'document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-fullscreen-toggle\\"]")'
+      'document.querySelector("[data-ag-media-lightbox]").shadowRoot.querySelector("[data-testid=\\"ag-lb-fullscreen-btn\\"]")'
     );
     await waitFor(
       'document.querySelector("[data-ag-media-lightbox]")?.dataset?.fullscreen === "true"'
@@ -714,6 +725,7 @@ test(
     assert.equal(fsEnterSnap.rect.height, fsEnterSnap.innerHeight);
     assert.equal(fsEnterSnap.dialogStyle.borderRadius, '0px');
     assert.equal(fsEnterSnap.dialogStyle.borderWidth, '0px');
+    assert.equal(fsEnterSnap.dialogStyle.boxShadow, 'none');
 
     await pressKey('f');
     await waitFor('!document.querySelector("[data-ag-media-lightbox]")?.dataset?.fullscreen');

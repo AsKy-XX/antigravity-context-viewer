@@ -470,8 +470,6 @@ test(
         const sr = window.__lbSr();
         if (!sr) return { open: false };
         const dialog = sr.querySelector('dialog');
-        const headPrev = sr.querySelector('.ag-lb-head-nav [data-action="previous"]');
-        const headNext = sr.querySelector('.ag-lb-head-nav [data-action="next"]');
         const edgePrev = sr.querySelector('[data-testid="ag-lb-edge-prev"]');
         const edgeNext = sr.querySelector('[data-testid="ag-lb-edge-next"]');
         const dRect = dialog ? dialog.getBoundingClientRect() : null;
@@ -484,16 +482,21 @@ test(
           theme: host?.dataset?.theme || '',
           progress: sr.querySelector('[data-progress]')?.textContent || '',
           imgWidth: sr.querySelector('[data-stage] img')?.naturalWidth || 0,
+          headNavAbsent: !sr.querySelector('.ag-lb-head-nav'),
           edgePrevHidden: Boolean(edgePrev?.hidden),
           edgeNextHidden: Boolean(edgeNext?.hidden),
           edgePrevDisabled: Boolean(edgePrev?.disabled),
           edgeNextDisabled: Boolean(edgeNext?.disabled),
-          headPrevDisabled: Boolean(headPrev?.disabled),
-          headNextDisabled: Boolean(headNext?.disabled),
           edgePrevAria: edgePrev?.getAttribute('aria-label') || '',
           edgeNextAria: edgeNext?.getAttribute('aria-label') || '',
           edgePrevSvgW: edgePrev?.querySelector('svg')?.getAttribute('width') || '',
           edgeNextSvgW: edgeNext?.querySelector('svg')?.getAttribute('width') || '',
+          edgePrevSvgH: edgePrev?.querySelector('svg')?.getAttribute('height') || '',
+          edgeNextSvgH: edgeNext?.querySelector('svg')?.getAttribute('height') || '',
+          edgePrevRadius: pCs?.borderRadius || '',
+          edgeNextRadius: nCs?.borderRadius || '',
+          edgePrevOpacity: Number(pCs?.opacity || 0),
+          edgeNextOpacity: Number(nCs?.opacity || 0),
           edgePrevDisplay: pCs?.display || '',
           edgeNextDisplay: nCs?.display || '',
           edgePrevBg: pCs?.backgroundColor || '',
@@ -524,22 +527,27 @@ test(
 
     await click('document.getElementById("u-img-1")');
     await waitFor(
-      'window.__lbSr()?.querySelector("dialog[open] [data-stage] img")?.naturalWidth === 120 && window.__lbSr()?.querySelector("[data-progress]")?.textContent === "1 / 3" && Math.round(window.__lbSr()?.querySelector("[data-testid=\\"ag-lb-edge-prev\\"]")?.getBoundingClientRect()?.width || 0) === 44'
+      'window.__lbSr()?.querySelector("dialog[open] [data-stage] img")?.naturalWidth === 120 && window.__lbSr()?.querySelector("[data-progress]")?.textContent === "1 / 3" && (window.__lbSr()?.querySelector("dialog")?.getAnimations?.() || []).length === 0 && Math.round(window.__lbSr()?.querySelector("[data-testid=\\"ag-lb-edge-prev\\"]")?.getBoundingClientRect()?.height || 0) === 56'
     );
     const multi1 = await evaluate('window.__snapEdge()');
     assert.equal(multi1.open, true);
     assert.equal(multi1.theme, 'dark');
     assert.equal(multi1.progress, '1 / 3');
+    assert.equal(multi1.headNavAbsent, true);
     assert.equal(multi1.edgePrevHidden, false);
     assert.equal(multi1.edgeNextHidden, false);
     assert.equal(multi1.edgePrevDisabled, true);
     assert.equal(multi1.edgeNextDisabled, false);
-    assert.equal(multi1.headPrevDisabled, true);
-    assert.equal(multi1.headNextDisabled, false);
     assert.equal(multi1.edgePrevAria, '上一张');
     assert.equal(multi1.edgeNextAria, '下一张');
-    assert.equal(multi1.edgePrevSvgW, '20');
-    assert.equal(multi1.edgeNextSvgW, '20');
+    assert.equal(multi1.edgePrevSvgW, '10');
+    assert.equal(multi1.edgeNextSvgW, '10');
+    assert.equal(multi1.edgePrevSvgH, '12');
+    assert.equal(multi1.edgeNextSvgH, '12');
+    assert.equal(multi1.edgePrevRadius, '8px');
+    assert.equal(multi1.edgeNextRadius, '8px');
+    assert.equal(multi1.edgePrevOpacity, 0);
+    assert.ok(Math.abs(multi1.edgeNextOpacity - 0.18) <= 0.03);
 
     const prevLeftRel = multi1.prevRect.left - multi1.dialogRect.left;
     const nextRightRel = multi1.nextRect.right - multi1.dialogRect.left;
@@ -561,8 +569,10 @@ test(
       nextCenterDelta <= 12,
       `Expected |nextCenterY - dialogCenterY| <= 12, got ${nextCenterDelta}`
     );
-    assert.equal(Math.round(multi1.prevRect.width), 44);
-    assert.equal(Math.round(multi1.nextRect.width), 44);
+    assert.equal(Math.round(multi1.prevRect.width), 28);
+    assert.equal(Math.round(multi1.prevRect.height), 56);
+    assert.equal(Math.round(multi1.nextRect.width), 28);
+    assert.equal(Math.round(multi1.nextRect.height), 56);
 
     await click('window.__lbSr().querySelector("[data-testid=\\"ag-lb-edge-prev\\"]")');
     const afterDisabledPrevClick = await evaluate('window.__snapEdge()');
@@ -578,8 +588,6 @@ test(
     assert.equal(multi2.progress, '2 / 3');
     assert.equal(multi2.edgePrevDisabled, false);
     assert.equal(multi2.edgeNextDisabled, false);
-    assert.equal(multi2.headPrevDisabled, false);
-    assert.equal(multi2.headNextDisabled, false);
 
     await click('window.__lbSr().querySelector("[data-testid=\\"ag-lb-edge-next\\"]")');
     await waitFor(
@@ -590,8 +598,6 @@ test(
     assert.equal(multi3.progress, '3 / 3');
     assert.equal(multi3.edgePrevDisabled, false);
     assert.equal(multi3.edgeNextDisabled, true);
-    assert.equal(multi3.headPrevDisabled, false);
-    assert.equal(multi3.headNextDisabled, true);
 
     await click('window.__lbSr().querySelector("[data-testid=\\"ag-lb-edge-prev\\"]")');
     await waitFor('window.__lbSr()?.querySelector("[data-progress]")?.textContent === "2 / 3"');
@@ -615,6 +621,7 @@ test(
       document.documentElement.style.setProperty('--ag-panel-elevated', '#e9eef5');
       document.documentElement.style.setProperty('--ag-host-control-border', 'rgba(15,23,42,0.24)');
       window.__viewer668.setTheme('light');
+      await new Promise((r) => setTimeout(r, 180));
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const light = window.__snapEdge();
 
@@ -657,12 +664,11 @@ test(
     const afterSib = await evaluate('window.__snapEdge()');
     assert.equal(afterSib.open, true);
     assert.equal(afterSib.progress, '1 / 3');
+    assert.equal(afterSib.headNavAbsent, true);
     assert.equal(afterSib.edgePrevHidden, false);
     assert.equal(afterSib.edgeNextHidden, false);
     assert.equal(afterSib.edgePrevDisabled, true);
     assert.equal(afterSib.edgeNextDisabled, false);
-    assert.equal(afterSib.headPrevDisabled, true);
-    assert.equal(afterSib.headNextDisabled, false);
 
     await click('window.__lbSr().querySelector("[data-testid=\\"ag-lb-edge-next\\"]")');
     await waitFor(
