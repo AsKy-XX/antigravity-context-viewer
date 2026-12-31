@@ -1,20 +1,19 @@
-# v1.2.38
+# v1.2.39
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.38_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.38_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.38_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.38.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.39_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.39_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.39_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.39.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复侧栏项目文件夹默认隐藏导致原生项目列表空白及远程 SSH 项目对话消失 (`#671`, 感谢 `@EXCADOGOD`)**. 将 `归类后从原列表隐藏` 默认改为关闭并对未手动配置过的旧版状态文件自动修复还原; 收紧已归类集合判定仅纳入实际已渲染在项目文件夹内的会话, 确保不在本地 `projects` 目录中的 Remote SSH 远程项目对话永不被隐藏; 折叠 `项目文件夹` 分区时即时恢复原生列表显示, 并补齐 `rc~...` 远程会话 ID 的 `~` 正则支持.
-- **项目文件夹默认跨账号共享置顶与布局状态并支持一键切换 (`#672`, 感谢 `@china-ztl`)**. 对齐桌面端同机多账号共用本地项目与会话列表的机制, 默认跨账号共享文件夹置顶、展开/折叠状态、自定义虚拟文件夹与会话归类且切号零闪白重置, 自动无损合并升级既有分账号配置, 并在 `项目文件夹 -> ⚙ 显示选项` 中新增 `跨账号共享置顶与文件夹布局` 开关供按需切换回单账号隔离模式.
-- **修复提问导航悬浮条「上一提问 / 下一提问」跳转顺序错乱、漏跳与反向跳 (`#673`, 感谢 `@china-ztl`)**. 对页面实时提问节点严格按 DOM 文档上下顺序排列而非按混合来源的 `stepIndex` 重排, 彻底解决打开历史对话默认停在底部、向上加载更早消息或 Fiber 步数与备用编号混排引起的跳回底部和提前卡住问题; 重构无锚点视口几何基准替代硬编码 `+72px` / `-16px` 阈值, 手动滚动后即时失效旧锚点并通过 `sameRouteId` 统一会话 ID 比对, 继续优化.
+- **修复 Windows 账号凭据导入与保存时 DPAPI 退出码 `4294967295` 失败并补齐三阶段脱敏诊断 (`#674`, `#675`, `#676`, 感谢 `@Gg22333`)**. 移除后台子进程 `-WindowStyle Hidden` 与命令行内联 Base64 传参, 统一改为通过 `stdin` (`-Command -`) 静默调用并支持 `Windows PowerShell 5.1 -> PowerShell 7 (pwsh)` 自动回退; 保持加密失败严格拒绝明文降级且完整保留既有加密凭据库, 同时新增进程启动失败、脚本执行失败与系统 DPAPI 调用失败三类脱敏诊断及快捷反馈 90 秒防重发幂等保护.
+- **新增 PR 体积上限、防测试膨胀与高危安全边界 CI 门禁 (`CONTRIBUTING.md`, `check-pr-governance.js`, 感谢 `@skypinglost`)**. 引入 `npm run check:pr` 基线受信门禁, 对非生成代码设定常规 `<= 300` 行目标与 `600` 行硬拦截上限且仅限维护者 `large-pr-ok` 标签放行, 约束单 PR 新增测试文件数与测试代码增量, 保护 `.github/`、`native/`、`lib/asar-engine.js` 等核心构建与安全路径, 并在 PR 模板中强制要求如实填写 `Tested`、`Not tested` 与 `AI use`, 继续优化.
 
 ### 致谢
 
@@ -22,27 +21,38 @@
 
 </details>
 
-<details id="v1238-en">
+<details id="v1239-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.38_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.38_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.38_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.38.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.39_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.39_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.39_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.39.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fix Blank Native Project Lists & Missing Remote SSH Conversations in Sidebar Folders (`#671`, thanks `@EXCADOGOD`)**. Changed `hideFiledFromNativeList` to default to `false` with automatic self-healing for unconfigured legacy state files, restricted `filedSessionIds` strictly to conversations actually rendered inside visible folders so Remote SSH projects never vanish from both lists, restored native rows immediately whenever `Project Folders` is collapsed, and added `~` regex support for `rc~...` remote session IDs.
-- **Share Project Folders Pins & Layout Across Accounts by Default with Toggle Option (`#672`, thanks `@china-ztl`)**. Matched Antigravity Desktop's shared local project and conversation model by sharing folder pins, collapsed states, custom virtual folders, and session assignments across accounts by default without account-switch flash resets, losslessly merging existing per-account configurations on upgrade while adding a `Share pins & folder layout across accounts` switch in `⚙ Display options`.
-- **Fix Question Navigation Capsule `Prev / Next` Out-of-Order, Skipped & Reverse Jumps (`#673`, thanks `@china-ztl`)**. Preserved strict top-to-bottom DOM document order (`compareDocumentPosition`) for live conversation prompt nodes instead of re-sorting by mixed-source `stepIndex` values, replaced hardcoded `+72px` / `-16px` viewport thresholds with scroll-boundary-aware `±1` anchor baseline resolution, invalidated stale anchors immediately on manual scroll deviation, and unified `navAnchor.sessionId` comparison via `sameRouteId`, with continued optimizations.
+- **Fix Windows DPAPI Account Import Failure (`exit 4294967295`) with Sanitized 3-Stage Diagnostics & Submit Dedup (`#674`, `#675`, `#676`, thanks `@Gg22333`)**. Replaced `-WindowStyle Hidden` and inline command-line Base64 arguments with `stdin` (`-Command -`) execution and automatic `Windows PowerShell 5.1 -> PowerShell 7 (pwsh)` fallback while keeping strict fail-closed vault protection and preserving existing encrypted credentials untouched; added sanitized `spawn_failed` / `invocation_failed` / `os_dpapi_failed` diagnostics plus 90-second duplicate issue submission protection in Quick Issue Portal.
+- **Enforce CI PR Size Cap, Test Anti-Bloat & Security Boundary Governance (`CONTRIBUTING.md`, `check-pr-governance.js`, thanks `@skypinglost`)**. Added `npm run check:pr` trusted-base CI enforcement capping non-generated PR diffs at `600` lines (`<= 300` target, maintainer `large-pr-ok` waiver only), bounding added test files and lines, protecting `.github/`, `native/`, `lib/asar-engine.js`, and release scripts on external PRs, and requiring honest `Tested`, `Not tested`, and `AI use` sections, with continued optimizations.
 
 ### Credits
 
 - Antigravity UI localization is based on Antigravity-Chinese-Localization. Thanks to aabbWei and antigravity-cn-community contributors.
 
 </details>
+
+## v1.2.39 (2026-12-31)
+
+### 中文说明
+
+- 修复 Windows 账号凭据导入与保存时 DPAPI 退出码 `4294967295` 失败并新增快捷反馈防重发保护 (`#674`, `#675`, `#676`, 感谢 `@Gg22333`). 统一改用无 `-WindowStyle Hidden` 的 `stdin` (`-Command -`) 管道调用并支持 `ps51 -> pwsh` 自动回退, 保持严格拒绝静默明文降级且不覆盖既有加密凭据库, 新增进程启动、脚本执行与系统 DPAPI 三阶段脱敏诊断及 90 秒重复提交幂等拦截.
+- 新增 PR 体积硬上限、测试防膨胀与高危边界 CI 门禁 (`CONTRIBUTING.md`, `check-pr-governance.js`, 感谢 `@skypinglost`). 对非生成改动实施 `600` 行硬上限拦截（仅维护者 `large-pr-ok` 标签可豁免）、单 PR 新增测试文件与行数约束、核心安全目录保护以及 `Tested` / `Not tested` / `AI use` 必填核验, 继续优化.
+
+### English
+
+- Fix Windows DPAPI account import `exit 4294967295` failure and prevent duplicate Quick Issue submissions (`#674`, `#675`, `#676`, thanks `@Gg22333`). Switched Windows DPAPI invocations to `stdin` (`-Command -`) without `-WindowStyle Hidden` with automatic `ps51 -> pwsh` fallback, preserved fail-closed encrypted vault guarantees, added sanitized 3-stage failure diagnostics, and guarded Quick Issue submissions with 90-second idempotency.
+- Add CI PR size cap, test anti-bloat, and security boundary governance (`CONTRIBUTING.md`, `check-pr-governance.js`, thanks `@skypinglost`). Enforced a `600`-line hard cap on non-generated diffs (maintainer `large-pr-ok` waiver only), bounded new test files and test line additions, guarded protected security/build paths, and required honest `Tested` / `Not tested` / `AI use` disclosures, with continued optimizations.
 
 ## v1.2.38 (2026-12-31)
 

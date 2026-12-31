@@ -1,7 +1,7 @@
 {
   "name": "antigravity-context-viewer",
-  "version": "1.2.38",
-  "displayVersion": "1.2.38",
+  "version": "1.2.39",
+  "displayVersion": "1.2.39",
   "description": "Antigravity 桌面客户端的对话上下文、生成速度与 Token 用量看板",
   "main": "cli.js",
   "bin": {
@@ -25,6 +25,7 @@
     "check:locales": "node scripts/check-locales.js --check",
     "check:i18n-strict": "node scripts/check-i18n-strict.js",
     "check:ui-theme": "node scripts/check-ui-theme-tokens.js",
+    "check:pr": "node scripts/check-pr-governance.js --local",
     "check:clean": "node scripts/check-clean.js",
     "check:dead-functions": "node scripts/check-dead-functions.js",
     "pretest": "node scripts/build-renderer.js",

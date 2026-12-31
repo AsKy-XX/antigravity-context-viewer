@@ -54644,10 +54644,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (
           u.protocol === 'https:'
           && u.hostname.toLowerCase() === 'github.com'
-          && (
-            pathLow.startsWith('/elvisc06/antigravity-context-viewer/')
-            || pathLow.startsWith('/elviscjn-cjn/antigravity-context-viewer/')
-          )
+          && pathLow.startsWith('/elvisc06/antigravity-context-viewer/')
         ) {
           return u.href;
         }

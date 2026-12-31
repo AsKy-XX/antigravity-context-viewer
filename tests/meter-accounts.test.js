@@ -6409,3 +6409,102 @@ test('被动轮询渲染层与采集器联合回归：宿主从 A 切到 B 后�
     collectorMod.resetQuotaHostCacheForTest();
   }
 });
+
+test('Issue #674: Windows DPAPI stdin invocation avoids -WindowStyle Hidden / CLI payload, falls back across ps51->pwsh on exit 4294967295, and preserves vault fail-closed', async () => {
+  const nodeCrypto = require('node:crypto');
+  accountsMod.resetWindowsDpapiCachesForTest();
+  assert.equal(accountsMod.formatWindowsExitCodeDiagnostic(4294967295), '4294967295(0xffffffff/-1)');
+
+  const seenCalls = [];
+  const fakeWrapped = Buffer.from('wrapped_dpapi_blob_v1239').toString('base64');
+  const rawSecret = nodeCrypto.randomBytes(32);
+  const mockSpawnSync = (cmd, args, opts) => {
+    seenCalls.push({ cmd, args, opts });
+    assert.equal(args.includes('-WindowStyle'), false);
+    assert.equal(args.includes('Hidden'), false);
+    assert.deepEqual(args, ['-NoProfile', '-NonInteractive', '-Command', '-']);
+    assert.equal(opts.windowsHide, true);
+    assert.equal(opts.env.PSModulePath, '');
+    assert.equal(args.join(' ').includes(rawSecret.toString('base64')), false);
+    if (String(cmd).toLowerCase().includes('powershell.exe')) {
+      return { status: 4294967295, stdout: '', stderr: '' };
+    }
+    const isUnprotect = String(opts.input || '').includes('::Unprotect(');
+    return {
+      status: 0,
+      stdout: isUnprotect ? rawSecret.toString('base64') : fakeWrapped,
+      stderr: ''
+    };
+  };
+
+  const wrappedSync = accountsMod.protectBufferViaWindowsDpapiSync(rawSecret, { _dpapiSpawnSync: mockSpawnSync });
+  assert.equal(wrappedSync, fakeWrapped);
+  assert.equal(seenCalls.length, 2);
+  const unwrappedAsync = await accountsMod.unprotectBufferViaWindowsDpapiAsync(fakeWrapped, { _dpapiSpawnSync: mockSpawnSync });
+  assert.equal(Buffer.compare(unwrappedAsync, rawSecret), 0);
+
+  let attemptIdx = 0;
+  const failingSpawnSync = () => {
+    attemptIdx += 1;
+    if (attemptIdx === 1) {
+      const e = new Error('spawn C:\\Users\\secretuser\\ps.exe ENOENT');
+      e.code = 'ENOENT';
+      return { error: e, status: null, stdout: '', stderr: '' };
+    }
+    if (attemptIdx === 2) {
+      return { status: 4294967295, stdout: '', stderr: 'C:\\Users\\secretuser\\AppData\\token@example.com' };
+    }
+    return { status: 44, stdout: '', stderr: 'dpapi_os_error:0x8009000b' };
+  };
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'acv-674-vault-'));
+  try {
+    const preVault = accountsMod.encryptCredentialsVaultEnvelope(
+      { 'keep@example.com': { accessToken: 'tok_keep', refreshToken: 'ref_keep' } },
+      {
+        platform: 'win32',
+        dpapiProtect: (buf) => Buffer.from(buf).toString('base64'),
+        dpapiUnprotect: (b64) => Buffer.from(b64, 'base64')
+      }
+    );
+    const vaultPath = path.join(tmpDir, accountsMod.CREDENTIALS_VAULT_FILENAME);
+    fs.writeFileSync(vaultPath, JSON.stringify(preVault), 'utf8');
+    const beforeBytes = fs.readFileSync(vaultPath, 'utf8');
+
+    assert.throws(
+      () => accountsMod.encryptCredentialsVaultEnvelope(
+        { 'new@example.com': { accessToken: 'tok_new' } },
+        {
+          platform: 'win32',
+          _dpapiSpawnSync: failingSpawnSync,
+          dpapiCandidates: [
+            { label: 'ps51', command: 'powershell.exe' },
+            { label: 'ps51b', command: 'powershell2.exe' },
+            { label: 'pwsh', command: 'pwsh.exe' }
+          ]
+        }
+      ),
+      (err) => {
+        assert.equal(err.code, accountsMod.ERR_CREDENTIAL_ENCRYPTION_UNAVAILABLE);
+        assert.match(err.message, /ps51\(spawn_failed:ENOENT\)/);
+        assert.match(err.message, /ps51b\(invocation_failed:exit=4294967295\(0xffffffff\/-1\):<path>\)/);
+        assert.match(err.message, /pwsh\(os_dpapi_failed:dpapi_os_error:0x8009000b\)/);
+        assert.equal(err.message.includes('secretuser'), false);
+        assert.equal(err.message.includes('token@example.com'), false);
+        return true;
+      }
+    );
+    assert.equal(fs.readFileSync(vaultPath, 'utf8'), beforeBytes);
+
+    if (process.platform === 'win32') {
+      accountsMod.resetWindowsDpapiCachesForTest();
+      const realKey = nodeCrypto.randomBytes(32);
+      const realWrapped = accountsMod.protectBufferViaWindowsDpapiSync(realKey);
+      const realUnwrapped = await accountsMod.unprotectBufferViaWindowsDpapiAsync(realWrapped);
+      assert.equal(Buffer.compare(realUnwrapped, realKey), 0);
+    }
+  } finally {
+    accountsMod.resetWindowsDpapiCachesForTest();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

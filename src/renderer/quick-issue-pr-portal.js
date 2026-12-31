@@ -2166,7 +2166,9 @@
         intervalSec: 5,
         codeCopied: false
       },
-      lastCreated: null
+      lastCreated: null,
+      lastSubmittedIssueSig: '',
+      lastSubmittedIssueResult: null
     };
 
     let backdropEl = null;
@@ -2927,6 +2929,14 @@
         return await openWebIssueFallback();
       }
 
+      const currentIssueSig = `${state.issueCategory}\n${rawTitle}\n${rawBody}`;
+      if (state.lastSubmittedIssueSig === currentIssueSig && state.lastSubmittedIssueResult?.ok) {
+        const prev = state.lastSubmittedIssueResult;
+        showSuccessBanner('issue', prev.issueNumber ?? prev.number, prev.issueUrl ?? prev.url);
+        syncDynamicLabels();
+        return { ...prev, deduplicated: true };
+      }
+
       clearAlerts();
       state.submitting = true;
       syncDynamicLabels();
@@ -2949,6 +2959,8 @@
             state.capability.hasSavedToken = true;
             refs.tokenInput.value = '';
           }
+          state.lastSubmittedIssueSig = currentIssueSig;
+          state.lastSubmittedIssueResult = { ...res };
           showSuccessBanner('issue', res.issueNumber, res.issueUrl);
           syncDynamicLabels();
           return res;
@@ -3376,6 +3388,8 @@
           prBodyInput.value = '';
           prTitleInput.focus?.();
         } else {
+          state.lastSubmittedIssueSig = '';
+          state.lastSubmittedIssueResult = null;
           issueTitleInput.value = '';
           issueBodyInput.value = '';
           issueTitleInput.focus?.();
@@ -3816,6 +3830,8 @@
         }
       }
       try { __agSetHeadStyleGate('quickPortal', true, doc); } catch { }
+      state.lastSubmittedIssueSig = '';
+      state.lastSubmittedIssueResult = null;
       state.open = true;
       state.activeTab = tab === 'pr' ? 'pr' : 'issue';
 
@@ -3942,6 +3958,8 @@
       refs = null;
       previousFocusEl = null;
       previousFocusDescriptor = null;
+      state.lastSubmittedIssueSig = '';
+      state.lastSubmittedIssueResult = null;
       state.open = false;
     }
 

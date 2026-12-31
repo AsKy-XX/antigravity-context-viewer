@@ -673,3 +673,77 @@ test('5. 离线受限静默优雅降级、危险协议拦截、CSS 字重红线 
   assert.ok(builtSrc.includes('acv-quick-copy-ai-prompt-btn'));
   assert.ok(builtSrc.includes('acv-quick-guestbook-btn'));
 });
+
+test('6. Issues #675/#676: 快捷反馈前后端幂等防连点保护阻止 90s 内同内容重复创建 Issue，失败与改文后正常重发', async () => {
+  const communityMod = require(path.join(ROOT, 'lib', 'meter-community-submit.js'));
+  communityMod.clearRecentSubmittedIssuesForTest();
+
+  let ghCalls = 0;
+  let shouldFail = true;
+  const ghOpts = {
+    stateDir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'acv-dedup-675-')),
+    forceGhDetect: true,
+    ghRunner: async (args) => {
+      if (args[0] === 'auth') return { ok: true, code: 0, stdout: 'Logged in to github.com account tester', stderr: '' };
+      if (args[0] === '--version') return { ok: true, code: 0, stdout: 'gh version 2.60.0', stderr: '' };
+      if (args[0] !== 'issue' || args[1] !== 'create') return { ok: true, code: 0, stdout: 'tester\n', stderr: '' };
+      ghCalls += 1;
+      if (shouldFail) return { ok: false, code: 1, stdout: '', stderr: 'HTTP 503' };
+      return { ok: true, code: 0, stdout: `https://github.com/elvisc06/antigravity-context-viewer/issues/${674 + ghCalls}\n`, stderr: '' };
+    }
+  };
+
+  try {
+    const fail1 = await communityMod.submitCommunityIssue({ title: '账号登录bug', category: 'feedback', body: 'DPAPI exit 4294967295' }, { ...ghOpts, nowMs: 1000 });
+    assert.equal(fail1.ok, false);
+    assert.equal(ghCalls, 1);
+
+    shouldFail = false;
+    const [ok1, okConcurrent] = await Promise.all([
+      communityMod.submitCommunityIssue({ title: '账号登录bug', category: 'feedback', body: 'DPAPI exit 4294967295' }, { ...ghOpts, nowMs: 2000 }),
+      communityMod.submitCommunityIssue({ title: '账号登录bug', category: 'feedback', body: 'DPAPI exit 4294967295' }, { ...ghOpts, nowMs: 2000 })
+    ]);
+    assert.equal(ok1.ok, true);
+    assert.equal(okConcurrent.ok, true);
+    assert.equal(ghCalls, 2);
+
+    const dup8s = await communityMod.submitCommunityIssue({ title: '账号登录bug', category: 'feedback', body: 'DPAPI exit 4294967295' }, { ...ghOpts, nowMs: 10000 });
+    assert.equal(dup8s.ok, true);
+    assert.equal(dup8s.deduplicated, true);
+    assert.equal(dup8s.issueNumber, ok1.issueNumber);
+    assert.equal(ghCalls, 2);
+
+    const edited = await communityMod.submitCommunityIssue({ title: '账号登录bug补充', category: 'feedback', body: 'DPAPI exit 4294967295' }, { ...ghOpts, nowMs: 11000 });
+    assert.equal(edited.ok, true);
+    assert.equal(edited.deduplicated, undefined);
+    assert.equal(ghCalls, 3);
+  } finally {
+    communityMod.clearRecentSubmittedIssuesForTest();
+    fs.rmSync(ghOpts.stateDir, { recursive: true, force: true });
+  }
+
+  const doc = createMiniDom();
+  let uiSubmits = 0;
+  const modal = portalMod.createQuickSubmitModalController({
+    document: doc,
+    t: loadI18nRuntime().makeT('zh-CN'),
+    getStatus: async () => ({ ghAvailable: true, ghAuthenticated: true, ghLogin: 'tester' }),
+    submitIssue: async (payload) => {
+      uiSubmits += 1;
+      return { ok: true, issueNumber: 674 + uiSubmits, issueUrl: `https://github.com/elvisc06/antigravity-context-viewer/issues/${674 + uiSubmits}`, title: payload.title };
+    }
+  });
+  modal.open('issue', { title: '账号登录bug', body: 'DPAPI 加密退出码 4294967295' });
+  await modal.refreshStatus(true);
+  const r1 = await modal.submitIssue();
+  const r2 = await modal.submitIssue();
+  assert.equal(r1.ok, true);
+  assert.equal(r2.deduplicated, true);
+  assert.equal(uiSubmits, 1);
+  const rootEl = modal.getModalElement();
+  rootEl.querySelector('[data-testid="acv-issue-title-input"]').value = '新的独立反馈标题';
+  const r3 = await modal.submitIssue();
+  assert.equal(r3.deduplicated, undefined);
+  assert.equal(uiSubmits, 2);
+  modal.dispose();
+});
