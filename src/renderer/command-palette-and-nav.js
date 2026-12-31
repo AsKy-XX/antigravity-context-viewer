@@ -6421,7 +6421,7 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         if (!fiberKey) return null;
         let fiber = node[fiberKey];
         let hops = 0;
-        while (fiber && hops < 12) {
+        while (fiber && hops < 24) {
           const props = fiber.memoizedProps;
           if (props && typeof props === 'object') {
             const raw = props.stepIndex
@@ -7532,8 +7532,35 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
       const list = Array.isArray(messages) ? messages : [];
       return list
         .filter((m) => m && (m.role === 'user' || m.role === 'USER_INPUT') && m.stepIndex != null && Number.isFinite(Number(m.stepIndex)))
-        .map((m) => ({ ...m, stepIndex: Math.trunc(Number(m.stepIndex)) }))
-        .sort((a, b) => a.stepIndex - b.stepIndex);
+        .map((m, origIdx) => ({
+          item: { ...m, stepIndex: Math.trunc(Number(m.stepIndex)) },
+          origIdx
+        }))
+        .sort((ea, eb) => {
+          const a = ea.item;
+          const b = eb.item;
+          if (a._domEl && b._domEl) {
+            if (a._domEl === b._domEl) return 0;
+            if (typeof a._domEl.compareDocumentPosition === 'function') {
+              try {
+                const pos = a._domEl.compareDocumentPosition(b._domEl);
+                if (!(pos & 1)) {
+                  if (pos & 4) return -1;
+                  if (pos & 2) return 1;
+                }
+              } catch { }
+            }
+            const aTurn = a.turnIndex != null && a.turnIndex !== '' && Number.isFinite(Number(a.turnIndex)) ? Number(a.turnIndex) : null;
+            const bTurn = b.turnIndex != null && b.turnIndex !== '' && Number.isFinite(Number(b.turnIndex)) ? Number(b.turnIndex) : null;
+            if (aTurn !== null && bTurn !== null && aTurn !== bTurn) {
+              return aTurn - bTurn;
+            }
+            return ea.origIdx - eb.origIdx;
+          }
+          if (a.stepIndex !== b.stepIndex) return a.stepIndex - b.stepIndex;
+          return ea.origIdx - eb.origIdx;
+        })
+        .map((entry) => entry.item);
     }
 
     function showNavToast(message, durationMs = 1350, toastOpts = null) {
@@ -7887,8 +7914,24 @@ body[${LITE_MODE_ATTR}="true"] #ag-cmdk-nav-root .ag-star-guide-popover,
         const rawCurrent = getCurrentStepIndex();
         const hasCurrent = rawCurrent != null && rawCurrent !== '' && Number.isFinite(Number(rawCurrent));
         const currentStep = hasCurrent ? Number(rawCurrent) : null;
+        const hasDomTurns = turns.some((t) => Boolean(t && t._domEl));
         let targetIdx = -1;
-        if (direction === 'prev') {
+        if (hasDomTurns) {
+          if (!hasCurrent) {
+            targetIdx = direction === 'prev' ? turns.length - 1 : 0;
+          } else {
+            const curIdx = turns.findIndex((item) => item.stepIndex === currentStep);
+            if (curIdx >= 0) {
+              targetIdx = direction === 'prev' ? curIdx - 1 : curIdx + 1;
+            } else if (direction === 'prev') {
+              for (let i = 0; i < turns.length; i += 1) {
+                if (turns[i].stepIndex < currentStep) targetIdx = i;
+              }
+            } else {
+              targetIdx = turns.findIndex((item) => item.stepIndex > currentStep);
+            }
+          }
+        } else if (direction === 'prev') {
           if (!hasCurrent) {
             targetIdx = turns.length - 1;
           } else {

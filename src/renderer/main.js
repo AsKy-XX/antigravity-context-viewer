@@ -93269,6 +93269,19 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
             cancelActiveNavScroll();
             const scroller = findScrollContainer(el);
             const textSig = String(el.textContent || '').trim().slice(0, 80);
+            const rawCid = String(cid || resolveCmdPaletteSessionId() || '').trim();
+            const normCid = normalizeCmdPaletteSessionId(rawCid) || rawCid;
+            const anchorObj = {
+              sessionId: normCid,
+              el,
+              textSig,
+              index: idx,
+              ts: Date.now(),
+              expectedScrollTop: scroller ? scroller.scrollTop : null
+            };
+            navAnchor = anchorObj;
+            lastNavTurnIdx = idx;
+            lastNavSessionId = normCid;
 
             if (scroller && typeof scroller.getBoundingClientRect === 'function' && typeof el.getBoundingClientRect === 'function') {
               const TARGET_OFFSET = 18;
@@ -93291,6 +93304,9 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
                 const nextTop = Math.max(0, Math.min(maxTop, unclampedTop));
                 if (Math.abs(nextTop - curTop) >= minStep) {
                   scroller.scrollTop = nextTop;
+                }
+                if (navAnchor === anchorObj) {
+                  anchorObj.expectedScrollTop = scroller.scrollTop;
                 }
                 if (unclampedTop <= 0 || unclampedTop >= maxTop) {
                   subPixelCarry = 0;
@@ -93321,6 +93337,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
 
                 let cancelSelf = null;
                 const onScrollerManualInput = () => {
+                  if (navAnchor === anchorObj) navAnchor = null;
                   if (typeof cancelSelf === 'function') cancelSelf();
                 };
                 const detachScrollerInterrupts = () => {
@@ -93381,18 +93398,12 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
               }
             } else {
               try { scrollTargetWithinLocalPaneScroller(el, { behavior: 'auto', block: 'start' }); } catch { }
+              if (scroller && navAnchor === anchorObj) {
+                anchorObj.expectedScrollTop = scroller.scrollTop;
+              }
             }
 
             flashNavTargetEl(el);
-            navAnchor = {
-              sessionId: String(cid || resolveCmdPaletteSessionId() || ''),
-              el,
-              textSig,
-              index: idx,
-              ts: Date.now()
-            };
-            lastNavTurnIdx = idx;
-            lastNavSessionId = normalizeCmdPaletteSessionId(cid || resolveCmdPaletteSessionId() || '');
             return true;
           };
 
@@ -93453,12 +93464,48 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
               }
             },
             resolveNavigationTarget: (direction, turns, session, helpers = {}) => {
-              const cid = String(session?.cascadeId || state.route || '').trim();
-              const domTurns = turns.filter((t) => t && t._domEl);
-              if (!domTurns.length) return { handled: false };
+              const rawCid = String(session?.cascadeId || state.route || '').trim();
+              const cid = normalizeCmdPaletteSessionId(rawCid) || rawCid;
+              const rawDomTurns = turns.filter((t) => t && t._domEl);
+              if (!rawDomTurns.length) return { handled: false };
+              const domTurns = rawDomTurns
+                .map((item, origIdx) => ({ item, origIdx }))
+                .sort((ea, eb) => {
+                  const aEl = ea.item._domEl;
+                  const bEl = eb.item._domEl;
+                  if (aEl === bEl) return 0;
+                  if (typeof aEl.compareDocumentPosition === 'function') {
+                    try {
+                      const pos = aEl.compareDocumentPosition(bEl);
+                      if (!(pos & 1)) {
+                        if (pos & 4) return -1;
+                        if (pos & 2) return 1;
+                      }
+                    } catch { }
+                  }
+                  try {
+                    const ra = typeof aEl.getBoundingClientRect === 'function' ? aEl.getBoundingClientRect() : null;
+                    const rb = typeof bEl.getBoundingClientRect === 'function' ? bEl.getBoundingClientRect() : null;
+                    if (ra && rb && Number.isFinite(ra.top) && Number.isFinite(rb.top) && Math.abs(ra.top - rb.top) > 0.5) {
+                      return ra.top - rb.top;
+                    }
+                  } catch { }
+                  return ea.origIdx - eb.origIdx;
+                })
+                .map((entry) => entry.item);
 
               const scroller = findScrollContainer(domTurns[0]._domEl);
-              if (navAnchor && navAnchor.sessionId !== cid) {
+              if (navAnchor && (navAnchor.sessionId || cid) && !sameRouteId(navAnchor.sessionId, cid)) {
+                cancelActiveNavScroll();
+                navAnchor = null;
+              }
+              if (
+                navAnchor
+                && scroller
+                && navAnchor.expectedScrollTop != null
+                && Number.isFinite(Number(navAnchor.expectedScrollTop))
+                && Math.abs(scroller.scrollTop - Number(navAnchor.expectedScrollTop)) > 28
+              ) {
                 cancelActiveNavScroll();
                 navAnchor = null;
               }
@@ -93487,19 +93534,68 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
               }
 
               if (!navAnchor) {
+                const TARGET_OFFSET = 18;
+                const ALIGN_EPS = 10;
+                const ANCHOR_LOW = TARGET_OFFSET - ALIGN_EPS;
+                const ANCHOR_HIGH = TARGET_OFFSET + ALIGN_EPS;
                 const scRect = scroller && typeof scroller.getBoundingClientRect === 'function'
                   ? scroller.getBoundingClientRect()
                   : { top: 46, bottom: (typeof window !== 'undefined' ? window.innerHeight : 800) - 80 };
                 const vpTop = scRect.top;
-                if (direction === 'prev') {
-                  for (let i = 0; i < domTurns.length; i += 1) {
-                    const r = domTurns[i]._domEl.getBoundingClientRect();
-                    if (r.top < vpTop - 16) targetIdx = i;
+                const vpBottom = scRect.bottom;
+                const vpHeight = Math.max(1, vpBottom - vpTop);
+                const hasScrollableRange = Boolean(scroller && (scroller.scrollHeight - scroller.clientHeight) > 2);
+                const maxScrollTop = hasScrollableRange ? Math.max(0, scroller.scrollHeight - scroller.clientHeight) : 0;
+                const atScrollTop = Boolean(scroller && (!hasScrollableRange || scroller.scrollTop <= 2));
+                const atScrollBottom = Boolean(scroller && hasScrollableRange && scroller.scrollTop >= maxScrollTop - 4);
+                const relTops = domTurns.map((t) => {
+                  const r = t._domEl.getBoundingClientRect();
+                  return r.top - vpTop;
+                });
+
+                if (!hasScrollableRange) {
+                  const alignedIdx = relTops.findIndex((rt) => Math.abs(rt - TARGET_OFFSET) <= ALIGN_EPS);
+                  if (direction === 'prev') {
+                    if (alignedIdx > 0) {
+                      targetIdx = alignedIdx - 1;
+                    } else {
+                      targetIdx = domTurns.length >= 2 ? domTurns.length - 2 : -1;
+                    }
+                  } else if (alignedIdx >= 0) {
+                    targetIdx = alignedIdx + 1;
+                  } else {
+                    targetIdx = domTurns.length >= 2 ? 1 : domTurns.length;
                   }
+                } else if (direction === 'prev') {
+                  if (atScrollTop && relTops[0] >= -ALIGN_EPS) {
+                    targetIdx = -1;
+                  } else if (atScrollBottom) {
+                    const lastIdx = domTurns.length - 1;
+                    if (relTops[lastIdx] < 0) {
+                      targetIdx = lastIdx;
+                    } else {
+                      targetIdx = lastIdx - 1;
+                    }
+                  } else {
+                    for (let i = 0; i < relTops.length; i += 1) {
+                      if (relTops[i] < ANCHOR_LOW) targetIdx = i;
+                    }
+                  }
+                } else if (atScrollTop && relTops[0] >= -ALIGN_EPS && relTops[0] <= Math.min(180, vpHeight * 0.45)) {
+                  targetIdx = domTurns.length > 1 ? 1 : domTurns.length;
+                } else if (atScrollBottom) {
+                  let alignedEarlier = -1;
+                  for (let i = 0; i < domTurns.length - 1; i += 1) {
+                    if (relTops[i] >= ANCHOR_LOW && relTops[i] <= ANCHOR_HIGH) {
+                      alignedEarlier = i;
+                      break;
+                    }
+                  }
+                  targetIdx = alignedEarlier >= 0 ? alignedEarlier + 1 : domTurns.length;
                 } else {
-                  for (let i = 0; i < domTurns.length; i += 1) {
-                    const r = domTurns[i]._domEl.getBoundingClientRect();
-                    if (r.top > vpTop + 72) {
+                  targetIdx = domTurns.length;
+                  for (let i = 0; i < relTops.length; i += 1) {
+                    if (relTops[i] > ANCHOR_HIGH) {
                       targetIdx = i;
                       break;
                     }
@@ -93526,7 +93622,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
                       const newPos = refreshed.findIndex((t) => t._domEl === prevFirstEl);
                       if (newPos > 0) {
                         navLoadingOlder = false;
-                        scrollElementIntoViewport(refreshed[newPos - 1]._domEl, cid, newPos - 1);
+                        scrollElementIntoViewport(refreshed[newPos - 1]._domEl, cid, refreshed[newPos - 1].stepIndex);
                         return;
                       }
                       if (Date.now() - startMs < 1500) {
