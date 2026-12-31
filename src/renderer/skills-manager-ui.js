@@ -760,7 +760,9 @@ html[data-ag-skills-fullpage="true"] [data-ag-dynbg-chrome="topbar"] {
   flex-shrink: 0;
   transform-origin: 50% 50%;
 }
-:is(${scope}) [data-ag-sm-refresh] svg[hidden] {
+:is(${scope}) [data-ag-sm-refresh] svg[hidden],
+:is(${scope}) [data-ag-sm-refresh].is-refresh-done .ag-sm-ico-refresh,
+:is(${scope}) [data-ag-sm-refresh]:not(.is-refresh-done) .ag-sm-ico-done {
   display: none !important;
 }
 :is(${scope}) [data-ag-sm-refresh] .ag-sm-ico-done {
@@ -1830,8 +1832,16 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
           lockRefreshButtonStableWidth(btn, idleLabel, doneLabel, targetLabel);
           const icoRefresh = typeof btn.querySelector === 'function' ? btn.querySelector('.ag-sm-ico-refresh') : null;
           const icoDone = typeof btn.querySelector === 'function' ? btn.querySelector('.ag-sm-ico-done') : null;
-          if (icoRefresh) icoRefresh.hidden = isDone;
-          if (icoDone) icoDone.hidden = !isDone;
+          if (icoRefresh) {
+            icoRefresh.hidden = isDone;
+            if (isDone) icoRefresh.setAttribute?.('hidden', '');
+            else icoRefresh.removeAttribute?.('hidden');
+          }
+          if (icoDone) {
+            icoDone.hidden = !isDone;
+            if (!isDone) icoDone.setAttribute?.('hidden', '');
+            else icoDone.removeAttribute?.('hidden');
+          }
           const span = typeof btn.querySelector === 'function' ? btn.querySelector('span') : null;
           if (span && span.textContent !== targetLabel) {
             span.textContent = targetLabel;

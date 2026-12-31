@@ -3156,8 +3156,8 @@
       return /^zh/i.test(cand);
     };
     const resolveCopyLabel = (copied) => copied
-      ? resolveLbText(t('codeCollapse.copied'), 'codeCollapse.copied', isZhLocale() ? '已复制' : 'Copied')
-      : resolveLbText(t('codeCollapse.copy'), 'codeCollapse.copy', isZhLocale() ? '复制' : 'Copy');
+      ? resolveLbText(t('codeCollapse.copied'), 'codeCollapse.copied', isZhLocale() ? '\u5df2\u590d\u5236' : 'Copied')
+      : resolveLbText(t('codeCollapse.copy'), 'codeCollapse.copy', isZhLocale() ? '\u590d\u5236' : 'Copy');
     const copyNameBtn = button('copyFilename', resolveCopyLabel(false), '', LB_ICONS.copy);
     copyNameBtn.className = 'ag-lb-copy-name';
     copyNameBtn.dataset.testid = 'ag-lb-copy-filename';

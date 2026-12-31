@@ -667,7 +667,12 @@ const TEST_FILES = [
   'tests/meter-w96-sidebar-folders-native-ui-polish.test.js',
   'tests/meter-w96-lightbox-table-palette-backdrop-fullscreen.test.js',
   'tests/meter-w96-compact-turn-ctx-hide-and-smooth-nav-scroll.test.js',
-  'tests/meter-w96-update-card-native-overview-quota-refresh.test.js'
+  'tests/meter-w96-update-card-native-overview-quota-refresh.test.js',
+  'tests/meter-issue669-cloudcode-tls-error-classify.test.js',
+  'tests/meter-w97-refresh-flow-update-pill-and-restart.test.js',
+  'tests/meter-w97-sidebar-popover-and-scroll-harmony.test.js',
+  'tests/meter-w97-skills-fast-tabs-and-thinking-topbar.test.js',
+  'tests/meter-w97-lightbox-msphotos-ux.test.js'
 ];
 
 const rawArgs = process.argv.slice(2);

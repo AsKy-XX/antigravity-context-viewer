@@ -25329,8 +25329,8 @@ input[type="range"].ag-cg-range:disabled,
     var o = opts || {};
     var density = o.density === 'essential' || o.density === 'all'
       ? o.density
-      : (container.getAttribute('data-ag-ns-density') === 'essential' ? 'essential' : 'all');
-    container.setAttribute('data-ag-ns-density', density);
+      : (container.getAttribute?.('data-ag-ns-density') === 'essential' ? 'essential' : 'all');
+    container.setAttribute?.('data-ag-ns-density', density);
 
     var searchInput = byId(root, 'ag-ns-filter-search');
     var clearBtn = byId(root, 'ag-ns-filter-clear');
@@ -25342,7 +25342,7 @@ input[type="range"].ag-cg-range:disabled,
     }
     var query = rawQuery.trim().toLowerCase();
     var tokens = query ? query.split(/\s+/).filter(Boolean) : [];
-    container.setAttribute('data-ag-ns-filtering', query ? 'true' : 'false');
+    container.setAttribute?.('data-ag-ns-filtering', query ? 'true' : 'false');
     if (clearBtn) clearBtn.hidden = !query;
 
     var densityToggle = byId(root, 'ag-ns-density-toggle');
@@ -25356,7 +25356,7 @@ input[type="range"].ag-cg-range:disabled,
       }
     }
 
-    var activeTab = container.getAttribute('data-ag-ns-flat-active') || 'panel';
+    var activeTab = container.getAttribute?.('data-ag-ns-flat-active') || 'panel';
     var groups = container.querySelectorAll
       ? Array.from(container.querySelectorAll('.ag-ns-group[data-ag-ns-flat-tab], .ag-ns-group[data-ag-ns-subpage]'))
       : [];

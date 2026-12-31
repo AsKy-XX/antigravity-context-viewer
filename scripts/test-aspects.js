@@ -293,6 +293,7 @@ const ASPECT_DEFINITIONS = Object.freeze([
       /mcp/i,
       /helium/i,
       /proxy/i,
+      /cloudcode/i,
       /outbound-http/i,
       /acp-discovery/i
     ]

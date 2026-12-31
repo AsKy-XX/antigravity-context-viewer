@@ -44883,12 +44883,22 @@
     const langNow = resolveEffectiveTopbarUiLang();
     const cleanVer = String(targetVersion || '').trim().replace(/^v/i, '');
     if (langNow.startsWith('zh-tw') || langNow.startsWith('zh-hk') || langNow.startsWith('zh-hant')) {
-      return cleanVer ? `正在平滑重啟以載入 v${cleanVer}…` : '正在平滑重啟以載入新版本…';
+      return cleanVer
+        ? `\u6b63\u5728\u5e73\u6ed1\u91cd\u555f\u4ee5\u8f09\u5165 v${cleanVer}\u2026`
+        : '\u6b63\u5728\u5e73\u6ed1\u91cd\u555f\u4ee5\u8f09\u5165\u65b0\u7248\u672c\u2026';
     }
     if (langNow.startsWith('zh')) {
-      return cleanVer ? `正在平滑重启以加载 v${cleanVer}…` : '正在平滑重启以加载新版本…';
+      return cleanVer
+        ? `\u6b63\u5728\u5e73\u6ed1\u91cd\u542f\u4ee5\u52a0\u8f7d v${cleanVer}\u2026`
+        : '\u6b63\u5728\u5e73\u6ed1\u91cd\u542f\u4ee5\u52a0\u8f7d\u65b0\u7248\u672c\u2026';
     }
-    return cleanVer ? `Restarting smoothly to load v${cleanVer}…` : 'Restarting smoothly…';
+    if (!langNow.startsWith('en')) {
+      const trig = String(t('client.restart.triggering') || '').trim();
+      if (trig && trig !== 'client.restart.triggering') {
+        return cleanVer ? `${trig} (v${cleanVer})` : trig;
+      }
+    }
+    return cleanVer ? `Restarting smoothly to load v${cleanVer}\u2026` : 'Restarting smoothly\u2026';
   }
 
   function persistPreRestartObservations() {
@@ -55223,16 +55233,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const verLabel = cleanVer || String(METER_RENDERER_VERSION || '').replace(/^v/i, '');
     if (langNow.startsWith('zh-tw') || langNow.startsWith('zh-hk') || langNow.startsWith('zh-hant')) {
       return {
-        label: `已更新 ${verLabel} · 重啟`,
-        tooltip: `Context Viewer v${verLabel} 已就緒，點擊平滑重啟以載入新版本`,
-        dismiss: `忽略 v${verLabel} 重啟提醒`
+        label: `\u5df2\u66f4\u65b0 ${verLabel} \u00b7 \u91cd\u555f`,
+        tooltip: `Context Viewer v${verLabel} \u5df2\u5c31\u7dd2\uff0c\u9ede\u64ca\u5e73\u6ed1\u91cd\u555f\u4ee5\u8f09\u5165\u65b0\u7248\u672c`,
+        dismiss: `\u5ffd\u7565 v${verLabel} \u91cd\u555f\u63d0\u9192`
       };
     }
     if (langNow.startsWith('zh')) {
       return {
-        label: `已更新 ${verLabel} · 重启`,
-        tooltip: `Context Viewer v${verLabel} 已就绪，点击平滑重启以加载新版本`,
-        dismiss: `忽略 v${verLabel} 重启提醒`
+        label: `\u5df2\u66f4\u65b0 ${verLabel} \u00b7 \u91cd\u542f`,
+        tooltip: `Context Viewer v${verLabel} \u5df2\u5c31\u7eea\uff0c\u70b9\u51fb\u5e73\u6ed1\u91cd\u542f\u4ee5\u52a0\u8f7d\u65b0\u7248\u672c`,
+        dismiss: `\u5ffd\u7565 v${verLabel} \u91cd\u542f\u63d0\u9192`
       };
     }
     const translatedRestart = resolveTopbarUpdatePillText('update.restartBtn', null, 'Restart');

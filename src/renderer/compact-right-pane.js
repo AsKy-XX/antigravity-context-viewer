@@ -284,7 +284,6 @@
       quotaNoPerm: '无权限',
       quotaEmpty: '暂无可用额度池',
       quotaRefresh: '刷新',
-      quotaRefreshDone: '已刷新',
       quotaRefreshing: '刷新中…',
       quotaCooldown: '冷却中',
       expandHint: '点击或按回车展开明细',
@@ -490,7 +489,6 @@
       quotaNoPerm: '無權限',
       quotaEmpty: '暫無可用額度池',
       quotaRefresh: '重新整理',
-      quotaRefreshDone: '已更新',
       quotaRefreshing: '重新整理中…',
       quotaCooldown: '冷卻中',
       expandHint: '點擊或按 Enter 展開明細',
@@ -696,7 +694,6 @@
       quotaNoPerm: 'No access',
       quotaEmpty: 'No quota pool available',
       quotaRefresh: 'Refresh',
-      quotaRefreshDone: 'Refreshed',
       quotaRefreshing: 'Refreshing…',
       quotaCooldown: 'Cooldown',
       expandHint: 'Click or press Enter to expand details',
@@ -809,12 +806,32 @@
     return 'zh-CN';
   }
 
+  function resolveQuotaRefreshDoneText(lang) {
+    const norm = resolveLang(lang);
+    if (typeof globalThis !== 'undefined' && typeof globalThis.__AG_T_FOR_LANG__ === 'function') {
+      try {
+        const raw = String(globalThis.__AG_T_FOR_LANG__(norm, 'quota.refresh.done') || '').trim();
+        if (raw && raw !== 'quota.refresh.done') {
+          const stripped = raw.replace(/^[✓✔]\s*/, '').trim();
+          if (stripped) return stripped;
+        }
+      } catch { }
+    }
+    const lower = norm.toLowerCase();
+    if (lower.startsWith('zh-tw') || lower.startsWith('zh-hk') || lower.startsWith('zh-hant')) return '\u5df2\u66f4\u65b0';
+    if (lower.startsWith('zh')) return '\u5df2\u5237\u65b0';
+    return 'Refreshed';
+  }
+
   function getCopy(lang) {
     const norm = resolveLang(lang);
+    const doneText = resolveQuotaRefreshDoneText(norm);
     if (typeof globalThis !== 'undefined' && typeof globalThis.__AG_LOCALIZE_DICT__ === 'function') {
-      return globalThis.__AG_LOCALIZE_DICT__(norm, COMPACT_I18N, 'compactRightPane');
+      const base = globalThis.__AG_LOCALIZE_DICT__(norm, COMPACT_I18N, 'compactRightPane');
+      return { ...base, quotaRefreshDone: doneText };
     }
-    return COMPACT_I18N[norm] || COMPACT_I18N['zh-CN'];
+    const base = COMPACT_I18N[norm] || COMPACT_I18N['zh-CN'];
+    return { ...base, quotaRefreshDone: doneText };
   }
 
   function fmtTpl(tpl, params) {
