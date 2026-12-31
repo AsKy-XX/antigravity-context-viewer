@@ -642,3 +642,51 @@ test('4. 130ms 纯 opacity+translate3d 微过渡、零冗余 backdrop-filter: bl
     assert.equal(hit, null, `${rel} 严禁包含任何 Windows 彩色立体 Emoji 或变体选择符，发现: ${hit ? hit.join(' ') : ''}`);
   }
 });
+
+test('5. 纵向分类导航 (#161) 跨 2px 间隙悬停平移与外部首次进入零顶部掉落校验', () => {
+  const { doc } = createMockDom();
+  const nav = doc.createElement('nav');
+  nav.id = 'ag-ns-flat-tabs';
+  nav.className = 'ag-ns-flat-tabs';
+  nav.setAttribute('data-ag-ns-smooth-vertical', 'true');
+  const btns = [0, 1, 2, 3].map((idx) => {
+    const b = doc.createElement('button');
+    b.className = idx === 0 ? 'ag-ns-flat-tab is-active' : 'ag-ns-flat-tab';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+    b.offsetLeft = 0;
+    b.offsetTop = idx * 36;
+    b.offsetWidth = 172;
+    b.offsetHeight = 34;
+    nav.appendChild(b);
+    return b;
+  });
+  doc.body.appendChild(nav);
+
+  const glider = uiFeedbackMod.attachMagneticSegmentedGlider(nav, '.ag-ns-flat-tab', {
+    activePill: false,
+    prependPill: true
+  });
+  const hp = glider.hoverPill;
+  assert.ok(hp);
+
+  btns[2].dispatchEvent({ type: 'pointerover', bubbles: true });
+  assert.equal(hp.getAttribute('data-hover-active'), 'true');
+  assert.equal(hp.style.transform, 'translate3d(0px, 72px, 0)', '首次从外部移入第 3 项必须直接定位到目标纵坐标');
+  assert.match(hp.style.transition, /^opacity\b/, '首次冷进入仅允许透明度淡入，避免从顶部 (0, 0) 掉落');
+
+  nav.dispatchEvent({ type: 'pointerover', bubbles: true, target: nav });
+  assert.equal(hp.getAttribute('data-hover-active'), 'false');
+  assert.equal(hp.style.transform, 'translate3d(0px, 72px, 0)', '跨越 2px 按钮间隙时不得将悬停底块重置回顶部 (0, 0)');
+  assert.equal(hp.style.width, '172px');
+
+  btns[3].dispatchEvent({ type: 'pointerover', bubbles: true });
+  assert.equal(hp.getAttribute('data-hover-active'), 'true');
+  assert.equal(hp.style.transition, '', '相邻项跨越间隙移入下一项时必须恢复平滑位移动画');
+  assert.equal(hp.style.transform, 'translate3d(0px, 108px, 0)');
+
+  nav.dispatchEvent({ type: 'pointerleave', bubbles: false });
+  assert.equal(hp.getAttribute('data-hover-active'), 'false');
+  assert.equal(hp.style.width, '0px');
+  assert.equal(hp.style.transform, 'translate3d(0px, 0px, 0px)');
+});

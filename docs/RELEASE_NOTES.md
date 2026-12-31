@@ -1,36 +1,48 @@
-# v1.2.39
+# v1.2.40
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.39_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.39_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.39_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.39.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.40_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.40_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.40_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.40.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复 Windows 账号凭据导入与保存时 DPAPI 退出码 `4294967295` 失败并补齐三阶段脱敏诊断 (`#674`, `#675`, `#676`, 感谢 `@Gg22333`)**. 移除后台子进程 `-WindowStyle Hidden` 与命令行内联 Base64 传参, 统一改为通过 `stdin` (`-Command -`) 静默调用并支持 `Windows PowerShell 5.1 -> PowerShell 7 (pwsh)` 自动回退; 保持加密失败严格拒绝明文降级且完整保留既有加密凭据库, 同时新增进程启动失败、脚本执行失败与系统 DPAPI 调用失败三类脱敏诊断及快捷反馈 90 秒防重发幂等保护.
-- **新增 PR 体积上限、防测试膨胀与高危安全边界 CI 门禁 (`CONTRIBUTING.md`, `check-pr-governance.js`, 感谢 `@skypinglost`)**. 引入 `npm run check:pr` 基线受信门禁, 对非生成代码设定常规 `<= 300` 行目标与 `600` 行硬拦截上限且仅限维护者 `large-pr-ok` 标签放行, 约束单 PR 新增测试文件数与测试代码增量, 保护 `.github/`、`native/`、`lib/asar-engine.js` 等核心构建与安全路径, 并在 PR 模板中强制要求如实填写 `Tested`、`Not tested` 与 `AI use`, 继续优化.
+- **修复设置分类导航悬停底块从顶部掉落的视觉抖动 (`#161`, 感谢 `@HXHXXYXH`)**. 修复指针跨越左侧分类项 `2px` 间隙时误将 `.ag-seg-hover-pill` 归零重置回顶部 `(0, 0)` 的问题, 首次移入目标项时直接原地淡入, 相邻分类项上下移动时保持平滑跟随过渡.
+- **修复开启免 TUN 代理后点击插件内「立即重启客户端」未能自动加载插件 (`#161`, 感谢 `@HXHXXYXH`)**. Sidecar 触发应用内重启返回前立即释放旧 `.sidecar-lease.json` 租约并在响应发出后平滑退场, 清理重启子进程残留的旧宿主 `ANTIGRAVITY_*` 环境变量, 同时在主进程 `handleRestartHost` 中实时同步最新免 TUN 代理启动参数与环境变量, 无需手动完全退出重开即可正常挂载插件, 继续优化.
 </details>
 
-<details id="v1239-en">
+<details id="v1240-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.39_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.39_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.39_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.39.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.40_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.40_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.40_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.40.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fix Windows DPAPI Account Import Failure (`exit 4294967295`) with Sanitized 3-Stage Diagnostics & Submit Dedup (`#674`, `#675`, `#676`, thanks `@Gg22333`)**. Replaced `-WindowStyle Hidden` and inline command-line Base64 arguments with `stdin` (`-Command -`) execution and automatic `Windows PowerShell 5.1 -> PowerShell 7 (pwsh)` fallback while keeping strict fail-closed vault protection and preserving existing encrypted credentials untouched; added sanitized `spawn_failed` / `invocation_failed` / `os_dpapi_failed` diagnostics plus 90-second duplicate issue submission protection in Quick Issue Portal.
-- **Enforce CI PR Size Cap, Test Anti-Bloat & Security Boundary Governance (`CONTRIBUTING.md`, `check-pr-governance.js`, thanks `@skypinglost`)**. Added `npm run check:pr` trusted-base CI enforcement capping non-generated PR diffs at `600` lines (`<= 300` target, maintainer `large-pr-ok` waiver only), bounding added test files and lines, protecting `.github/`, `native/`, `lib/asar-engine.js`, and release scripts on external PRs, and requiring honest `Tested`, `Not tested`, and `AI use` sections, with continued optimizations.
+- **Fix Settings Category Hover Highlight Dropping From Top (`#161`, thanks `@HXHXXYXH`)**. Preserved `.ag-seg-hover-pill` coordinates across `2px` button gaps instead of snapping back to `(0, 0)`, snapping in place with opacity fade on cold entry and gliding smoothly between adjacent items.
+- **Fix Plugin Failing to Load After Enabling Tun-Free Proxy & Clicking In-App Restart (`#161`, thanks `@HXHXXYXH`)**. Released stale `.sidecar-lease.json` immediately and retired the outgoing sidecar cleanly when triggering host relaunch, stripped inherited `ANTIGRAVITY_*` sidecar environment keys across relaunch workers, and synced active proxy flags and environment variables in `handleRestartHost` so the plugin mounts reliably on restart without requiring a full manual quit, with continued optimizations.
 </details>
+
+## v1.2.40 (2026-12-31)
+
+### 中文说明
+
+- 修复设置分类导航悬停底块从顶部掉落的视觉抖动 (`#161`, 感谢 `@HXHXXYXH`). 保留跨越 `2px` 按钮间隙时的悬停坐标不再误重置回 `(0, 0)`, 外部首次移入直接原地淡入, 相邻分类上下移动平滑过渡.
+- 修复开启免 TUN 后点击插件内「立即重启客户端」未能自动加载插件 (`#161`, 感谢 `@HXHXXYXH`). 应用内触发重启时立即释放旧 `.sidecar-lease.json` 并平滑退场避免阻塞新实例 MCP 唤醒, 剥离重启链路残留的旧宿主 `ANTIGRAVITY_*` 环境变量, 并在 `handleRestartHost` 同步最新代理参数与环境变量, 继续优化.
+
+### English
+
+- Fix Settings category hover highlight dropping from top (`#161`, thanks `@HXHXXYXH`). Preserved hover pill coordinates across `2px` inter-button gaps instead of resetting to `(0, 0)`, fading in directly on cold entry and gliding smoothly across sibling items.
+- Fix plugin failing to load after enabling Tun-Free proxy and clicking in-app restart (`#161`, thanks `@HXHXXYXH`). Released `.sidecar-lease.json` immediately and retired the old sidecar on host relaunch so the restarted client wakes a fresh sidecar without lease contention, stripped stale `ANTIGRAVITY_*` env vars on relaunch, and synced active proxy arguments in `handleRestartHost`, with continued optimizations.
 
 ## v1.2.39 (2026-12-31)
 

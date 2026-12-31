@@ -1871,6 +1871,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
     ? Math.max(0, Number(options.idleClientQuietMs))
     : IDLE_CLIENT_QUIET_MS;
   let shuttingDown = false;
+  let relaunchRetiring = false;
   let shutdownPromise = null;
   let lastChineseSig = '';
   let lastChineseBuildHash = '';
@@ -2107,7 +2108,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
       ...(options.launcherOptions || {})
     });
     await syncLauncherConfig({ cdpEnabled: useCdp, proxySpec });
-    return relaunchDesktopHostFn({
+    const relaunchOut = relaunchDesktopHostFn({
       ...scopedDirOpts,
       ...(options.appDataDir !== undefined ? { appDataDir: options.appDataDir } : {}),
       cdpEnabled: useCdp,
@@ -2115,6 +2116,38 @@ export async function bootNativeSidecarRuntime(options = {}) {
       probeScriptPath: resolvePluginModule('launch-proxy-probe.js'),
       ...(options.launcherOptions || {})
     });
+    if (
+      relaunchOut
+      && relaunchOut.ok
+      && relaunchOut.relaunching
+      && opts.retireSidecar !== false
+      && (!isTestMode || options.retireOnRelaunchForTest === true)
+    ) {
+      relaunchRetiring = true;
+      if (leaseTimer) {
+        clearInterval(leaseTimer);
+        leaseTimer = null;
+      }
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+      removeOwnSidecarLease(resolveSidecarLeasePath(effectiveStateDir), { pid: process.pid, instanceId });
+      const retireDelayMs = Number.isFinite(Number(options.relaunchRetireDelayMs))
+        ? Math.max(0, Number(options.relaunchRetireDelayMs))
+        : 120;
+      const retireTimer = setTimeout(() => {
+        if (typeof options.onRelaunchRetire === 'function') {
+          void options.onRelaunchRetire({
+            shutdown: () => shutdown({ disposeWindows: false, restoreCloudCodeUpstream: false })
+          });
+        } else {
+          void shutdown({ disposeWindows: false, restoreCloudCodeUpstream: false });
+        }
+      }, retireDelayMs);
+      retireTimer.unref?.();
+    }
+    return relaunchOut;
   };
 
   async function shutdown({ disposeWindows = true, restoreCloudCodeUpstream = true } = {}) {
@@ -3528,7 +3561,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
       return true;
     };
     const writeLeaseHeartbeatOnce = async () => {
-      if (shuttingDown || isBootCancelled()) return false;
+      if (shuttingDown || relaunchRetiring || isBootCancelled()) return false;
       if (await checkAndYieldIfManagedHostTookOver()) return false;
       writeSidecarLease(buildLeasePayload(), effectiveStateDir);
       return true;
@@ -3824,6 +3857,13 @@ export function startDirectSidecarProcess({
       onManagedHostTakeover: (info) => {
         if (typeof info?.shutdown === 'function') fallbackShutdown = info.shutdown;
         if (typeof bootOptions?.onManagedHostTakeover === 'function') bootOptions.onManagedHostTakeover(info);
+        bootCancelled = true;
+        pendingDisposeWindows = false;
+        void exitCtrl.triggerExit(false, { restoreCloudCodeUpstream: false });
+      },
+      onRelaunchRetire: (info) => {
+        if (typeof info?.shutdown === 'function') fallbackShutdown = info.shutdown;
+        if (typeof bootOptions?.onRelaunchRetire === 'function') bootOptions.onRelaunchRetire(info);
         bootCancelled = true;
         pendingDisposeWindows = false;
         void exitCtrl.triggerExit(false, { restoreCloudCodeUpstream: false });

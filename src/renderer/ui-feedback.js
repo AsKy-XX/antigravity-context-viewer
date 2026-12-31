@@ -656,10 +656,7 @@ ${lightActiveFallbackSel} {
   transition: transform 135ms cubic-bezier(0.22, 1, 0.36, 1), opacity 135ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-ag-magnetic-seg="true"] > .ag-seg-hover-pill[data-hover-active="false"] {
-  width: 0 !important;
-  height: 0 !important;
   opacity: 0 !important;
-  transform: translate3d(0, 0, 0) !important;
 }
 [data-ag-hs-nav-group-section="true"] > .ag-seg-hover-pill,
 [data-ag-hs-nav-group-list="true"] > .ag-seg-hover-pill {
@@ -3413,6 +3410,8 @@ function attachMagneticSegmentedGlider(containerEl, btnSelector = 'button', opts
   let lastHoverW = -1;
   let lastHoverH = -1;
   let lastHoverRadius = '';
+  let hasWarmHoverPos = false;
+  let hoverWarmRafId = null;
   let deferredRafId = null;
   let deferredRetryCount = 0;
   let immediateRestoreRaf1 = null;
@@ -3596,19 +3595,35 @@ function attachMagneticSegmentedGlider(containerEl, btnSelector = 'button', opts
     }
   }
 
+  function cancelHoverWarmRaf() {
+    if (hoverWarmRafId != null && cancelRaf) {
+      try { cancelRaf(hoverWarmRafId); } catch { }
+    }
+    hoverWarmRafId = null;
+  }
+
   function handleHoverButton(btn) {
     if (!btn || btn.disabled || btn.getAttribute?.('aria-disabled') === 'true') {
-      hideHover();
+      hideHover({ keepPosition: true });
       return;
     }
     const buttons = collectButtons();
     const hoverIdx = buttons.indexOf(btn);
     if (hoverIdx < 0) {
-      hideHover();
+      hideHover({ keepPosition: true });
       return;
     }
+    cancelHoverWarmRaf();
     const { x, y, w, h } = measureButtonOffset(btn, hoverIdx);
     const btnRadius = (w > 0 && h > 0) ? readButtonRadius(btn) : '';
+    const coldEntry = !hasWarmHoverPos;
+
+    if (coldEntry) {
+      hoverPill.style.transition = 'opacity 135ms cubic-bezier(0.22, 1, 0.36, 1)';
+    } else if (hoverPill.style.transition) {
+      void hoverPill.offsetWidth;
+      hoverPill.style.transition = '';
+    }
 
     hoverPill.setAttribute('data-hover-active', 'true');
     hoverPill.setAttribute('data-hover-index', String(hoverIdx));
@@ -3626,11 +3641,31 @@ function attachMagneticSegmentedGlider(containerEl, btnSelector = 'button', opts
     }
     hoverPill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     hoverPill.style.opacity = '1';
+    hasWarmHoverPos = true;
+
+    if (coldEntry) {
+      if (scheduleRaf) {
+        hoverWarmRafId = scheduleRaf(() => {
+          hoverWarmRafId = null;
+          if (!destroyed && hoverPill && hasWarmHoverPos) hoverPill.style.transition = '';
+        });
+      } else {
+        queueMicrotask(() => {
+          if (!destroyed && hoverPill && hasWarmHoverPos) hoverPill.style.transition = '';
+        });
+      }
+    }
   }
 
-  function hideHover() {
+  function hideHover(hideOpts = null) {
+    cancelHoverWarmRaf();
     hoverPill.setAttribute('data-hover-active', 'false');
     hoverPill.style.opacity = '0';
+    if (hideOpts && hideOpts.keepPosition === true) {
+      return;
+    }
+    hasWarmHoverPos = false;
+    hoverPill.style.transition = 'none';
     hoverPill.style.width = '0px';
     hoverPill.style.height = '0px';
     hoverPill.style.transform = 'translate3d(0px, 0px, 0px)';
@@ -3641,7 +3676,7 @@ function attachMagneticSegmentedGlider(containerEl, btnSelector = 'button', opts
   const onOver = (ev) => {
     const btn = resolveButtonFromTarget(ev?.target);
     if (btn) handleHoverButton(btn);
-    else if (hoverPill.getAttribute('data-hover-active') === 'true') hideHover();
+    else if (hoverPill.getAttribute('data-hover-active') === 'true') hideHover({ keepPosition: true });
   };
   const onLeave = () => {
     hideHover();
@@ -3651,11 +3686,11 @@ function attachMagneticSegmentedGlider(containerEl, btnSelector = 'button', opts
   };
 
   const usePointerEvents = supportsUiFeedbackPointerEvents(ownerDoc.defaultView || (typeof window !== 'undefined' ? window : null));
-  const overEventName = usePointerEvents ? 'pointerover' : 'mouseover';
-  const leaveEventName = usePointerEvents ? 'pointerleave' : 'mouseleave';
+  const overEventNames = usePointerEvents ? ['pointerover'] : ['pointerover', 'mouseover'];
+  const leaveEventNames = usePointerEvents ? ['pointerleave'] : ['pointerleave', 'mouseleave'];
 
-  containerEl.addEventListener?.(overEventName, onOver);
-  containerEl.addEventListener?.(leaveEventName, onLeave);
+  for (const evName of overEventNames) containerEl.addEventListener?.(evName, onOver);
+  for (const evName of leaveEventNames) containerEl.addEventListener?.(evName, onLeave);
   containerEl.addEventListener?.('click', onClick);
 
   let resizeObserver = null;
@@ -3694,6 +3729,7 @@ function attachMagneticSegmentedGlider(containerEl, btnSelector = 'button', opts
     },
     destroy() {
       destroyed = true;
+      cancelHoverWarmRaf();
       if (deferredRafId != null && cancelRaf) {
         try { cancelRaf(deferredRafId); } catch { }
         deferredRafId = null;
@@ -3710,8 +3746,8 @@ function attachMagneticSegmentedGlider(containerEl, btnSelector = 'button', opts
         try { resizeObserver.disconnect(); } catch { }
         resizeObserver = null;
       }
-      containerEl.removeEventListener?.(overEventName, onOver);
-      containerEl.removeEventListener?.(leaveEventName, onLeave);
+      for (const evName of overEventNames) containerEl.removeEventListener?.(evName, onOver);
+      for (const evName of leaveEventNames) containerEl.removeEventListener?.(evName, onLeave);
       containerEl.removeEventListener?.('click', onClick);
       if (__agMagneticGliderMap) __agMagneticGliderMap.delete(containerEl);
       delete containerEl.__agMagneticGlider;
@@ -3756,7 +3792,7 @@ function installMagneticSegmentedGliderDelegate(rootOrDoc) {
       if (ctrl) {
         const btn = typeof ctrl.resolveButton === 'function' ? ctrl.resolveButton(event?.target) : null;
         if (btn) ctrl.hoverButton(btn);
-        else if (ctrl.hoverPill?.getAttribute?.('data-hover-active') === 'true') ctrl.hideHover();
+        else if (ctrl.hoverPill?.getAttribute?.('data-hover-active') === 'true') ctrl.hideHover({ keepPosition: true });
       }
     } catch { }
   };

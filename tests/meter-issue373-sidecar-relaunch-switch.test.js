@@ -326,3 +326,101 @@ test('Issue #373: 真正不支持自动重启或重启失败时，仍必须保�
     assert.equal(credStore.getApplied().accessToken, 'tok-old-valid', `${fc.name}: 原账号 accessToken 必须已恢复`);
   }
 });
+
+test('Feedback #161: 开启免 TUN 后点击应用内重启立即释放旧 Sidecar 租约、剥离宿主环境变量并同步代理重启参数', async (t) => {
+  const tmpDir = makeTempDir('acm-161-relaunch-');
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+
+  const launcherMod = require('../lib/launcher-config');
+  const pollutedEnv = {
+    ELECTRON_RUN_AS_NODE: '1',
+    NODE_OPTIONS: '--max-old-space-size=4096',
+    ANTIGRAVITY_SIDECAR_WEB_PORT: '51234',
+    ANTIGRAVITY_LS_ADDRESS: '127.0.0.1:61234',
+    ANTIGRAVITY_CSRF_TOKEN: 'stale-csrf-token',
+    PATH: process.env.PATH || ''
+  };
+  const cleanEnv = launcherMod.buildDesktopLaunchEnv(pollutedEnv, {
+    enabled: true,
+    proxyUrl: 'http://127.0.0.1:7897',
+    envNoProxy: 'localhost,127.0.0.1'
+  });
+  assert.equal(cleanEnv.ANTIGRAVITY_SIDECAR_WEB_PORT, undefined);
+  assert.equal(cleanEnv.ANTIGRAVITY_LS_ADDRESS, undefined);
+  assert.equal(cleanEnv.ANTIGRAVITY_CSRF_TOKEN, undefined);
+  assert.equal(cleanEnv.HTTP_PROXY, 'http://127.0.0.1:7897');
+  assert.equal(cleanEnv.AG_METER_NO_TUN_LAUNCH, '1');
+
+  const stateDir = path.join(tmpDir, 'sidecar-state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  const { updateModulesConfig } = require('../lib/modules-config');
+  await updateModulesConfig((cfg) => {
+    cfg.modules.proxy.enabled = true;
+    cfg.modules.proxy.proxyUrl = 'http://127.0.0.1:7897';
+    cfg.modules.proxy.bypassList = 'localhost,127.0.0.1';
+  }, { stateDir });
+
+  const meterMain = require('../lib/meter-main');
+  let relaunchedArgs = null;
+  const restartOut = await meterMain.handleRestartHost(
+    { senderFrame: { url: 'https://127.0.0.1:443/chat' } },
+    {
+      stateDir,
+      delayMs: 0,
+      skipPendingAsarApply: true,
+      appOverride: {
+        relaunch({ args }) {
+          relaunchedArgs = args;
+        },
+        quit() {}
+      }
+    }
+  );
+  assert.equal(restartOut.ok, true);
+  assert.ok(Array.isArray(relaunchedArgs));
+  assert.ok(relaunchedArgs.includes('--proxy-server=http://127.0.0.1:7897'));
+
+  const { pathToFileURL } = require('url');
+  const sidecarMod = await import(pathToFileURL(path.join(__dirname, '..', 'sidecars', 'panel', 'main.mjs')).href);
+  const leasePath = path.join(stateDir, '.sidecar-lease.json');
+  let retiredCount = 0;
+  let retireDoneResolve = null;
+  const retireDone = new Promise((resolve) => { retireDoneResolve = resolve; });
+
+  const rt = await sidecarMod.bootNativeSidecarRuntime({
+    testMode: true,
+    enableLeaseForTest: true,
+    retireOnRelaunchForTest: true,
+    relaunchRetireDelayMs: 15,
+    stateDir,
+    forceStandalone: true,
+    standalonePort: 0,
+    embeddedHost: {
+      port: 49999,
+      registerOrigin() {},
+      getLiveInfo: () => ({ port: 49999 }),
+      invokeLocal: async () => ({ ok: true }),
+      cdpBridgeMgr: { syncPages: async () => {}, closeAll() {} },
+      close: async () => {}
+    },
+    configureDesktopLaunchEntriesFn: () => ({ ok: true, configured: ['win32-shortcut'] }),
+    relaunchDesktopHostFn: () => ({ ok: true, supported: true, relaunching: true }),
+    onRelaunchRetire: async ({ shutdown }) => {
+      retiredCount += 1;
+      await shutdown();
+      retireDoneResolve();
+    }
+  });
+  t.after(async () => {
+    try { await rt.shutdown({ disposeWindows: false, restoreCloudCodeUpstream: false }); } catch { }
+  });
+
+  assert.equal(fs.existsSync(leasePath), true, '启动后必须持有活跃 .sidecar-lease.json');
+  const relaunchRes = await rt.dispatchPanelApi('/api/relaunch', { reason: 'proxy_restart' });
+  assert.equal(relaunchRes.ok, true);
+  assert.equal(relaunchRes.relaunching, true);
+  assert.equal(fs.existsSync(leasePath), false, '触发应用内重启返回前必须立即释放旧 .sidecar-lease.json 避免阻塞新实例唤醒');
+  assert.equal(await rt.writeLeaseHeartbeatOnce(), false, '退场期间心跳不得重新写回旧租约');
+  await retireDone;
+  assert.equal(retiredCount, 1);
+});
