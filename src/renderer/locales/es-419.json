@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Elegir alcance de cuenta",
   "activityV2.chartAria": "Gráfico de actividad personal",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Mostrar la sección «Carpetas de proyectos» en la barra lateral",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Muestra agrupaciones automáticas de espacios de trabajo y carpetas virtuales en la barra lateral izquierda; al desactivar se desmontan el árbol y los oyentes",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Mostrar acceso rápido de Archivo sobre la barra de cuenta",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Coloca un botón de Archivo sobre la barra inferior de cuenta en la barra lateral para alternar con un clic la vista nativa Solo archivados",
   "contextMenuHub.unarchiveSession": "Desarchivar",

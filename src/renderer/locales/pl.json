@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Wybierz zakres konta",
   "activityV2.chartAria": "Wykres aktywności osobistej",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Pokaż sekcję „Foldery projektów” na pasku bocznym",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Wyświetla automatyczne grupy obszarów roboczych i wirtualne foldery na lewym pasku bocznym; wyłączenie odmontowuje drzewo i nasłuchiwacze",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Pokaż skrót Archiwum nad paskiem konta w panelu bocznym",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Umieszcza przycisk Archiwum nad dolnym paskiem konta w panelu bocznym, aby jednym kliknięciem przełączać natywny widok Tylko zarchiwizowane",
   "contextMenuHub.unarchiveSession": "Przywróć z archiwum",

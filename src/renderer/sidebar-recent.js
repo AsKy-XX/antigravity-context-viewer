@@ -6249,7 +6249,7 @@
       return false;
     };
     let cur = base;
-    for (let d = 0; d < 4 && cur; d += 1, cur = cur.return) {
+    for (let d = 0; d < 8 && cur; d += 1, cur = cur.return) {
       if (matchesKey(cur)) return true;
     }
     if (base.child && matchesKey(base.child)) return true;
@@ -6457,6 +6457,7 @@
       .sort((a, b) => a.idx - b.idx);
     for (let i = 0; i < sortedAfterPinned.length; i += 1) {
       const { item, idx } = sortedAfterPinned[i];
+      if (item.querySelector?.(`${MAIN_HEADER_SELECTOR}, [data-testid="section-header"]`)) break;
       if (!looksLikeHostSpacerItem(item)) continue;
       const nonRecentChild = Array.from(item.children || []).find((ch) => ch && ch.getAttribute?.('data-testid') !== SECTION_TESTID);
       const rawH = String(nonRecentChild?.style?.height || '');
@@ -6611,7 +6612,31 @@
         }
 
         const virtualInner = findVirtualInnerInSidebarList(sidebarList);
-        const hasPinnedHeaderInList = Boolean(sidebarList.querySelector?.(PINNED_HEADER_SELECTOR));
+        const pinnedHeaderEl = sidebarList.querySelector?.(PINNED_HEADER_SELECTOR) || null;
+        const hasPinnedHeaderInList = Boolean(pinnedHeaderEl);
+        if (virtualInner && hasPinnedHeaderInList && !sidebarList.querySelector?.(MAIN_HEADER_SELECTOR)) {
+          const pIdx = Number.parseInt(String(pinnedHeaderEl.closest?.('[data-index]')?.getAttribute?.('data-index') ?? ''), 10);
+          if (Number.isInteger(pIdx)) {
+            let afterCount = 0;
+            let hasPinnedRow = false;
+            let hitOtherHdr = false;
+            for (const item of Array.from(sidebarList.querySelectorAll('[data-index]') || [])) {
+              if (!item || item.nodeType !== 1 || item.closest?.(`[data-testid="${SECTION_TESTID}"]`)) continue;
+              const idx = Number.parseInt(String(item.getAttribute?.('data-index') ?? ''), 10);
+              if (!Number.isInteger(idx) || idx <= pIdx) continue;
+              if (item.querySelector?.('[data-testid="section-header"]')) { hitOtherHdr = true; break; }
+              afterCount += 1;
+              if (item.querySelector?.(NATIVE_ROW_SELECTOR)) hasPinnedRow = true;
+            }
+            if (!hitOtherHdr && (afterCount >= 2 || hasPinnedRow)) {
+              return {
+                mode: 'pinned-spacer-pending', parent: null, beforeNode: null,
+                sidebarList, scrollHost: sidebarList, stickySlotParent: null, stickySlotBefore: null,
+                externalToScroll: false, ownScroll: true
+              };
+            }
+          }
+        }
         if (virtualInner && !hasPinnedHeaderInList) {
           return {
             mode: 'fallback-scroll-away',
@@ -12372,6 +12397,14 @@
       const flush = () => {
         scrollSyncRafId = null;
         if (disposed || !started || !enabled) return;
+        if (activeMountMode === 'pinned-spacer-pending' && activeScrollHost) {
+          if (findPinnedSectionSpacer(doc, activeScrollHost) || Number(activeScrollHost.scrollTop || 0) <= 2 || activeScrollHost.querySelector?.(MAIN_HEADER_SELECTOR)) {
+            syncAll();
+            return;
+          }
+        } else if (activeMountMode === 'pinned-spacer' && sectionEl && !sectionEl.isConnected && tryReattachCachedSectionToSpacer()) {
+          return;
+        }
         if (activeMountMode === 'fallback-scroll-away' && activeScrollHost && !statusFilterYieldActive) {
           const st = Number(activeScrollHost.scrollTop || 0);
           if (st > 0 && (lastScrollAwayNaturalHeight <= 0 || scrollAwayOffset < lastScrollAwayNaturalHeight)) {
@@ -13010,9 +13043,25 @@
 
       const activePinnedCount = countActivePinnedSessions(hostCtx);
       let anchor = findRecentSectionAnchor(doc, win);
+      if (
+        activeMountMode === 'pinned-spacer-pending' && anchor?.mode === 'fallback-scroll-away' && anchor.sidebarList
+        && Number((anchor.scrollHost || anchor.sidebarList).scrollTop || 0) > 0
+        && (activePinnedCount > 0 || pinnedSectionHasFolders === true) && !anchor.sidebarList.querySelector?.(MAIN_HEADER_SELECTOR)
+      ) {
+        anchor = { mode: 'pinned-spacer-pending', parent: null, beforeNode: null, sidebarList: anchor.sidebarList, scrollHost: anchor.scrollHost || anchor.sidebarList, stickySlotParent: null, stickySlotBefore: null, externalToScroll: false, ownScroll: true };
+      }
+      let belowPending = Boolean(anchor && anchor.mode === 'pinned-spacer-pending');
+      if (belowPending && activeMountMode === 'pinned-spacer' && Number(activeScrollHost?.scrollTop || 0) > 20 && /^\d+$/.test(lockedSpacerIndex)) {
+        const nonHdrIdx = Array.from((anchor.sidebarList || activeScrollHost).querySelectorAll?.('[data-index]') || [])
+          .filter((el) => el && el.nodeType === 1 && !el.querySelector?.(PINNED_HEADER_SELECTOR))
+          .map((el) => Number.parseInt(String(el.getAttribute?.('data-index') ?? ''), 10))
+          .filter((n) => Number.isInteger(n));
+        if (nonHdrIdx.length > 0 && Math.min(...nonHdrIdx) > Number(lockedSpacerIndex)) belowPending = false;
+      }
       let heldOffscreenPinnedSpacer = false;
       if (
-        activeMountMode === 'pinned-spacer'
+        !belowPending
+        && activeMountMode === 'pinned-spacer'
         && (!anchor || anchor.mode !== 'pinned-spacer')
         && activeScrollHost
         && Number(activeScrollHost.scrollTop || 0) > 20
@@ -13031,6 +13080,16 @@
           applySpacerHeightLock(String(predictedIdx), lastMeasuredSpacerHeight);
           lockedPinnedCount = activePinnedCount;
         }
+      }
+
+      if (!heldOffscreenPinnedSpacer && anchor && anchor.mode === 'pinned-spacer-pending') {
+        if (activeMountMode === 'pinned-spacer') { clearTransientSiblingShift(); unmarkSpacerHostEl(); clearSpacerHeightLock(); disconnectSectionResizeObserver(); }
+        else if (activeMountMode === 'fallback-scroll-away') { removeScrollAwaySlot(); disconnectSectionResizeObserver(); }
+        removeStickySlot();
+        activeMountMode = 'pinned-spacer-pending';
+        bindScrollHost(anchor.scrollHost || anchor.sidebarList || null);
+        if (sectionEl && sectionEl.parentElement) { try { sectionEl.remove(); } catch { } }
+        return { enabled: true, collapsed, mountMode: activeMountMode, count: 0, ids: [] };
       }
 
       if (!heldOffscreenPinnedSpacer && (!anchor || !anchor.parent)) {

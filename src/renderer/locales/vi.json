@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Chọn phạm vi tài khoản",
   "activityV2.chartAria": "Biểu đồ hoạt động cá nhân",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Hiện mục “Thư mục dự án” ở thanh bên",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Hiển thị nhóm không gian làm việc tự động và thư mục ảo ở thanh bên trái; tắt sẽ gỡ cây thư mục và các trình lắng nghe nền",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Hiện nút Hộp lưu trữ phía trên thanh tài khoản thanh bên",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Đặt nút Hộp lưu trữ ngay trên thanh tài khoản ở đáy thanh bên để bật/tắt nhanh chế độ Chỉ mục đã lưu trữ gốc bằng một cú nhấp",
   "contextMenuHub.unarchiveSession": "Bỏ lưu trữ",

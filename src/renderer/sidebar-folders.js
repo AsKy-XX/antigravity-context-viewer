@@ -1285,9 +1285,6 @@
       ${NATIVE_ROW_SELECTOR}[${FILED_NATIVE_ATTR}="true"] {
         display: none !important;
       }
-      ${SIDEBAR_LIST_SELECTOR} {
-        overscroll-behavior-y: auto !important;
-      }
     `;
   }
 
@@ -1614,6 +1611,8 @@
     let reduxUnsub = null;
     let boundStore = null;
     let mountObserver = null;
+    let dragWinBound = false;
+    let lastRenderSig = '';
     let renderTimer = null;
     let visibilitySyncRaf = null;
     let loadInFlight = false;
@@ -2767,7 +2766,10 @@
         if (res && res.ok) {
           closeDialog(false);
           if (Object.hasOwn(folderState.sessionFolderOverrides, session.id)) {
-            await unassignSession(session.id, { announce: false, skipUndo: true });
+            delete folderState.sessionFolderOverrides[session.id];
+            delete confirmedOverrides[session.id];
+            writeLocalMirror();
+            void callBackend({ action: 'unassign_session', cascadeId: session.id });
           }
           showNotice(formatCopy(t.deletedToast, { title: session.title }), 3000);
           render();
@@ -3546,78 +3548,14 @@
       return false;
     }
 
-    function findOuterSidebarScroller(listEl) {
-      if (!listEl || !win?.getComputedStyle) return null;
-      let cur = listEl.parentElement;
-      for (let i = 0; i < 8 && cur && cur !== doc?.body; i++, cur = cur.parentElement) {
-        const cs = win.getComputedStyle(cur);
-        if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && cur.scrollHeight > cur.clientHeight + 1) {
-          return cur;
-        }
-      }
-      return null;
-    }
-
-    function onSidebarWheel(ev) {
-      if (disposed || !enabled || !doc || !ev || ev.ctrlKey) return;
-      if (Math.abs(ev.deltaX || 0) > Math.abs(ev.deltaY || 0)) return;
-      const target = ev.target;
-      if (!target || typeof target.closest !== 'function') return;
-
-      let dy = Number(ev.deltaY || 0);
-      if (!dy) return;
-      const inFolders = Boolean(rootEl && rootEl.contains(target));
-      const inTree = (!folderState.sectionCollapsed && rootEl) ? target.closest('.ag-sf-tree') : null;
-      if (inTree || inFolders) {
-        if (inTree) {
-          const treeMax = Math.max(0, inTree.scrollHeight - inTree.clientHeight);
-          if (treeMax > 1) {
-            if (dy < 0 && inTree.scrollTop > 0) return;
-            if (dy > 0 && inTree.scrollTop < treeMax - 1) return;
-          }
-          ev.preventDefault();
-        }
-        return;
-      }
-
-      const listEl = doc.querySelector?.(SIDEBAR_LIST_SELECTOR);
-      if (!listEl) return;
-      const outer = findOuterSidebarScroller(listEl);
-      if (!outer || !outer.contains(target)) return;
-
-      if (ev.deltaMode === 1) dy *= 16;
-      else if (ev.deltaMode === 2) dy *= (outer.clientHeight || 360);
-
-      const inList = listEl.contains(target);
-      const outerMax = Math.max(0, outer.scrollHeight - outer.clientHeight);
-      const listMax = Math.max(0, listEl.scrollHeight - listEl.clientHeight);
-
-      if (dy < 0) {
-        if (inList && listEl.scrollTop > 0) {
-          if (listEl.scrollTop + dy < 0 && outer.scrollTop > 0) {
-            const overflow = listEl.scrollTop + dy;
-            ev.preventDefault();
-            listEl.scrollTop = 0;
-            outer.scrollTop = Math.max(0, outer.scrollTop + overflow);
-          }
-          return;
-        }
-        if (outer.scrollTop > 0) {
-          ev.preventDefault();
-          outer.scrollTop = Math.max(0, outer.scrollTop + dy);
-        }
-      } else {
-        if (outer.scrollTop < outerMax - 1) {
-          const remain = outerMax - outer.scrollTop;
-          ev.preventDefault();
-          if (dy <= remain) {
-            outer.scrollTop += dy;
-          } else {
-            outer.scrollTop = outerMax;
-            if (listMax > 0) listEl.scrollTop = Math.min(listMax, listEl.scrollTop + (dy - remain));
-          }
-        }
-      }
+    function setDragWinListeners(on) {
+      if (!win || dragWinBound === on) return;
+      dragWinBound = on;
+      const fn = on ? win.addEventListener : win.removeEventListener;
+      if (typeof fn !== 'function') return;
+      fn.call(win, 'pointermove', onWinPointerMove, true);
+      fn.call(win, 'pointerup', onWinPointerUp, true);
+      fn.call(win, 'pointercancel', onWindowBlurOrHidden, true);
     }
 
     function maybeStartEdgeScroll(clientX, clientY) {
@@ -3648,6 +3586,7 @@
     }
 
     function cleanupPointerDragVisuals({ restoreAutoExpanded = false } = {}) {
+      setDragWinListeners(false);
       clearHoverExpandTimer();
       stopEdgeScroll();
       clearFolderDropClasses();
@@ -3766,6 +3705,7 @@
         autoExpandedIds: new Set(),
         autoExpandedPrevMap: new Map()
       };
+      setDragWinListeners(true);
     }
 
     function onWinPointerMove(ev) {
@@ -4299,6 +4239,7 @@
         rootEl.setAttribute('data-testid', SECTION_TESTID);
         rootEl.setAttribute('aria-label', copy().heading);
         rootEl.setAttribute('data-theme', String(getTheme() || 'dark'));
+        lastRenderSig = '';
       }
       if (rootEl.parentElement !== anchor.parent || (anchor.beforeNode && rootEl.nextElementSibling !== anchor.beforeNode)) {
         anchor.parent.insertBefore(rootEl, anchor.beforeNode || null);
@@ -4309,7 +4250,7 @@
     function syncNativeRowsVisibility(filedSessionIds) {
       if (!doc) return;
       const statusMod = g?.AGSidebarStatus || win?.AGSidebarStatus || null;
-      const shouldHide = enabled && folderState.sectionCollapsed !== true && folderState.hideFiledFromNativeList === true;
+      const shouldHide = enabled && !isBatchModeActive() && folderState.sectionCollapsed !== true && folderState.hideFiledFromNativeList === true;
       const rows = doc.querySelectorAll?.(NATIVE_ROW_SELECTOR) || [];
       for (const row of rows) {
         if (!row) continue;
@@ -4366,6 +4307,16 @@
       lastFiledSessionIds = grouped.filedSessionIds;
       syncNativeRowsVisibility(grouped.filedSessionIds);
       const currentSid = String(getCurrentSessionId() || '').trim();
+      const nowMs = Date.now();
+      const serIt = (arr) => arr.map((s) => `${s.id}\u0001${s.title}\u0001${s.isRunning ? 1 : 0}\u0001${s.pinned ? 1 : 0}\u0001${formatCompactAge(s.updatedAtMs, nowMs)}`).join('\u0002');
+      const serVf = (v) => `${v.id}|${v.name}|${v.color}|${v.pinned ? 1 : 0}|${folderState.collapsedById[v.id] === true ? 1 : 0}|${serIt(v.items)}`;
+      const nextRenderSig = `${getTheme() || 'dark'}::${t.heading}::${folderState.sectionCollapsed ? 1 : 0}::${folderState.hideEmptyProjects ? 1 : 0}::${folderState.hideFiledFromNativeList ? 1 : 0}::${folderState.shareAcrossAccounts !== false ? 1 : 0}::${creatingFolderKey}::${dragState?.active ? 1 : 0}::${noticeObj ? `${noticeObj.text}|${noticeObj.undoLabel || ''}|${noticeObj.isAlert ? 1 : 0}` : ''}::${grouped.topVirtualFolders.map(serVf).join('\u0003')}::${grouped.projectFolders.filter((p) => !p.isOutsideOfProject && !(folderState.hideEmptyProjects && p.totalCount === 0 && !p.pinned)).map((p) => `${p.id}|${p.name}|${p.isCliProject ? 1 : 0}|${p.rehomeEligible ? 1 : 0}|${p.pinned ? 1 : 0}|${isProjectFolderCollapsed(p, currentSid) ? 1 : 0}|${p.totalCount}|${p.subfolders.map(serVf).join('\u0004')}|${serIt(p.directItems)}`).join('\u0003')}`;
+      if (renderOpts.forceFull !== true && rootEl.childElementCount > 0 && nextRenderSig === lastRenderSig) {
+        rootEl.querySelectorAll?.(`[${CONV_ROW_ATTR}]`)?.forEach?.((r) => r.classList.toggle('is-active', Boolean(currentSid && r.getAttribute(CONV_ROW_ATTR) === currentSid)));
+        syncRefreshButtonDom();
+        return;
+      }
+      lastRenderSig = nextRenderSig;
 
       rootEl.innerHTML = '';
 
@@ -4475,13 +4426,16 @@
     function onRehomeOrMutatedEvent(ev) {
       const detail = ev?.detail || {};
       const act = String(detail.action || '').trim().toLowerCase();
-      if (act === 'delete' && detail.mode === 'permanent' && Array.isArray(detail.sessionIds)) {
+      if (((act === 'delete' && detail.mode === 'permanent') || act === 'empty_vault') && Array.isArray(detail.sessionIds)) {
         for (const delId of detail.sessionIds) {
           const sid = String(delId || '').trim();
           if (sid && Object.hasOwn(folderState.sessionFolderOverrides, sid)) {
-            void unassignSession(sid, { announce: false, skipUndo: true });
+            delete folderState.sessionFolderOverrides[sid];
+            delete confirmedOverrides[sid];
+            void callBackend({ action: 'unassign_session', cascadeId: sid });
           }
         }
+        writeLocalMirror();
         scheduleRender(120);
         return;
       }
@@ -4498,7 +4452,7 @@
         const reqEpoch = scopeEpoch;
         for (const oldId of oldCandidates) {
           if (!oldId || oldId === newId) continue;
-          callBackend({ action: 'remap_session', oldSessionId: oldId, newSessionId: newId, keepOld: true }).then((res) => {
+          callBackend({ action: 'remap_session', oldSessionId: oldId, newSessionId: newId, keepOld: true, virtualOnly: true }).then((res) => {
             if (disposed || reqEpoch !== scopeEpoch) return;
             if (res.ok && res.state) {
               mergeServerStatePreservingInFlight(res.state, { preserveLocalPrefs: true });
@@ -4531,17 +4485,14 @@
       doc.addEventListener?.('pointerdown', onDocPointerDownMenuClose, true);
       doc.addEventListener?.('pointerdown', onDocPointerDown, true);
       doc.addEventListener?.('click', onDocClickCapture, true);
-      doc.addEventListener?.('wheel', onSidebarWheel, { passive: false });
-      win?.addEventListener?.('pointermove', onWinPointerMove, true);
-      win?.addEventListener?.('pointerup', onWinPointerUp, true);
-      win?.addEventListener?.('pointercancel', onWindowBlurOrHidden, true);
       win?.addEventListener?.('blur', onWindowBlurOrHidden);
       doc.addEventListener?.('visibilitychange', onWindowBlurOrHidden);
       win?.addEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);
       win?.addEventListener?.('ag-session-rehomed', onRehomeOrMutatedEvent);
       win?.addEventListener?.('ag-sidebar-batch-mutated', onRehomeOrMutatedEvent);
 
-      if (typeof MutationObserver === 'function' && doc.body) {
+      const obsTarget = doc.querySelector?.('[data-testid="left-sidebar"], [data-sidebar="sidebar"]') || findFoldersAnchor(doc)?.parent || doc.body;
+      if (enabled && typeof MutationObserver === 'function' && obsTarget) {
         mountObserver = new MutationObserver((mutations) => {
           if (disposed || !enabled) return;
           if (!rootEl || !rootEl.isConnected) {
@@ -4556,7 +4507,7 @@
             }
           }
         });
-        mountObserver.observe(doc.body, { childList: true, subtree: true });
+        mountObserver.observe(obsTarget, { childList: true, subtree: true });
       }
       if (enabled) {
         render();
@@ -4569,8 +4520,13 @@
       if (!enabled) {
         stopRefreshSpinNow();
         cancelPointerDrag();
+        setDragWinListeners(false);
         editingSessionId = '';
         editingDraft = '';
+        lastRenderSig = '';
+        if (mountObserver) { try { mountObserver.disconnect(); } catch { } mountObserver = null; }
+        if (reduxUnsub) { try { reduxUnsub(); } catch { } reduxUnsub = null; }
+        boundStore = null;
         clearAllNativeHiddenMarks();
         closeMenu(false);
         closeDialog(false);
@@ -4578,7 +4534,20 @@
           try { rootEl.remove(); } catch { }
           rootEl = null;
         }
+        if (styleEl) {
+          try { styleEl.remove(); } catch { }
+          styleEl = null;
+        }
       } else if (mounted) {
+        if (!mountObserver && typeof MutationObserver === 'function') {
+          const obsTarget = doc?.querySelector?.('[data-testid="left-sidebar"], [data-sidebar="sidebar"]') || findFoldersAnchor(doc)?.parent || doc?.body;
+          if (obsTarget) {
+            mountObserver = new MutationObserver(() => {
+              if (!disposed && enabled) scheduleVisibilitySync();
+            });
+            mountObserver.observe(obsTarget, { childList: true, subtree: true });
+          }
+        }
         render();
         if (!loadedOnce) void loadFromBackend();
       }
@@ -4610,10 +4579,7 @@
       doc?.removeEventListener?.('pointerdown', onDocPointerDownMenuClose, true);
       doc?.removeEventListener?.('pointerdown', onDocPointerDown, true);
       doc?.removeEventListener?.('click', onDocClickCapture, true);
-      doc?.removeEventListener?.('wheel', onSidebarWheel, { passive: false });
-      win?.removeEventListener?.('pointermove', onWinPointerMove, true);
-      win?.removeEventListener?.('pointerup', onWinPointerUp, true);
-      win?.removeEventListener?.('pointercancel', onWindowBlurOrHidden, true);
+      setDragWinListeners(false);
       win?.removeEventListener?.('blur', onWindowBlurOrHidden);
       doc?.removeEventListener?.('visibilitychange', onWindowBlurOrHidden);
       win?.removeEventListener?.('ag-host-theme-palette-change', onThemePaletteChange);

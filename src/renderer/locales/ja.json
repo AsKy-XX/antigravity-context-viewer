@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "アカウント範囲を選択",
   "activityV2.chartAria": "個人アクティビティグラフ",
+  "settingsExtra.sidebarFoldersEnabledTitle": "サイドバーに「プロジェクトフォルダ」セクションを表示",
+  "settingsExtra.sidebarFoldersEnabledDesc": "左サイドバーにワークスペース自動グループと仮想フォルダを表示します。オフにするとツリーとバックグラウンド監視を解除します",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "サイドバーのアカウント欄の上にアーカイブ箱ボタンを表示",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "サイドバー下部のアカウント欄の上にアーカイブ箱ボタンを配置し、ネイティブの「アーカイブ済みのみ」表示をワンクリックで切り替えます",
   "contextMenuHub.unarchiveSession": "アーカイブ解除",

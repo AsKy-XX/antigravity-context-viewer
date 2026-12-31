@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Valitse tilialue",
   "activityV2.chartAria": "Henkilökohtainen aktiivisuuskaavio",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Näytä ”Projektikansiot”-osio sivupalkissa",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Näyttää työtilojen automaattiryhmät ja mukautetut virtuaalikansiot vasemmassa sivupalkissa; poistaminen käytöstä irrottaa kansiopuun ja kuuntelijat",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Näytä Arkistolaatikko-pikakuvake sivupalkin tilipalkin yläpuolella",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Lisää Arkistolaatikko-painikkeen sivupalkin alaosan tilipalkin yläpuolelle natiivin Vain arkistoidut -näkymän vaihtamiseen yhdellä napsautuksella",
   "contextMenuHub.unarchiveSession": "Poista arkistosta",

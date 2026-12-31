@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "অ্যাকাউন্ট পরিসর নির্বাচন করুন",
   "activityV2.chartAria": "ব্যক্তিগত কার্যকলাপ চার্ট",
+  "settingsExtra.sidebarFoldersEnabledTitle": "সাইডবারে «প্রজেক্ট ফোল্ডার» বিভাগ দেখান",
+  "settingsExtra.sidebarFoldersEnabledDesc": "বাম সাইডবারে ওয়ার্কস্পেস অটো-গ্রুপ ও কাস্টম ভার্চুয়াল ফোল্ডার দেখায়; বন্ধ করলে ফোল্ডার ট্রি ও ব্যাকগ্রাউন্ড লিসেনার সরিয়ে দেয়",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "সাইডবার অ্যাকাউন্ট বারের উপরে আর্কাইভ বক্স শর্টকাট দেখান",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "এক ক্লিকে নেটিভ শুধুমাত্র আর্কাইভ করা ভিউ চালু বা বন্ধ করতে নিচের সাইডবার অ্যাকাউন্ট বারের উপরে একটি আর্কাইভ বক্স বোতাম যোগ করে",
   "contextMenuHub.unarchiveSession": "আনআর্কাইভ করুন",

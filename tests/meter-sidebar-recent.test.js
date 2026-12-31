@@ -6203,3 +6203,53 @@ test('20. Fast-path collapse/expand: opaque sidebar surface + z-index lift, zero
     try { fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 80 }); } catch { }
   }
 });
+
+test('21. Issue #681: expanded Pinned overflowing viewport enters pinned-spacer-pending without inverting above Pinned or false sticky bar, then mounts below Pinned on spacer arrival', () => {
+  const { doc, win } = createMiniDom();
+  const storage = createMemoryStorage();
+  const hostWrap = doc.createElement('div');
+  const sidebarList = doc.createElement('div');
+  sidebarList.setAttribute('data-testid', 'conversation-list-sidebar');
+  sidebarList.setAttribute('data-sidebar-scroll-container', 'true');
+  const virtualInner = doc.createElement('div');
+  const pinnedHdrWrap = doc.createElement('div');
+  pinnedHdrWrap.setAttribute('data-index', '0');
+  const pinnedHdr = doc.createElement('div');
+  pinnedHdr.setAttribute('data-testid', 'section-header');
+  pinnedHdr.setAttribute('data-section-id', 'pinned');
+  pinnedHdr.textContent = '已固定';
+  pinnedHdrWrap.appendChild(pinnedHdr);
+  virtualInner.appendChild(pinnedHdrWrap);
+  for (let i = 1; i <= 6; i += 1) {
+    const rw = doc.createElement('div');
+    rw.setAttribute('data-index', String(i));
+    const row = doc.createElement('div');
+    row.setAttribute('data-testid', 'conversation-row-sidebar');
+    row.setAttribute('data-cascade-id', `pin-child-${i}`);
+    row.setAttribute('data-pinned', i % 2 === 0 ? 'false' : 'true');
+    rw.appendChild(row);
+    virtualInner.appendChild(rw);
+  }
+  sidebarList.appendChild(virtualInner);
+  hostWrap.appendChild(sidebarList);
+  doc.body.appendChild(hostWrap);
+  const summaries = { s1: { summary: 'Recent 1', lastModifiedTime: 1772000030000, annotations: { pinned: true } } };
+  sidebarList.__reactFiber$mock = { memoizedProps: { value: { store: { getState: () => ({ trajectorySummaries: { summaries } }) } } }, return: null };
+
+  const ctrl = AGSidebarRecent.createSidebarRecentController({ document: doc, window: win, storage, enabled: true, limit: 3, lang: 'zh-CN' });
+  ctrl.start();
+  ctrl.refresh();
+  assert.equal(ctrl.getState().mountMode, 'pinned-spacer-pending');
+  assert.equal(ctrl.getState().stickyBarActive, false);
+  assert.equal(hostWrap.querySelector('[data-testid="ag-sidebar-recent-section"]'), null);
+
+  const spacerWrap = doc.createElement('div');
+  spacerWrap.setAttribute('data-index', '7');
+  spacerWrap.__reactFiber$mock = { key: 'spacer-section-pinned', return: null };
+  spacerWrap.appendChild(doc.createElement('div'));
+  virtualInner.appendChild(spacerWrap);
+  ctrl.refresh();
+  assert.equal(ctrl.getState().mountMode, 'pinned-spacer');
+  assert.equal(ctrl.getSectionEl().parentElement, spacerWrap);
+  ctrl.dispose();
+});

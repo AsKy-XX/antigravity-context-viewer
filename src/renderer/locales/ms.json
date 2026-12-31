@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Pilih skop akaun",
   "activityV2.chartAria": "Carta aktiviti peribadi",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Tunjukkan bahagian “Folder Projek” pada bar sisi",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Memaparkan kumpulan ruang kerja automatik dan folder maya tersuai pada bar sisi kiri; mematikan akan menanggalkan pepohon folder dan pendengar latar",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Tunjukkan pintasan Kotak Arkib di atas bar akaun bar sisi",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Meletakkan butang Kotak Arkib di atas bar akaun bawah bar sisi untuk menogol paparan asli Diarkibkan Sahaja dengan satu klik",
   "contextMenuHub.unarchiveSession": "Nyaharkib",

@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Выбрать охват аккаунтов",
   "activityV2.chartAria": "График личной активности",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Показывать раздел «Папки проектов» на боковой панели",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Отображает автогруппы рабочих областей и виртуальные папки на левой панели; при отключении дерево папок и фоновые слушатели удаляются",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Показывать кнопку «Архив» над панелью аккаунта",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Размещает кнопку «Архив» над нижней панелью аккаунта в боковой панели для переключения встроенного фильтра «Только в архиве» одним нажатием",
   "contextMenuHub.unarchiveSession": "Разархивировать",

@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Pilih cakupan akun",
   "activityV2.chartAria": "Grafik aktivitas pribadi",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Tampilkan bagian “Folder Proyek” di bilah samping",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Menampilkan grup otomatis ruang kerja dan folder virtual kustom di bilah samping kiri; mematikan akan melepas pohon folder dan pemantau latar",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Tampilkan pintasan Kotak Arsip di atas bilah akun sidebar",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Menempatkan tombol Kotak Arsip di atas bilah akun bawah sidebar untuk mengaktifkan atau menonaktifkan tampilan bawaan Hanya Diarsipkan dalam satu klik",
   "contextMenuHub.unarchiveSession": "Batalkan arsip",

@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "계정 범위 선택",
   "activityV2.chartAria": "개인 활동 차트",
+  "settingsExtra.sidebarFoldersEnabledTitle": "사이드바에 「프로젝트 폴더」 섹션 표시",
+  "settingsExtra.sidebarFoldersEnabledDesc": "왼쪽 사이드바에 워크스페이스 자동 그룹과 사용자 지정 가상 폴더를 표시하며, 끄면 폴더 트리와 백그라운드 리스너를 해제합니다",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "사이드바 계정 바 위에 보관함 바로가기 표시",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "사이드바 하단 계정 바 위에 보관함 버튼을 배치하여 기본 \"보관됨만\" 보기를 한 번의 클릭으로 전환합니다",
   "contextMenuHub.unarchiveSession": "보관 해제",

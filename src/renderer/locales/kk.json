@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Аккаунт ауқымын таңдау",
   "activityV2.chartAria": "Жеке белсенділік диаграммасы",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Бүйірлік панельде «Жоба бумалары» бөлімін көрсету",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Сол жақ панельде жұмыс аймағының авто-топтарын және виртуалды бумаларды көрсетеді; өшіргенде бума ағашы мен фондық тыңдаушылар ажыратылады",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Бүйірлік тіркелгі жолағының үстінде Мұрағат батырмасын көрсету",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Бүйірлік тақтаның төменгі тіркелгі жолағының үстіне Мұрағат батырмасын қойып, «Тек мұрағатталғандар» сүзгісін бір шертумен ауыстырады",
   "contextMenuHub.unarchiveSession": "Мұрағаттан шығару",

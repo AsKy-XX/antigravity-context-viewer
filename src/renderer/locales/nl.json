@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Accountbereik kiezen",
   "activityV2.chartAria": "Persoonlijk activiteitsdiagram",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Sectie ‘Projectmappen’ weergeven in zijbalk",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Toont automatische werkruimtegroepen en aangepaste virtuele mappen in de linkerzijbalk; uitschakelen verwijdert de mappenboom en achtergrondluisteraars",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Archiefkist-snelkoppeling boven de accountbalk tonen",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Plaatst een knop Archiefkist boven de accountbalk onderaan de zijbalk om de standaardweergave Alleen gearchiveerd met één klik te wisselen",
   "contextMenuHub.unarchiveSession": "Uit archief halen",

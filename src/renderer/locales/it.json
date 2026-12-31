@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Seleziona ambito account",
   "activityV2.chartAria": "Grafico attività personale",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Mostra la sezione «Cartelle progetto» nella barra laterale",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Visualizza i gruppi automatici degli spazi di lavoro e le cartelle virtuali nella barra laterale sinistra; disattivando rimuove albero e listener",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Mostra scorciatoia Archivio sopra la barra account",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Posiziona un pulsante Archivio sopra la barra account nella barra laterale per attivare o disattivare la vista nativa Solo archiviate con un clic",
   "contextMenuHub.unarchiveSession": "Rimuovi dall’archivio",

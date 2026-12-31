@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Kontobereich wählen",
   "activityV2.chartAria": "Persönliches Aktivitätsdiagramm",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Bereich „Projektordner“ in der Seitenleiste anzeigen",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Zeigt automatische Arbeitsbereich-Gruppen und virtuelle Ordner in der linken Seitenleiste; beim Ausschalten werden Baum und Hintergrund-Listener entfernt",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Archiv-Schnellzugriff über der Kontoleiste anzeigen",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Platziert eine Archiv-Schaltfläche über der unteren Kontoleiste in der Seitenleiste, um die native Ansicht „Nur archiviert“ mit einem Klick umzuschalten",
   "contextMenuHub.unarchiveSession": "Dearchivieren",

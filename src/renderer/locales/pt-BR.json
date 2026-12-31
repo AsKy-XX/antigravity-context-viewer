@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Selecionar escopo da conta",
   "activityV2.chartAria": "Gráfico de atividade pessoal",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Mostrar seção “Pastas de projetos” na barra lateral",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Exibe agrupamentos automáticos de workspaces e pastas virtuais na barra lateral esquerda; desativar desmonta a árvore e os ouvintes em segundo plano",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Mostrar atalho de Arquivo acima da barra de conta",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Adiciona um botão de Arquivo acima da barra inferior de conta na barra lateral para alternar a visualização nativa Somente arquivadas em um clique",
   "contextMenuHub.unarchiveSession": "Desarquivar",

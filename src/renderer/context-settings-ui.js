@@ -2324,6 +2324,8 @@ const {
       sidebarStatusRememberFilterDesc: '重启客户端后保留上次激活的侧栏状态筛选条件，默认关闭',
       sidebarRecentEnabledTitle: '侧栏显示「最近会话」分区',
       sidebarRecentEnabledDesc: '在已置顶上方展示固定数量滑窗，自动淘汰较早会话且不触碰系统置顶；也可在原生侧栏自定义菜单中配置',
+      sidebarFoldersEnabledTitle: '侧栏显示「项目文件夹」分区',
+      sidebarFoldersEnabledDesc: '在左侧栏展示工作区自动分组与自定义虚拟文件夹，关闭后移除目录树与后台监听',
       sidebarArchiveBoxEnabledTitle: '侧栏底部显示「归档箱」快捷入口',
       sidebarArchiveBoxEnabledDesc: '在左侧栏底部账号栏上方展示归档箱按钮，点击一键切换原生「仅限已归档」视图，再次点击返回活跃会话',
       sidebarRecentLimitTitle: '最近会话最多显示数量',
@@ -2547,6 +2549,8 @@ const {
       sidebarStatusRememberFilterDesc: '重啟用戶端後保留上次啟用的側欄狀態篩選條件，預設關閉',
       sidebarRecentEnabledTitle: '側欄顯示「最近工作階段」分區',
       sidebarRecentEnabledDesc: '在已置頂上方顯示固定數量滑窗，自動淘汰較早工作階段且不觸碰系統置頂；也可在原生側欄自訂選單中設定',
+      sidebarFoldersEnabledTitle: '側欄顯示「專案資料夾」分區',
+      sidebarFoldersEnabledDesc: '在左側欄顯示工作區自動分組與自訂虛擬資料夾，關閉後移除目錄樹與背景監聽',
       sidebarArchiveBoxEnabledTitle: '側欄底部顯示「封存箱」快捷入口',
       sidebarArchiveBoxEnabledDesc: '在左側欄底部帳號欄上方顯示封存箱按鈕，點擊一鍵切換原生「僅限已封存」檢視，再次點擊返回活躍對話',
       sidebarRecentLimitTitle: '最近工作階段最多顯示數量',
@@ -2770,6 +2774,8 @@ const {
       sidebarStatusRememberFilterDesc: 'Restore active sidebar status filters after restarting the client',
       sidebarRecentEnabledTitle: 'Show Recent Sessions section in sidebar',
       sidebarRecentEnabledDesc: 'Show a fixed-size sliding window above Pinned that auto-evicts older sessions without touching native Pins; also configurable from the native sidebar customizer menu',
+      sidebarFoldersEnabledTitle: 'Show Project Folders section in sidebar',
+      sidebarFoldersEnabledDesc: 'Display workspace auto-groups and custom virtual folders in the left sidebar; turning off unmounts the folder tree and background listeners',
       sidebarArchiveBoxEnabledTitle: 'Show Archive Box shortcut above sidebar account bar',
       sidebarArchiveBoxEnabledDesc: 'Place a quick Archive Box toggle above the bottom sidebar account bar to switch native Archived Only view on or off in one click',
       sidebarRecentLimitTitle: 'Recent Sessions max count',
@@ -3474,6 +3480,7 @@ const {
     sidebarBatchManageEnabled: '1.1.22',
     sidebarStorageBadgeEnabled: '1.1.22',
     sidebarRecentEnabled: '1.1.35',
+    sidebarFoldersEnabled: '1.2.44',
     sidebarArchiveBoxEnabled: '1.1.83',
     sidebarRecentSyncFilterLimit: '1.1.35',
     codeBlockQuickActionsEnabled: '1.1.35',
@@ -9334,6 +9341,19 @@ input[type="range"].ag-cg-range:disabled,
           <div class="ag-ns-switch-wrap">
             <span id="ag-ns-status-sidebarRecentSyncFilterLimit" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarRecentSyncFilterLimit" aria-live="polite" hidden></span>
             <button type="button" id="ag-ns-sw-sidebarRecentSyncFilterLimit" class="ag-ns-switch" role="switch" aria-checked="false" data-ag-ns-switch="sidebarRecentSyncFilterLimit" aria-labelledby="ag-ns-title-sidebarRecentSyncFilterLimit" aria-describedby="ag-ns-desc-sidebarRecentSyncFilterLimit"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-sidebar-folders-enabled" class="ag-ns-row is-switch-row" data-switch-row="sidebarFoldersEnabled">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-sidebarFoldersEnabled" class="ag-ns-row-title">侧栏显示「项目文件夹」分区</div>
+          <div id="ag-ns-desc-sidebarFoldersEnabled" class="ag-ns-row-desc">在左侧栏展示工作区自动分组与自定义虚拟文件夹，关闭后移除目录树与后台监听</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-switch-wrap">
+            <span id="ag-ns-status-sidebarFoldersEnabled" class="ag-ns-switch-state" data-ag-ns-sw-status="sidebarFoldersEnabled" aria-live="polite" hidden></span>
+            <button type="button" id="ag-ns-sw-sidebarFoldersEnabled" class="ag-ns-switch is-on" role="switch" aria-checked="true" data-ag-ns-switch="sidebarFoldersEnabled" aria-labelledby="ag-ns-title-sidebarFoldersEnabled" aria-describedby="ag-ns-desc-sidebarFoldersEnabled"></button>
           </div>
         </div>
       </div>
@@ -17213,6 +17233,8 @@ input[type="range"].ag-cg-range:disabled,
     setTextById('ag-ns-desc-sidebarStatusRememberFilter', extraCopy.sidebarStatusRememberFilterDesc);
     setTextById('ag-ns-title-sidebarRecentEnabled', extraCopy.sidebarRecentEnabledTitle);
     setTextById('ag-ns-desc-sidebarRecentEnabled', extraCopy.sidebarRecentEnabledDesc);
+    setTextById('ag-ns-title-sidebarFoldersEnabled', extraCopy.sidebarFoldersEnabledTitle);
+    setTextById('ag-ns-desc-sidebarFoldersEnabled', extraCopy.sidebarFoldersEnabledDesc);
     setTextById('ag-ns-title-sidebarArchiveBoxEnabled', extraCopy.sidebarArchiveBoxEnabledTitle);
     setTextById('ag-ns-desc-sidebarArchiveBoxEnabled', extraCopy.sidebarArchiveBoxEnabledDesc);
     setTextById('ag-ns-title-sidebarRecentLimit', extraCopy.sidebarRecentLimitTitle);
@@ -26111,6 +26133,14 @@ input[type="range"].ag-cg-range:disabled,
       subpage: 'session',
       targetId: 'ag-ns-row-sidebar-recent-enabled',
       keywords: ['sidebar', 'recent sessions', 'sliding window', 'auto pin', '最近会话', '滑窗', '自动淘汰', '自动置顶']
+    });
+    add({
+      id: 'cvSession.sidebarFoldersEnabled',
+      label: extra.sidebarFoldersEnabledTitle,
+      description: extra.sidebarFoldersEnabledDesc,
+      subpage: 'session',
+      targetId: 'ag-ns-row-sidebar-folders-enabled',
+      keywords: ['sidebar', 'project folders', 'virtual folders', '项目文件夹', '虚拟文件夹', '目录树']
     });
     add({
       id: 'cvSession.sidebarArchiveBoxEnabled',

@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Обрати область акаунтів",
   "activityV2.chartAria": "Графік особистої активності",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Показувати розділ «Папки проєктів» на бічній панелі",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Відображає автогрупи робочих областей і віртуальні папки на лівій панелі; вимкнення демонтує дерево папок і фонові слухачі",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Показувати кнопку «Архів» над панеллю облікового запису",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Розміщує кнопку «Архів» над нижньою панеллю облікового запису на бічній панелі для перемикання вбудованого фільтра «Лише архівні» в один клік",
   "contextMenuHub.unarchiveSession": "Розархівувати",

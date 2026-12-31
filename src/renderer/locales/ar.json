@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "اختيار نطاق الحساب",
   "activityV2.chartAria": "مخطط النشاط الشخصي",
+  "settingsExtra.sidebarFoldersEnabledTitle": "إظهار قسم «مجلدات المشاريع» في الشريط الجانبي",
+  "settingsExtra.sidebarFoldersEnabledDesc": "عرض مجموعات مساحات العمل التلقائية والمجلدات الافتراضية المخصصة في الشريط الجانبي الأيسر، وإزالة شجرة المجلدات والمراقبة الخلفية عند الإيقاف",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "إظهار اختصار صندوق الأرشيف أعلى شريط الحساب",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "يضع زر صندوق الأرشيف أعلى شريط الحساب أسفل الشريط الجانبي لتبديل عرض المؤرشفة فقط الأصلي بنقرة واحدة",
   "contextMenuHub.unarchiveSession": "إلغاء الأرشفة",

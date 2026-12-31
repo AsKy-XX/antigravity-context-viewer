@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Choisir la portée du compte",
   "activityV2.chartAria": "Graphique d’activité personnelle",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Afficher la section « Dossiers de projets » dans la barre latérale",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Affiche les groupes automatiques d’espaces de travail et les dossiers virtuels dans la barre latérale gauche ; la désactivation démonte l’arbre et les écouteurs",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Afficher le raccourci Archives au-dessus de la barre de compte",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Place un bouton Archives au-dessus de la barre de compte en bas de la barre latérale pour activer ou désactiver la vue native Archivées uniquement en un clic",
   "contextMenuHub.unarchiveSession": "Désarchiver",

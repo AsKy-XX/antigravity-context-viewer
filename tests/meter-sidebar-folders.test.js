@@ -851,3 +851,40 @@ test('sandbox guards reject out-of-temp overrides, path traversal project ids, a
     tmp.cleanup();
   }
 });
+
+test('Issue #681: sidebarFoldersEnabled default-on toggle, .bak snapshot, virtualOnly remap, account-scope sync, and config-sync inclusion', async () => {
+  const tmp = makeTempEnv();
+  try {
+    const collector = require('../lib/meter-collector');
+    const configSync = require('../lib/meter-config-sync');
+    assert.equal(collector.getPluginSettings({ stateDir: tmp.stateDir }).sidebarFoldersEnabled, true);
+    collector.savePluginSettings({ sidebarFoldersEnabled: false }, { stateDir: tmp.stateDir });
+    assert.equal(collector.getPluginSettings({ stateDir: tmp.stateDir }).sidebarFoldersEnabled, false);
+    collector.savePluginSettings({ sidebarFoldersEnabled: true }, { stateDir: tmp.stateDir });
+    assert.equal(collector.getPluginSettings({ stateDir: tmp.stateDir }).sidebarFoldersEnabled, true);
+
+    fs.writeFileSync(path.join(tmp.projectsDir, 'proj-a.json'), JSON.stringify({ id: 'proj-a', name: 'Proj A' }), 'utf8');
+    const opts = { stateDir: tmp.stateDir, projectsConfigDir: tmp.projectsDir, env: tmp.env, profileKey: 'desktop', backendAccountScopeKey: 'u1' };
+    const created = await foldersBackend.dispatchSidebarFoldersAction({ action: 'upsert_custom_folder', name: 'Virtual One' }, opts);
+    assert.equal(created.ok, true);
+    const sVirt = '11111111-aaaa-bbbb-cccc-111111111111';
+    const sProj = '22222222-aaaa-bbbb-cccc-222222222222';
+    await foldersBackend.dispatchSidebarFoldersAction({ action: 'assign_session', cascadeId: sVirt, folderId: created.folder.id }, opts);
+    await foldersBackend.dispatchSidebarFoldersAction({ action: 'assign_session', cascadeId: sProj, folderId: 'proj-a' }, opts);
+    assert.equal(fs.existsSync(`${foldersBackend.resolveFoldersFilePath(opts)}.bak`), true);
+
+    const skipProj = await foldersBackend.dispatchSidebarFoldersAction({ action: 'remap_session', oldSessionId: sProj, newSessionId: '33333333-aaaa-bbbb-cccc-333333333333', virtualOnly: true }, opts);
+    assert.equal(skipProj.remapped, false);
+    const mapVirt = await foldersBackend.dispatchSidebarFoldersAction({ action: 'remap_session', oldSessionId: sVirt, newSessionId: '44444444-aaaa-bbbb-cccc-444444444444', virtualOnly: true }, opts);
+    assert.equal(mapVirt.remapped, true);
+
+    const expRes = configSync.exportConfigBundle({ stateDir: tmp.stateDir, settingsDir: tmp.stateDir });
+    assert.equal(Boolean(expRes?.bundle?.data?.userMetadata?.sidebarFolders?.scopes), true);
+    const mainSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'renderer', 'main.js'), 'utf8');
+    assert.ok((mainSrc.match(/syncSidebarAccountScope\(/g) || []).length >= 10);
+    const foldersUiSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'renderer', 'sidebar-folders.js'), 'utf8');
+    assert.equal(foldersUiSrc.includes("addEventListener?.('wheel'"), false);
+  } finally {
+    tmp.cleanup();
+  }
+});

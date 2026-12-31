@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "ගිණුම් පරාසය තෝරන්න",
   "activityV2.chartAria": "පෞද්ගලික ක්‍රියාකාරකම් ප්‍රස්ථාරය",
+  "settingsExtra.sidebarFoldersEnabledTitle": "පැති තීරුවේ «ව්‍යාපෘති ෆෝල්ඩර» කොටස පෙන්වන්න",
+  "settingsExtra.sidebarFoldersEnabledDesc": "වම් පැති තීරුවේ වැඩබිම් ස්වයං-කාණ්ඩ සහ අභිරුචි අතථ්‍ය ෆෝල්ඩර පෙන්වයි; අක්‍රිය කළ විට ෆෝල්ඩර ගස සහ පසුබිම් සවන්දෙන්නන් ඉවත් වේ",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "පැති තීරුවේ ගිණුම් තීරුවට ඉහළින් සංරක්ෂිත පෙට්ටිය පෙන්වන්න",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "පහළ ගිණුම් තීරුවට ඉහළින් සංරක්ෂිත පෙට්ටිය බොත්තම තබා එක් ක්ලික් කිරීමකින් සංරක්ෂිත පමණක් දසුන මාරු කරන්න",
   "contextMenuHub.unarchiveSession": "සංරක්ෂණය ඉවත් කරන්න",

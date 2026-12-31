@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "खाता सीमा चुनें",
   "activityV2.chartAria": "व्यक्तिगत गतिविधि चार्ट",
+  "settingsExtra.sidebarFoldersEnabledTitle": "साइडबार में «प्रोजेक्ट फ़ोल्डर» अनुभाग दिखाएँ",
+  "settingsExtra.sidebarFoldersEnabledDesc": "बाएँ साइडबार में कार्यक्षेत्र ऑटो-समूह और कस्टम वर्चुअल फ़ोल्डर दिखाता है; बंद करने पर फ़ोल्डर ट्री और बैकग्राउंड लिसनर हट जाते हैं",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "साइडबार खाता पट्टी के ऊपर आर्काइव बॉक्स शॉर्टकट दिखाएं",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "निचली साइडबार खाता पट्टी के ऊपर आर्काइव बॉक्स बटन जोड़ता है जिससे एक क्लिक में मूल \"केवल आर्काइव\" दृश्य चालू या बंद किया जा सके",
   "contextMenuHub.unarchiveSession": "अनआर्काइव करें",

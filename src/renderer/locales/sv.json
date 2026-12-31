@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Välj kontoomfång",
   "activityV2.chartAria": "Personligt aktivitetsdiagram",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Visa avsnittet ”Projektmappar” i sidopanelen",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Visar automatiska arbetsytegrupper och anpassade virtuella mappar i vänster sidopanel; avstängning tar bort mappträd och bakgrundslyssnare",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Visa Arkivlåda-genväg ovanför kontofältet i sidopanelen",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Placerar en Arkivlåda-knapp ovanför kontofältet längst ned i sidopanelen för att växla den inbyggda vyn Endast arkiverade med ett klick",
   "contextMenuHub.unarchiveSession": "Avarkivera",

@@ -1,40 +1,52 @@
-# v1.2.43
+# v1.2.44
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.43_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.43_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.43_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.43.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.44_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.44_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.44_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.44.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **原生插件「仅侧栏模式」新增多账号配额进度看板与三段式刷新反馈** (`#680`, 感谢 `@china-ztl`). 在原生侧栏多账号卡片中为每个账号直接展示 `Gemini 5H / 7D` 与 `Claude / GPT 5H / 7D`（及 `TEAM` / `PAYG`）分档彩色余量进度条、百分比与实时重置倒计时, 新增单账号及全账号配额一键刷新按钮, 并为侧栏右上角刷新按钮补齐「持续匀速旋转 -> 绿色小勾已刷新 -> 自动复位」完整三段式动画反馈.
-- **图片查看器（灯箱）无闪烁平滑切图与底栏对数平滑缩放进度条**. 新增相邻图片后台预读取与预解码缓存, 切换上/下一张时保留当前画面原地执行方向滑入与交叉淡变过渡（消除切换瞬间黑屏「读取中...」抽搐闪烁）, 并在底部缩放栏新增 `25%–800%` 对数平滑缩放进度条（含 `100%` 磁吸归位与实时百分比联动）.
-- **全项目刷新按钮统一升级为持续匀速无顿挫旋转动画**. 将精简概览面板、社区讨论、会话与存储、侧栏账号卡、技能与插件管理、项目文件夹、设置探测及用量账单中心的刷新动画统一调整为 `linear infinite` 持续匀速旋转并跑满整圈后切入绿色小勾完成态, 消除多圈刷新时的加减速停顿与回滚感.
-- **优化免 TUN 代理冷启动额度查询超时与 `5H / 7D` 当前重置标签对齐** (`#161`, 感谢 `@HXHXXYXH`). 将前端额度同步等待上限延长至 `24s` 并在开启后台直查且宿主 RPC 返回异常时支持经本地代理回退至已授权 OAuth 额度快照, 同时在模型额度顶栏重置时间前显式标注当前主瓶颈窗口（`5H` / `7D`）并仅在对应主窗口行展示「当前使用」角标, 继续优化.
+- **修复展开「已固定」超出视口时「最近会话」位置倒置问题** (`#681`, 感谢 `@Leon40818`). 当原生虚拟列表已挂载 `pinned-section-header` 且末尾 `spacer-section-pinned` 尚在视口下方时进入 `pinned-spacer-pending` 待命态并在滚动帧即时重挂, 不再退化插到「已固定」上方, 也不误触吸顶条.
+- **左侧栏 60fps 滚动去卡顿与「项目文件夹」32 语种设置开关** (`#681`, 感谢 `@Leon40818`). 移除全局非被动 `wheel` 监听、静止态常驻 `window` `pointermove` 与 `document.body` 宽泛观察器, 并新增流式结构签名快路径跳过无变化整树重建; 在设置 → 会话与侧栏新增 `侧栏显示「项目文件夹」分区` 开关（默认保持开启与原有位置, 关闭后完整卸载目录树、样式与后台监听）.
+- **项目文件夹多账号切换同步与配置备份加固** (`#681`, 感谢 `@Leon40818`). 将账号作用域校验移入文件锁内部、写盘前自动保留 `.bak` 快照、限制迁移重映射仅作用于 `fld_*` 虚拟文件夹、补齐 `main.js` 全部切号作用域同步点, 并将 `sidebar_folders_v1.json` 纳入 `meter-config-sync` 配置导出与快照备份, 继续优化.
 </details>
 
-<details id="v1243-en">
+<details id="v1244-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.43_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.43_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.43_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.43.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.44_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.44_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.44_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.44.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Multi-Account Quota Progress Board & 3-Stage Refresh Feedback in Native Sidecar Mode** (`#680`, thanks `@china-ztl`). Upgraded the Native Plugin Sidecar multi-account card to render per-account `Gemini 5H / 7D` and `Claude / GPT 5H / 7D` (`TEAM` / `PAYG`) color-graded progress bars, remaining percentages, live reset countdowns, and per-account / batch refresh controls, and added full 3-stage `continuous spin -> green checkmark Updated -> idle` feedback to the Sidecar top-right refresh button across all 32 languages.
-- **Smooth Zero-Flicker Lightbox Image Transitions & Logarithmic Zoom Slider**. Added background neighbor preloading/decoding and directional crossfade-glide transitions when navigating images (eliminating transient black `Loading...` flashes), plus a smooth `25%–800%` logarithmic zoom progress slider with `100%` magnetic snap in the bottom toolbar.
-- **Unified Continuous Linear Refresh Spin Across All Surfaces**. Standardized refresh spinners across the Compact Overview pane, Community Lounge, Session & Storage, Sidebar Account card, Skills & Plugins Manager, Project Folders, Settings probes, and Usage & Billing Center to constant-velocity `linear infinite` rotation completing full revolutions cleanly without stop-and-go pauses.
-- **Tun-Free Cold-Start Quota Timeout Resilience & Active `5H / 7D` Window Tag Alignment** (`#161`, thanks `@HXHXXYXH`). Extended the renderer quota sync timeout to `24s` with optional OAuth CloudCode proxy fallback when direct query is enabled and host RPC fails, while prefixing the top reset strip with the active bottleneck window (`5H` / `7D`) and marking `Current` exclusively on that active window row, with continued optimizations.
+- **Fix Recent Sessions Inverting Above Expanded Pinned Folders** (`#681`, thanks `@Leon40818`). Introduced an explicit `pinned-spacer-pending` state with same-frame scroll reattachment when `pinned-section-header` is mounted in the virtual list while `spacer-section-pinned` is still offscreen below, keeping Pinned strictly above Recent Sessions without false sticky-bar activation.
+- **60fps Sidebar Scroll Optimization & 32-Language Project Folders Toggle** (`#681`, thanks `@Leon40818`). Removed the global non-passive `wheel` listener, idle `window` `pointermove` listener, and broad `document.body` observer, added a streaming structure-signature fast path to skip redundant full-tree rebuilds, and added a 32-language `sidebarFoldersEnabled` toggle in Settings (enabled by default in its existing top position; unmounts DOM, styles, and listeners cleanly when disabled).
+- **Project Folders Account-Switch Sync & Config Backup Hardening** (`#681`, thanks `@Leon40818`). Moved account-scope validation inside the file lock, saved a rolling `.bak` snapshot before writes, scoped rehome remapping to `fld_*` virtual folders, synchronized all account-switch scope sites in `main.js`, and included `sidebar_folders_v1.json` in `meter-config-sync` exports and snapshots, with continued optimizations.
 </details>
+
+## v1.2.44 (2026-12-31)
+
+### 中文说明
+
+- 修复展开「已固定」超出视口时「最近会话」位置倒置到上方的问题 (`#681`, 感谢 `@Leon40818`). 虚拟列表存在 `pinned-section-header` 且末尾 `spacer-section-pinned` 尚在视口下方时进入 `pinned-spacer-pending` 待命态并在滚动帧即时重挂, 不再退化插到「已固定」上方或误触吸顶条.
+- 左侧栏 60fps 滚动去卡顿并新增 32 语种 `sidebarFoldersEnabled` 设置开关 (`#681`, 感谢 `@Leon40818`). 移除全局非被动 `wheel` 监听、空闲态常驻 `window` `pointermove` 与 `document.body` 宽泛观察器并增加流式结构签名快路径; 默认保持开启与原位置, 关闭后完整卸载目录树、样式与后台监听.
+- 项目文件夹切号同步与数据备份加固 (`#681`, 感谢 `@Leon40818`). 将账号作用域校验移入文件锁内、写前保留 `.bak` 快照、限制迁移重映射仅针对 `fld_*` 虚拟文件夹、补齐 `main.js` 全部切号作用域同步, 并将 `sidebar_folders_v1.json` 纳入配置导出与快照备份, 继续优化.
+
+### English
+
+- Fix Recent Sessions inverting above Pinned when Pinned folders expand beyond the viewport (`#681`, thanks `@Leon40818`). Added `pinned-spacer-pending` with same-frame scroll reattachment when `spacer-section-header` is offscreen below, avoiding `external-fallback` inversion and false sticky-bar activation.
+- Optimize 60fps sidebar scrolling and add a 32-language `sidebarFoldersEnabled` Settings toggle (`#681`, thanks `@Leon40818`). Removed the global non-passive `wheel` listener, idle `window` `pointermove`, and `document.body` observer, added a streaming structure-signature fast path, and preserved default-on top placement while detaching DOM, styles, and listeners when turned off.
+- Harden Project Folders account-switch synchronization and config backups (`#681`, thanks `@Leon40818`). Moved scope gating inside the file lock, wrote rolling `.bak` snapshots before overwrites, restricted rehome remaps to `fld_*` virtual folders, synced all `main.js` account-switch scope paths, and included `sidebar_folders_v1.json` in `meter-config-sync` bundles and snapshots, with continued optimizations.
 
 ## v1.2.43 (2026-12-31)
 

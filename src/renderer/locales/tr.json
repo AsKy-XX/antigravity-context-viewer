@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Hesap kapsamı seçin",
   "activityV2.chartAria": "Kişisel etkinlik grafiği",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Kenar çubuğunda “Proje Klasörleri” bölümünü göster",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Sol kenar çubuğunda çalışma alanı otomatik gruplarını ve sanal klasörleri gösterir; kapatıldığında klasör ağacı ve arka plan dinleyicileri kaldırılır",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Kenar çubuğu hesap çubuğunun üstünde Arşiv Kutusu kısayolunu göster",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Yerel Yalnızca Arşivlenenler görünümünü tek tıklamayla açıp kapatmak için alt hesap çubuğunun üstüne Arşiv Kutusu düğmesi ekler",
   "contextMenuHub.unarchiveSession": "Arşivden çıkar",

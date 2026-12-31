@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "เลือกขอบเขตบัญชี",
   "activityV2.chartAria": "กราฟกิจกรรมส่วนตัว",
+  "settingsExtra.sidebarFoldersEnabledTitle": "แสดงส่วน “โฟลเดอร์โปรเจกต์” ในแถบด้านข้าง",
+  "settingsExtra.sidebarFoldersEnabledDesc": "แสดงกลุ่มเวิร์กสเปซอัตโนมัติและโฟลเดอร์เสมือนในแถบด้านซ้าย เมื่อปิดจะถอดโครงสร้างโฟลเดอร์และตัวดักฟังพื้นหลังออก",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "แสดงปุ่มกล่องเก็บถาวรเหนือแถบบัญชีด้านข้าง",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "วางปุ่มกล่องเก็บถาวรไว้เหนือแถบบัญชีด้านล่างของแถบด้านข้างเพื่อสลับมุมมองเฉพาะที่เก็บถาวรของระบบได้ในคลิกเดียว",
   "contextMenuHub.unarchiveSession": "ยกเลิกการเก็บถาวร",

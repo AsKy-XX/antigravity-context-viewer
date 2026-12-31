@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Hisob doirasini tanlang",
   "activityV2.chartAria": "Shaxsiy faollik grafigi",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Yon panelda “Loyiha jildlari” bo‘limini ko‘rsatish",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Chap yon panelda ish maydoni avto-guruhlari va virtual jildlarni ko‘rsatadi; o‘chirilganda jild daraxti va fon tinglovchilari uziladi",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Yon panel hisob satri ustida Arxiv qutisi tugmasini ko‘rsatish",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Bir marta bosish orqali «Faqat arxivlanganlar» ko‘rinishini yoqish/o‘chirish uchun pastki hisob satri ustiga Arxiv qutisi tugmasini joylashtiradi",
   "contextMenuHub.unarchiveSession": "Arxivdan chiqarish",

@@ -8579,6 +8579,8 @@
   "activityV2.sharePreviewMeta": "{w} × {h} PNG · {period}",
   "activityV2.accountMenuAria": "Pumili ng saklaw ng account",
   "activityV2.chartAria": "Tsart ng personal na aktibidad",
+  "settingsExtra.sidebarFoldersEnabledTitle": "Ipakita ang seksyong “Mga Folder ng Proyekto” sa sidebar",
+  "settingsExtra.sidebarFoldersEnabledDesc": "Nagpapakita ng awtomatikong grupo ng workspace at custom na virtual folder sa kaliwang sidebar; inaalis ang puno at background listener kapag pinatay",
   "settingsExtra.sidebarArchiveBoxEnabledTitle": "Ipakita ang shortcut ng Archive Box sa itaas ng account bar ng sidebar",
   "settingsExtra.sidebarArchiveBoxEnabledDesc": "Naglalagay ng mabilisang pindutan ng Archive Box sa itaas ng ibabang account bar upang i-toggle ang native na Archived Only sa isang click",
   "contextMenuHub.unarchiveSession": "I-unarchive",
