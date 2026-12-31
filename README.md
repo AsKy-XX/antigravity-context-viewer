@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.44 (2026-12-31)</b> · Fix Recent-above-Pinned inversion · 60fps sidebar scroll &amp; 32-lang Project Folders toggle · Folder account-switch sync &amp; backup hardening · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.45 (2027-01-01)</b> · 1:1 vertical 312x512 inline SVG collectible honor badge cards across 5 tiers &amp; 16 3-layer sculpted icons in Usage Report; 3D face-down Card Flip Reveal, wave batch reveal &amp; 5-tier trajectory lightbox inspector; automatic front-face static/PNG/PDF export &amp; bundle slimming · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
