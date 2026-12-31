@@ -516,6 +516,7 @@ function listWindowsProcessesByImageName(exeBase, options = {}) {
     const sysPs = path.win32.join(sysRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const psExe = fs.existsSync(sysPs) ? sysPs : 'powershell.exe';
     const psScript = [
+      'try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $OutputEncoding = [Console]::OutputEncoding } catch {}',
       "$ErrorActionPreference = 'SilentlyContinue'",
       `$list = @(Get-CimInstance Win32_Process -Filter "Name='${safeName}'" | ForEach-Object {`,
       "  $ts = $null",
@@ -524,7 +525,8 @@ function listWindowsProcessesByImageName(exeBase, options = {}) {
       "})",
       "if ($list.Count -eq 0) { Write-Output '[]' } else { $list | ConvertTo-Json -Compress -Depth 3 }"
     ].join('\n');
-    const out = execFileSync(psExe, ['-NoProfile', '-NonInteractive', '-Command', psScript], {
+    const encodedPs = Buffer.from(psScript, 'utf16le').toString('base64');
+    const out = execFileSync(psExe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', encodedPs], {
       encoding: 'utf8',
       timeout: options.timeoutMs || 4000,
       windowsHide: true,
@@ -823,13 +825,15 @@ function listWindowsHostTreeProcesses(options = {}) {
     const sysPs = path.win32.join(sysRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const psExe = fs.existsSync(sysPs) ? sysPs : 'powershell.exe';
     const psCmd = [
+      'try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $OutputEncoding = [Console]::OutputEncoding } catch {}',
       '$items = @(Get-CimInstance Win32_Process -Filter "Name=\'Antigravity.exe\' OR Name=\'language_server.exe\' OR Name=\'cmd.exe\'" -ErrorAction SilentlyContinue | ForEach-Object {',
       '  $ts = $null; if ($_.CreationDate) { $ts = [int64][DateTimeOffset]$_.CreationDate.ToUniversalTime().ToUnixTimeMilliseconds() }',
       '  [PSCustomObject]@{ pid=[int]$_.ProcessId; parentPid=[int]$_.ParentProcessId; name=[string]$_.Name; commandLine=[string]$_.CommandLine; creationDateMs=$ts }',
       '})',
       '$items | ConvertTo-Json -Compress -Depth 3'
-    ].join('; ');
-    const out = execFileSync(psExe, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', psCmd], {
+    ].join('\n');
+    const encodedCmd = Buffer.from(psCmd, 'utf16le').toString('base64');
+    const out = execFileSync(psExe, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encodedCmd], {
       encoding: 'utf8',
       timeout: 4000,
       windowsHide: true,
@@ -6446,6 +6450,23 @@ async function main() {
       } catch {}
     }
     console.log(`已完成卸载还原: ${res.restored}`);
+    if (!hasFlag('--keep-hooks')) {
+      try {
+        const { cleanupManagedExternalHooksForUninstall } = require(resolveLibModule('native-plugin-installer'));
+        const hookClean = cleanupManagedExternalHooksForUninstall({ stateDir: effectiveStateDir });
+        if (hookClean?.rehydrateRestored) {
+          console.log('已同步移除「改善 AGY 有损压缩」外部 Hook 与脚本。');
+        }
+        if (hookClean?.antiSilenceRestored) {
+          console.log('已同步移除「进度轻推」外部 Hook 与全局规则块。');
+        }
+        if (hookClean?.autoGuardRestored) {
+          console.log('已同步恢复 Auto 智能审批 Hook 配置。');
+        }
+      } catch (e) {
+        console.log(`外部 Hook 清理异常: ${e.message}`);
+      }
+    }
     if (restoreAll) {
       try {
         const { restoreAllEnhance } = require(resolveLibModule('meter-enhance'));
@@ -7258,6 +7279,7 @@ async function main() {
     console.log(`   - 目标目录: ${res.pluginDir}`);
     console.log(`   - 目录清理: ${res.removed ? '已移除' : (res.protectedReason ? `已跳过 (${res.protectedReason})` : '目录不存在')}`);
     console.log(`   - 快捷方式清理: ${res.launcherCleaned?.ok ? '已剥离受管启动参数' : '跳过'}`);
+    console.log(`   - 外部 Hook 清理: ${res.externalHooksCleaned?.anyCleaned ? '已清理残留外部 Hook' : '无受管残留'}`);
   } else if (cmd === 'plugin-status') {
     const { inspectNativeMigrationStatus } = require(resolveLibModule('native-plugin-installer'));
     const { inspectLauncherStatus } = require(resolveLibModule('launcher-config'));

@@ -3214,3 +3214,148 @@ test('live-host & sidecar /open-external: 拦截非法路由与危险协议，�
     restoreEnvAndSpawn();
   }
 });
+
+test('Issues #677/#678/#679: external hooks uninstall cleanup, Windows non-ASCII node/BOM/UTF-8 paths & sidecar-only persistence', async () => {
+  const tmp = makeTmpDir('ag-issues-677-678-679-');
+  const cnHome = path.join(tmp, '中文用户目录');
+  const stateDir = path.join(cnHome, 'AppData', 'Local', 'AntigravityContextMeter');
+  const geminiCfgDir = path.join(cnHome, '.gemini', 'config');
+  const pluginDir = path.join(geminiCfgDir, 'plugins', 'context-viewer');
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.mkdirSync(geminiCfgDir, { recursive: true });
+
+  const prevHome = process.env.HOME;
+  const prevUserProfile = process.env.USERPROFILE;
+  const prevStateDir = process.env.AG_METER_STATE_DIR;
+  let rt = null;
+  try {
+    const inst = require('../lib/native-plugin-installer');
+    const pinnedNode = 'C:\\Program Files\\nodejs\\node.exe';
+    const installRes = await inst.installNativePlugin({
+      sourceDir: ROOT,
+      pluginDir,
+      homeDir: cnHome,
+      stateDir,
+      platform: 'win32',
+      sidecarNodePath: pinnedNode,
+      configureLauncher: false,
+      disableLegacyAutostart: false,
+      skipLegacyFolderMigration: true
+    });
+    assert.equal(installRes.ok, true);
+    const installedSidecarJson = JSON.parse(fs.readFileSync(path.join(pluginDir, 'sidecars', 'panel', 'sidecar.json'), 'utf8'));
+    assert.equal(installedSidecarJson.command, pinnedNode);
+    const integrity = inst.inspectNativePluginIntegrity(pluginDir, { autoReconcileStaleMarker: false });
+    assert.equal(integrity.healthy, true);
+    assert.deepEqual(integrity.mismatchedFiles, []);
+
+    const ps1Path = inst.writeWin32FallbackRestoreScript(stateDir, path.join(stateDir, '待恢复清单.json'));
+    const ps1Raw = fs.readFileSync(ps1Path, 'utf8');
+    assert.equal(ps1Raw.charCodeAt(0), 0xFEFF);
+    assert.ok(ps1Raw.includes('中文用户目录'));
+
+    const lcSrc = fs.readFileSync(path.join(ROOT, 'lib', 'launcher-config.js'), 'utf8');
+    assert.match(lcSrc, /\[Console\]::OutputEncoding\s*=\s*\[System\.Text\.UTF8Encoding\]::new\(\$false\)/);
+    assert.match(lcSrc, /'-EncodedCommand',\s*encodedQuery/);
+
+    for (const relBat of ['install.bat', 'uninstall.bat', 'scripts/installers/install-plugin.bat', 'scripts/installers/uninstall-plugin.bat']) {
+      const batSrc = fs.readFileSync(path.join(ROOT, relBat), 'utf8');
+      const agyExeIdx = batSrc.indexOf('Antigravity.exe');
+      const agyCmdIdx = batSrc.indexOf('agy-node.cmd');
+      assert.ok(agyExeIdx > 0 && agyCmdIdx > agyExeIdx, `${relBat} 必须优先尝试 Antigravity.exe 再回退 agy-node.cmd`);
+    }
+
+    const { applyRehydrate, disableRehydrate, applyAntiSilenceNudge } = require('../lib/meter-rehydrate');
+    const { applyAutoGuard } = require('../lib/meter-autoguard');
+    const hookOpts = {
+      homeDir: cnHome,
+      geminiConfigDir: geminiCfgDir,
+      stateDir,
+      _pythonProbe: () => ({ ok: true, command: 'python', args: [], executable: 'C:\\Python312\\python.exe', version: '3.12.2' }),
+      _nodeProbe: () => ({ ok: true, command: pinnedNode, version: '22.11.0' })
+    };
+    assert.equal(applyRehydrate(hookOpts).ok, true);
+    assert.equal(disableRehydrate(hookOpts).ok, true);
+    assert.equal(applyAntiSilenceNudge(hookOpts).ok, true);
+    assert.equal(applyAutoGuard(hookOpts).ok, true);
+    const hooksJsonPath = path.join(geminiCfgDir, 'hooks.json');
+    assert.ok(fs.existsSync(hooksJsonPath));
+
+    const unRes = await inst.uninstallNativePlugin({
+      sourceDir: ROOT,
+      pluginDir,
+      homeDir: cnHome,
+      geminiConfigDir: geminiCfgDir,
+      stateDir,
+      skipHotDispose: true,
+      cleanLauncher: false
+    });
+    assert.equal(unRes.ok, true);
+    assert.equal(unRes.externalHooksCleaned?.rehydrateRestored, true);
+    assert.equal(unRes.externalHooksCleaned?.antiSilenceRestored, true);
+    assert.equal(unRes.externalHooksCleaned?.autoGuardRestored, true);
+    if (fs.existsSync(hooksJsonPath)) {
+      const hooksAfter = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8'));
+      assert.equal(Object.hasOwn(hooksAfter, 'post-compact-rehydrate'), false);
+      assert.equal(Object.hasOwn(hooksAfter, 'silent-turn-nudge'), false);
+      assert.equal(Object.hasOwn(hooksAfter, 'antigravity-auto-guard'), false);
+    }
+
+    process.env.HOME = cnHome;
+    process.env.USERPROFILE = cnHome;
+    process.env.AG_METER_STATE_DIR = stateDir;
+    const { savePluginSettings, getPluginSettings } = require('../lib/meter-collector');
+    savePluginSettings({ nativeMountMode: 'sidecar-only' });
+    assert.equal(getPluginSettings().nativeMountMode, 'sidecar-only');
+    assert.equal(fs.existsSync(path.join(stateDir, 'custom_plan_v1.json')), false);
+
+    let lastSyncedCdpEnabled = null;
+    const sidecarMod = await import(pathToFileURL(path.join(ROOT, 'sidecars', 'panel', 'main.mjs')).href);
+    rt = await sidecarMod.bootNativeSidecarRuntime({
+      forceStandalone: true,
+      standalonePort: 0,
+      skipAutoLauncherSync: true,
+      _configureDesktopLaunchEntries: (cfg) => {
+        lastSyncedCdpEnabled = cfg.cdpEnabled;
+        return { ok: true, updated: [], configured: [] };
+      }
+    });
+    assert.equal(rt.getNativeBridgeState().mountMode, 'sidecar-only');
+
+    const syncResp = await new Promise((resolve, reject) => {
+      const payload = JSON.stringify({});
+      const req = http.request({
+        hostname: '127.0.0.1',
+        port: rt.webPort,
+        path: '/api/configure-launcher',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(payload),
+          'x-sidecar-token': rt.standaloneToken
+        }
+      }, (res) => {
+        let raw = '';
+        res.on('data', (c) => { raw += c; });
+        res.on('end', () => resolve(JSON.parse(raw || '{}')));
+      });
+      req.on('error', reject);
+      req.end(payload);
+    });
+    assert.equal(syncResp.ok, true);
+    assert.equal(lastSyncedCdpEnabled, false);
+
+    const sidecarUiSrc = fs.readFileSync(path.join(ROOT, 'sidecars', 'panel', 'sidecar-ui.js'), 'utf8');
+    assert.doesNotMatch(sidecarUiSrc, /\/api\/(?:configure-launcher|relaunch)',\s*\{\s*cdpEnabled:\s*true\s*\}/);
+    assert.match(sidecarUiSrc, /cdpEnabled:\s*isCurrentMountCdpEnabled\(\)/);
+  } finally {
+    if (rt) await rt.shutdown({ disposeWindows: false });
+    if (prevHome === undefined) delete process.env.HOME;
+    else process.env.HOME = prevHome;
+    if (prevUserProfile === undefined) delete process.env.USERPROFILE;
+    else process.env.USERPROFILE = prevUserProfile;
+    if (prevStateDir === undefined) delete process.env.AG_METER_STATE_DIR;
+    else process.env.AG_METER_STATE_DIR = prevStateDir;
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { }
+  }
+});

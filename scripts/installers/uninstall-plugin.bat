@@ -19,7 +19,6 @@ if not errorlevel 1 set "NODE_EXE=node"
 if not defined NODE_EXE if exist "%ProgramFiles%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles%\nodejs\node.exe"
 if not defined NODE_EXE if exist "%ProgramFiles(x86)%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles(x86)%\nodejs\node.exe"
 if not defined NODE_EXE if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" set "NODE_EXE=%LOCALAPPDATA%\Programs\nodejs\node.exe"
-if not defined NODE_EXE if exist "%APPDATA%\Antigravity\bin\agy-node.cmd" set "NODE_EXE=%APPDATA%\Antigravity\bin\agy-node.cmd"
 
 if defined NODE_EXE goto :FOUND_NODE
 
@@ -29,10 +28,16 @@ set "ELECTRON_RUN_AS_NODE=1"
 goto :FOUND_NODE
 
 :CHECK_PF
-if not exist "%ProgramFiles%\Antigravity\Antigravity.exe" goto :NO_NODE
+if not exist "%ProgramFiles%\Antigravity\Antigravity.exe" goto :CHECK_AGY_SHIM
 set "NODE_EXE=%ProgramFiles%\Antigravity\Antigravity.exe"
 set "ELECTRON_RUN_AS_NODE=1"
 goto :FOUND_NODE
+
+:CHECK_AGY_SHIM
+if exist "%APPDATA%\Antigravity\bin\agy-node.cmd" (
+  set "NODE_EXE=%APPDATA%\Antigravity\bin\agy-node.cmd"
+  goto :FOUND_NODE
+)
 
 :NO_NODE
 echo Error: Neither Node.js nor Antigravity was detected on this machine.

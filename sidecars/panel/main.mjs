@@ -1632,19 +1632,22 @@ export async function bootNativeSidecarRuntime(options = {}) {
     process.env.AG_METER_TEST_MODE === '1' ||
     process.env.NODE_ENV === 'test'
   );
-  const effectiveStateDir = options.stateDir ? resolve(String(options.stateDir)) : getStateDir();
+  const hasExplicitStateDir = Boolean(options.stateDir);
+  const effectiveStateDir = hasExplicitStateDir ? resolve(String(options.stateDir)) : getStateDir();
   const readScopedPluginSettings = (reqOpts) => {
     if (typeof reqOpts === 'string' && reqOpts.trim()) {
       return getPluginSettings(reqOpts);
     }
     if (reqOpts && typeof reqOpts === 'object') {
-      return getPluginSettings({ stateDir: effectiveStateDir, ...reqOpts });
+      return getPluginSettings(hasExplicitStateDir ? { stateDir: effectiveStateDir, ...reqOpts } : reqOpts);
     }
-    return getPluginSettings({ stateDir: effectiveStateDir });
+    return getPluginSettings(hasExplicitStateDir ? { stateDir: effectiveStateDir } : undefined);
   };
   const saveScopedPluginSettings = (payload, reqOpts) => savePluginSettings(
     payload,
-    reqOpts && typeof reqOpts === 'object' ? { stateDir: effectiveStateDir, ...reqOpts } : { stateDir: effectiveStateDir }
+    reqOpts && typeof reqOpts === 'object'
+      ? (hasExplicitStateDir ? { stateDir: effectiveStateDir, ...reqOpts } : reqOpts)
+      : (hasExplicitStateDir ? { stateDir: effectiveStateDir } : undefined)
   );
   const savedSettings = (() => {
     try {
@@ -2038,7 +2041,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
       try { embeddedHost?.cdpBridgeMgr?.closeAll?.(); } catch { }
     }
     try {
-      savePluginSettings({ nativeMountMode: norm }, options.stateDir ? { stateDir: effectiveStateDir } : undefined);
+      saveScopedPluginSettings({ nativeMountMode: norm });
     } catch { }
     const launcherRes = await syncLauncherConfig({ cdpEnabled: norm === 'dual' });
     if (norm === 'sidecar-only') {
@@ -2264,7 +2267,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
           isCancelled: () => {
             if (isBootCancelled()) return true;
             try {
-              const latest = getPluginSettings(options.stateDir ? { stateDir: effectiveStateDir } : undefined);
+              const latest = readScopedPluginSettings();
               return !readLiveCustomModelsEnabled() && latest?.cloudCodeContextProxyEnabled !== true;
             } catch {
               return false;
@@ -2631,7 +2634,7 @@ export async function bootNativeSidecarRuntime(options = {}) {
               await cloudCodeProxy.applyConfig?.({
                 enabled: true,
                 overrides: current.overrides || {},
-                autoRebind: Boolean(getPluginSettings({ stateDir: effectiveStateDir })?.cloudCodeContextAutoRebind || modelsEnabled),
+                autoRebind: Boolean(readScopedPluginSettings()?.cloudCodeContextAutoRebind || modelsEnabled),
                 syncLs: true,
                 skipProbe: true,
                 rpcOptions: buildCloudCodeRpcOptions()
@@ -2656,12 +2659,12 @@ export async function bootNativeSidecarRuntime(options = {}) {
             await cloudCodeProxy.applyConfig?.({
               enabled: true,
               overrides: current.overrides || {},
-              autoRebind: Boolean(getPluginSettings({ stateDir: effectiveStateDir })?.cloudCodeContextAutoRebind || modelsEnabled),
+              autoRebind: Boolean(readScopedPluginSettings()?.cloudCodeContextAutoRebind || modelsEnabled),
               syncLs: true,
               skipProbe: true,
               rpcOptions: buildCloudCodeRpcOptions()
             });
-          } else if (!modelsEnabled && current.running && !getPluginSettings({ stateDir: effectiveStateDir })?.cloudCodeContextProxyEnabled) {
+          } else if (!modelsEnabled && current.running && !readScopedPluginSettings()?.cloudCodeContextProxyEnabled) {
             await cloudCodeProxy.applyConfig?.({
               enabled: false,
               syncLs: true,
@@ -2939,7 +2942,10 @@ export async function bootNativeSidecarRuntime(options = {}) {
     if (pathname === '/api/configure-launcher') {
       clearSnapshotSubCache();
       try {
-        return await syncLauncherConfig({ cdpEnabled: payload?.cdpEnabled !== false });
+        const useCdp = payload?.cdpEnabled !== undefined
+          ? Boolean(payload.cdpEnabled)
+          : runtimeState.mountMode !== 'sidecar-only';
+        return await syncLauncherConfig({ cdpEnabled: useCdp });
       } finally {
         clearSnapshotSubCache();
       }

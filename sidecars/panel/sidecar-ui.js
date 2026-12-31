@@ -2116,7 +2116,7 @@
         st('sidecar.relaunch'),
         async () => {
           showToast(st('sidecar.relaunching'));
-          const res = await apiPost('/api/relaunch', { cdpEnabled: true });
+          const res = await apiPost('/api/relaunch', { cdpEnabled: latestSnapshot?.nativeBridgeState?.mountMode !== 'sidecar-only' });
           showToast(res?.ok ? st('sidecar.relaunchTriggered') : st('sidecar.opFailed', { err: res?.error || '' }));
         }
       );
@@ -2447,14 +2447,16 @@
     await refreshSnapshot({ bypassCache: true, manualQuota: false });
   });
 
+  const isCurrentMountCdpEnabled = () => latestSnapshot?.nativeBridgeState?.mountMode !== 'sidecar-only';
+
   bindActionButton(els.syncShortcutBtn, async () => {
-    const res = await runWithMutationGuard(() => apiPost('/api/configure-launcher', { cdpEnabled: true }));
+    const res = await runWithMutationGuard(() => apiPost('/api/configure-launcher', { cdpEnabled: isCurrentMountCdpEnabled() }));
     showToast(res?.ok ? st('sidecar.shortcutSynced', { n: res.updated?.length || 0 }) : st('sidecar.opFailed', { err: res?.error || '' }));
     await refreshSnapshot({ bypassCache: true, manualQuota: false });
   });
 
   bindActionButton(els.relaunchBtn, async () => {
-    const res = await apiPost('/api/relaunch', { cdpEnabled: true });
+    const res = await apiPost('/api/relaunch', { cdpEnabled: isCurrentMountCdpEnabled() });
     showToast(res?.ok ? st('sidecar.relaunching') : st('sidecar.opFailed', { err: res?.error || '' }));
   });
 
