@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.41 (2026-12-31)</b> · 精简旧版宿主界面汉化词典与运行时注入链路并减小安装包体积，完整保留插件内置 32 语种面板 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.42 (2026-12-31)</b> · 修复仅侧栏模式重启回退双模、Windows 中文用户名路径崩溃与乱码及卸载残留外部 Hook (#677, #678, #679) · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>
