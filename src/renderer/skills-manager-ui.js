@@ -11,14 +11,15 @@
   const LIST_TIMEOUT_MS = 6000;
   const FULLPAGE_Z_INDEX = 40;
   const NARROW_SIDEBAR_PX = 126;
-  const PROGRESSIVE_THRESHOLD = 36;
+  const PROGRESSIVE_THRESHOLD = 28;
   const INITIAL_SYNC_BATCH = 28;
-  const RAF_CHUNK_SIZE = 44;
-  const RAF_BUDGET_MS = 4.5;
-  const SCROLL_PREFETCH_PX = 600;
-  const SCROLL_PREFETCH_BATCH = 60;
+  const RAF_CHUNK_SIZE = 64;
+  const RAF_BUDGET_MS = 5;
+  const SCROLL_PREFETCH_PX = 520;
+  const SCROLL_PREFETCH_BATCH = 48;
   const SEARCH_DEBOUNCE_MS = 48;
   const REFRESH_SPIN_CYCLE_MS = 560;
+  const REFRESH_DONE_HOLD_MS = 900;
   const MAX_ROW_CACHE_SIZE = 2000;
   const VALID_FILTERS = new Set(['all', 'active', 'vaulted', 'dormant', 'plugins']);
   const VALID_SORTS = new Set(['dormant', 'tokens', 'usage', 'name']);
@@ -114,13 +115,15 @@
     'skillsManager.errLoadFailed': 'Failed to load skills and plugins: {reason}',
     'skillsManager.errActionFailed': 'Action did not complete: {reason}',
     'profileHome.backToChat': 'Back to Chat',
+    'quota.refresh.done': 'Refreshed',
     'quota.retry': 'Retry'
   });
 
   const SVG_ICONS = Object.freeze({
     layers: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
     search: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-    refresh: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.3-6"/><polyline points="21 3 21 8.5 15.5 8.5"/></svg>',
+    refresh: '<svg class="ag-sm-ico-refresh" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.3-6"/><polyline points="21 3 21 8.5 15.5 8.5"/></svg>',
+    done: '<svg class="ag-sm-ico-done" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
     back: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
     chevronDown: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>',
@@ -159,6 +162,27 @@
     }
     const fb = Object.hasOwn(EN_FALLBACK, key) ? EN_FALLBACK[key] : key;
     return formatParams(fb, vars);
+  }
+
+  function resolveRefreshDoneLabel(customT, lang, doc) {
+    const fn = resolveTranslator(customT);
+    if (typeof fn === 'function') {
+      try {
+        const raw = lang ? fn('quota.refresh.done', null, lang) : fn('quota.refresh.done');
+        if (typeof raw === 'string' && raw && raw !== 'quota.refresh.done') {
+          const cleaned = raw.replace(/^✓\s*/, '').trim();
+          if (cleaned) return cleaned;
+        }
+      } catch { }
+    }
+    const effLang = String(lang || doc?.documentElement?.getAttribute?.('lang') || '').trim().toLowerCase();
+    if (effLang.startsWith('zh-tw') || effLang.startsWith('zh-hk') || effLang.startsWith('zh-hant')) {
+      return '\u5df2\u66f4\u65b0';
+    }
+    if (effLang.startsWith('zh')) {
+      return '\u5df2\u5237\u65b0';
+    }
+    return tr(customT, 'quota.refresh.done', null, lang).replace(/^✓\s*/, '').trim() || 'Refreshed';
   }
 
   function formatCompactInt(n) {
@@ -354,6 +378,19 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+html[data-ag-skills-fullpage="true"] #ag-dynamic-bg-canvas,
+html[data-ag-skills-fullpage="true"] canvas[data-ag-dynamic-bg-fallback="2d"],
+html[data-ag-skills-fullpage="true"] .ag-composer-glow-canvas {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html[data-ag-skills-fullpage="true"] [data-ag-dynbg-header="true"],
+html[data-ag-skills-fullpage="true"] [data-ag-dynbg-chrome="topbar"] {
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 [${SIDEBAR_SKILLS_ROW_ATTR}="true"] {
@@ -704,20 +741,53 @@ html[data-ag-skills-fullpage="true"] [data-testid="aux-pane-floating-composer"] 
     transform: rotate(360deg);
   }
 }
+@keyframes ag-sm-done-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
 :is(${scope}) [data-ag-sm-refresh] svg {
   display: block;
   flex-shrink: 0;
   transform-origin: 50% 50%;
 }
-:is(${scope}) [data-ag-sm-refresh].is-refreshing {
+:is(${scope}) [data-ag-sm-refresh] svg[hidden] {
+  display: none !important;
+}
+:is(${scope}) [data-ag-sm-refresh] .ag-sm-ico-done {
+  color: var(--ag-viz-status-ok, #22c55e);
+}
+:is(${scope}) [data-ag-sm-refresh].is-refreshing,
+:is(${scope}) [data-ag-sm-refresh].is-refreshing:disabled {
+  cursor: default;
+  background: var(--sm-elev-bg);
   border-color: var(--sm-accent-border);
   color: var(--sm-fg);
 }
-:is(${scope}) [data-ag-sm-refresh].is-refreshing svg {
+:is(${scope}) [data-ag-sm-refresh].is-refreshing .ag-sm-ico-refresh {
   animation: ag-sm-refresh-spin ${REFRESH_SPIN_CYCLE_MS}ms cubic-bezier(0.36, 0, 0.24, 1) infinite;
   transform-origin: 50% 50%;
 }
-html[data-ag-page-hidden="true"] :is(${scope}) [data-ag-sm-refresh].is-refreshing svg {
+:is(${scope}) [data-ag-sm-refresh].is-refresh-done,
+:is(${scope}) [data-ag-sm-refresh].is-refresh-done:disabled {
+  cursor: default;
+  background: color-mix(in srgb, var(--ag-viz-status-ok, #22c55e) 10%, var(--sm-elev-bg));
+  border-color: color-mix(in srgb, var(--ag-viz-status-ok, #22c55e) 42%, var(--sm-border));
+  color: var(--sm-fg);
+}
+:is(${scope}) [data-ag-sm-refresh].is-refresh-done .ag-sm-ico-done {
+  animation: ag-sm-done-pop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-ag-page-hidden="true"] :is(${scope}) [data-ag-sm-refresh].is-refreshing .ag-sm-ico-refresh {
   animation-play-state: paused !important;
 }
 
@@ -883,7 +953,7 @@ html[data-ag-page-hidden="true"] :is(${scope}) [data-ag-sm-refresh].is-refreshin
   border-color: var(--sm-accent-border);
 }
 :is(${scope}) .ag-sm-tabs[data-ag-sm-glider-ready="true"] .ag-sm-tab[aria-selected="true"] {
-  background: color-mix(in srgb, var(--sm-accent-soft-bg) 12%, transparent);
+  background: transparent;
   border-color: transparent;
 }
 :is(${scope}) .ag-sm-tab-cnt {
@@ -973,29 +1043,25 @@ html[data-ag-page-hidden="true"] :is(${scope}) [data-ag-sm-refresh].is-refreshin
 }
 @keyframes ag-sm-list-enter-a {
   from {
-    opacity: 0.64;
-    transform: translate3d(0, 4px, 0);
+    opacity: 0.9;
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 @keyframes ag-sm-list-enter-b {
   from {
-    opacity: 0.64;
-    transform: translate3d(0, 4px, 0);
+    opacity: 0.9;
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 :is(${scope}) .ag-sm-body[data-ag-sm-switch-phase="a"] {
-  animation: ag-sm-list-enter-a 155ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ag-sm-list-enter-a 115ms ease-out;
 }
 :is(${scope}) .ag-sm-body[data-ag-sm-switch-phase="b"] {
-  animation: ag-sm-list-enter-b 155ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ag-sm-list-enter-b 115ms ease-out;
 }
 #${MODAL_ID} .ag-sm-body {
   padding: 12px 20px;
@@ -1641,10 +1707,10 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
 
     let toastTimer = null;
     let refreshSeq = 0;
-    let refreshSpinActive = false;
+    let refreshStage = 'idle';
     let refreshSpinStartMs = 0;
     let refreshSpinLastClickMs = 0;
-    let refreshSpinTimer = null;
+    let refreshStageTimer = null;
     let searchDebounceTimer = null;
     let tabGliderRafId = 0;
     let bodySwitchPhase = '';
@@ -1705,6 +1771,42 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
       }
     }
 
+    function isInstantRefreshMotion() {
+      try {
+        if (doc?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true') return true;
+        const mql = doc?.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
+        if (mql && mql.matches === true) return true;
+      } catch { }
+      return false;
+    }
+
+    function lockRefreshButtonStableWidth(btn, idleLabel, doneLabel, currentLabel) {
+      if (!btn || !btn.style || btn.closest?.('.ag-sm-empty')) return;
+      const sig = `${idleLabel}|${doneLabel}`;
+      if (btn.getAttribute?.('data-ag-sm-width-sig') === sig && btn.style.minWidth) return;
+      const span = typeof btn.querySelector === 'function' ? btn.querySelector('span') : null;
+      const measure = () => {
+        if (typeof btn.getBoundingClientRect === 'function') {
+          const r = btn.getBoundingClientRect();
+          if (r && Number.isFinite(r.width) && r.width > 0) return r.width;
+        }
+        return Number(btn.offsetWidth) || 0;
+      };
+      const curW = measure();
+      if (!span || curW <= 0) return;
+      btn.style.minWidth = '';
+      span.textContent = idleLabel;
+      const wIdle = measure();
+      span.textContent = doneLabel;
+      const wDone = measure();
+      span.textContent = currentLabel;
+      const stablePx = Math.ceil(Math.max(wIdle, wDone));
+      if (stablePx > 0) {
+        btn.style.minWidth = `${stablePx}px`;
+        btn.setAttribute?.('data-ag-sm-width-sig', sig);
+      }
+    }
+
     function syncRefreshButtonsInPlace(rootEl) {
       if (!rootEl) return;
       let btns = [];
@@ -1714,15 +1816,44 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
         const single = rootEl.querySelector('[data-ag-sm-refresh]');
         if (single) btns = [single];
       }
+      const idleLabel = tx('skillsManager.refreshBtn');
+      const doneLabel = resolveRefreshDoneLabel(getCustomT(), getLang(), doc);
+      const isSpinning = refreshStage === 'spinning';
+      const isDone = refreshStage === 'done';
+      const targetLabel = isDone ? doneLabel : idleLabel;
+
       for (let i = 0; i < btns.length; i += 1) {
         const btn = btns[i];
         if (!btn) continue;
-        if (refreshSpinActive) {
+        const isRetryBtn = Boolean(btn.closest?.('.ag-sm-empty'));
+        if (!isRetryBtn) {
+          lockRefreshButtonStableWidth(btn, idleLabel, doneLabel, targetLabel);
+          const icoRefresh = typeof btn.querySelector === 'function' ? btn.querySelector('.ag-sm-ico-refresh') : null;
+          const icoDone = typeof btn.querySelector === 'function' ? btn.querySelector('.ag-sm-ico-done') : null;
+          if (icoRefresh) icoRefresh.hidden = isDone;
+          if (icoDone) icoDone.hidden = !isDone;
+          const span = typeof btn.querySelector === 'function' ? btn.querySelector('span') : null;
+          if (span && span.textContent !== targetLabel) {
+            span.textContent = targetLabel;
+          }
+        }
+        btn.setAttribute?.('data-refresh-state', refreshStage);
+        if (isSpinning) {
+          btn.disabled = true;
+          btn.classList?.remove?.('is-refresh-done');
           btn.classList?.add?.('is-refreshing');
           btn.setAttribute?.('data-ag-sm-spinning', 'true');
           btn.setAttribute?.('aria-busy', 'true');
-        } else {
+        } else if (isDone && !isRetryBtn) {
+          btn.disabled = true;
           btn.classList?.remove?.('is-refreshing');
+          btn.classList?.add?.('is-refresh-done');
+          btn.removeAttribute?.('data-ag-sm-spinning');
+          btn.removeAttribute?.('aria-busy');
+        } else {
+          btn.disabled = false;
+          btn.classList?.remove?.('is-refreshing');
+          btn.classList?.remove?.('is-refresh-done');
           btn.removeAttribute?.('data-ag-sm-spinning');
           btn.removeAttribute?.('aria-busy');
         }
@@ -1730,24 +1861,49 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
     }
 
     function startRefreshSpin() {
-      if (refreshSpinTimer) {
-        clearTimeout(refreshSpinTimer);
-        refreshSpinTimer = null;
+      if (refreshStageTimer) {
+        clearTimeout(refreshStageTimer);
+        refreshStageTimer = null;
       }
       const now = nowMs();
-      if (!refreshSpinActive) {
-        refreshSpinActive = true;
+      if (refreshStage !== 'spinning') {
+        refreshStage = 'spinning';
         refreshSpinStartMs = now;
       }
       refreshSpinLastClickMs = now;
       syncRefreshButtonsInPlace(getRootEl());
     }
 
+    function transitionRefreshAfterSpin() {
+      if (refreshStageTimer) {
+        clearTimeout(refreshStageTimer);
+        refreshStageTimer = null;
+      }
+      if (state.error || isInstantRefreshMotion()) {
+        refreshStage = 'idle';
+        syncRefreshButtonsInPlace(getRootEl());
+        return;
+      }
+      refreshStage = 'done';
+      syncRefreshButtonsInPlace(getRootEl());
+      refreshStageTimer = setTimeout(() => {
+        refreshStageTimer = null;
+        refreshStage = 'idle';
+        syncRefreshButtonsInPlace(getRootEl());
+      }, REFRESH_DONE_HOLD_MS);
+      refreshStageTimer.unref?.();
+    }
+
     function finishRefreshSpinCycle() {
-      if (!refreshSpinActive) return;
-      if (refreshSpinTimer) {
-        clearTimeout(refreshSpinTimer);
-        refreshSpinTimer = null;
+      if (refreshStage !== 'spinning') return;
+      if (refreshStageTimer) {
+        clearTimeout(refreshStageTimer);
+        refreshStageTimer = null;
+      }
+      if (state.error || isInstantRefreshMotion()) {
+        refreshStage = 'idle';
+        syncRefreshButtonsInPlace(getRootEl());
+        return;
       }
       const now = nowMs();
       const elapsed = Math.max(0, now - refreshSpinStartMs);
@@ -1759,25 +1915,23 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
         rem += REFRESH_SPIN_CYCLE_MS;
       }
       if (rem <= 16) {
-        refreshSpinActive = false;
-        syncRefreshButtonsInPlace(getRootEl());
+        transitionRefreshAfterSpin();
         return;
       }
-      refreshSpinTimer = setTimeout(() => {
-        refreshSpinTimer = null;
-        refreshSpinActive = false;
-        syncRefreshButtonsInPlace(getRootEl());
+      refreshStageTimer = setTimeout(() => {
+        refreshStageTimer = null;
+        transitionRefreshAfterSpin();
       }, Math.ceil(rem));
-      refreshSpinTimer.unref?.();
+      refreshStageTimer.unref?.();
     }
 
     function cancelRefreshSpin() {
-      if (refreshSpinTimer) {
-        clearTimeout(refreshSpinTimer);
-        refreshSpinTimer = null;
+      if (refreshStageTimer) {
+        clearTimeout(refreshStageTimer);
+        refreshStageTimer = null;
       }
-      if (refreshSpinActive) {
-        refreshSpinActive = false;
+      if (refreshStage !== 'idle') {
+        refreshStage = 'idle';
         syncRefreshButtonsInPlace(getRootEl());
       }
     }
@@ -2219,8 +2373,66 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
       return true;
     }
 
+    function reconcileBodyRowsInPlace(bodyEl, desiredRows) {
+      if (
+        !bodyEl
+        || !bodyEl.children
+        || typeof bodyEl.insertBefore !== 'function'
+        || typeof bodyEl.removeChild !== 'function'
+      ) {
+        const frag = doc.createDocumentFragment();
+        for (let i = 0; i < desiredRows.length; i += 1) {
+          frag.appendChild(desiredRows[i]);
+        }
+        replaceBodyWithFragment(bodyEl, frag);
+        return { topVisualChanged: true };
+      }
+
+      const initialChildren = bodyEl.children;
+      if (initialChildren.length > 0 && !initialChildren[0]?.hasAttribute?.('data-ag-sm-row')) {
+        const frag = doc.createDocumentFragment();
+        for (let i = 0; i < desiredRows.length; i += 1) {
+          frag.appendChild(desiredRows[i]);
+        }
+        replaceBodyWithFragment(bodyEl, frag);
+        return { topVisualChanged: true };
+      }
+
+      if (initialChildren.length === 0) {
+        const frag = doc.createDocumentFragment();
+        for (let i = 0; i < desiredRows.length; i += 1) {
+          frag.appendChild(desiredRows[i]);
+        }
+        bodyEl.appendChild(frag);
+        return { topVisualChanged: true };
+      }
+
+      let topVisualChanged = initialChildren.length !== desiredRows.length;
+      for (let i = 0; i < desiredRows.length; i += 1) {
+        const want = desiredRows[i];
+        const cur = bodyEl.children[i] || null;
+        if (cur === want) continue;
+        topVisualChanged = true;
+        if (cur && cur.nextElementSibling === want) {
+          bodyEl.removeChild(cur);
+          continue;
+        }
+        if (cur) {
+          bodyEl.insertBefore(want, cur);
+        } else {
+          bodyEl.appendChild(want);
+        }
+      }
+      while (bodyEl.children.length > desiredRows.length) {
+        const tail = bodyEl.lastElementChild || bodyEl.children[bodyEl.children.length - 1];
+        if (!tail) break;
+        bodyEl.removeChild(tail);
+      }
+      return { topVisualChanged };
+    }
+
     function scheduleNextProgressiveChunk() {
-      if (!pendingVisible || pendingCursor >= pendingVisible.length) {
+      if (!pendingVisible || !pendingBodyEl || pendingCursor >= pendingVisible.length) {
         cancelProgressiveRender();
         return;
       }
@@ -2306,7 +2518,7 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
           renderedRowCount = 0;
           const emptyKey = state.items.length === 0 ? 'skillsManager.emptyAll' : 'skillsManager.emptyFiltered';
           bodyEl.innerHTML = `<div class="ag-sm-empty">${escapeHtml(tx(emptyKey))}</div>`;
-          return;
+          return { topVisualChanged: true };
         }
 
         const langSig = resolveRowLangSig();
@@ -2325,21 +2537,26 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
             return buildRowHtml(item, key, state.busyKeys.has(key), customT, lang);
           }).join('');
           renderedRowCount = visible.length;
-          return;
+          return { topVisualChanged: true };
         }
 
+        let allCached = visible.length <= MAX_ROW_CACHE_SIZE;
+        for (let i = 0; allCached && i < visible.length; i += 1) {
+          if (!rowCacheByKey.has(getItemKey(visible[i]))) {
+            allCached = false;
+          }
+        }
         const hasRaf = typeof doc?.defaultView?.requestAnimationFrame === 'function';
-        const useProgressive = visible.length > PROGRESSIVE_THRESHOLD && opts?.progressive !== false && hasRaf;
+        const useProgressive = !allCached && visible.length > PROGRESSIVE_THRESHOLD && opts?.progressive !== false && hasRaf;
         const syncCount = useProgressive ? Math.min(INITIAL_SYNC_BATCH, visible.length) : visible.length;
 
-        const frag = doc.createDocumentFragment();
-        frag.appendChild(firstRowEl);
+        const desiredRows = [firstRowEl];
         for (let i = 1; i < syncCount; i += 1) {
           const rowEl = getOrCreateRowElement(visible[i], langSig, customT, lang);
-          if (rowEl) frag.appendChild(rowEl);
+          if (rowEl) desiredRows.push(rowEl);
         }
-        replaceBodyWithFragment(bodyEl, frag);
-        renderedRowCount = syncCount;
+        const rec = reconcileBodyRowsInPlace(bodyEl, desiredRows);
+        renderedRowCount = desiredRows.length;
 
         if (useProgressive && syncCount < visible.length) {
           pendingVisible = visible;
@@ -2348,6 +2565,7 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
           pendingRenderLangSig = langSig;
           scheduleNextProgressiveChunk();
         }
+        return rec;
       } finally {
         syncRefreshButtonsInPlace(rootEl);
       }
@@ -2511,11 +2729,13 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
 
     function buildInnerHtml() {
       const titleId = isModalMode ? 'ag-sm-dialog-title' : 'ag-sm-page-title';
+      const doneSvgHidden = SVG_ICONS.done.replace('<svg ', '<svg hidden ');
+      const refreshBtnHtml = `<button type="button" class="ag-sm-btn" data-ag-sm-refresh="true" data-refresh-state="idle">${SVG_ICONS.refresh}${doneSvgHidden}<span>${escapeHtml(tx('skillsManager.refreshBtn'))}</span></button>`;
       const rightActions = isModalMode
-        ? `<button type="button" class="ag-sm-btn" data-ag-sm-refresh="true">${SVG_ICONS.refresh}<span>${escapeHtml(tx('skillsManager.refreshBtn'))}</span></button>` +
+        ? refreshBtnHtml +
           `<button type="button" class="ag-sm-icon-btn" data-ag-sm-close="true" aria-label="${escapeHtml(tx('skillsManager.closeAria'))}" title="${escapeHtml(tx('skillsManager.closeAria'))}">${SVG_ICONS.close}</button>`
         : `<button type="button" class="ag-sm-btn is-ghost" data-ag-sm-back="true">${SVG_ICONS.back}<span>${escapeHtml(tx('profileHome.backToChat'))}</span></button>` +
-          `<button type="button" class="ag-sm-btn" data-ag-sm-refresh="true">${SVG_ICONS.refresh}<span>${escapeHtml(tx('skillsManager.refreshBtn'))}</span></button>`;
+          refreshBtnHtml;
 
       return `<header class="ag-sm-header">` +
         `<div class="ag-sm-title-block">` +
@@ -2555,6 +2775,7 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
         }
         const refreshBtn = ev.target?.closest?.('[data-ag-sm-refresh]');
         if (refreshBtn) {
+          if (refreshBtn.disabled) return;
           void refresh({ silent: false, animate: true });
           return;
         }
@@ -2564,14 +2785,6 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
           if (VALID_FILTERS.has(next)) {
             if (next === state.filter && !state.sortMenuOpen) return;
             const filterChanged = next !== state.filter;
-            if (filterChanged) {
-              const tabsEl = filterBtn.parentElement?.getAttribute?.('data-ag-sm-tabs') === 'true'
-                ? filterBtn.parentElement
-                : rootEl.querySelector?.('[data-ag-sm-tabs]');
-              cancelTabGliderSync();
-              const wasReady = tabsEl?.getAttribute?.('data-ag-sm-glider-ready') === 'true';
-              syncTabGliderGeometry(tabsEl, filterBtn, wasReady);
-            }
             state.filter = next;
             if (state.sortMenuOpen) {
               state.sortMenuOpen = false;
@@ -2579,12 +2792,24 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
             }
             if (filterChanged) {
               syncTabSelectionInPlace(rootEl);
+              const tabsEl = filterBtn.parentElement?.getAttribute?.('data-ag-sm-tabs') === 'true'
+                ? filterBtn.parentElement
+                : rootEl.querySelector?.('[data-ag-sm-tabs]');
+              cancelTabGliderSync();
+              const wasReady = tabsEl?.getAttribute?.('data-ag-sm-glider-ready') === 'true';
+              syncTabGliderGeometry(tabsEl, filterBtn, wasReady);
               const bodyEl = rootEl.querySelector('[data-ag-sm-body]');
               if (bodyEl) {
                 bodyEl.scrollTop = 0;
-                advanceBodySwitchPhase(bodyEl);
               }
-              renderRows({ progressive: true });
+              const rec = renderRows({ progressive: true });
+              if (bodyEl) {
+                if (rec && rec.topVisualChanged) {
+                  advanceBodySwitchPhase(bodyEl);
+                } else {
+                  bodyEl.removeAttribute?.('data-ag-sm-switch-phase');
+                }
+              }
             }
           }
           return;
@@ -2688,7 +2913,9 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
       closeSortMenuInPlace,
       scheduleTabGliderSync: (animate) => scheduleTabGliderSync(getRootEl(), animate),
       resetSurfaceMotionOnOpen,
-      isRefreshSpinning: () => refreshSpinActive,
+      syncRefreshButtons: () => syncRefreshButtonsInPlace(getRootEl()),
+      isRefreshSpinning: () => refreshStage === 'spinning',
+      getRefreshStage: () => refreshStage,
       getRenderedRowCount: () => renderedRowCount,
       getTotalVisibleCount: () => totalVisibleCount,
       renderStaticChrome,
@@ -2885,6 +3112,7 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
         open: isOpenFlag,
         loading: engine.state.loading,
         refreshSpinning: engine.isRefreshSpinning(),
+        refreshState: engine.getRefreshStage(),
         error: engine.state.error,
         filter: engine.state.filter,
         sortBy: engine.state.sortBy,
@@ -3243,6 +3471,7 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
       positionFullPage();
       engine.renderAll();
       pg.hidden = false;
+      engine.syncRefreshButtons();
       engine.scheduleTabGliderSync(wasFullPageOpen);
       syncTitlebarAndFullpageAttrs();
       void engine.refresh({ silent: engine.state.items.length > 0 });
@@ -3836,6 +4065,7 @@ html[data-ag-lite-mode="true"] :is(${scope}) *::after {
         fullPageOpen,
         loading: engine.state.loading,
         refreshSpinning: engine.isRefreshSpinning(),
+        refreshState: engine.getRefreshStage(),
         error: engine.state.error,
         filter: engine.state.filter,
         sortBy: engine.state.sortBy,

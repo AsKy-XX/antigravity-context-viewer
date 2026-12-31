@@ -1449,6 +1449,10 @@ html.ag-dynbg-active [data-ag-dynbg-surface="true"] div.pointer-events-none[styl
 html.ag-dynbg-active [data-ag-dynbg-stage-content="true"] {
   z-index: 1;
 }
+html.ag-dynbg-active [data-ag-dynbg-chrome="topbar"],
+html.ag-dynbg-active [data-ag-dynbg-header="true"] {
+  z-index: 2;
+}
 html.ag-dynbg-active [data-ag-dynbg-stage-static="true"] {
   position: relative;
 }
@@ -1456,9 +1460,15 @@ html.ag-dynbg-active [data-ag-dynbg-sidebar-static="true"] {
   position: relative;
 }
 [data-ag-dynbg-chrome="right-sidebar"],
-[data-ag-dynbg-chrome="topbar"],
 [data-ag-dynbg-chrome="composer"] {
   transition: background-color 420ms ease;
+}
+[data-ag-dynbg-chrome="topbar"],
+[data-ag-dynbg-header="true"],
+[data-testid="title-menu-bar"],
+[data-testid="titlebar"],
+[data-testid="conversation-header"] {
+  transition: background-color 380ms cubic-bezier(0.22, 1, 0.36, 1), border-color 380ms ease;
 }
 [data-ag-dynbg-chrome="sidebar"] {
   transition: background-color 420ms ease;
@@ -1785,7 +1795,21 @@ html.ag-dynbg-active.ag-dynbg-light [data-ag-dynbg-header="true"] {
   background-color: transparent !important;
   border-bottom-color: rgba(15, 23, 42, 0.06) !important;
 }
-html.ag-dynbg-active:not(.ag-dynbg-ambient-tint) [data-ag-dynbg-header="true"],
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]):not(.ag-dynbg-full-immersive) [data-ag-dynbg-chrome="topbar"],
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]):not(.ag-dynbg-full-immersive) [data-ag-dynbg-header="true"] {
+  background-color: transparent !important;
+  border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(12px) saturate(1.18);
+  -webkit-backdrop-filter: blur(12px) saturate(1.18);
+}
+html.ag-dynbg-active.ag-dynbg-thinking.ag-dynbg-light:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]):not(.ag-dynbg-full-immersive) [data-ag-dynbg-chrome="topbar"],
+html.ag-dynbg-active.ag-dynbg-thinking.ag-dynbg-light:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]):not(.ag-dynbg-full-immersive) [data-ag-dynbg-header="true"] {
+  background-color: transparent !important;
+  border-bottom-color: rgba(15, 23, 42, 0.06) !important;
+  backdrop-filter: blur(12px) saturate(1.22);
+  -webkit-backdrop-filter: blur(12px) saturate(1.22);
+}
+html.ag-dynbg-active:not(.ag-dynbg-ambient-tint):not(.ag-dynbg-thinking) [data-ag-dynbg-header="true"],
 html.ag-dynbg-active.ag-dynbg-full-immersive [data-ag-dynbg-header="true"] {
   background-image: none !important;
   backdrop-filter: none !important;
@@ -1799,6 +1823,14 @@ html.ag-dynbg-active [data-ag-dynbg-header="true"] .bg-secondary:not(button):not
 html.ag-dynbg-active [data-ag-dynbg-header="true"] [class*="bg-surface"]:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
 html.ag-dynbg-active [data-ag-dynbg-header="true"] [class*="bg-[var(--"]:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
 html.ag-dynbg-active [data-ag-dynbg-header="true"] [class*="shell-canvas"]:not(button):not([role="button"]):not([data-ag-dynbg-glass]),
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"] .bg-background:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"] .bg-sidebar:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"] .bg-muted:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"] .bg-card:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"] .bg-secondary:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"] [class*="bg-surface"]:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"] [class*="bg-[var(--"]:not(button):not([role="button"]):not(input):not([data-ag-dynbg-glass]),
+html.ag-dynbg-active.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"] [class*="shell-canvas"]:not(button):not([role="button"]):not([data-ag-dynbg-glass]),
 html.ag-dynbg-active [data-ag-dynbg-chrome="topbar"] [class*="@container/titlebar"] {
   background-color: transparent !important;
   background-image: none !important;
@@ -2004,7 +2036,6 @@ html.ag-dynbg-active.ag-dynbg-light[data-ag-typing-burst="true"] [data-ag-dynbg-
   background-color: rgba(250, 252, 255, 0.90) !important;
 }
 html.ag-dynbg-active.ag-dynbg-webgl-live.ag-dynbg-full-immersive [data-ag-dynbg-chrome="sidebar"]::before,
-html.ag-dynbg-active.ag-dynbg-webgl-live.ag-dynbg-full-immersive [data-ag-dynbg-chrome="topbar"],
 html.ag-dynbg-active.ag-dynbg-webgl-live [data-ag-dynbg-glass="chip"]:not([role="dialog"]):not([aria-modal="true"]),
 html.ag-dynbg-active.ag-dynbg-webgl-live [data-ag-dynbg-glass="chip-subtle"]:not([role="dialog"]):not([aria-modal="true"]),
 html.ag-dynbg-active.ag-dynbg-webgl-live [data-ag-dynbg-glass="title-pill"]:not([role="dialog"]):not([aria-modal="true"]) {
@@ -2013,13 +2044,35 @@ html.ag-dynbg-active.ag-dynbg-webgl-live [data-ag-dynbg-glass="title-pill"]:not(
   background-color: rgba(18, 19, 24, 0.78) !important;
 }
 html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live.ag-dynbg-full-immersive [data-ag-dynbg-chrome="sidebar"]::before,
-html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live.ag-dynbg-full-immersive [data-ag-dynbg-chrome="topbar"],
 html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="chip"]:not([role="dialog"]):not([aria-modal="true"]),
 html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="chip-subtle"]:not([role="dialog"]):not([aria-modal="true"]),
 html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="title-pill"]:not([role="dialog"]):not([aria-modal="true"]) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background-color: rgba(248, 250, 252, 0.84) !important;
+}
+html.ag-dynbg-active.ag-dynbg-webgl-live.ag-dynbg-full-immersive:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"],
+html.ag-dynbg-active.ag-dynbg-webgl-live.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-chrome="topbar"],
+html.ag-dynbg-active.ag-dynbg-webgl-live.ag-dynbg-thinking:not([data-om-fullpage-active="true"]):not([data-ag-skills-fullpage="true"]) [data-ag-dynbg-header="true"] {
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-ag-skills-fullpage="true"] #${DYNAMIC_BG_CANVAS_ID},
+html[data-ag-skills-fullpage="true"] canvas[data-ag-dynamic-bg-fallback="2d"],
+html[data-om-fullpage-active="true"] #${DYNAMIC_BG_CANVAS_ID},
+html[data-om-fullpage-active="true"] canvas[data-ag-dynamic-bg-fallback="2d"] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html[data-ag-skills-fullpage="true"] [data-ag-dynbg-header="true"],
+html[data-ag-skills-fullpage="true"] [data-ag-dynbg-chrome="topbar"],
+html[data-om-fullpage-active="true"] [data-ag-dynbg-header="true"],
+html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 `;
   }
@@ -2374,6 +2427,13 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
     return false;
   }
 
+  function isStandaloneFullpageOpenNow(doc) {
+    const rootEl = doc?.documentElement;
+    if (!rootEl || typeof rootEl.getAttribute !== 'function') return false;
+    return rootEl.getAttribute('data-ag-skills-fullpage') === 'true'
+      || rootEl.getAttribute('data-om-fullpage-active') === 'true';
+  }
+
   function findStageAssociatedHeaders(doc, stageEl) {
     const headers = [];
     const wrappers = [];
@@ -2384,11 +2444,17 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
 
     const isVerticalSidebarShell = (node) => {
       if (!node || !node.classList?.contains?.('bg-sidebar')) return false;
-      if (node.matches?.('[role="navigation"], [data-testid="sidebar"], aside')) return true;
-      if (node.querySelector?.('[role="navigation"], [data-testid="sidebar"], [data-testid="conversation-row-sidebar"]')) return true;
+      const cls = String(node.className || '');
+      if (cls.includes('agy-shell') || cls.includes('agy-inset-shell') || cls.includes('agy-sheet')) return false;
+      if (stageEl && typeof node.contains === 'function' && node.contains(stageEl)) return false;
+      const tid = String(node.getAttribute?.('data-testid') || '').toLowerCase();
+      if (tid === 'title-menu-bar' || tid === 'titlebar' || tid === 'conversation-header') return false;
+      if (node.matches?.('[role="navigation"], [data-testid="sidebar"], [data-testid="left-sidebar"], aside')) return true;
       const nr = safeRect(node);
+      if (nr && nr.height <= 96 && nr.width >= 200) return false;
+      if (node.querySelector?.('[role="navigation"], [data-testid="sidebar"], [data-testid="left-sidebar"], [data-testid="conversation-row-sidebar"]')) return true;
       if (!nr) return false;
-      if (nr.height > 120) return true;
+      if (nr.height > 120 && (!stageRect || nr.width <= Math.max(480, stageRect.left + 24))) return true;
       if (stageRect && nr.left + nr.width <= stageRect.left + 8) return true;
       return false;
     };
@@ -2397,7 +2463,7 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
       if (!el || el === doc.body || el === doc.documentElement) return true;
       if (el.closest?.(
         '#ag-context-meter, #ag-context-meter-radial-host, #ag-context-meter-csb-float-host, #ag-context-meter-modal-host, '
-        + '[role="dialog"], .settings-modal-container, [role="navigation"], [data-testid="sidebar"], aside, '
+        + '[role="dialog"], .settings-modal-container, [role="navigation"], [data-testid="sidebar"], [data-testid="left-sidebar"], aside, '
         + '[data-side-panel-focus-scope], [data-aux-pane-focus-scope], [data-om-aux-stage], [data-side-panel-body], [data-browser-hole]'
       )) {
         return true;
@@ -2434,6 +2500,7 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
         || cls.includes('ws-header')
         || tid === 'conversation-header'
         || tid === 'titlebar'
+        || tid === 'title-menu-bar'
         || tag === 'HEADER'
         || Boolean(el.querySelector?.('[class*="@container/titlebar"], [data-testid="conversation-header"], [data-testid="pane-titlebar-toolbar"]'));
     };
@@ -2605,8 +2672,14 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
       }
 
       if (typeof doc.querySelectorAll === 'function') {
-        const globalPaneHeaders = doc.querySelectorAll('[class*="@container/titlebar"], [data-testid="conversation-header"], .conv-header') || [];
-        for (const gh of globalPaneHeaders) pushHeader(gh, { requireStageAlign: true });
+        const globalPaneHeaders = doc.querySelectorAll('[data-testid="title-menu-bar"], [data-testid="titlebar"], [class*="@container/titlebar"], [data-testid="conversation-header"], .conv-header, .agy-shell > div.shrink-0') || [];
+        for (const gh of globalPaneHeaders) {
+          const gr = safeRect(gh);
+          if (gh.matches?.('.agy-shell > div.shrink-0') && !isExplicitHeaderEl(gh)) {
+            if (!gr || gr.top > 12 || gr.height < 18 || gr.height > 64) continue;
+          }
+          pushHeader(gh, { requireStageAlign: true });
+        }
       }
     } catch { }
 
@@ -3482,9 +3555,13 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
         removeDomAttrIfPresent(el, 'data-ag-dynbg-stage-static');
       }
       markedStageContentEls = [];
+      for (const el of markedHeaderEls) {
+        removeDomAttrIfPresent(el, 'data-ag-dynbg-stage-static');
+      }
       for (const el of markedChromeEls) {
         removeDomAttrIfPresent(el, 'data-ag-dynbg-chrome');
         removeDomAttrIfPresent(el, 'data-ag-dynbg-sidebar-static');
+        removeDomAttrIfPresent(el, 'data-ag-dynbg-stage-static');
       }
       markedChromeEls = [];
       for (const el of markedGlassEls) {
@@ -3882,74 +3959,115 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
         }
       } catch { }
 
-      if (fullImmersive && typeof doc.querySelectorAll === 'function') {
-        try {
-          const sidebars = doc.querySelectorAll('[role="navigation"], [data-testid="sidebar"], aside, .bg-sidebar');
-          for (const sb of sidebars) {
-            if (
-              !sb
-              || sb.closest?.('#ag-context-meter, [data-side-panel-focus-scope], [data-aux-pane-focus-scope], [data-om-aux-stage], [data-side-panel-body], [data-testid="conversation-list-sidebar"], [data-testid="bottom-sticky-shelves"]')
-              || sb.querySelector?.('#ag-context-meter, [data-side-panel-focus-scope], [data-aux-pane-focus-scope]')
-            ) continue;
-            const sbr = readRectOnce(sb);
-            if (sbr && (sbr.width < 60 || sbr.height < 120)) continue;
-            const hasMarkedParentSidebar = (() => {
-              let p = sb.parentElement;
-              while (p) {
-                if (nextChromes.get(p) === 'sidebar') return true;
-                p = p.parentElement;
-              }
-              return false;
-            })();
-            if (hasMarkedParentSidebar) {
-              nextChromes.set(sb, 'sidebar-inner');
-              continue;
-            }
-            nextChromes.set(sb, 'sidebar');
-            let sbParent = sb.parentElement;
-            let sbHops = 0;
-            while (sbParent && sbHops < 3 && sbParent !== doc.body && !String(sbParent.className || '').includes('agy-inset-shell')) {
-              const pr = readRectOnce(sbParent);
-              if (!pr || pr.width <= 420) {
-                if (!nextChromes.has(sbParent)) nextChromes.set(sbParent, 'sidebar-inner');
-              }
-              sbParent = sbParent.parentElement;
-              sbHops += 1;
-            }
+      const sRectForAlign = stageEl ? readRectOnce(stageEl) : null;
+      const isHorizontallyAlignedWithStageNow = (r) => {
+        if (!r || !sRectForAlign || sRectForAlign.width < 120) return true;
+        if (r.width < Math.max(120, sRectForAlign.width * 0.45)) return false;
+        const overlapLeft = Math.max(r.left, sRectForAlign.left);
+        const overlapRight = Math.min(r.left + r.width, sRectForAlign.left + sRectForAlign.width);
+        const horizOverlap = overlapRight - overlapLeft;
+        return horizOverlap >= Math.min(r.width, sRectForAlign.width) * 0.45
+          || Math.abs(r.left - sRectForAlign.left) <= 48;
+      };
+      const isInsideVerticalLeftSidebar = (node) => {
+        if (!node) return false;
+        if (node.closest?.('[role="navigation"], [data-testid="sidebar"], [data-testid="left-sidebar"], aside')) return true;
+        let p = node.parentElement;
+        let hops = 0;
+        while (p && hops < 5 && p !== doc.body && p !== doc.documentElement) {
+          const pCls = String(p.className || '');
+          if (
+            p.classList?.contains?.('bg-sidebar')
+            && !pCls.includes('agy-shell')
+            && !pCls.includes('agy-inset-shell')
+            && !pCls.includes('agy-sheet')
+            && !(stageEl && typeof p.contains === 'function' && p.contains(stageEl))
+          ) {
+            const pr = readRectOnce(p);
+            if (pr && pr.height > 120) return true;
           }
+          p = p.parentElement;
+          hops += 1;
+        }
+        return false;
+      };
 
-          const rightSidebars = doc.querySelectorAll('[data-aux-pane-focus-scope], [data-side-panel-focus-scope], [data-om-aux-stage], [data-side-panel-body], [data-testid="right-sidebar"]');
-          for (const rsb of rightSidebars) {
-            if (!rsb || rsb.closest?.('[role="dialog"], .settings-modal-container')) continue;
-            const rr = readRectOnce(rsb);
-            if (rr && (rr.width < 40 || rr.height < 80)) continue;
-            const hasMarkedParentRight = (() => {
-              let p = rsb.parentElement;
-              while (p) {
-                if (nextChromes.get(p) === 'right-sidebar') return true;
-                p = p.parentElement;
+      if (typeof doc.querySelectorAll === 'function') {
+        try {
+          if (fullImmersive) {
+            const sidebars = doc.querySelectorAll('[role="navigation"], [data-testid="sidebar"], [data-testid="left-sidebar"], aside, .bg-sidebar');
+            for (const sb of sidebars) {
+              if (
+                !sb
+                || sb.closest?.('#ag-context-meter, [data-side-panel-focus-scope], [data-aux-pane-focus-scope], [data-om-aux-stage], [data-side-panel-body], [data-testid="conversation-list-sidebar"], [data-testid="bottom-sticky-shelves"]')
+                || sb.querySelector?.('#ag-context-meter, [data-side-panel-focus-scope], [data-aux-pane-focus-scope]')
+              ) continue;
+              const sbCls = String(sb.className || '');
+              if (sbCls.includes('agy-shell') || sbCls.includes('agy-inset-shell') || sbCls.includes('agy-sheet')) continue;
+              if (stageEl && typeof sb.contains === 'function' && sb.contains(stageEl)) continue;
+              const sbr = readRectOnce(sb);
+              if (sbr && (sbr.width < 60 || sbr.height < 120)) continue;
+              const hasMarkedParentSidebar = (() => {
+                let p = sb.parentElement;
+                while (p) {
+                  if (nextChromes.get(p) === 'sidebar') return true;
+                  p = p.parentElement;
+                }
+                return false;
+              })();
+              if (hasMarkedParentSidebar) {
+                nextChromes.set(sb, 'sidebar-inner');
+                continue;
               }
-              return false;
-            })();
-            if (hasMarkedParentRight) {
-              nextChromes.set(rsb, 'sidebar-inner');
-              continue;
+              nextChromes.set(sb, 'sidebar');
+              let sbParent = sb.parentElement;
+              let sbHops = 0;
+              while (sbParent && sbHops < 3 && sbParent !== doc.body && !String(sbParent.className || '').includes('agy-inset-shell')) {
+                const pr = readRectOnce(sbParent);
+                if (!pr || pr.width <= 420) {
+                  if (!nextChromes.has(sbParent)) nextChromes.set(sbParent, 'sidebar-inner');
+                }
+                sbParent = sbParent.parentElement;
+                sbHops += 1;
+              }
             }
-            nextChromes.set(rsb, 'right-sidebar');
+
+            const rightSidebars = doc.querySelectorAll('[data-aux-pane-focus-scope], [data-side-panel-focus-scope], [data-om-aux-stage], [data-side-panel-body], [data-testid="right-sidebar"]');
+            for (const rsb of rightSidebars) {
+              if (!rsb || rsb.closest?.('[role="dialog"], .settings-modal-container')) continue;
+              const rr = readRectOnce(rsb);
+              if (rr && (rr.width < 40 || rr.height < 80)) continue;
+              const hasMarkedParentRight = (() => {
+                let p = rsb.parentElement;
+                while (p) {
+                  if (nextChromes.get(p) === 'right-sidebar') return true;
+                  p = p.parentElement;
+                }
+                return false;
+              })();
+              if (hasMarkedParentRight) {
+                nextChromes.set(rsb, 'sidebar-inner');
+                continue;
+              }
+              nextChromes.set(rsb, 'right-sidebar');
+            }
           }
 
           const topbars = Array.from(doc.querySelectorAll('[data-testid="titlebar"], [data-testid="title-menu-bar"], [data-testid="conversation-header"], [class*="@container/titlebar"], .conv-header, .titlebar, .ag-menubar, [class*="shell-canvas"]') || []);
-          const shellFirst = doc.querySelector?.('.agy-shell > div:first-child');
-          if (shellFirst) {
-            const sr = readRectOnce(shellFirst);
-            if (sr && sr.height >= 20 && sr.height <= 48 && !topbars.includes(shellFirst)) {
-              topbars.push(shellFirst);
+          const shellStrips = doc.querySelectorAll?.('.agy-shell > div:first-child, .agy-shell > div.shrink-0') || [];
+          for (const strip of shellStrips) {
+            const sr = readRectOnce(strip);
+            if (sr && sr.top <= 12 && sr.height >= 18 && sr.height <= 56 && !topbars.includes(strip)) {
+              topbars.push(strip);
             }
           }
           for (const tb of topbars) {
-            if (!tb || tb.closest?.('#ag-context-meter, [role="dialog"], .settings-modal-container, [role="navigation"], [data-testid="sidebar"], aside, .bg-sidebar, [data-aux-pane-focus-scope], [data-side-panel-focus-scope], [data-om-aux-stage], [data-side-panel-body]')) continue;
+            if (!tb || tb === stageEl || (stageEl && typeof tb.contains === 'function' && tb.contains(stageEl))) continue;
+            if (isInsideVerticalLeftSidebar(tb)) continue;
+            if (tb.closest?.('#ag-context-meter, [role="dialog"], .settings-modal-container, [data-aux-pane-focus-scope], [data-side-panel-focus-scope], [data-om-aux-stage], [data-side-panel-body], [data-browser-hole]')) continue;
             const tr = readRectOnce(tb);
             if (tr && (tr.height < 18 || tr.height > 64 || tr.top > 52)) continue;
+            if (!fullImmersive && tr && !isHorizontallyAlignedWithStageNow(tr)) continue;
             const hasMarkedParentTop = (() => {
               let p = tb.parentElement;
               while (p) {
@@ -3959,12 +4077,20 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
               return false;
             })();
             if (hasMarkedParentTop) {
-              nextChromes.set(tb, 'sidebar-inner');
+              if (fullImmersive) nextChromes.set(tb, 'sidebar-inner');
               continue;
             }
             nextChromes.set(tb, 'topbar');
+            let ancWrap = tb.parentElement;
+            let ancGuard = 0;
+            while (ancWrap && ancGuard < 4 && ancWrap !== doc.body && ancWrap !== doc.documentElement) {
+              if (!isInsideVerticalLeftSidebar(ancWrap) && !containsRightPaneContainer(ancWrap)) {
+                nextAncestors.add(ancWrap);
+              }
+              ancWrap = ancWrap.parentElement;
+              ancGuard += 1;
+            }
           }
-
         } catch { }
       }
 
@@ -4479,7 +4605,8 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
           const headerContainers = new Set();
           const addSafeHeaderContainer = (el) => {
             if (!el || el === doc.body || el === doc.documentElement) return;
-            if (el.closest?.('#ag-context-meter, [role="dialog"], [role="navigation"], [data-testid="sidebar"], aside, .bg-sidebar')) return;
+            if (isInsideVerticalLeftSidebar(el)) return;
+            if (el.closest?.('#ag-context-meter, [role="dialog"]')) return;
             const r = readRectOnce(el);
             if (r && (r.height > 96 || r.height < 16)) return;
             headerContainers.add(el);
@@ -4523,9 +4650,10 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
           for (const hc of headerContainers) {
             const hdrBtns = hc.querySelectorAll?.('button, [role="button"], [role="tab"], a') || [];
             for (const btn of hdrBtns) {
-              if (!btn || isInsideNextWcoBar(btn) || btn.closest?.('#ag-context-meter, #ag-om-main-capsule-host, #ag-classic-topbar-strip-host, #ag-session-status-pill-host, #ag-theme-tri-switch-host, [data-testid="app-update-button"], [data-testid="manual-update-button"], [role="dialog"], [role="navigation"], [data-testid="sidebar"], aside, .bg-sidebar, [data-testid="conversation-row-sidebar"]')) continue;
-              if (nextGlass.has(btn)) continue;
+              if (!btn || isInsideNextWcoBar(btn) || isInsideVerticalLeftSidebar(btn) || btn.closest?.('#ag-context-meter, #ag-om-main-capsule-host, #ag-classic-topbar-strip-host, #ag-session-status-pill-host, #ag-theme-tri-switch-host, [data-testid="app-update-button"], [data-testid="manual-update-button"], [role="dialog"], [data-testid="conversation-row-sidebar"]')) continue;
               const br = readRectOnce(btn);
+              if (br && sRectForAlign && sRectForAlign.left > 24 && br.right <= sRectForAlign.left + 4) continue;
+              if (nextGlass.has(btn)) continue;
               if (br && (br.width < 16 || br.height < 16 || br.width > 260)) continue;
               const isTopRightAction = Boolean(br && win?.innerWidth && br.right >= win.innerWidth - 380 && br.top <= 96);
               const alreadyOwnBtnGlass = btn.hasAttribute?.('data-ag-dynbg-glass');
@@ -4561,19 +4689,31 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
         } catch { }
       }
 
-      for (const el of nextStageContent) {
-        let needsStaticRel = false;
+      const checkNeedsStaticRel = (el) => {
         try {
           const posNow = typeof win?.getComputedStyle === 'function' ? String(readComputedStyleOnce(el)?.position || '').trim().toLowerCase() : '';
-          needsStaticRel = !posNow || posNow === 'static';
+          return !posNow || posNow === 'static';
         } catch {
-          needsStaticRel = false;
+          return false;
         }
-        if (needsStaticRel) {
+      };
+      for (const el of nextStageContent) {
+        if (checkNeedsStaticRel(el)) {
+          nextStageStatic.add(el);
+        }
+      }
+      for (const el of nextHeaders) {
+        if (checkNeedsStaticRel(el)) {
           nextStageStatic.add(el);
         }
       }
       for (const [el, role] of nextChromes.entries()) {
+        if (role === 'topbar') {
+          if (checkNeedsStaticRel(el)) {
+            nextStageStatic.add(el);
+          }
+          continue;
+        }
         if (role !== 'sidebar') continue;
         let needsSidebarStaticRel = false;
         try {
@@ -4639,10 +4779,18 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
       for (const el of markedHeaderEls) {
         if (!nextHeaders.has(el)) {
           removeDomAttrIfPresent(el, 'data-ag-dynbg-header');
+          if (!nextStageStatic.has(el)) {
+            removeDomAttrIfPresent(el, 'data-ag-dynbg-stage-static');
+          }
         }
       }
       for (const el of nextHeaders) {
         setDomAttrIfChanged(el, 'data-ag-dynbg-header', 'true');
+        if (nextStageStatic.has(el)) {
+          setDomAttrIfChanged(el, 'data-ag-dynbg-stage-static', 'true');
+        } else {
+          removeDomAttrIfPresent(el, 'data-ag-dynbg-stage-static');
+        }
       }
       markedHeaderEls = Array.from(nextHeaders);
 
@@ -4650,6 +4798,9 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
         if (!nextChromes.has(el)) {
           removeDomAttrIfPresent(el, 'data-ag-dynbg-chrome');
           removeDomAttrIfPresent(el, 'data-ag-dynbg-sidebar-static');
+          if (!nextStageStatic.has(el)) {
+            removeDomAttrIfPresent(el, 'data-ag-dynbg-stage-static');
+          }
         }
       }
       for (const [el, role] of nextChromes.entries()) {
@@ -4658,6 +4809,11 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
           setDomAttrIfChanged(el, 'data-ag-dynbg-sidebar-static', 'true');
         } else {
           removeDomAttrIfPresent(el, 'data-ag-dynbg-sidebar-static');
+        }
+        if (role === 'topbar' && nextStageStatic.has(el)) {
+          setDomAttrIfChanged(el, 'data-ag-dynbg-stage-static', 'true');
+        } else if (!nextHeaders.has(el) && !nextStageContent.has(el)) {
+          removeDomAttrIfPresent(el, 'data-ag-dynbg-stage-static');
         }
       }
       markedChromeEls = Array.from(nextChromes.keys());
@@ -5141,6 +5297,7 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
         const r = safeRect(stageEl);
         if (r && r.width >= 160 && r.height >= 120) {
           let mergedTop = r.top;
+          let hasAssocHeaderAbove = false;
           try {
             const assoc = findStageAssociatedHeaders(doc, stageEl);
             const headerRects = [];
@@ -5160,6 +5317,7 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
                 height: hr.height
               });
             }
+            hasAssocHeaderAbove = headerRects.length > 0;
             headerRects.sort((a, b) => (b.bottom - a.bottom) || (b.top - a.top));
             let progressed = true;
             while (progressed) {
@@ -5178,6 +5336,16 @@ html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-webgl-live [data-ag-dynbg-glass="ti
               mergedTop = 0;
             }
           } catch { }
+          if (
+            hasAssocHeaderAbove
+            && !isStandaloneFullpageOpenNow(doc)
+            && (activeState === 'thinking' || activeState === 'answering')
+            && mergedTop > 0
+            && mergedTop <= 96
+            && r.top <= 160
+          ) {
+            mergedTop = 0;
+          }
           const rawLeft = Math.max(0, Math.floor(r.left));
           const rawTop = Math.max(0, Math.floor(mergedTop));
           const rawRight = Math.min(vw, Math.ceil(r.left + r.width));

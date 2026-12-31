@@ -868,7 +868,7 @@ test('W36-3: 180ms 环境染色节流 + 思考/回答期键入与 IME 组合突�
   env.advanceTimersOnly(490);
   assert.equal(ctrl.getMetrics().typingBurstActive, false);
   assert.equal(env.doc.documentElement.hasAttribute('data-ag-typing-burst'), false);
-  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 56);
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 66);
 
   env.doc.dispatchEvent({ type: 'keydown', key: 'x', target: lexicalEditor });
   assert.equal(ctrl.getMetrics().typingBurstActive, true);
