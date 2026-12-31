@@ -519,16 +519,21 @@ test(
       const menuCs = getComputedStyle(menu);
       const rows = Array.from(menu.querySelectorAll('[role="menuitemcheckbox"]'));
       const firstLabel = rows[0]?.querySelector('.ag-sf-menu-item-label');
+      const thirdLabel = rows[2]?.querySelector('.ag-sf-menu-item-label');
       const firstSwitch = rows[0]?.querySelector('.ag-sf-switch');
       const firstThumb = rows[0]?.querySelector('.ag-sf-switch-thumb');
 
-      const range = document.createRange();
-      range.selectNodeContents(firstLabel.firstChild);
-      const textRects = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
-      const distinctLines = [];
-      for (const r of textRects) {
-        if (!distinctLines.some((y) => Math.abs(y - r.top) < 4)) distinctLines.push(r.top);
-      }
+      const countLabelLines = (el) => {
+        if (!el || !el.firstChild) return 0;
+        const range = document.createRange();
+        range.selectNodeContents(el.firstChild);
+        const textRects = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
+        const distinctLines = [];
+        for (const r of textRects) {
+          if (!distinctLines.some((y) => Math.abs(y - r.top) < 4)) distinctLines.push(r.top);
+        }
+        return distinctLines.length;
+      };
 
       const darkSnapshot = {
         hasOptionsClass: menu.classList.contains('is-options-popover'),
@@ -543,12 +548,16 @@ test(
         captionText: menu.querySelector('.ag-sf-menu-caption')?.textContent || '',
         firstLabelText: firstLabel.textContent,
         secondLabelText: rows[1]?.querySelector('.ag-sf-menu-item-label')?.textContent || '',
-        firstLineCount: distinctLines.length,
+        thirdLabelText: thirdLabel?.textContent || '',
+        firstLineCount: countLabelLines(firstLabel),
+        thirdLineCount: countLabelLines(thirdLabel),
         firstLabelOverflow: firstLabel.scrollWidth > firstLabel.clientWidth + 1,
+        thirdLabelOverflow: thirdLabel ? thirdLabel.scrollWidth > thirdLabel.clientWidth + 1 : true,
         switchTrackW: Math.round(firstSwitch.getBoundingClientRect().width),
         switchTrackH: Math.round(firstSwitch.getBoundingClientRect().height),
         initialChecked0: rows[0].getAttribute('aria-checked'),
         initialChecked1: rows[1].getAttribute('aria-checked'),
+        initialChecked2: rows[2]?.getAttribute('aria-checked') || '',
         initialThumbTransform0: getComputedStyle(firstThumb).transform
       };
 
@@ -610,21 +619,29 @@ test(
     assert.equal(d.hasOptionsClass, true);
     assert.equal(d.surfaceSource, 'host-theme');
     assert.equal(d.dataTheme, 'dark');
-    assert.equal(d.switchRowCount, 2);
+    assert.equal(d.switchRowCount, 3);
     assert.equal(d.captionText, '显示选项');
     assert.equal(d.firstLabelText, '归类后从原列表（已固定/运行中/空闲）隐藏');
     assert.equal(d.secondLabelText, '隐藏空项目文件夹');
+    assert.equal(d.thirdLabelText, '跨账号共享置顶与文件夹布局');
     assert.equal(
       d.firstLineCount,
       1,
       `Expected single-line label with zero orphan wrap, got ${d.firstLineCount} lines`
     );
+    assert.equal(
+      d.thirdLineCount,
+      1,
+      `Expected single-line 3rd label with zero orphan wrap, got ${d.thirdLineCount} lines`
+    );
     assert.equal(d.firstLabelOverflow, false);
+    assert.equal(d.thirdLabelOverflow, false);
     assert.equal(d.menuOverflowX, false);
     assert.equal(d.switchTrackW, 34);
     assert.equal(d.switchTrackH, 18);
     assert.equal(d.initialChecked0, 'true');
     assert.equal(d.initialChecked1, 'false');
+    assert.equal(d.initialChecked2, 'true');
 
     const darkBg = parseRgbChannels(d.backgroundColor);
     assert.ok(

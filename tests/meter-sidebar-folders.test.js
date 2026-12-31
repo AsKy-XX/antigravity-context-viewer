@@ -84,7 +84,7 @@ test('listVisibleProjectsFromDisk filters sidecar projects, handles BOM/corrupt 
   }
 });
 
-test('dispatchSidebarFoldersAction enforces account scope isolation, switch guard, and refuses corrupt overwrite', async () => {
+test('dispatchSidebarFoldersAction shares layout across accounts by default, enforces per-account isolation when toggled off, guards switches, and refuses corrupt overwrite', async () => {
   const tmp = makeTempEnv();
   try {
     const optsA = {
@@ -107,6 +107,7 @@ test('dispatchSidebarFoldersAction enforces account scope isolation, switch guar
       optsA
     );
     assert.equal(createdA.ok, true);
+    assert.equal(createdA.state.shareAcrossAccounts, true);
     assert.equal(createdA.state.customFolders.length, 1);
     const fldId = createdA.folder.id;
 
@@ -119,26 +120,65 @@ test('dispatchSidebarFoldersAction enforces account scope isolation, switch guar
       optsA
     );
     assert.equal(assignA.ok, true);
-    assert.equal(assignA.state.hideFiledFromNativeList, true);
+    assert.equal(assignA.state.hideFiledFromNativeList, false);
     assert.equal(assignA.state.showUnassignedFolder, false);
 
-    const toggleHide = await foldersBackend.dispatchSidebarFoldersAction(
+    const toggleHideOn = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'save_state', hideFiledFromNativeList: true, togglePinId: fldId },
+      optsA
+    );
+    assert.equal(toggleHideOn.ok, true);
+    assert.equal(toggleHideOn.state.hideFiledFromNativeList, true);
+    assert.equal(toggleHideOn.state.hideFiledUserConfigured, true);
+    assert.deepEqual(toggleHideOn.state.pinnedFolderIds, [fldId]);
+
+    const toggleHideOff = await foldersBackend.dispatchSidebarFoldersAction(
       { action: 'save_state', hideFiledFromNativeList: false },
       optsA
     );
-    assert.equal(toggleHide.ok, true);
-    assert.equal(toggleHide.state.hideFiledFromNativeList, false);
+    assert.equal(toggleHideOff.ok, true);
+    assert.equal(toggleHideOff.state.hideFiledFromNativeList, false);
 
-    const loadB = await foldersBackend.dispatchSidebarFoldersAction({ action: 'load' }, optsB);
-    assert.equal(loadB.ok, true);
-    assert.equal(loadB.state.customFolders.length, 0, 'account B must not see account A folders');
+    const loadBShared = await foldersBackend.dispatchSidebarFoldersAction({ action: 'load' }, optsB);
+    assert.equal(loadBShared.ok, true);
+    assert.equal(loadBShared.state.shareAcrossAccounts, true);
+    assert.equal(loadBShared.state.customFolders.length, 1, 'account B shares custom folders by default');
+    assert.deepEqual(loadBShared.state.pinnedFolderIds, [fldId]);
+    assert.equal(
+      loadBShared.state.sessionFolderOverrides['11111111-2222-3333-4444-555555555555'],
+      fldId
+    );
 
-    const switchBlocked = await foldersBackend.dispatchSidebarFoldersAction(
+    const switchBlockedShared = await foldersBackend.dispatchSidebarFoldersAction(
       { action: 'save_state', sectionCollapsed: true },
       { ...optsA, switchInProgress: true }
     );
-    assert.equal(switchBlocked.ok, false);
-    assert.equal(switchBlocked.code, 'ERR_ACCOUNT_SWITCH_IN_PROGRESS');
+    assert.equal(switchBlockedShared.ok, false);
+    assert.equal(switchBlockedShared.code, 'ERR_ACCOUNT_SWITCH_IN_PROGRESS');
+
+    const disableShare = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'save_state', shareAcrossAccounts: false },
+      optsA
+    );
+    assert.equal(disableShare.ok, true);
+    assert.equal(disableShare.state.shareAcrossAccounts, false);
+    assert.equal(disableShare.state.customFolders.length, 1);
+
+    const loadBIsolated = await foldersBackend.dispatchSidebarFoldersAction({ action: 'load' }, optsB);
+    assert.equal(loadBIsolated.ok, true);
+    assert.equal(loadBIsolated.state.shareAcrossAccounts, false);
+    assert.equal(
+      loadBIsolated.state.customFolders.length,
+      0,
+      'account B must not see account A folders when shareAcrossAccounts is false'
+    );
+
+    const switchBlockedIsolated = await foldersBackend.dispatchSidebarFoldersAction(
+      { action: 'save_state', sectionCollapsed: true },
+      { ...optsA, switchInProgress: true }
+    );
+    assert.equal(switchBlockedIsolated.ok, false);
+    assert.equal(switchBlockedIsolated.code, 'ERR_ACCOUNT_SWITCH_IN_PROGRESS');
 
     const mismatch = await foldersBackend.dispatchSidebarFoldersAction(
       { action: 'save_state', accountScopeKey: 'acct-b', sectionCollapsed: true },
@@ -694,14 +734,12 @@ test('outside-of-project override explicitly unfiles native project sessions in 
 test('backend resolves AG_METER_STATE_DIR, handles corrupt project json during create_conversation, and preserves keepOld on remap', async () => {
   const tmp = makeTempEnv();
   try {
-    // 1. AG_METER_STATE_DIR respected when stateDir option omitted
     const envDir = path.join(tmp.root, 'custom-env-state');
     const resolvedPath = foldersBackend.resolveFoldersFilePath({
       env: { ...process.env, AG_METER_STATE_DIR: envDir }
     });
     assert.equal(path.dirname(resolvedPath), path.resolve(envDir));
 
-    // 2. Corrupt JSON sorted before valid project does not break workspace URI extraction
     fs.writeFileSync(path.join(tmp.projectsDir, '00-corrupt.json'), '{broken json', 'utf8');
     fs.writeFileSync(
       path.join(tmp.projectsDir, '01-valid.json'),
@@ -737,7 +775,6 @@ test('backend resolves AG_METER_STATE_DIR, handles corrupt project json during c
     assert.equal(created.ok, true);
     assert.deepEqual(capturedWsUris, ['file:///C:/workspace/demo']);
 
-    // 3. remap_session with keepOld: true keeps original mapping for undo
     const oldSid = '11111111-2222-3333-4444-555566667777';
     const newSid = '99999999-2222-3333-4444-555566667777';
     await foldersBackend.dispatchSidebarFoldersAction(
@@ -757,7 +794,6 @@ test('backend resolves AG_METER_STATE_DIR, handles corrupt project json during c
     assert.equal(remapped.state.sessionFolderOverrides[oldSid], 'proj-work');
     assert.equal(remapped.state.sessionFolderOverrides[newSid], 'proj-work');
 
-    // 4. Rejects unsupported future schemaVersion without overwriting
     const fp = foldersBackend.resolveFoldersFilePath(opts);
     fs.writeFileSync(fp, JSON.stringify({ schemaVersion: 99, scopes: {} }), 'utf8');
     const badLoad = await foldersBackend.dispatchSidebarFoldersAction({ action: 'load' }, opts);

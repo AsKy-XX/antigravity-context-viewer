@@ -91,6 +91,7 @@
       options: '显示选项',
       optHideFiled: '归类后从原列表（已固定/运行中/空闲）隐藏',
       optHideEmpty: '隐藏空项目文件夹',
+      optShareAccounts: '跨账号共享置顶与文件夹布局',
       unassigned: '未归类',
       cliBadge: 'CLI',
       virtualBadge: '分组',
@@ -176,6 +177,7 @@
       options: '顯示選項',
       optHideFiled: '歸類後從原清單（已固定/執行中/空閒）隱藏',
       optHideEmpty: '隱藏空專案資料夾',
+      optShareAccounts: '跨帳號共用置頂與資料夾版面',
       unassigned: '未歸類',
       cliBadge: 'CLI',
       virtualBadge: '分組',
@@ -261,6 +263,7 @@
       options: 'Display options',
       optHideFiled: 'Hide filed chats from Pinned / Running / Idle',
       optHideEmpty: 'Hide empty project folders',
+      optShareAccounts: 'Share pins & folder layout across accounts',
       unassigned: 'Unassigned',
       cliBadge: 'CLI',
       virtualBadge: 'Group',
@@ -381,7 +384,7 @@
     }
     const link = row.querySelector?.('a[href*="/c/"]');
     const href = String(link?.getAttribute?.('href') || '');
-    const m = href.match(/\/c\/([A-Za-z0-9._-]{4,128})/i);
+    const m = href.match(/\/c\/([A-Za-z0-9._~%-]{4,160})/i);
     if (m) {
       try { return decodeURIComponent(m[1]); } catch { return m[1]; }
     }
@@ -1479,7 +1482,6 @@
           overrideTargetId: effectiveOverride,
           isFiled
         });
-        if (isFiled) filedSessionIds.add(cid);
       }
     }
 
@@ -1491,6 +1493,7 @@
     for (const s of allSessions) {
       if (s.overrideFolderId && customNodeMap.has(s.overrideFolderId)) {
         customNodeMap.get(s.overrideFolderId).items.push(s);
+        if (s.isFiled) filedSessionIds.add(s.id);
         continue;
       }
       if (!s.projectId || s.projectId === OUTSIDE_OF_PROJECT_ID) {
@@ -1516,6 +1519,7 @@
         });
       }
       projMap.get(s.projectId).directItems.push(s);
+      if (s.isFiled) filedSessionIds.add(s.id);
     }
 
     const topVirtualFolders = [];
@@ -1632,7 +1636,8 @@
       sectionCollapsed: false,
       hideEmptyProjects: false,
       showUnassignedFolder: false,
-      hideFiledFromNativeList: true,
+      hideFiledFromNativeList: false,
+      shareAcrossAccounts: true,
       collapsedById: { [OUTSIDE_OF_PROJECT_ID]: true },
       pinnedFolderIds: [],
       customFolders: [],
@@ -1668,6 +1673,9 @@
     }
 
     function getScopedMirrorKey() {
+      if (folderState.shareAcrossAccounts !== false) {
+        return `${LOCAL_MIRROR_PREFIX}shared`;
+      }
       const scope = resolveEffectiveAccountScopeKey().toLowerCase().replace(/[^a-z0-9._:@/-]+/g, '_') || 'default';
       return `${LOCAL_MIRROR_PREFIX}${scope}`;
     }
@@ -1686,8 +1694,9 @@
     function writeLocalMirror() {
       try {
         win?.localStorage?.setItem?.(getScopedMirrorKey(), JSON.stringify({
-          hideFiledFromNativeList: folderState.hideFiledFromNativeList !== false,
+          hideFiledFromNativeList: folderState.hideFiledFromNativeList === true,
           hideEmptyProjects: folderState.hideEmptyProjects === true,
+          shareAcrossAccounts: folderState.shareAcrossAccounts !== false,
           collapsedById: folderState.collapsedById || {},
           pinnedFolderIds: Array.isArray(folderState.pinnedFolderIds) ? folderState.pinnedFolderIds : [],
           sessionFolderOverrides: folderState.sessionFolderOverrides || {}
@@ -2060,14 +2069,23 @@
         if (pendingTarget) mergedOverrides[pendingSid] = pendingTarget;
         else delete mergedOverrides[pendingSid];
       }
-      const preservePrefs = opts.preserveLocalPrefs === true || stateInFlightCount > 0;
+      const preservePrefs = opts.forceApplyServerState === true
+        ? false
+        : (opts.preserveLocalPrefs === true || stateInFlightCount > 0);
       const nextHideFiled = opts.explicitHideFiled !== undefined
-        ? opts.explicitHideFiled
+        ? opts.explicitHideFiled === true
         : (preservePrefs
-          ? folderState.hideFiledFromNativeList
-          : (serverState.hideFiledFromNativeList !== undefined
-            ? serverState.hideFiledFromNativeList !== false
-            : folderState.hideFiledFromNativeList));
+          ? folderState.hideFiledFromNativeList === true
+          : (typeof serverState.hideFiledFromNativeList === 'boolean'
+            ? serverState.hideFiledFromNativeList === true
+            : folderState.hideFiledFromNativeList === true));
+      const nextShareAcrossAccounts = opts.explicitShareAcrossAccounts !== undefined
+        ? opts.explicitShareAcrossAccounts !== false
+        : (preservePrefs
+          ? folderState.shareAcrossAccounts !== false
+          : (typeof serverState.shareAcrossAccounts === 'boolean'
+            ? serverState.shareAcrossAccounts !== false
+            : folderState.shareAcrossAccounts !== false));
       folderState = {
         ...folderState,
         ...(preservePrefs ? {} : {
@@ -2081,7 +2099,8 @@
         customFolders: Array.isArray(serverState.customFolders) ? [...serverState.customFolders] : folderState.customFolders,
         sessionFolderOverrides: mergedOverrides,
         showUnassignedFolder: false,
-        hideFiledFromNativeList: nextHideFiled
+        hideFiledFromNativeList: nextHideFiled,
+        shareAcrossAccounts: nextShareAcrossAccounts
       };
     }
 
@@ -2184,7 +2203,7 @@
           const isLegacyBackend = !Object.hasOwn(res.state, 'hideFiledFromNativeList');
           mergeServerStatePreservingInFlight(res.state, {
             ...(isLegacyBackend ? {
-              explicitHideFiled: mirror?.hideFiledFromNativeList !== false,
+              explicitHideFiled: mirror?.hideFiledFromNativeList === true,
               legacyMirrorOverrides: mirror?.sessionFolderOverrides || null
             } : {})
           });
@@ -2196,8 +2215,9 @@
         if (mirror) {
           folderState = {
             ...folderState,
-            hideFiledFromNativeList: mirror.hideFiledFromNativeList !== false,
+            hideFiledFromNativeList: mirror.hideFiledFromNativeList === true,
             hideEmptyProjects: mirror.hideEmptyProjects === true,
+            shareAcrossAccounts: mirror.shareAcrossAccounts !== false,
             sessionFolderOverrides: (mirror.sessionFolderOverrides && typeof mirror.sessionFolderOverrides === 'object')
               ? { ...mirror.sessionFolderOverrides }
               : {}
@@ -2213,6 +2233,7 @@
 
     async function savePartialState(patch, opts = {}) {
       const skipRender = opts && opts.skipRender === true;
+      const isScopeModeToggle = Object.hasOwn(patch, 'shareAcrossAccounts');
       const reqEpoch = scopeEpoch;
       const mySeq = ++stateOpSeq;
       stateInFlightCount += 1;
@@ -2228,6 +2249,10 @@
       if (Object.hasOwn(patch, 'hideFiledFromNativeList')) {
         prevValues.hideFiledFromNativeList = folderState.hideFiledFromNativeList;
         folderState.hideFiledFromNativeList = patch.hideFiledFromNativeList;
+      }
+      if (isScopeModeToggle) {
+        prevValues.shareAcrossAccounts = folderState.shareAcrossAccounts;
+        folderState.shareAcrossAccounts = patch.shareAcrossAccounts !== false;
       }
       if (patch.collapsedPatch) {
         prevValues.collapsedPatch = {};
@@ -2257,8 +2282,10 @@
       if (disposed || reqEpoch !== scopeEpoch) return;
       if (res.ok && res.state) {
         mergeServerStatePreservingInFlight(res.state, {
-          preserveLocalPrefs: mySeq !== stateOpSeq,
-          explicitHideFiled: Object.hasOwn(patch, 'hideFiledFromNativeList') ? patch.hideFiledFromNativeList : undefined
+          forceApplyServerState: isScopeModeToggle,
+          preserveLocalPrefs: isScopeModeToggle ? false : (mySeq !== stateOpSeq),
+          explicitHideFiled: Object.hasOwn(patch, 'hideFiledFromNativeList') ? patch.hideFiledFromNativeList : undefined,
+          explicitShareAcrossAccounts: isScopeModeToggle ? patch.shareAcrossAccounts : undefined
         });
         writeLocalMirror();
         if (!skipRender) {
@@ -2269,6 +2296,7 @@
           if (Object.hasOwn(prevValues, 'sectionCollapsed')) folderState.sectionCollapsed = prevValues.sectionCollapsed;
           if (Object.hasOwn(prevValues, 'hideEmptyProjects')) folderState.hideEmptyProjects = prevValues.hideEmptyProjects;
           if (Object.hasOwn(prevValues, 'hideFiledFromNativeList')) folderState.hideFiledFromNativeList = prevValues.hideFiledFromNativeList;
+          if (Object.hasOwn(prevValues, 'shareAcrossAccounts')) folderState.shareAcrossAccounts = prevValues.shareAcrossAccounts;
           if (prevValues.collapsedPatch) {
             const restored = { ...folderState.collapsedById };
             for (const [k, v] of Object.entries(prevValues.collapsedPatch)) {
@@ -2368,7 +2396,7 @@
 
       if (resolvedName && opts.silent !== true) {
         showNotice(
-          formatCopy(folderState.hideFiledFromNativeList !== false ? copy().assignedToastHidden : copy().assignedToast, { name: resolvedName }),
+          formatCopy(folderState.hideFiledFromNativeList === true ? copy().assignedToastHidden : copy().assignedToast, { name: resolvedName }),
           { ttlMs: 4800, undoLabel: copy().undoBtn, onUndo: undoAction }
         );
       } else {
@@ -2922,7 +2950,7 @@
           type: 'switch',
           id: 'hide-filed',
           label: t.optHideFiled,
-          checked: () => folderState.hideFiledFromNativeList !== false,
+          checked: () => folderState.hideFiledFromNativeList === true,
           onToggle: (nextChecked) => savePartialState({ hideFiledFromNativeList: nextChecked })
         },
         {
@@ -2931,6 +2959,13 @@
           label: t.optHideEmpty,
           checked: () => folderState.hideEmptyProjects === true,
           onToggle: (nextChecked) => savePartialState({ hideEmptyProjects: nextChecked })
+        },
+        {
+          type: 'switch',
+          id: 'share-accounts',
+          label: t.optShareAccounts,
+          checked: () => folderState.shareAcrossAccounts !== false,
+          onToggle: (nextChecked) => savePartialState({ shareAcrossAccounts: nextChecked })
         }
       ], optsBtn, { optionsPopover: true, caption: t.options });
     }
@@ -3971,6 +4006,7 @@
         }
         applyDrawerCollapsedDom(sectionDrawer, nextCollapsed);
         void savePartialState({ sectionCollapsed: nextCollapsed }, { skipRender: true });
+        syncNativeRowsVisibility(lastFiledSessionIds);
       } else {
         void savePartialState({ sectionCollapsed: nextCollapsed });
       }
@@ -4273,7 +4309,7 @@
     function syncNativeRowsVisibility(filedSessionIds) {
       if (!doc) return;
       const statusMod = g?.AGSidebarStatus || win?.AGSidebarStatus || null;
-      const shouldHide = enabled && folderState.hideFiledFromNativeList !== false;
+      const shouldHide = enabled && folderState.sectionCollapsed !== true && folderState.hideFiledFromNativeList === true;
       const rows = doc.querySelectorAll?.(NATIVE_ROW_SELECTOR) || [];
       for (const row of rows) {
         if (!row) continue;
@@ -4594,8 +4630,14 @@
     function setAccountScopeKey(nextScopeKey) {
       const normalized = String(nextScopeKey || '').trim();
       if (normalized === accountScopeOverride && loadedOnce) return;
-      stopRefreshSpinNow();
       accountScopeOverride = normalized;
+      if (folderState.shareAcrossAccounts !== false && loadedOnce) {
+        if (mounted && enabled) {
+          void loadFromBackend();
+        }
+        return;
+      }
+      stopRefreshSpinNow();
       scopeEpoch += 1;
       loadInFlight = false;
       loadedOnce = false;
@@ -4606,7 +4648,8 @@
         sectionCollapsed: false,
         hideEmptyProjects: false,
         showUnassignedFolder: false,
-        hideFiledFromNativeList: true,
+        hideFiledFromNativeList: false,
+        shareAcrossAccounts: folderState.shareAcrossAccounts !== false,
         collapsedById: { [OUTSIDE_OF_PROJECT_ID]: true },
         pinnedFolderIds: [],
         customFolders: [],
