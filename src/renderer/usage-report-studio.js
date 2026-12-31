@@ -2546,11 +2546,22 @@
       if (typeof opts.startCommunityAuth === 'function' && route === '/community-auth-start') {
         return await opts.startCommunityAuth(payload);
       }
-      const hasHT = typeof globalScope?.hasHostTransport === 'function' && globalScope.hasHostTransport();
-      if (hasHT && typeof globalScope?.invokeHostTransport === 'function') {
-        return await globalScope.invokeHostTransport(route, payload);
-      }
+      const hasLexicalHT = typeof hasHostTransport === 'function' && hasHostTransport();
+      const hasGlobalHT = typeof globalScope?.hasHostTransport === 'function' && globalScope.hasHostTransport();
+      const rawHT = win?.__AGContextMeterHostTransport || globalScope?.__AGContextMeterHostTransport || null;
+      const invokeViaHT = hasLexicalHT && typeof invokeHostTransport === 'function'
+        ? (r, p) => invokeHostTransport(r, p)
+        : (hasGlobalHT && typeof globalScope?.invokeHostTransport === 'function'
+          ? (r, p) => globalScope.invokeHostTransport(r, p)
+          : (rawHT && typeof rawHT.invoke === 'function' ? (r, p) => rawHT.invoke(r, p) : null));
       const api = win?.contextMeterAPI || globalScope?.contextMeterAPI;
+      if (invokeViaHT) {
+        try {
+          return await invokeViaHT(route, payload);
+        } catch (htErr) {
+          if (htErr?.name === 'AbortError' || !api) throw htErr;
+        }
+      }
       if (route === '/usage-report-action' && typeof api?.usageReportAction === 'function') {
         return await api.usageReportAction(payload);
       }

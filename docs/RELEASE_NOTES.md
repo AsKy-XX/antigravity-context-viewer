@@ -1,38 +1,48 @@
-# v1.2.45
+# v1.2.46
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.45_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.45_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.45_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.45.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.46_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.46_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.46_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.46.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **用量深度报告荣誉徽章重设计为 1 比 1 竖版收藏大卡**. 将第一幕个人专属荣誉徽章单行 6 卡与第 11 幕荣耀殿堂全部 16 枚徽章统一升级为 `312×512` 纯内联矢量收藏卡牌, 覆盖黑铁、白银、黄金、海克斯晶蓝与棱彩 5 阶官方实测配色及 16 枚三层精雕矢量图标, 精简卡面超额角标、阶位铭文与暗琉璃底座数值布局, 原生兼容报告严格 CSP.
-- **新增 3D 翻牌揭晓交互与高清大卡检视模态窗**. 交互版报告默认呈现带对应品阶边缘微光与海克斯符文印记的盖牌卡背态, 支持单卡点击 3D 翻牌能量扫光揭晓、第一幕与第 11 幕一键全部交错波浪揭晓及重新盖牌, 翻开后悬停触发轻量 3D 视差倾角与对角金属棱彩扫光, 再次点击弹出居中高清大卡检视窗展示完整 5 阶晋升轨迹、解锁日期与超额倍率.
-- **静态导出与长图 PDF 默认自动展示正面完整徽章并精简位图体积**. 静态导出、长图与 PDF 模式下自动展开全部卡牌正面态无需脚本翻牌, 同时移除旧版横向铜金铭牌冗余位图资源减小构建体积, 继续优化.
+- **修复双模共存下使用报告与分享工坊误调旧版 `app.asar` IPC 的问题**. 修复 `usage-report-studio` 未读取打包闭包与窗口实例上的活动 `HostTransport` 导致在保留旧版 `app.asar` 补丁时退回旧版 Electron IPC 生成旧版徽章报告的问题, 并为 `live-host` 与原生侧栏补齐 `1.2s` 限时与本地快照快路径回退, 确保原生插件与免改盘通道秒开最新报告.
+- **修复使用报告「自动放映」在高刷屏与平滑滚动样式下偶发停滞的问题**. 引入浮点累计滚动坐标并在自动放映期间临时切换 `scroll-behavior` 为 `auto`, 消除 240Hz 至 500Hz 高刷屏单帧亚像素位移被取整归零及 CSS 平滑滚动每帧重置速度导致的停滞; 同时消除开场盲盒翻转期 2 秒静止等待、支持在报告底部点击自动回到顶部重新放映并在系统减弱动态效果开启时保持手动点击可用, 继续优化.
 </details>
 
-<details id="v1245-en">
+<details id="v1246-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.45_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.45_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.45_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.45.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.46_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.46_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.46_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.46.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **1-to-1 Vertical Collectible Card Redesign for Usage Report Honor Badges**. Upgraded both the Act 01 single-row 6-card personal honor showcase and all 16 Act 11 Honor Vault badges to `312×512` pure inline SVG collectible cards across 5 sampled tiers from Iron, Silver, Gold, and Hextech Blue to Prismatic with 16 three-layer sculpted vector icons and strict CSP compatibility.
-- **3D Card Flip Reveal & High-Definition Card Lightbox Inspector**. Interactive reports open face-down by default with subtle tier-tinted edge aura glow and Hextech rune sigils, supporting single-card 3D `rotateY(180deg)` flip shimmer bursts, batch staggered wave reveal and re-cover actions, post-flip 3D parallax tilt with diagonal foil sheen, and a centered lightbox inspector displaying the full 5-tier trajectory, unlock date, and overdrive multiplier.
-- **Automatic Front-Face Static Export & Bundle Slimming**. Static HTML, stitched PNG, and PDF exports (`html.ag-static-export`) render all honor cards directly face-up without requiring script interaction, while removing legacy raster plaque assets to reduce bundle size, with continued optimizations.
+- **Fix Usage Report Studio Falling Back to Stale `app.asar` IPC in Dual-Coexist Setups**. Resolved `usage-report-studio` missing lexical and window `__AGContextMeterHostTransport` bindings when a legacy `app.asar` preload bridge was present, ensuring active Native Plugin Sidecar and Live-Host transports always serve the latest report engine, alongside a `1.2s` bounded archive lookup with fast cached snapshot fallback.
+- **Fix Usage Report Auto-Play Stalling on High-Refresh Displays & Smooth-Scroll CSS**. Added floating-point subpixel scroll accumulation and forced `scroll-behavior: auto` while cruising so 240Hz–500Hz displays never lose subpixel frame deltas to integer scroll snapping or CSS smooth-scroll velocity resets, while starting motion immediately on frame 1, auto-rewinding when clicked at the bottom, and honoring explicit user clicks under `prefers-reduced-motion`, with continued optimizations.
 </details>
+
+## v1.2.46 (2027-01-01)
+
+### 中文说明
+
+- 修复双模共存下使用报告与分享工坊误调旧版 `app.asar` IPC 的问题. 修复 `usage-report-studio` 未读取打包闭包与窗口活动 `HostTransport` 导致在存在旧版 `app.asar` 补丁时退回旧版 Electron IPC 的问题, 并为 `live-host` 与原生侧栏报告路由补齐 `1.2s` 限时与本地快照快路径回退.
+- 修复使用报告「自动放映」在高刷屏与平滑滚动样式下偶发停滞的问题. 新增浮点累计滚动坐标并在自动放映期间切换 `scroll-behavior` 为 `auto`, 消除 240Hz 至 500Hz 高刷屏单帧亚像素位移被取整归零及 CSS 平滑滚动每帧重置速度导致的停滞, 同时消除开场 2 秒静止等待、支持底部一键回顶重播并保持减弱动态效果下手动点击可用, 继续优化.
+
+### English
+
+- Fix Usage Report Studio falling back to stale `app.asar` Electron IPC when an older disk patch coexists with the Native Plugin Sidecar or Live-Host transport, and add a `1.2s` bounded archive lookup with cached snapshot fallback on `/usage-report-action`.
+- Fix Usage Report Auto-Play stalling on 240Hz–500Hz displays and `scroll-behavior: smooth` documents by accumulating subpixel float scroll positions under `scroll-behavior: auto`, starting motion immediately on frame 1, auto-rewinding from the bottom, and honoring explicit clicks under `prefers-reduced-motion`, with continued optimizations.
 
 ## v1.2.45 (2027-01-01)
 

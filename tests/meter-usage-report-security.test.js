@@ -7711,6 +7711,57 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
           null,
           'ag-urs-resume must cleanly clear suspended guard'
         );
+
+        const cruiseStart = await evalJs(`(() => {
+          window.scrollTo(0, 0);
+          const btn = document.getElementById('ag-v6-cruise-btn');
+          if (!btn) return { ok: false, reason: 'missing_btn' };
+          btn.click();
+          return {
+            ok: true,
+            stateAfterClick: btn.getAttribute('data-cruise-state'),
+            hasDocClass: document.documentElement.classList.contains('is-cruising-doc'),
+            scrollBehaviorDuring: getComputedStyle(document.documentElement).scrollBehavior
+          };
+        })()`);
+        await new Promise((r) => setTimeout(r, 260));
+        const cruiseMid = await evalJs(`(() => {
+          const btn = document.getElementById('ag-v6-cruise-btn');
+          const yAfter260ms = window.scrollY;
+          btn.click();
+          const stateAfterPause = btn.getAttribute('data-cruise-state');
+          const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          window.scrollTo(0, maxY);
+          btn.click();
+          return { yAfter260ms, stateAfterPause, maxY };
+        })()`);
+        await new Promise((r) => setTimeout(r, 140));
+        const cruiseEnd = await evalJs(`(() => {
+          const btn = document.getElementById('ag-v6-cruise-btn');
+          const yAfterBottomRewind = window.scrollY;
+          const stateAfterBottomRewind = btn.getAttribute('data-cruise-state');
+          btn.click();
+          return { yAfterBottomRewind, stateAfterBottomRewind };
+        })()`);
+        const cruiseCheck = { ...cruiseStart, ...cruiseMid, ...cruiseEnd };
+        assert.equal(cruiseCheck.ok, true);
+        assert.equal(cruiseCheck.stateAfterClick, 'playing');
+        assert.equal(cruiseCheck.hasDocClass, true);
+        assert.equal(
+          cruiseCheck.scrollBehaviorDuring,
+          'auto',
+          'Auto-Cruise must force scroll-behavior:auto so CSS smooth scroll never stalls high-refresh rAF steps'
+        );
+        assert.ok(
+          cruiseCheck.yAfter260ms > 8,
+          `Auto-Cruise must immediately advance scrollY from frame 1 without !preDone freeze, got ${cruiseCheck.yAfter260ms}`
+        );
+        assert.equal(cruiseCheck.stateAfterPause, 'idle');
+        assert.ok(
+          cruiseCheck.yAfterBottomRewind < cruiseCheck.maxY * 0.5,
+          `Clicking Auto-Cruise at bottom (${cruiseCheck.maxY}) must rewind to top and start gliding, got ${cruiseCheck.yAfterBottomRewind}`
+        );
+        assert.equal(cruiseCheck.stateAfterBottomRewind, 'playing');
       } finally {
         try {
           if (iframeCdp && typeof iframeCdp.close === 'function') iframeCdp.close();
@@ -7723,6 +7774,70 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
         fs.rmSync(userDataDir, { recursive: true, force: true });
       }
     }
+
+    const studioModRef = require(path.join(ROOT, 'src', 'renderer', 'usage-report-studio.js'));
+    let htCalls = 0;
+    let staleIpcCalls = 0;
+    const fakeDoc = {
+      body: {
+        contains: () => true,
+        appendChild: () => {}
+      },
+      documentElement: {
+        getAttribute: () => 'dark',
+        style: {}
+      },
+      createElement: () => ({
+        style: {},
+        classList: { add() {}, remove() {}, toggle() {} },
+        setAttribute() {},
+        getAttribute: () => null,
+        appendChild() {},
+        addEventListener() {},
+        querySelector: () => null,
+        querySelectorAll: () => []
+      }),
+      getElementById: () => null,
+      querySelector: () => null,
+      addEventListener() {},
+      removeEventListener() {}
+    };
+    const fakeWin = {
+      document: fakeDoc,
+      __AGContextMeterHostTransport: {
+        version: '1.2.46',
+        backendSource: 'native-sidecar',
+        invoke: async (route, payload) => {
+          htCalls += 1;
+          return {
+            ok: true,
+            route,
+            action: payload?.action,
+            previewHtml: '<!doctype html><html><body class="is-haidou-row"></body></html>',
+            report: { mbti: { factionCode: 'MS' } }
+          };
+        }
+      },
+      contextMeterAPI: {
+        usageReportAction: async () => {
+          staleIpcCalls += 1;
+          return { ok: true, previewHtml: '<!doctype html><html><body>stale-1.2.42</body></html>' };
+        }
+      },
+      addEventListener() {},
+      removeEventListener() {}
+    };
+    const studioCtrl = studioModRef.createUsageReportStudioController({
+      window: fakeWin,
+      document: fakeDoc
+    });
+    await studioCtrl.prewarm({ period: '30d' });
+    assert.equal(
+      htCalls,
+      1,
+      'UsageReportStudio must invoke active __AGContextMeterHostTransport (native-sidecar/live-host) instead of falling through to stale app.asar contextMeterAPI'
+    );
+    assert.equal(staleIpcCalls, 0);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
