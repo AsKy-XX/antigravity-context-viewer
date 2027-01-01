@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Prévia do pacote de backup",
   "cfgSync.previewing": "Validando e analisando o arquivo de backup...",
   "cfgSync.providerAria": "Escolher provedor de sincronização entre dispositivos",
-  "cfgSync.providerFolder": "Pasta na nuvem (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Pasta na nuvem",
   "cfgSync.providerGist": "GitHub Gist privado",
   "cfgSync.providerWebdav": "Servidor WebDAV",
   "cfgSync.secDesc": "Exporte ou restaure ajustes do plugin, modelos externos e temas com um clique e sincronize entre dispositivos via pasta na nuvem, GitHub Gist privado ou WebDAV",

@@ -774,4 +774,22 @@ test('严格国际化静态审计 + 设置页集成 + 桌面/IDE 双构建与体
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  const i18n = loadI18nRuntime();
+  for (const code of PANEL_LANGUAGES) {
+    const label = i18n.makeT(code)('cfgSync.providerFolder');
+    assert.equal(
+      label.includes('iCloud/OneDrive/NAS'),
+      false,
+      `${code} cfgSync.providerFolder must stay concise without parenthetical overflow token`
+    );
+  }
+  const cbsCss = cbsUi.buildConfigBackupSyncCss();
+  assert.match(cbsCss, /\.ag-cbs-seg-btn\s*\{[\s\S]*min-width:\s*0;[\s\S]*overflow:\s*hidden;/);
+  assert.match(cbsCss, /\.ag-cbs-seg-btn\s*>\s*span\s*\{[\s\S]*text-overflow:\s*ellipsis;[\s\S]*white-space:\s*nowrap;/);
+
+  const settingsSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'context-settings-ui.js'), 'utf8');
+  assert.match(settingsSrc, /status\.draftAttachmentsAvailable\s*!==\s*undefined/);
+  const liveHostSrc = fs.readFileSync(path.join(ROOT, 'lib', 'live-host.js'), 'utf8');
+  assert.match(liveHostSrc, /routePath === '\/composer-drafts'[\s\S]*handleComposerDraftFile[\s\S]*dispatchComposerDrafts\(request,\s*undefined,\s*true\)/);
 });

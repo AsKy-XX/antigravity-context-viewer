@@ -228,6 +228,7 @@ export const ALLOWED_SIDECAR_INVOKE_ROUTES = new Set([
   '/host-theme',
   '/host-install-path',
   '/export-ledger',
+  '/usage-report-action',
   '/panel-locale',
   '/session-recovery-action'
 ]);

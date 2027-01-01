@@ -8002,6 +8002,10 @@
       if (bar && bar.isConnected !== false && bar.hidden !== true) return true;
       const res = parentEl.querySelector(FILTER_RESULTS_SELECTOR);
       if (res && res.isConnected !== false && res.hidden !== true) return true;
+      const batchBar = parentEl.querySelector('[data-testid="ag-batch-header-bar"]');
+      if (batchBar && batchBar.isConnected !== false && batchBar.hidden !== true && batchBar.style?.display !== 'none') return true;
+      const foldersSec = parentEl.querySelector('[data-testid="ag-sidebar-folders-section"]');
+      if (foldersSec && foldersSec.isConnected !== false && foldersSec.hidden !== true && foldersSec.style?.display !== 'none') return true;
       return false;
     }
 

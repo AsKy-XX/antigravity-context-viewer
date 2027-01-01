@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "ক্রস-ডিভাইস ক্লাউড সিঙ্ক",
   "cfgSync.blockSyncDesc": "কম্পিউটার জুড়ে নিরাপদে সেটিংস পুশ বা পুল করতে একটি সিঙ্ক প্রোভাইডার বেছে নিন",
   "cfgSync.providerAria": "ক্রস-ডিভাইস সিঙ্ক প্রোভাইডার বেছে নিন",
-  "cfgSync.providerFolder": "ক্লাউড ফোল্ডার (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "ক্লাউড ফোল্ডার",
   "cfgSync.providerGist": "GitHub প্রাইভেট Gist",
   "cfgSync.providerWebdav": "WebDAV সার্ভার",
   "cfgSync.folderPathLabel": "সিঙ্ক ফোল্ডার পাথ",

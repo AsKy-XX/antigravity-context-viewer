@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Cloudová synchronizace mezi zařízeními",
   "cfgSync.blockSyncDesc": "Vyberte poskytovatele synchronizace pro bezpečné odesílání a stahování nastavení mezi počítači",
   "cfgSync.providerAria": "Vybrat poskytovatele synchronizace mezi zařízeními",
-  "cfgSync.providerFolder": "Cloudová složka (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Cloudová složka",
   "cfgSync.providerGist": "Soukromý GitHub Gist",
   "cfgSync.providerWebdav": "Server WebDAV",
   "cfgSync.folderPathLabel": "Cesta složky synchronizace",

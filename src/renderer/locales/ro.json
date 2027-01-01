@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Sincronizare cloud între dispozitive",
   "cfgSync.blockSyncDesc": "Alege un furnizor de sincronizare pentru a trimite sau prelua în siguranță setările între computere",
   "cfgSync.providerAria": "Alege furnizorul de sincronizare între dispozitive",
-  "cfgSync.providerFolder": "Dosar cloud (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Dosar cloud",
   "cfgSync.providerGist": "GitHub Gist privat",
   "cfgSync.providerWebdav": "Server WebDAV",
   "cfgSync.folderPathLabel": "Cale dosar sincronizare",

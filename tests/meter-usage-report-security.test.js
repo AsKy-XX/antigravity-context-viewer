@@ -4031,8 +4031,8 @@ test('Wrapped 6.0: Faction-synced persona theme, 16-Persona Codex, 108 BPM audio
     'Emerald theme must apply deep emerald-obsidian background'
   );
   assert.ok(
-    parchmentHtml.includes('#F6F0E4'),
-    'Parchment theme must apply warm cream parchment background'
+    parchmentHtml.includes('#EEF4FB'),
+    'Glacier porcelain theme must apply cool porcelain background'
   );
   assert.ok(
     parchmentHtml.includes('color-scheme: light'),
@@ -4319,35 +4319,45 @@ test('Wrapped 6.0: Faction-synced persona theme, 16-Persona Codex, 108 BPM audio
   );
 
   // Act 08 Strict Pre-Open Metal Back Secrecy, 2:3 Frames, Overdrive Contrast, Descending Rank Order (V -> I), Mini-Framed 60-Tier Codex & 3D Showcase
+  const haidouVaultChunk = (scrollHtml.match(/<div class="ag-badge-view ag-badge-view-haidou"><div class="ach-grid">([\s\S]*?)<\/div><\/div><div class="ag-badge-view ag-badge-view-classic">/) || ['', scrollHtml])[1];
+  const classicVaultChunk = (scrollHtml.match(/<div class="ag-badge-view ag-badge-view-classic"><div class="ach-grid">([\s\S]*?)<\/div><\/div>(?=\s*(?:<div class="vault-locked-note"|<div class="finale-collector-card"|<\/div>\s*<\/section>))/) || ['', ''])[1];
   const sealedFaces = [
-    ...scrollHtml.matchAll(
+    ...haidouVaultChunk.matchAll(
       /<div class="gacha-sealed vault-back-[a-z]+">([\s\S]*?)<\/div>\s*<div class="gacha-revealed"/g
     )
   ];
   assert.equal(
     sealedFaces.length,
     12,
-    'All 12 unlocked achievements must render as sealed 2:3 metal card backs'
+    'All 12 unlocked achievements must render as sealed card backs in active Haidou view'
+  );
+  assert.equal(
+    [...classicVaultChunk.matchAll(/<div class="gacha-sealed vault-back-[a-z]+">/g)].length,
+    12,
+    'All 12 unlocked achievements must also render in paired Classic view for 0ms live switching'
   );
   for (const mFace of sealedFaces) {
     const sealedInner = mFace[1];
     assert.equal(
-      /(?:黑铁|白银|海克斯晶蓝|棱彩|初心锈铁|百战青铜|荣耀黄金|璀璨钻石|炫彩星河|精良|史诗|传说|神话|终极|算力巨匠|缓存炼金师|蜂群统帅|心流马拉松|极速光年|超额|破界)/.test(
+      /(?:黑铁|白银|钻石|海克斯晶蓝|棱彩|初心锈铁|百战青铜|荣耀黄金|璀璨钻石|炫彩星河|精良|史诗|传说|神话|终极|算力巨匠|缓存炼金师|蜂群统帅|心流马拉松|极速光年|超额|破界)/.test(
         sealedInner
       ),
       false,
       'Unopened card back must leak zero tier names, titles, or overdrive stats'
     );
   }
-  const cardTierOrder = [...scrollHtml.matchAll(/class="gacha-card gacha-tier-([a-z]+)"/g)].map(
-    (m) => m[1]
-  );
   const rankOrd = { ultimate: 5, mythic: 4, legendary: 3, epic: 2, rare: 1 };
-  for (let i = 1; i < cardTierOrder.length; i += 1) {
-    assert.ok(
-      (rankOrd[cardTierOrder[i - 1]] || 0) >= (rankOrd[cardTierOrder[i]] || 0),
-      `Act 08 cards must be sorted V -> I descending, got ${cardTierOrder.join(',')}`
+  for (const chunk of [haidouVaultChunk, classicVaultChunk]) {
+    const cardTierOrder = [...chunk.matchAll(/class="gacha-card gacha-tier-([a-z]+)"/g)].map(
+      (m) => m[1]
     );
+    assert.equal(cardTierOrder.length, 12);
+    for (let i = 1; i < cardTierOrder.length; i += 1) {
+      assert.ok(
+        (rankOrd[cardTierOrder[i - 1]] || 0) >= (rankOrd[cardTierOrder[i]] || 0),
+        `Act 08 cards must be sorted V -> I descending, got ${cardTierOrder.join(',')}`
+      );
+    }
   }
   assert.ok(
     scrollHtml.includes('aspect-ratio: 2 / 3'),
@@ -4720,7 +4730,8 @@ test('Wrapped 6.2/6.3: Full-Width 20x5 Waffle Matrix, Scroll-Scrubbed Corner-Pee
   const html = usageReport.renderUsageReportDocument(sampleDto, {
     lang: 'zh-CN',
     theme: 'persona',
-    layout: 'scroll'
+    layout: 'scroll',
+    badgeStyle: 'haidou'
   });
 
   // Static markup checks covering all 12 animated charts, full-width 20x5 waffle grid & scroll-scrub progress tokens
@@ -6851,10 +6862,16 @@ test('Wrapped 6.12/M2: 16-Series 80-Tier Evergreen Matrix ($20/$50 fast early, $
       renderedGateHtml.includes('polygon points="61,35 96,17 102,27 67,46"'),
     'Act 01 & Act 11 must render 1:1 312x512 Haidou A SVG cards with flip-reveal and corrected forge_calls hammer geometry'
   );
+  const haidouPreludeChunk = (renderedGateHtml.match(/<div class="honor-ribbon-block dna-verdict-mask ag-badge-view ag-badge-view-haidou">([\s\S]*?)<\/div><div class="honor-ribbon-block dna-verdict-mask ag-badge-view ag-badge-view-classic">/) || ['', ''])[1];
+  assert.equal(
+    haidouPreludeChunk.includes('class="honor-plaque-3d"'),
+    false,
+    'Haidou Act 01 view must contain zero legacy honor-plaque-3d horizontal frames'
+  );
   assert.equal(
     renderedGateHtml.includes('class="honor-plaque-3d"'),
-    false,
-    'Legacy Act 01 horizontal honor-plaque-3d frames must be completely replaced'
+    true,
+    'Interactive report must embed paired Classic Act 01 view for 0ms dual-style switching'
   );
   assert.ok(
     renderedGateHtml.includes('.crest-art-standard_backbone-5') &&
@@ -7838,6 +7855,59 @@ test('Wrapped 6.6 Perf, Zero-Reload Theme Hot-Swap, Bundle Slimming & Single Sha
       'UsageReportStudio must invoke active __AGContextMeterHostTransport (native-sidecar/live-host) instead of falling through to stale app.asar contextMeterAPI'
     );
     assert.equal(staleIpcCalls, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+
+test('Dual Badge Style Coexistence: default classic 3D relief vs haidou card + Studio [data-ag-urs-badge-style] switcher & persistence', async () => {
+  assert.equal(usageReport.normalizeUsageReportQuery({}).query.badgeStyle, 'classic');
+  assert.equal(usageReport.normalizeUsageReportQuery({ badgeStyle: 'haidou' }).query.badgeStyle, 'haidou');
+  assert.equal(usageReport.normalizeUsageReportQuery({ badgeStyle: 'classic' }).query.badgeStyle, 'classic');
+  assert.equal(usageReport.normalizeUsageReportQuery({ badgeStyle: 'steampunk99' }).code, 'INVALID_BADGE_STYLE');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-dual-badge-'));
+  try {
+    const ledgerPath = path.join(tmpDir, 'pricing_ledger_v1.json');
+    fs.writeFileSync(ledgerPath, JSON.stringify({
+      schemaVersion: 1,
+      calls: { 'c-1': { cascadeId: 'cas-1', date: '2026-12-20', timestamp: Date.parse('2026-12-20T10:00:00.000Z'), modelExactId: 'gemini-4-carbon', inputTokens: 12000000, cacheReadTokens: 88000000, outputTokens: 650000, durationMs: 180000, accountScopeKey: 'acct_dual', source: 'desktop' } }
+    }), 'utf8');
+    const opts = { ledgerPath, agDir: tmpDir, disableSqlite: true, nowMs: Date.parse('2026-12-22T12:00:00.000Z') };
+    const defaultClassicRes = await meterMain.dispatchUsageReportAction({ action: 'build', query: { period: '30d', accountScope: 'acct_dual', lang: 'zh-CN' } }, opts);
+    assert.ok(defaultClassicRes.ok && defaultClassicRes.previewHtml.includes('data-badge-style="classic"'));
+    const haidouRes = await meterMain.dispatchUsageReportAction({ action: 'build', query: { period: '30d', accountScope: 'acct_dual', lang: 'zh-CN', badgeStyle: 'haidou' } }, opts);
+    assert.ok(haidouRes.ok && haidouRes.previewHtml.includes('data-badge-style="haidou"') && haidouRes.previewHtml.includes('class="honor-emblem-grid is-haidou-row"') && haidouRes.previewHtml.includes('class="hd-frame-svg"'));
+    assert.ok(haidouRes.previewHtml.includes('M45,51 L45,43 L54,34 L74,34') && haidouRes.previewHtml.includes('#568FEB') && haidouRes.previewHtml.includes('ag-badge-view-classic'));
+    const classicRes = await meterMain.dispatchUsageReportAction({ action: 'build', query: { period: '30d', accountScope: 'acct_dual', lang: 'zh-CN', badgeStyle: 'classic' } }, opts);
+    assert.ok(classicRes.ok && classicRes.previewHtml.includes('data-badge-style="classic"') && classicRes.previewHtml.includes('class="honor-plaque-3d"') && classicRes.previewHtml.includes('class="gacha-card-slab"') && classicRes.previewHtml.includes('honor-plaque-art-'));
+    const staticHaidou = usageReport.buildUsageReportPayload({ period: '30d', accountScope: 'acct_dual', lang: 'zh-CN', badgeStyle: 'haidou' }, { ...opts, exportMode: 'static-png' });
+    assert.ok(staticHaidou.ok && staticHaidou.previewHtml.includes('is-haidou-row') && !staticHaidou.previewHtml.includes('class="honor-plaque-3d"'));
+    const haidouHelper = require('../lib/meter-usage-report-haidou.js');
+    const legacySimHtml = classicRes.previewHtml
+      .replace(/\s*data-badge-style="classic"/, '')
+      .replace(/<div class="honor-ribbon-block dna-verdict-mask ag-badge-view ag-badge-view-haidou">[\s\S]*?<div class="honor-ribbon-block dna-verdict-mask ag-badge-view ag-badge-view-classic">/, '<div class="honor-ribbon-block dna-verdict-mask">')
+      .replace(/<div class="ag-badge-view ag-badge-view-haidou"><div class="ach-grid">[\s\S]*?<\/div><\/div><div class="ag-badge-view ag-badge-view-classic"><div class="ach-grid">/, '<div class="ach-grid">')
+      .replace(/<\/div><\/div>(\s*(?:<div class="vault-locked-note"|<div class="finale-collector-card"|<\/div>\s*<\/section>))/, '</div>$1');
+    const upRes = haidouHelper.upgradeLegacyUsageReportHtml(legacySimHtml, classicRes.report, 'haidou', 'zh-CN');
+    assert.ok(upRes.upgraded && upRes.html.includes('data-badge-style="haidou"') && upRes.html.includes('ag-badge-view-haidou') && upRes.html.includes('ag-badge-view-classic') && upRes.scriptBody.includes('cPosY=0') && upRes.scriptBody.includes("m.type==='ag-urs-badge-style'"));
+    assert.ok(haidouRes.previewHtml.includes('id="ag-v6-speed-group"') && haidouRes.previewHtml.includes('data-cruise-speed="1.5"') && haidouRes.previewHtml.includes('data-cruise-speed="2"') && haidouRes.previewHtml.includes('data-cruise-speed="3"'));
+    assert.ok(haidouRes.previewHtml.includes('html:not([data-badge-style="classic"]) .inspector-3d-card > :not(.hd-ins-card-host)') && haidouRes.previewHtml.includes('ag-classic-ins-only vault-frame-'));
+    assert.ok(upRes.html.includes('id="ag-v6-speed-group"') && upRes.html.includes('class="hd-ins-card-host"'));
+    for (const pLayout of ['card-16x9', 'card-4x5']) {
+      const pHd = await meterMain.dispatchUsageReportAction({ action: 'build', query: { period: '30d', accountScope: 'acct_dual', lang: 'zh-CN', layout: pLayout, badgeStyle: 'haidou' } }, opts);
+      assert.ok(pHd.ok && pHd.previewHtml.includes('data-badge-style="haidou"') && pHd.previewHtml.includes('class="poster-hd-face-wrap ag-badge-view ag-badge-view-haidou"') && pHd.previewHtml.includes('class="poster-classic-face-wrap ag-badge-view ag-badge-view-classic"'), `${pLayout} preview must embed dual-style Haidou + Classic poster cards`);
+      const pStaticHd = usageReport.buildUsageReportPayload({ period: '30d', accountScope: 'acct_dual', lang: 'zh-CN', layout: pLayout, badgeStyle: 'haidou' }, { ...opts, exportMode: 'static-png' });
+      assert.ok(pStaticHd.ok && pStaticHd.previewHtml.includes('class="poster-hd-face-wrap"') && !pStaticHd.previewHtml.includes('class="poster-classic-face-wrap'), `${pLayout} static Haidou export must render pure Haidou poster cards`);
+      const pStaticCls = usageReport.buildUsageReportPayload({ period: '30d', accountScope: 'acct_dual', lang: 'zh-CN', layout: pLayout, badgeStyle: 'classic' }, { ...opts, exportMode: 'static-png' });
+      assert.ok(pStaticCls.ok && !pStaticCls.previewHtml.includes('class="poster-hd-face-wrap') && pStaticCls.previewHtml.includes('vault-frame-overlay'), `${pLayout} static Classic export must render pure Classic poster medals`);
+      const legacyPosterSim = pStaticCls.previewHtml.replace(/\s*data-badge-style="classic"/, '').replace(/\s*class="ag-static-export ag-export-png"/, '');
+      const upPoster = haidouHelper.upgradeLegacyUsageReportHtml(legacyPosterSim, pHd.report, 'haidou', 'zh-CN');
+      assert.ok(upPoster.upgraded && upPoster.html.includes('data-badge-style="haidou"') && upPoster.html.includes('class="poster-hd-face-wrap ag-badge-view ag-badge-view-haidou"'), `${pLayout} legacy v1.2.42 poster HTML must upgrade cleanly to dual-style Haidou cards`);
+    }
+    const studioSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'usage-report-studio.js'), 'utf8');
+    assert.ok(!studioSrc.includes("inp.type = 'color'"), 'Studio must not use native browser <input type="color"> popup');
+    assert.ok(studioSrc.includes('ag-urs-cp-popover') && studioSrc.includes('var(--ag-panel-popover-bg)'), 'Studio custom color picker must consume theme-engine --ag-panel-popover-bg token');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

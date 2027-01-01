@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "बैकअप बंडल प्रीव्यू",
   "cfgSync.previewing": "बैकअप फ़ाइल की जाँच और विश्लेषण हो रहा है...",
   "cfgSync.providerAria": "क्रॉस-डिवाइस सिंक प्रदाता चुनें",
-  "cfgSync.providerFolder": "क्लाउड फ़ोल्डर (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "क्लाउड फ़ोल्डर",
   "cfgSync.providerGist": "GitHub प्राइवेट Gist",
   "cfgSync.providerWebdav": "WebDAV सर्वर",
   "cfgSync.secDesc": "प्लगइन सेटिंग्स, बाहरी मॉडल और थीम को एक क्लिक में एक्सपोर्ट या रीस्टोर करें, और क्लाउड फ़ोल्डर, प्राइवेट GitHub Gist या WebDAV से उपकरणों के बीच सिंक करें",

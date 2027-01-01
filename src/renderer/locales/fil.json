@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Cloud Sync sa Iba't Ibang Device",
   "cfgSync.blockSyncDesc": "Pumili ng sync provider upang ligtas na mag-push o mag-pull ng mga setting sa iba't ibang kompyuter",
   "cfgSync.providerAria": "Pumili ng sync provider para sa iba't ibang device",
-  "cfgSync.providerFolder": "Cloud Folder (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Cloud Folder",
   "cfgSync.providerGist": "GitHub Pribadong Gist",
   "cfgSync.providerWebdav": "WebDAV Server",
   "cfgSync.folderPathLabel": "Landas ng Folder ng Sync",

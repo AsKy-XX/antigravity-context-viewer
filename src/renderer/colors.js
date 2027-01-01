@@ -23,6 +23,13 @@ const COLOR_SLOTS = {
 };
 const COLOR_STORAGE_KEY = 'ag_custom_colors_v1';
 const HEAT_PRESET_STORAGE_KEY = 'ag_heat_preset_v1';
+const WINDOW_SURFACE_TONE_STORAGE_KEY = 'ag_window_surface_tone_v1';
+const VALID_WINDOW_SURFACE_TONES = Object.freeze(['lighter', 'match', 'darker']);
+function normalizeWindowSurfaceTone(raw) {
+  const s = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return VALID_WINDOW_SURFACE_TONES.includes(s) ? s : 'lighter';
+}
+let windowSurfaceTone = 'lighter';
 const POOL_SLOT_TO_PALETTE = {
   poolGem7d: 'gemini-7d',
   poolGem5h: 'gemini-5h',
@@ -98,8 +105,9 @@ let pickerDisposerRegistered = false;
 function syncColorsToLocalStorageCache() {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify({ ...customColors, heatPreset }));
+      localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify({ ...customColors, heatPreset, windowSurfaceTone }));
       localStorage.setItem(HEAT_PRESET_STORAGE_KEY, heatPreset);
+      localStorage.setItem(WINDOW_SURFACE_TONE_STORAGE_KEY, windowSurfaceTone);
       localStorage.removeItem('ag_om_profile_hm_levels_v1');
       const poolOverrides = {};
       for (const [slotKey, paletteId] of Object.entries(POOL_SLOT_TO_PALETTE)) {
@@ -129,14 +137,17 @@ function flushPersistCustomColorsToHost() {
       }
       window.__AGContextMeterSettings.uiPreferences.customColors = snapshotColors;
       window.__AGContextMeterSettings.uiPreferences.heatPreset = snapshotPreset;
+      window.__AGContextMeterSettings.uiPreferences.windowSurfaceTone = windowSurfaceTone;
     }
   } catch { }
   try {
     if (typeof saveSettingsPayloadBridge === 'function') {
       void saveSettingsPayloadBridge({
+        windowSurfaceTone,
         uiPreferences: {
           customColors: snapshotColors,
-          heatPreset: snapshotPreset
+          heatPreset: snapshotPreset,
+          windowSurfaceTone
         }
       });
     }
@@ -159,6 +170,10 @@ try {
       heatPreset = bootUiPrefs.heatPreset;
       hydratedFromBoot = true;
     }
+    if (typeof bootUiPrefs.windowSurfaceTone === 'string' && VALID_WINDOW_SURFACE_TONES.includes(bootUiPrefs.windowSurfaceTone)) {
+      windowSurfaceTone = bootUiPrefs.windowSurfaceTone;
+      hydratedFromBoot = true;
+    }
   }
   if (!hydratedFromBoot) {
     const rawColors = typeof localStorage !== 'undefined' && localStorage.getItem(COLOR_STORAGE_KEY);
@@ -170,9 +185,16 @@ try {
       if (typeof parsed?.heatPreset === 'string' && HEAT_PRESETS[parsed.heatPreset]) {
         heatPreset = parsed.heatPreset;
       }
+      if (typeof parsed?.windowSurfaceTone === 'string' && VALID_WINDOW_SURFACE_TONES.includes(parsed.windowSurfaceTone)) {
+        windowSurfaceTone = parsed.windowSurfaceTone;
+      }
     }
     const savedPreset = typeof localStorage !== 'undefined' && localStorage.getItem(HEAT_PRESET_STORAGE_KEY);
     if (savedPreset && HEAT_PRESETS[savedPreset]) heatPreset = savedPreset;
+  }
+  const savedWindowTone = typeof localStorage !== 'undefined' && localStorage.getItem(WINDOW_SURFACE_TONE_STORAGE_KEY);
+  if (savedWindowTone && VALID_WINDOW_SURFACE_TONES.includes(savedWindowTone)) {
+    windowSurfaceTone = savedWindowTone;
   }
   const hasMainHeatCustom = Boolean(
     customColors.heatLow || customColors.heatHigh ||
@@ -219,6 +241,10 @@ function restoreAppearancePreferences(prefs) {
     }
     if (typeof prefs.heatPreset === 'string' && HEAT_PRESETS[prefs.heatPreset]) {
       heatPreset = prefs.heatPreset;
+      colorsChanged = true;
+    }
+    if (typeof prefs.windowSurfaceTone === 'string' && VALID_WINDOW_SURFACE_TONES.includes(prefs.windowSurfaceTone) && prefs.windowSurfaceTone !== windowSurfaceTone) {
+      windowSurfaceTone = prefs.windowSurfaceTone;
       colorsChanged = true;
     }
   }
@@ -698,7 +724,24 @@ function recordObservedHostAccentPolarity(toneKey, accentHex) {
   };
 }
 
-const THEME_TOKEN_CACHE_SCHEMA_VER = 1;
+function getWindowSurfaceTone() {
+  return windowSurfaceTone;
+}
+
+function setWindowSurfaceTone(mode, opts = {}) {
+  const next = normalizeWindowSurfaceTone(mode);
+  const changed = next !== windowSurfaceTone;
+  windowSurfaceTone = next;
+  if (changed || opts?.persist !== false) {
+    saveCustomColors({ persist: opts?.persist !== false, immediate: Boolean(opts?.immediate) });
+  } else {
+    syncColorsToLocalStorageCache();
+  }
+  applyCustomColors();
+  return windowSurfaceTone;
+}
+
+const THEME_TOKEN_CACHE_SCHEMA_VER = 2;
 const THEME_TOKEN_STORAGE_KEY = 'ag_theme_token_cache_v1';
 const THEME_TOKEN_L1_MAX = 64;
 const THEME_TOKEN_L2_MAX = 48;
@@ -1354,6 +1397,7 @@ function computeHexChroma(hexColor) {
 
 function _computeHostThemeSurfaceTokensUncached(args) {
   const { rawHostBg, customPanelBg, effectiveBg, fgInput, cardInput, borderInput, seedBgMatchesRaw, hasSeedPanelSurface } = args;
+  const toneMode = normalizeWindowSurfaceTone(args.windowSurfaceTone || windowSurfaceTone);
   let fg = fgInput;
   let card = cardInput;
   let border = borderInput;
@@ -1403,17 +1447,26 @@ function _computeHostThemeSurfaceTokensUncached(args) {
     ? (isNeutralNearWhite ? '#ffffff' : interpolateHex(effectiveBg, '#ffffff', 0.16))
     : (isMidDarkTrap ? interpolateHex(card, '#000000', 0.06) : interpolateHex(card, '#ffffff', 0.045));
   const elevated = pickReadableSurface(elevatedRaw, card);
-  const popoverRaw = paper
-    ? (bgChroma <= 4 ? '#ffffff' : interpolateHex(effectiveBg, '#ffffff', 0.18))
-    : (isMidDarkTrap
-      ? interpolateHex(effectiveBg, '#000000', 0.14)
-      : interpolateHex(card, '#ffffff', bgRelLum < 0.01 ? 0.07 : 0.045));
-  const popoverBg = pickReadableSurface(popoverRaw, card);
+  let popoverRaw = effectiveBg;
+  if (toneMode === 'match') {
+    popoverRaw = effectiveBg;
+  } else if (toneMode === 'darker') {
+    popoverRaw = paper
+      ? interpolateHex(effectiveBg, '#000000', 0.036)
+      : (bgLum != null && bgLum < 0.015 ? '#000000' : interpolateHex(effectiveBg, '#000000', 0.25));
+  } else {
+    popoverRaw = paper
+      ? (bgChroma <= 4 ? '#ffffff' : interpolateHex(effectiveBg, '#ffffff', 0.42))
+      : (isMidDarkTrap
+        ? interpolateHex(card, '#ffffff', 0.042)
+        : interpolateHex(effectiveBg, '#ffffff', 0.041));
+  }
+  const popoverBg = pickReadableSurface(popoverRaw, effectiveBg);
   const rowRaw = paper
     ? (isNeutralNearWhite
-      ? interpolateHex(popoverBg, '#000000', 0.045)
-      : interpolateHex(effectiveBg, fg, 0.065))
-    : interpolateHex(popoverBg, '#ffffff', 0.055);
+      ? interpolateHex(popoverBg, '#000000', 0.032)
+      : interpolateHex(popoverBg, fg, 0.045))
+    : interpolateHex(popoverBg, '#ffffff', toneMode === 'lighter' ? 0.023 : 0.026);
   const rowBg = pickReadableSurface(rowRaw, popoverBg);
 
   const allSurfaces = [effectiveBg, card, surface, inset, elevated, popoverBg, rowBg];
@@ -1500,13 +1553,14 @@ function warmBuiltinThemeTokenCache() {
     const borderVariants = borderInput ? [borderInput, ''] : [''];
     for (let b = 0; b < borderVariants.length; b++) {
       const bVal = borderVariants[b];
-      const key = `v${THEME_TOKEN_CACHE_SCHEMA_VER}|${light ? 'L' : 'D'}|${rawHostBg}||${fgInput}|${cardInput}|${bVal}`;
+      const key = `v${THEME_TOKEN_CACHE_SCHEMA_VER}|lighter|${light ? 'L' : 'D'}|${rawHostBg}||${fgInput}|${cardInput}|${bVal}`;
       if (_themeSurfaceTokenL1.get(key) !== _COLOR_LRU_MISS) continue;
       const computed = _computeHostThemeSurfaceTokensUncached({
         light, rawHostBg, customPanelBg: '', effectiveBg: rawHostBg,
         fgInput, cardInput, borderInput: bVal || null,
         seedBgMatchesRaw: !isStockHostSurface(rawHostBg),
-        hasSeedPanelSurface: Boolean(cardInput)
+        hasSeedPanelSurface: Boolean(cardInput),
+        windowSurfaceTone: 'lighter'
       });
       _themeSurfaceTokenL1.set(key, computed);
     }
@@ -1631,9 +1685,10 @@ function resolveHostThemeSurfaceTokens(isLight, opts = {}) {
     }
   }
 
+  const activeWindowTone = normalizeWindowSurfaceTone(opts?.windowSurfaceTone || windowSurfaceTone);
   const seedBgMatchesRaw = Boolean(seeds?.background === rawHostBg && seeds.backgroundSource !== 'app_storage');
   const hasSeedPanelSurface = Boolean(seeds?.card || seeds?.sidebar);
-  const tokenKey = `v${THEME_TOKEN_CACHE_SCHEMA_VER}|${light ? 'L' : 'D'}|${rawHostBg}|${customPanelBg}|${fg}|${card}|${border}`;
+  const tokenKey = `v${THEME_TOKEN_CACHE_SCHEMA_VER}|${activeWindowTone}|${light ? 'L' : 'D'}|${rawHostBg}|${customPanelBg}|${fg}|${card}|${border}`;
   const computeArgs = {
     light,
     rawHostBg,
@@ -1643,7 +1698,8 @@ function resolveHostThemeSurfaceTokens(isLight, opts = {}) {
     cardInput: card,
     borderInput: border || null,
     seedBgMatchesRaw,
-    hasSeedPanelSurface
+    hasSeedPanelSurface,
+    windowSurfaceTone: activeWindowTone
   };
 
   if (!opts.bypassCache) {

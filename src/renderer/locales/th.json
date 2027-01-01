@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "ตัวอย่างเนื้อหาชุดสำรอง",
   "cfgSync.previewing": "กำลังตรวจสอบและอ่านไฟล์สำรอง...",
   "cfgSync.providerAria": "เลือกผู้ให้บริการซิงก์ข้ามอุปกรณ์",
-  "cfgSync.providerFolder": "โฟลเดอร์คลาวด์ในเครื่อง (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "โฟลเดอร์คลาวด์ในเครื่อง",
   "cfgSync.providerGist": "GitHub Gist ส่วนตัว",
   "cfgSync.providerWebdav": "เซิร์ฟเวอร์ WebDAV",
   "cfgSync.secDesc": "ส่งออกหรือกู้คืนการตั้งค่าปลั๊กอิน โมเดลภายนอก และธีมได้ในคลิกเดียว พร้อมซิงก์ข้ามอุปกรณ์ผ่านโฟลเดอร์คลาวด์ GitHub Gist ส่วนตัว หรือ WebDAV",

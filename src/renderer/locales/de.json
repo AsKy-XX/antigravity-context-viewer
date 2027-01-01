@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Vorschau des Backup-Pakets",
   "cfgSync.previewing": "Backup-Datei wird geprüft und eingelesen...",
   "cfgSync.providerAria": "Anbieter für Geräte-Synchronisierung wählen",
-  "cfgSync.providerFolder": "Cloud-Ordner (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Cloud-Ordner",
   "cfgSync.providerGist": "Privates GitHub Gist",
   "cfgSync.providerWebdav": "WebDAV-Server",
   "cfgSync.secDesc": "Plugin-Einstellungen, externe Modelle und Designs mit einem Klick sichern oder wiederherstellen und über Cloud-Ordner, privates GitHub Gist oder WebDAV geräteübergreifend synchronisieren",

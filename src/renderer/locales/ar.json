@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "معاينة محتوى حزمة النسخ الاحتياطي",
   "cfgSync.previewing": "جارٍ التحقق من ملف النسخ الاحتياطي وتحليله...",
   "cfgSync.providerAria": "اختيار قناة المزامنة عبر الأجهزة",
-  "cfgSync.providerFolder": "مجلد سحابي محلي (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "مجلد سحابي محلي",
   "cfgSync.providerGist": "GitHub Gist خاص",
   "cfgSync.providerWebdav": "خادم WebDAV",
   "cfgSync.secDesc": "صدّر إعدادات الإضافة والنماذج الخارجية والسمات أو استعدها بنقرة واحدة، وزامنها عبر الأجهزة باستخدام مجلد سحابي أو GitHub Gist خاص أو WebDAV",

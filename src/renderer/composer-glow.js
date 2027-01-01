@@ -15,6 +15,15 @@
   const COMPOSER_GLOW_IDLE_EPSILON = 0.001;
   const COMPOSER_GLOW_MIN_FRAME_INTERVAL_MS = 33;
   const COMPOSER_GLOW_THINKING_QUIET_INTERVAL_MS = 56;
+
+  function resolveMotionFpsCapIntervalMs(defaultMs) {
+    const cap = rootScope && typeof rootScope === 'object' ? rootScope.__AG_MOTION_FPS_CAP__ : undefined;
+    if (cap === 'uncapped') return 0;
+    if (cap === '120') return 8;
+    if (cap === '60') return 15;
+    if (cap === '30') return 33;
+    return defaultMs;
+  }
   const COMPOSER_GLOW_THINKING_TYPING_GRACE_MS = 600;
   const COMPOSER_GLOW_THINKING_TYPING_PULSE_THRESHOLD = 0.04;
   const COMPOSER_GLOW_THINKING_ACTIVE_ATTR = 'data-ag-thinking-active';
@@ -1927,7 +1936,7 @@
 
     function scheduleIdleReclaimTimer() {
       if (disposed || !canvas) return;
-      if (!getConfig().enabled) {
+      if (!getConfig().enabled || isInstanceWindowHiddenOrMinimized() || isControllerBlocking()) {
         cancelIdleReclaimTimer();
         reclaimIdleCanvasVram();
         return;
@@ -3163,18 +3172,19 @@
       }
       const isDeepIdle = !isBurst && (ts - lastActiveMs) >= 10000;
       const isDeepSleep = idleSleeping || (!isBurst && (ts - lastUserInteractionMs) >= COMPOSER_GLOW_DEEP_SLEEP_MS);
-      const effectiveMinIntervalMs = isThinkingQuiet
+      const effectiveMinIntervalMs = resolveMotionFpsCapIntervalMs(isThinkingQuiet
         ? COMPOSER_GLOW_THINKING_QUIET_INTERVAL_MS
-        : COMPOSER_GLOW_MIN_FRAME_INTERVAL_MS;
-      const baseIntervalMs = anyTypingOrSend
+        : COMPOSER_GLOW_MIN_FRAME_INTERVAL_MS);
+      const rawBaseIntervalMs = anyTypingOrSend
         ? COMPOSER_GLOW_ACTIVE_INTERVAL_MS
         : (isThinkingQuiet
           ? (isDeepIdle ? COMPOSER_GLOW_IDLE_INTERVAL_MS : COMPOSER_GLOW_THINKING_QUIET_INTERVAL_MS)
           : (isBurst
             ? COMPOSER_GLOW_ACTIVE_INTERVAL_MS
             : (isDeepIdle ? COMPOSER_GLOW_IDLE_INTERVAL_MS : COMPOSER_GLOW_STEADY_INTERVAL_MS)));
+      const baseIntervalMs = isDeepIdle ? rawBaseIntervalMs : resolveMotionFpsCapIntervalMs(rawBaseIntervalMs);
       const targetIntervalMs = Math.max(effectiveMinIntervalMs, baseIntervalMs);
-      if (lastDrawMs > 0 && (ts - lastDrawMs) >= 0 && (ts - lastDrawMs) < targetIntervalMs) {
+      if (targetIntervalMs > 0 && lastDrawMs > 0 && (ts - lastDrawMs) >= 0 && (ts - lastDrawMs) < targetIntervalMs) {
         metrics.skippedFramesCount += 1;
         if (isDeepSleep) {
           enterIdleSleep();
@@ -3214,7 +3224,8 @@
             : (nextBurst
               ? COMPOSER_GLOW_ACTIVE_INTERVAL_MS
               : (isDeepIdle ? COMPOSER_GLOW_IDLE_INTERVAL_MS : COMPOSER_GLOW_STEADY_INTERVAL_MS)));
-        const nextDelay = (!useSteadyThrottleTimer() || nextTypingOrSend || (nextBurst && !nextThinkingQuiet))
+        const hasExplicitFastCap = resolveMotionFpsCapIntervalMs(33) < 30;
+        const nextDelay = (hasExplicitFastCap || !useSteadyThrottleTimer() || nextTypingOrSend || (nextBurst && !nextThinkingQuiet))
           ? 0
           : Math.max(COMPOSER_GLOW_MIN_FRAME_INTERVAL_MS, nextIntervalMs + 2);
         scheduleNextFrame(nextDelay);
@@ -4502,7 +4513,8 @@
         return;
       }
       const ts = Number.isFinite(nowMs) ? nowMs : (typeof performance !== 'undefined' ? performance.now() : Date.now());
-      if (lastDrawMs > 0 && (ts - lastDrawMs) >= 0 && (ts - lastDrawMs) < COMPOSER_GLOW_MIN_FRAME_INTERVAL_MS) {
+      const previewMinMs = resolveMotionFpsCapIntervalMs(COMPOSER_GLOW_MIN_FRAME_INTERVAL_MS);
+      if (previewMinMs > 0 && lastDrawMs > 0 && (ts - lastDrawMs) >= 0 && (ts - lastDrawMs) < previewMinMs) {
         if (needsTick()) scheduleNext();
         return;
       }
@@ -4829,6 +4841,7 @@
     buildConicFallbackGradientCss,
     shouldTriggerKeyboardSend,
     resolveHostSendKeyMode,
+    resolveMotionFpsCapIntervalMs,
     discoverComposerShells,
     createComposerGlowController,
     createComposerGlowPreview

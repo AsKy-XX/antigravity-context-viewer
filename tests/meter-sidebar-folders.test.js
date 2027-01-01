@@ -888,3 +888,163 @@ test('Issue #681: sidebarFoldersEnabled default-on toggle, .bak snapshot, virtua
     tmp.cleanup();
   }
 });
+
+test('Issue #686: session-batch-manager and sidebar-folders set and preserve data-ag-sb-host-wrap/scroll when outer filter/recent slots are absent', () => {
+  const batchMod = require('../src/renderer/session-batch-manager');
+  const recentSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'renderer', 'sidebar-recent.js'), 'utf8');
+  const statusSrc = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'renderer', 'sidebar-status.js'), 'utf8');
+
+  const batchCss = batchMod.buildSessionBatchCss();
+  const foldersCss = foldersUi.buildSidebarFoldersCss();
+  assert.match(batchCss, /\[data-ag-sb-host-wrap="true"\][\s\S]*flex-direction:\s*column\s*!important/);
+  assert.match(batchCss, /\[data-ag-sb-host-scroll="true"\][\s\S]*flex:\s*1\s+1\s+0%\s*!important/);
+  assert.match(foldersCss, /\[data-ag-sb-host-wrap="true"\][\s\S]*flex-direction:\s*column\s*!important/);
+  assert.match(foldersCss, /\[data-ag-sb-host-scroll="true"\][\s\S]*flex:\s*1\s+1\s+0%\s*!important/);
+  assert.match(recentSrc, /function hasVisibleStatusFilterUi[\s\S]*ag-batch-header-bar[\s\S]*ag-sidebar-folders-section/);
+  assert.match(statusSrc, /function hasVisibleRecentSectionInParent[\s\S]*ag-batch-header-bar[\s\S]*ag-sidebar-folders-section/);
+
+  function makeMiniNode(tag, docRef) {
+    const attrs = new Map();
+    const node = {
+      nodeType: 1,
+      tagName: String(tag || 'div').toUpperCase(),
+      children: [],
+      parentElement: null,
+      hidden: false,
+      style: {},
+      classList: {
+        _set: new Set(),
+        add(...names) { names.forEach((n) => this._set.add(n)); },
+        remove(...names) { names.forEach((n) => this._set.delete(n)); },
+        toggle(n, force) {
+          const next = force === undefined ? !this._set.has(n) : Boolean(force);
+          if (next) this._set.add(n); else this._set.delete(n);
+          return next;
+        },
+        contains(n) { return this._set.has(n); }
+      },
+      get isConnected() {
+        let cur = this;
+        while (cur) {
+          if (cur === docRef.body || cur === docRef.head) return true;
+          cur = cur.parentElement;
+        }
+        return false;
+      },
+      get firstChild() { return this.children[0] || null; },
+      get nextElementSibling() {
+        if (!this.parentElement) return null;
+        const idx = this.parentElement.children.indexOf(this);
+        return idx >= 0 && idx + 1 < this.parentElement.children.length ? this.parentElement.children[idx + 1] : null;
+      },
+      setAttribute(k, v) { attrs.set(String(k), String(v)); if (k === 'id') this.id = String(v); },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      appendChild(ch) {
+        if (ch.parentElement) ch.remove();
+        ch.parentElement = this;
+        this.children.push(ch);
+        return ch;
+      },
+      insertBefore(ch, ref) {
+        if (!ref) return this.appendChild(ch);
+        if (ch.parentElement) ch.remove();
+        const idx = this.children.indexOf(ref);
+        ch.parentElement = this;
+        if (idx >= 0) this.children.splice(idx, 0, ch);
+        else this.children.push(ch);
+        return ch;
+      },
+      remove() {
+        if (!this.parentElement) return;
+        const idx = this.parentElement.children.indexOf(this);
+        if (idx >= 0) this.parentElement.children.splice(idx, 1);
+        this.parentElement = null;
+      },
+      addEventListener() {},
+      removeEventListener() {},
+      contains(target) {
+        let cur = target;
+        while (cur) {
+          if (cur === this) return true;
+          cur = cur.parentElement;
+        }
+        return false;
+      },
+      querySelectorAll(sel) {
+        const out = [];
+        const matchOne = (el, part) => {
+          const t = part.trim();
+          const mAttr = t.match(/^\[([a-zA-Z0-9_-]+)="([^"]+)"\]$/);
+          if (mAttr) return el.getAttribute(mAttr[1]) === mAttr[2];
+          if (t.startsWith('#')) return el.id === t.slice(1);
+          return el.tagName === t.toUpperCase();
+        };
+        const parts = String(sel).split(',').map((s) => s.trim()).filter(Boolean);
+        const walk = (root) => {
+          for (const ch of root.children) {
+            if (parts.some((p) => matchOne(ch, p))) out.push(ch);
+            walk(ch);
+          }
+        };
+        walk(this);
+        return out;
+      },
+      querySelector(sel) {
+        return this.querySelectorAll(sel)[0] || null;
+      }
+    };
+    return node;
+  }
+
+  const fakeDoc = {
+    createElement(tag) { return makeMiniNode(tag, fakeDoc); },
+    getElementById(id) {
+      return fakeDoc.head.querySelector(`#${id}`) || fakeDoc.body.querySelector(`#${id}`) || null;
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelectorAll(sel) { return fakeDoc.body.querySelectorAll(sel); },
+    querySelector(sel) { return fakeDoc.body.querySelector(sel); }
+  };
+  fakeDoc.head = makeMiniNode('head', fakeDoc);
+  fakeDoc.body = makeMiniNode('body', fakeDoc);
+
+  const sidebarWrap = fakeDoc.createElement('div');
+  const sidebarList = fakeDoc.createElement('div');
+  sidebarList.setAttribute('data-testid', 'conversation-list-sidebar');
+  sidebarWrap.appendChild(sidebarList);
+  fakeDoc.body.appendChild(sidebarWrap);
+
+  const anchor = foldersUi.findFoldersAnchor(fakeDoc);
+  assert.equal(anchor.sidebarList, sidebarList);
+
+  const foldersCtrl = foldersUi.createSidebarFoldersController({
+    document: fakeDoc,
+    window: { addEventListener() {}, removeEventListener() {} },
+    enabled: true,
+    invokeAction: async () => ({ ok: true, projects: [], state: {} })
+  });
+  foldersCtrl.mount();
+  assert.equal(sidebarWrap.getAttribute('data-ag-sb-host-wrap'), 'true');
+  assert.equal(sidebarList.getAttribute('data-ag-sb-host-scroll'), 'true');
+
+  const fakeBatchHeader = fakeDoc.createElement('div');
+  fakeBatchHeader.setAttribute('data-testid', 'ag-batch-header-bar');
+  sidebarWrap.insertBefore(fakeBatchHeader, sidebarList);
+
+  foldersCtrl.setEnabled(false);
+  assert.equal(
+    sidebarWrap.getAttribute('data-ag-sb-host-wrap'),
+    'true',
+    'disabling folders must keep host wrap marks while batch header bar is still visible'
+  );
+  assert.equal(sidebarList.getAttribute('data-ag-sb-host-scroll'), 'true');
+
+  fakeBatchHeader.remove();
+  foldersCtrl.setEnabled(true);
+  foldersCtrl.setEnabled(false);
+  assert.equal(sidebarWrap.getAttribute('data-ag-sb-host-wrap'), null);
+  assert.equal(sidebarList.getAttribute('data-ag-sb-host-scroll'), null);
+  foldersCtrl.dispose();
+});

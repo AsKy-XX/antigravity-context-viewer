@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "백업 번들 내용 미리보기",
   "cfgSync.previewing": "백업 파일을 검증하고 분석하는 중...",
   "cfgSync.providerAria": "기기 간 클라우드 동기화 채널 선택",
-  "cfgSync.providerFolder": "로컬 클라우드 폴더 (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "로컬 클라우드 폴더",
   "cfgSync.providerGist": "GitHub 비공개 Gist",
   "cfgSync.providerWebdav": "WebDAV 서버",
   "cfgSync.secDesc": "플러그인 설정, 외부 모델, 테마 구성을 한 번에 내보내거나 복원하고 클라우드 폴더, 비공개 GitHub Gist, WebDAV로 여러 기기 간 동기화합니다",

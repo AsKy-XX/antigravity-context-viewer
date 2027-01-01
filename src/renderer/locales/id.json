@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Pratinjau Bundel Cadangan",
   "cfgSync.previewing": "Memvalidasi dan membaca berkas cadangan...",
   "cfgSync.providerAria": "Pilih penyedia sinkronisasi lintas perangkat",
-  "cfgSync.providerFolder": "Folder Cloud Lokal (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Folder Cloud Lokal",
   "cfgSync.providerGist": "GitHub Gist Privat",
   "cfgSync.providerWebdav": "Server WebDAV",
   "cfgSync.secDesc": "Ekspor atau pulihkan pengaturan plugin, model eksternal, dan tema dalam satu klik, lalu sinkronkan antarperangkat melalui folder cloud, GitHub Gist privat, atau WebDAV",

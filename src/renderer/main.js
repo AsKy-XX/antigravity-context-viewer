@@ -46950,10 +46950,15 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   let lastProgrammaticHostPanelLang = '';
   let lastProgrammaticHostTargetLang = '';
   let lastObservedHostRawLang = '';
+  let pendingHostClientSyncLang = '';
+  let pendingHostClientSyncResetAuto = false;
   let hostNativeI18nUnsub = null;
   let subscribedHostNativeI18nCtrl = null;
 
   function findHostNativeI18nController() {
+    const findOpts = arguments.length > 0 ? arguments[0] : null;
+    const allowDisabled = Boolean(findOpts?.allowDisabled);
+    const force = Boolean(findOpts?.force);
     try {
       const rootEl = typeof document?.getElementById === 'function' ? document.getElementById('root') : null;
       if (!rootEl) {
@@ -46961,11 +46966,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         cachedHostNativeI18nRoot = null;
         return null;
       }
-      if (cachedHostNativeI18nCtrl && cachedHostNativeI18nRoot === rootEl && rootEl.isConnected !== false) {
+      if (
+        cachedHostNativeI18nCtrl
+        && cachedHostNativeI18nRoot === rootEl
+        && rootEl.isConnected !== false
+        && (allowDisabled || cachedHostNativeI18nCtrl.enabled !== false)
+      ) {
         return cachedHostNativeI18nCtrl;
       }
       const nowMs = Date.now();
-      if (nowMs < hostNativeI18nMissUntil) return null;
+      if (!force && nowMs < hostNativeI18nMissUntil) return null;
       const keys = Object.keys(rootEl);
       let containerKey = '';
       for (let i = 0; i < keys.length; i += 1) {
@@ -46989,7 +46999,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       let head = 0;
       let visitedCount = 0;
       let fallbackCtx = null;
-      while (head < queue.length && visitedCount < 300) {
+      let rawDisabledCandidate = null;
+      while (head < queue.length && visitedCount < 1200) {
         const fiber = queue[head++];
         if (!fiber || typeof fiber !== 'object' || visited.has(fiber)) continue;
         visited.add(fiber);
@@ -46998,14 +47009,21 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         if (mp && typeof mp === 'object') {
           const store = mp.i18n && typeof mp.i18n === 'object' ? mp.i18n : null;
           if (store && typeof store.setLocale === 'function' && Array.isArray(store.supportedLocales)) {
-            cachedHostNativeI18nCtrl = store;
-            cachedHostNativeI18nRoot = rootEl;
-            hostNativeI18nMissUntil = 0;
-            return store;
+            if (store.enabled !== false) {
+              cachedHostNativeI18nCtrl = store;
+              cachedHostNativeI18nRoot = rootEl;
+              hostNativeI18nMissUntil = 0;
+              return store;
+            }
+            if (!rawDisabledCandidate) rawDisabledCandidate = store;
           }
           const ctxVal = mp.value && typeof mp.value === 'object' ? mp.value : null;
-          if (!fallbackCtx && ctxVal && typeof ctxVal.setLocale === 'function' && Array.isArray(ctxVal.supportedLocales)) {
-            fallbackCtx = ctxVal;
+          if (ctxVal && typeof ctxVal.setLocale === 'function' && Array.isArray(ctxVal.supportedLocales)) {
+            if (ctxVal.enabled !== false) {
+              if (!fallbackCtx) fallbackCtx = ctxVal;
+            } else if (!rawDisabledCandidate) {
+              rawDisabledCandidate = ctxVal;
+            }
           }
         }
         if (fiber.child && !visited.has(fiber.child)) queue.push(fiber.child);
@@ -47016,6 +47034,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         cachedHostNativeI18nRoot = rootEl;
         hostNativeI18nMissUntil = 0;
         return fallbackCtx;
+      }
+      if (allowDisabled && rawDisabledCandidate) {
+        return rawDisabledCandidate;
       }
       hostNativeI18nMissUntil = nowMs + 3000;
     } catch { }
@@ -47047,12 +47068,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   function syncHostClientLanguageFromPlugin(nextLang, syncOpts = {}) {
     const isResetAuto = Boolean(syncOpts?.isResetAuto);
     const isSyncSandbox = Boolean(syncOpts?.isSyncSandbox);
-    suppressHostLangEchoUntil = Date.now() + 1500;
+    suppressHostLangEchoUntil = Date.now() + 2500;
     lastProgrammaticHostPanelLang = nextLang;
     lastProgrammaticHostTargetLang = nextLang;
+    pendingHostClientSyncLang = nextLang;
+    pendingHostClientSyncResetAuto = isResetAuto;
 
     try {
-      const hostI18n = findHostNativeI18nController();
+      const hostI18n = findHostNativeI18nController({ force: true });
       if (hostI18n && typeof hostI18n.setLocale === 'function') {
         const snap = typeof hostI18n.getLocaleSnapshot === 'function' ? hostI18n.getLocaleSnapshot() : hostI18n;
         const targetHostLoc = resolveSupportedHostLocale(nextLang, hostI18n.supportedLocales, isResetAuto);
@@ -47065,6 +47088,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           lastObservedHostRawLang = isResetAuto ? curLoc : targetHostLoc;
           hostI18n.setLocale(targetHostLoc);
         }
+        pendingHostClientSyncLang = '';
+        pendingHostClientSyncResetAuto = false;
       }
     } catch { }
 
@@ -47139,8 +47164,15 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
 
   function subscribeHostNativeI18nChanges() {
     if (state.disposed) return false;
-    const hostI18n = findHostNativeI18nController();
+    const hostI18n = findHostNativeI18nController({ allowDisabled: true });
     if (!hostI18n || typeof hostI18n.subscribe !== 'function') return false;
+    if (hostI18n.enabled !== false && pendingHostClientSyncLang) {
+      try {
+        syncHostClientLanguageFromPlugin(pendingHostClientSyncLang, {
+          isResetAuto: pendingHostClientSyncResetAuto
+        });
+      } catch { }
+    }
     if (subscribedHostNativeI18nCtrl === hostI18n && typeof hostNativeI18nUnsub === 'function') {
       return true;
     }
@@ -47151,12 +47183,21 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     subscribedHostNativeI18nCtrl = hostI18n;
     try {
       const initSnap = typeof hostI18n.getLocaleSnapshot === 'function' ? hostI18n.getLocaleSnapshot() : hostI18n;
+      const initEnabled = initSnap?.enabled !== false && hostI18n.enabled !== false;
       const initLoc = String(initSnap?.locale || hostI18n.locale || '').trim();
-      if (initLoc && !lastObservedHostRawLang) lastObservedHostRawLang = initLoc;
+      if (initEnabled && initLoc && !lastObservedHostRawLang) lastObservedHostRawLang = initLoc;
       const unsub = hostI18n.subscribe(() => {
         if (state.disposed) return;
         try {
           const snap = typeof hostI18n.getLocaleSnapshot === 'function' ? hostI18n.getLocaleSnapshot() : hostI18n;
+          const isEnabled = snap?.enabled !== false && hostI18n.enabled !== false;
+          if (!isEnabled) return;
+          if (pendingHostClientSyncLang) {
+            syncHostClientLanguageFromPlugin(pendingHostClientSyncLang, {
+              isResetAuto: pendingHostClientSyncResetAuto
+            });
+            return;
+          }
           const nextLoc = String(snap?.locale || hostI18n.locale || '').trim();
           if (nextLoc) handleObservedHostLanguageChange(nextLoc, { fromNativeHostI18n: true });
         } catch { }
@@ -53617,6 +53658,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_mtb_status_pin_mode', savedPinMode); } catch { }
           topbarMorphToolbarCtrl?.setStatusPinMode?.(savedPinMode, { persist: false, emit: false });
         }
+        const savedWindowTone = settingsRes.windowSurfaceTone || settingsRes.uiPreferences?.windowSurfaceTone;
+        if (['lighter', 'match', 'darker'].includes(savedWindowTone) && typeof setWindowSurfaceTone === 'function') {
+          setWindowSurfaceTone(savedWindowTone, { persist: false });
+        }
         const savedCliColorMode = settingsRes.cliIconColorMode || settingsRes.uiPreferences?.cliIconColorMode;
         if (['accent', 'mono', 'custom'].includes(savedCliColorMode)) {
           cliIconColorMode = savedCliColorMode;
@@ -53774,13 +53819,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           : (savedLang ? normalizePanelLanguage(savedLang) : null);
         if (normSavedLang) {
           if (normSavedLang !== currentPanelLanguage) {
-            await applyPanelLanguage(normSavedLang, { persist: false, syncLocal: true, shouldAbort: isRestoreStaleOrDisposed });
+            await applyPanelLanguage(normSavedLang, { persist: false, syncLocal: true, syncHostClient: true, shouldAbort: isRestoreStaleOrDisposed });
             const staleAfterLang = abortIfStaleAfterAwait();
             if (staleAfterLang) return staleAfterLang;
             hasExplicitPanelLanguage = true;
           } else {
             hasExplicitPanelLanguage = true;
             syncPersistedPanelLanguageSnapshot(normSavedLang);
+            try { syncHostClientLanguageFromPlugin(normSavedLang, { isSyncSandbox: true }); } catch { }
           }
         } else {
           let localExplicitFlag = null;
@@ -53820,13 +53866,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             if (normLocalLang) {
               if (normLocalLang !== currentPanelLanguage) {
                 try {
-                  await applyPanelLanguage(normLocalLang, { persist: false, syncLocal: false, shouldAbort: isRestoreStaleOrDisposed });
+                  await applyPanelLanguage(normLocalLang, { persist: false, syncLocal: false, syncHostClient: true, shouldAbort: isRestoreStaleOrDisposed });
                 } catch { }
                 const staleAfterLocalLang = abortIfStaleAfterAwait();
                 if (staleAfterLocalLang) return staleAfterLocalLang;
                 hasExplicitPanelLanguage = true;
               } else {
                 hasExplicitPanelLanguage = true;
+                try { syncHostClientLanguageFromPlugin(normLocalLang, { isSyncSandbox: true }); } catch { }
               }
             } else {
               const clientLang = resolveHostClientLanguageSignal();
@@ -54420,10 +54467,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           hasExplicitPanelLanguage = true;
           if (normLocalLang !== currentPanelLanguage) {
             try {
-              await applyPanelLanguage(normLocalLang, { persist: false, syncLocal: false, shouldAbort: isRestoreStaleOrDisposed });
+              await applyPanelLanguage(normLocalLang, { persist: false, syncLocal: false, syncHostClient: true, shouldAbort: isRestoreStaleOrDisposed });
             } catch { }
             const staleAfterFallbackLang = abortIfStaleAfterAwait();
             if (staleAfterFallbackLang) return staleAfterFallbackLang;
+          } else {
+            try { syncHostClientLanguageFromPlugin(normLocalLang, { isSyncSandbox: true }); } catch { }
           }
         } else {
           const clientLang = resolveHostClientLanguageSignal();
@@ -58854,8 +58903,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       window: typeof window !== 'undefined' ? window : null,
       enabled: composerDraftPersistenceEnabled,
       policy: composerDraftPolicy,
-      fileAction: request => typeof window?.contextMeterAPI?.composerDrafts === 'function'
-        ? window.contextMeterAPI.composerDrafts(request) : Promise.resolve({ ok: false }),
+      fileAction: request => invokeComposerDraftsBridge(request),
       enableScopePoll: false,
       lang: currentPanelLanguage || 'zh-CN',
       getLang: () => currentPanelLanguage || 'zh-CN',
@@ -62523,6 +62571,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             activeTheme: host.getAttribute?.('data-theme') === 'dark' ? 'dark' : 'light',
             litePerformanceMode: Boolean(litePerformanceMode),
             composerGlowEnabled: Boolean(composerGlowConfig?.enabled),
+            windowSurfaceTone: typeof getWindowSurfaceTone === 'function' ? getWindowSurfaceTone() : 'lighter',
             cliIconColorMode,
             topbarMode,
             mainCapsuleEnabled: Boolean(mainCapsuleEnabled),
@@ -62809,6 +62858,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             draftFolderState,
             draftPolicyState,
             draftPickerAvailable: Boolean(COMPOSER_DRAFTS_MOD && typeof window?.contextMeterAPI?.composerDrafts === 'function'),
+            draftAttachmentsAvailable: Boolean(
+              COMPOSER_DRAFTS_MOD
+              && (
+                typeof window?.contextMeterAPI?.composerDrafts === 'function'
+                || (typeof hasLiveHttpBridge === 'function' && hasLiveHttpBridge() && hasLiveRouteCapability('/composer-drafts'))
+              )
+            ),
             hostInstallBusy: Boolean(isHostInstallPathBusy),
             hostInstallBadgeText: (() => {
               const st = currentHostInstallPathState;
@@ -63821,6 +63877,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         }
         if (key === 'questionNavCapsuleTone') {
           setQuestionNavCapsuleAppearance({ tone: value }, { persist: true, syncUi: false, source: 'host-settings' });
+          return;
+        }
+        if (key === 'windowSurfaceTone') {
+          if (typeof setWindowSurfaceTone === 'function') setWindowSurfaceTone(value, { persist: true });
+          syncHostSettingsUi();
           return;
         }
         if (key === 'cliIconColorMode') { setCliIconColorMode(value, { persist: true }); syncHostSettingsUi(); return; }
@@ -91441,11 +91502,18 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           const rawAttrLang = String(
             (typeof docRootEl.getAttribute === 'function' ? docRootEl.getAttribute('lang') : '') || docRootEl.lang || ''
           ).trim();
-          const hasNativeStore = Boolean(subscribedHostNativeI18nCtrl || findHostNativeI18nController());
-          if (hasNativeStore && rawAttrLang) {
-            handleObservedHostLanguageChange(rawAttrLang, { fromNativeHostI18n: true });
+          const activeNativeStore = findHostNativeI18nController({ allowDisabled: false });
+          if (activeNativeStore && rawAttrLang && !pendingHostClientSyncLang) {
+            const activeSnap = typeof activeNativeStore.getLocaleSnapshot === 'function'
+              ? activeNativeStore.getLocaleSnapshot()
+              : activeNativeStore;
+            const activeLoc = String(activeSnap?.locale || activeNativeStore.locale || '').trim();
+            if (!activeLoc || activeLoc === rawAttrLang) {
+              handleObservedHostLanguageChange(rawAttrLang, { fromNativeHostI18n: true });
+            }
             return;
           }
+          if (pendingHostClientSyncLang) return;
           if (hasExplicitPanelLanguage || resolveExplicitPanelLanguagePref()) return;
           const nextHostLang = normalizePanelLanguageExact(rawAttrLang)
             || resolveHostClientLanguageSignal()

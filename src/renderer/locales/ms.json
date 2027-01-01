@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Segerak Awan Merentas Peranti",
   "cfgSync.blockSyncDesc": "Pilih penyedia segerak untuk menolak atau menarik tetapan dengan selamat merentas komputer",
   "cfgSync.providerAria": "Pilih penyedia segerak merentas peranti",
-  "cfgSync.providerFolder": "Folder Awan (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Folder Awan",
   "cfgSync.providerGist": "GitHub Gist Peribadi",
   "cfgSync.providerWebdav": "Pelayan WebDAV",
   "cfgSync.folderPathLabel": "Laluan Folder Segerak",

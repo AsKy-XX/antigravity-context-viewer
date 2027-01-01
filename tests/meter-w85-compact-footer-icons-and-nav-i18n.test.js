@@ -1349,10 +1349,16 @@ test(
         return { locale: this.locale, preference: this.preference, enabled: this.enabled };
       },
       setLocale(next) {
+        if (!this.enabled) return;
         hostSetLocaleCalls.push(next);
         this.preference = next;
         this.locale = next === 'auto' ? 'en' : next;
         document.documentElement.setAttribute('lang', this.locale);
+        for (const fn of Array.from(hostListeners)) {
+          try { fn(); } catch {}
+        }
+      },
+      notify() {
         for (const fn of Array.from(hostListeners)) {
           try { fn(); } catch {}
         }
@@ -1493,7 +1499,25 @@ test(
           allSetCalls: window.__W85_HOST_SET_CALLS__.slice()
         };
 
-        return { afterEn, afterJa, afterAr, afterHostKo };
+        window.__W85_HOST_I18N__.enabled = false;
+        window.__W85_HOST_I18N__.locale = 'en';
+        await window.__AGContextMeter.setPanelLanguage('zh-CN', { persist: true });
+        document.documentElement.setAttribute('lang', 'en');
+        window.__W85_HOST_I18N__.notify();
+        await new Promise((r) => setTimeout(r, 80));
+        const duringDisabledMendel = {
+          pluginLang: window.__AGContextMeter.getPanelLanguage(),
+          hostLocale: window.__W85_HOST_I18N__.locale
+        };
+        window.__W85_HOST_I18N__.enabled = true;
+        window.__W85_HOST_I18N__.notify();
+        await new Promise((r) => setTimeout(r, 80));
+        const afterMendelEnabled = {
+          pluginLang: window.__AGContextMeter.getPanelLanguage(),
+          hostLocale: window.__W85_HOST_I18N__.locale
+        };
+
+        return { afterEn, afterJa, afterAr, afterHostKo, duringDisabledMendel, afterMendelEnabled };
       })()`);
 
       assert.equal(res.afterEn.pluginLang, 'en');
@@ -1524,6 +1548,18 @@ test(
         res.afterHostKo.setCallsDelta,
         1,
         'Reverse host -> plugin sync must not echo back into hostI18n.setLocale'
+      );
+      assert.equal(
+        res.duringDisabledMendel.pluginLang,
+        'zh-CN',
+        'Disabled Mendel host i18n store must never overwrite explicit plugin zh-CN back to en'
+      );
+      assert.equal(res.duringDisabledMendel.hostLocale, 'en');
+      assert.equal(res.afterMendelEnabled.pluginLang, 'zh-CN');
+      assert.equal(
+        res.afterMendelEnabled.hostLocale,
+        'zh-CN',
+        'Deferred pending host client sync must apply zh-CN immediately once Mendel enables host i18n'
       );
     });
   }

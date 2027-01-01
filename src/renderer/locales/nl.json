@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Voorbeeld van back-uppakket",
   "cfgSync.previewing": "Back-upbestand valideren en analyseren...",
   "cfgSync.providerAria": "Synchronisatieprovider kiezen",
-  "cfgSync.providerFolder": "Lokale cloudmap (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Lokale cloudmap",
   "cfgSync.providerGist": "Privé GitHub Gist",
   "cfgSync.providerWebdav": "WebDAV-server",
   "cfgSync.secDesc": "Exporteer of herstel plug-ininstellingen, externe modellen en thema's met één klik en synchroniseer tussen apparaten via cloudmap, privé GitHub Gist of WebDAV",

@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Forhåndsvisning av sikkerhetskopi",
   "cfgSync.previewing": "Validerer og leser sikkerhetskopifilen...",
   "cfgSync.providerAria": "Velg leverandør for skysynkronisering",
-  "cfgSync.providerFolder": "Lokal skymappe (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Lokal skymappe",
   "cfgSync.providerGist": "Privat GitHub Gist",
   "cfgSync.providerWebdav": "WebDAV-server",
   "cfgSync.secDesc": "Eksporter eller gjenopprett utvidelsesinnstillinger, eksterne modeller og temaer med ett klikk, og synkroniser mellom enheter via skymappe, privat GitHub Gist eller WebDAV",

@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Laitteiden välinen pilvisynkronointi",
   "cfgSync.blockSyncDesc": "Valitse synkronointipalvelu lähettääksesi tai hakeaksesi asetukset turvallisesti tietokoneiden välillä",
   "cfgSync.providerAria": "Valitse laitteiden välisen synkronoinnin palveluntarjoaja",
-  "cfgSync.providerFolder": "Pilvikansio (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Pilvikansio",
   "cfgSync.providerGist": "GitHub Private Gist",
   "cfgSync.providerWebdav": "WebDAV-palvelin",
   "cfgSync.folderPathLabel": "Synkronointikansion polku",

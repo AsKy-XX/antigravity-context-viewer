@@ -182,7 +182,7 @@ function readHostReactI18nLocale(doc) {
     const visited = new Set();
     let head = 0;
     let visitedCount = 0;
-    while (head < queue.length && visitedCount < 250) {
+    while (head < queue.length && visitedCount < 1200) {
       const fiber = queue[head++];
       if (!fiber || typeof fiber !== 'object' || visited.has(fiber)) continue;
       visited.add(fiber);
@@ -7639,7 +7639,7 @@ const PANEL_I18N = {
   "cfgSync.blockSyncTitle": { 'zh-CN': "跨设备云同步", 'zh-TW': "跨裝置雲端同步", en: "Cross-Device Cloud Sync" },
   "cfgSync.blockSyncDesc": { 'zh-CN': "选择同步渠道，在多台电脑之间安全推送或拉取配置", 'zh-TW': "選擇同步管道，在多台電腦之間安全推送或拉取設定", en: "Choose a sync provider to securely push or pull settings across computers" },
   "cfgSync.providerAria": { 'zh-CN': "选择跨设备云同步渠道", 'zh-TW': "選擇跨裝置雲端同步管道", en: "Choose cross-device sync provider" },
-  "cfgSync.providerFolder": { 'zh-CN': "本地云盘目录 (iCloud/OneDrive/NAS)", 'zh-TW': "本機雲端硬碟目錄 (iCloud/OneDrive/NAS)", en: "Cloud Folder (iCloud/OneDrive/NAS)" },
+  "cfgSync.providerFolder": { 'zh-CN': "本地云盘目录", 'zh-TW': "本機雲端硬碟目錄", en: "Cloud Folder" },
   "cfgSync.providerGist": { 'zh-CN': "GitHub 私有 Gist", 'zh-TW': "GitHub 私人 Gist", en: "GitHub Private Gist" },
   "cfgSync.providerWebdav": { 'zh-CN': "WebDAV 服务器", 'zh-TW': "WebDAV 伺服器", en: "WebDAV Server" },
   "cfgSync.folderPathLabel": { 'zh-CN': "云盘同步目录路径", 'zh-TW': "雲端硬碟同步目錄路徑", en: "Sync Folder Path" },

@@ -402,27 +402,30 @@ test('Issue #350: chat canvas wins over a theme and clearing both leaves no stal
   const end = source.indexOf('\n  };', start);
   sb.setStylePropIfChanged = (node, key, next) => node.style.setProperty(key, next);
   sb.removeAttrIfPresent = (node, key) => node.removeAttribute(key);
+  sb.__agIsViewSwitchQuiet = () => false;
   const sync = vm.runInContext(source.slice(start, end + 5) + '\n syncHostChatCanvasBg', sb);
   sb.applyHostThemeConfigSnapshot(nord);
   assert.equal(sync(), '#2e3440');
   sb.document.querySelector = query => query === 'main' ? sb.document.body : null;
   sb.document.body.style.setProperty('background-color', '#002b36');
-  now += 319;
-  assert.equal(sync(), '#2e3440', 'unchanged theme reuses the cached sample during the 320 ms window');
+  now += 2999;
+  assert.equal(sync(), '#2e3440', 'unchanged theme reuses the cached sample during the 3000 ms window');
+  sb.applyHostThemeConfigSnapshot({ ok: true, seedsDark: {} });
   now += 1;
   assert.equal(sync(), '#002b36');
   assert.equal(hostStyle.get('--ag-host-chat-bg'), '#002b36');
   assert.equal(rootStyle.get('--ag-host-chat-bg'), '#002b36');
   sb.document.body.style.removeProperty('background-color');
   sb.applyHostThemeConfigSnapshot({ ok: true, seedsDark: {} });
+  now += 3000;
   sync();
   assert.ok(!hostStyle.get('--ag-host-chat-bg'));
   assert.ok(!rootStyle.get('--ag-host-chat-bg'));
   sb.document.body.style.setProperty('background-color', '#ffffff');
-  now += 320;
+  now += 3000;
   assert.equal(sync(), '', 'a light canvas must not override a forced dark palette');
   sb.syncHostThemeSurfaceCssVars(true);
-  assert.equal(sync(), '#ffffff');
+  assert.equal(sync(), '#f5f5f5');
 });
 
 test('Issue #350: already-mounted settings clear same-tone manual colors even if the accent stays unchanged', async () => {
@@ -1181,4 +1184,28 @@ test('Issue #350 follow-up: model-speed-compare, heatmap and usage-billing consu
   assert.match(ubSrc, /--hover:rgba\(255,255,255,\.06\)/);
   assert.match(ubSrc, /\.ub \.dd-opt:hover\s*\{background:var\(--menu-hover\)\}/);
   assert.match(ubSrc, /\.ub \.dd-opt:focus-visible\s*\{outline:none;background:var\(--menu-hover\)\}/);
+});
+
+test('Window surface tone setting aligns all plugin dialogs & popovers to client background (#212121 lighter, #181818 match, #121212 darker)', async () => {
+  const { sb, hostStyle, rootStyle, setHostThemeResponse } = loadColorsHelpers();
+  rootStyle.set('--background', '#181818');
+  rootStyle.set('--foreground', '#ffffff');
+  rootStyle.set('--card', '#262626');
+  setHostThemeResponse({ ok: true, mode: 'dark', seedsDark: { background: '#181818', foreground: '#ffffff' } });
+  await sb.refreshHostAccentFromConfigBridge();
+  sb.syncHostThemeSurfaceCssVars(false);
+  assert.equal(sb.getWindowSurfaceTone(), 'lighter');
+  assert.equal(hostStyle.get('--ag-panel-popover-bg'), '#212121');
+  assert.equal(hostStyle.get('--ag-panel-row-bg'), '#262626');
+
+  sb.setWindowSurfaceTone('match');
+  assert.equal(sb.getWindowSurfaceTone(), 'match');
+  assert.equal(hostStyle.get('--ag-panel-popover-bg'), '#181818');
+
+  sb.setWindowSurfaceTone('darker');
+  assert.equal(sb.getWindowSurfaceTone(), 'darker');
+  assert.equal(hostStyle.get('--ag-panel-popover-bg'), '#121212');
+
+  sb.setWindowSurfaceTone('lighter');
+  assert.equal(hostStyle.get('--ag-panel-popover-bg'), '#212121');
 });

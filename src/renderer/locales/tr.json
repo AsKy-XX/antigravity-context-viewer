@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Yedek Paketi Önizlemesi",
   "cfgSync.previewing": "Yedek dosyası doğrulanıyor ve çözümleniyor...",
   "cfgSync.providerAria": "Cihazlar arası senkronizasyon sağlayıcısı seç",
-  "cfgSync.providerFolder": "Yerel Bulut Klasörü (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Yerel Bulut Klasörü",
   "cfgSync.providerGist": "Özel GitHub Gist",
   "cfgSync.providerWebdav": "WebDAV Sunucusu",
   "cfgSync.secDesc": "Eklenti ayarlarını, harici modelleri ve temaları tek tıkla dışa aktarın veya geri yükleyin; bulut klasörü, özel GitHub Gist veya WebDAV ile cihazlar arası senkronize edin",

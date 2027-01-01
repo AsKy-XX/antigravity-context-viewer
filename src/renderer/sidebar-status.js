@@ -2170,7 +2170,11 @@
       const scrollSlotEl = parentEl.querySelector('[data-testid="ag-sidebar-recent-scroll-slot"]');
       if (scrollSlotEl && scrollSlotEl.isConnected !== false && scrollSlotEl.hidden !== true) return true;
       const stickyEl = parentEl.querySelector('[data-testid="ag-sidebar-recent-sticky-bar"]');
-      return Boolean(stickyEl && stickyEl.isConnected !== false && stickyEl.hidden !== true);
+      if (stickyEl && stickyEl.isConnected !== false && stickyEl.hidden !== true) return true;
+      const batchBar = parentEl.querySelector('[data-testid="ag-batch-header-bar"]');
+      if (batchBar && batchBar.isConnected !== false && batchBar.hidden !== true && batchBar.style?.display !== 'none') return true;
+      const foldersSec = parentEl.querySelector('[data-testid="ag-sidebar-folders-section"]');
+      return Boolean(foldersSec && foldersSec.isConnected !== false && foldersSec.hidden !== true && foldersSec.style?.display !== 'none');
     }
 
     function clearHostOverlayLayoutMarks() {

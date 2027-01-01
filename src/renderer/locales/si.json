@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "උපාංග-හරහා වලාකුළු සමමුහුර්තය",
   "cfgSync.blockSyncDesc": "පරිගණක හරහා සැකසීම් ආරක්ෂිතව තල්ලු කිරීමට හෝ ඇදගැනීමට සමමුහුර්ත සැපයුම්කරුවෙකු තෝරන්න",
   "cfgSync.providerAria": "උපාංග-හරහා සමමුහුර්ත සැපයුම්කරු තෝරන්න",
-  "cfgSync.providerFolder": "වලාකුළු ෆෝල්ඩරය (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "වලාකුළු ෆෝල්ඩරය",
   "cfgSync.providerGist": "GitHub පෞද්ගලික Gist",
   "cfgSync.providerWebdav": "WebDAV සේවාදායකය",
   "cfgSync.folderPathLabel": "සමමුහුර්ත ෆෝල්ඩර මාර්ගය",

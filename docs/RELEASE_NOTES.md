@@ -1,36 +1,56 @@
-# v1.2.46
+# v1.2.47
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.46_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.46_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.46_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.46.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.47_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.47_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.47_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.47.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复双模共存下使用报告与分享工坊误调旧版 `app.asar` IPC 的问题**. 修复 `usage-report-studio` 未读取打包闭包与窗口实例上的活动 `HostTransport` 导致在保留旧版 `app.asar` 补丁时退回旧版 Electron IPC 生成旧版徽章报告的问题, 并为 `live-host` 与原生侧栏补齐 `1.2s` 限时与本地快照快路径回退, 确保原生插件与免改盘通道秒开最新报告.
-- **修复使用报告「自动放映」在高刷屏与平滑滚动样式下偶发停滞的问题**. 引入浮点累计滚动坐标并在自动放映期间临时切换 `scroll-behavior` 为 `auto`, 消除 240Hz 至 500Hz 高刷屏单帧亚像素位移被取整归零及 CSS 平滑滚动每帧重置速度导致的停滞; 同时消除开场盲盒翻转期 2 秒静止等待、支持在报告底部点击自动回到顶部重新放映并在系统减弱动态效果开启时保持手动点击可用, 继续优化.
+- **修复左侧栏开启批量管理或项目文件夹时会话列表底部被裁切的问题** `#686`, 感谢 `@lingweiliang2510579032`. 为批量管理顶栏与项目文件夹分区补齐宿主纵向弹性收缩属性与独立样式兜底, 并统一四个侧栏模块的释放守卫, 确保滚动条拉到底时末尾会话完整露出.
+- **修复客户端与插件语言双向联动回弹英文及免改盘草稿附件与云同步按钮溢出问题** `#161`, 感谢 `@HXHXXYXH`. 修复宿主原生多语言未就绪或禁用态时反向冲掉插件已选简中设置的问题并在宿主多语言就绪后自动补推已选语言, 打通免改盘守护模式下的草稿附件备份桥接使备份附件开关正常可用, 同时精简 32 语种云盘目录分段标签消除横向溢出.
+- **合并社区稳定性与动效修复** `#684` `#685` `#687`, 感谢 `@buyaoqifiyiyi` `@zhanghf170-dotcom` `@AsKy-XX`. 支持冷启动侧栏延迟挂载后自动静默补读当前活动账号, 保留设置页切换时活跃的 500Hz 液态玻璃分段弹簧动画, 并将步骤翻译切分兜底并发收紧至 2、Google 节点进入 429 冷却后立即停发剩余分片且附带脱敏失败诊断.
+- **使用报告工坊、欢迎页 60fps 动态背景与全局插件窗口底色升级**. 报告卡片默认采用各品阶独立精雕图标的经典浮雕风格并支持与海斗藏卡纯净双风格即时切换、同步 `16:9` 与 `4:5` 海报双画幅、新增 `1×` 至 `3×` 自动放映倍速与带顶部 Esc 提示的原生完整全屏、新增冰川瓷白浅色主题并提速报告首次冷构建. 同时消除欢迎页顶栏蓝色断层、将聚焦压暗与清空或失焦恢复重构为 60fps 双信号即时状态机, 并新增插件窗口底色层级设置一键对齐客户端背景色, 继续优化.
 </details>
 
-<details id="v1246-en">
+<details id="v1247-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.46_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.46_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.46_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.46.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.47_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.47_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.47_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.47.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fix Usage Report Studio Falling Back to Stale `app.asar` IPC in Dual-Coexist Setups**. Resolved `usage-report-studio` missing lexical and window `__AGContextMeterHostTransport` bindings when a legacy `app.asar` preload bridge was present, ensuring active Native Plugin Sidecar and Live-Host transports always serve the latest report engine, alongside a `1.2s` bounded archive lookup with fast cached snapshot fallback.
-- **Fix Usage Report Auto-Play Stalling on High-Refresh Displays & Smooth-Scroll CSS**. Added floating-point subpixel scroll accumulation and forced `scroll-behavior: auto` while cruising so 240Hz–500Hz displays never lose subpixel frame deltas to integer scroll snapping or CSS smooth-scroll velocity resets, while starting motion immediately on frame 1, auto-rewinding when clicked at the bottom, and honoring explicit user clicks under `prefers-reduced-motion`, with continued optimizations.
+- **Fix Left Sidebar Conversation List Bottom Clipping with Batch Bar or Project Folders** `#686`, thanks `@lingweiliang2510579032`. Applied host flex-column contraction attributes and standalone CSS rules in both `session-batch-manager` and `sidebar-folders`, and unified teardown guards across all four sidebar modules so bottom rows remain fully scrollable.
+- **Fix Host-Plugin Language Sync Resetting to English, Live-Host Draft Attachments & Cloud Sync Pill Overflow** `#161`, thanks `@HXHXXYXH`. Prevented uninitialized or disabled host native i18n stores from overwriting explicit plugin language selections while queuing deferred sync once host i18n activates, bridged composer draft attachment operations over `/composer-drafts` in live-host plugin mode, and shortened 32-locale Cloud Folder segmented tab labels with ellipsis protection.
+- **Merge Community Stability & Motion Fixes** `#684` `#685` `#687`, thanks `@buyaoqifiyiyi` `@zhanghf170-dotcom` `@AsKy-XX`. Added bounded delayed-mount active account retries in the sidebar widget, preserved active 500Hz Glisse segmented pill spring animations across settings re-renders, and capped step-translator split-fallback concurrency to 2 with early 429 cooldown abort and sanitized failure diagnostics.
+- **Usage Report Studio, 60fps Welcome Dynamic Background & Unified Plugin Window Surface Tones**. Defaulted report honor cards to sculpted Classic Relief with clean Haidou card switching, synced `16:9` and `4:5` poster aspect ratios, added `1×`–`3×` Auto-Play speeds, true OS fullscreen with top Esc hint, Glacier Porcelain light theme, and faster cold report builds; removed welcome header blue-tint banding, upgraded composer focus/blur dimming to an instant 60fps dual-signal state machine, and added 3-level plugin window surface tone alignment, with continued optimizations.
 </details>
+
+## v1.2.47 (2027-01-01)
+
+### 中文说明
+
+- 修复左侧栏开启批量管理或项目文件夹且未激活外层筛选与最近分区时会话列表底部被裁切的问题 `#686`, 感谢 `@lingweiliang2510579032`. 补齐宿主弹性高度收缩标记、独立样式与跨模块释放守卫.
+- 修复客户端与插件语言双向联动回弹英文、免改盘草稿附件开关不可点与云同步分段按钮溢出 `#161`, 感谢 `@HXHXXYXH`. 拦截未启用原生多语言存储反向冲掉插件简中设置并在就绪后自动补推已选语言, 打通 `/composer-drafts` 免改盘附件备份桥接, 精简 32 语种云盘目录标签并加省略防溢出保护.
+- 合入侧栏底部账号卡延迟挂载自动补读 `#684` 感谢 `@buyaoqifiyiyi`, 保留设置页 500Hz 液态玻璃分段弹簧动画 `#685` 感谢 `@zhanghf170-dotcom`, 以及步骤翻译防 429 并发自爆与脱敏失败诊断 `#687` 感谢 `@AsKy-XX`.
+- 升级使用报告工坊默认经典浮雕卡片、`16:9` 与 `4:5` 双风格同步、`1×` 至 `3×` 自动放映倍速、带 Esc 提示的原生完整全屏、冰川瓷白新配色与首次构建提速, 移除欢迎页顶栏蓝色断层并升级 60fps 聚焦压暗状态机与全局插件窗口三档底色对齐, 继续优化.
+
+### English
+
+- Fix left sidebar conversation list bottom clipping when Batch Manage or Project Folders is mounted without outer status-filter or recent slots `#686`, thanks `@lingweiliang2510579032`.
+- Fix host-plugin language linkage resetting explicit Chinese back to English when host native i18n is pending or disabled, enable composer draft attachment backups over live-host `/composer-drafts`, and prevent Cloud Folder segmented pill overflow across 32 locales `#161`, thanks `@HXHXXYXH`.
+- Merge delayed-mount sidebar account loading `#684` thanks `@buyaoqifiyiyi`, active Glisse segmented spring preservation `#685` thanks `@zhanghf170-dotcom`, and step-translator 429 burst mitigation with sanitized diagnostics `#687` thanks `@AsKy-XX`.
+- Default Usage Report Studio honor cards to Classic Relief with clean Haidou switching, sync `16:9` and `4:5` posters, add `1×`–`3×` Auto-Play speeds, true fullscreen with Esc hint, Glacier Porcelain light theme, faster cold report builds, zero-band welcome headers, 60fps dual-signal composer dimming, and 3-mode plugin window surface alignment, with continued optimizations.
 
 ## v1.2.46 (2027-01-01)
 

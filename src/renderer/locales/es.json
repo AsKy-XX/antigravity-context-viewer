@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Vista previa del paquete de respaldo",
   "cfgSync.previewing": "Validando y analizando el archivo de respaldo...",
   "cfgSync.providerAria": "Seleccionar proveedor de sincronización entre dispositivos",
-  "cfgSync.providerFolder": "Carpeta en la nube (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Carpeta en la nube",
   "cfgSync.providerGist": "GitHub Gist privado",
   "cfgSync.providerWebdav": "Servidor WebDAV",
   "cfgSync.secDesc": "Exporta o restaura ajustes del complemento, modelos externos y temas en un clic, y sincroniza entre dispositivos mediante carpeta en la nube, Gist privado de GitHub o WebDAV",

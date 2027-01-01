@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Попередній перегляд резервної копії",
   "cfgSync.previewing": "Перевірка та розбір файлу резервної копії...",
   "cfgSync.providerAria": "Вибір каналу синхронізації",
-  "cfgSync.providerFolder": "Хмарна тека (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Хмарна тека",
   "cfgSync.providerGist": "Приватний GitHub Gist",
   "cfgSync.providerWebdav": "Сервер WebDAV",
   "cfgSync.secDesc": "Експортуйте або відновлюйте налаштування плагіна, зовнішні моделі й теми в один клік та синхронізуйте між пристроями через хмарну теку, приватний GitHub Gist або WebDAV",

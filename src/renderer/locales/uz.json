@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Qurilmalararo bulut sinxronlashi",
   "cfgSync.blockSyncDesc": "Kompyuterlar o‘rtasida sozlamalarni xavfsiz yuborish yoki yuklab olish uchun sinxronlash provayderini tanlang",
   "cfgSync.providerAria": "Qurilmalararo sinxronlash provayderini tanlang",
-  "cfgSync.providerFolder": "Bulut papkasi (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Bulut papkasi",
   "cfgSync.providerGist": "GitHub maxfiy Gist",
   "cfgSync.providerWebdav": "WebDAV serveri",
   "cfgSync.folderPathLabel": "Sinxronlash papkasi yo‘li",

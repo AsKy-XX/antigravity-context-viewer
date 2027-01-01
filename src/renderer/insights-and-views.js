@@ -13791,6 +13791,18 @@
         || 'Share';
       shareBtn.appendChild(shareIcon);
       shareBtn.appendChild(shareLabel);
+      shareBtn.addEventListener('pointerenter', () => {
+        const studioMod = (win && win.AGUsageReportStudio)
+          || (typeof globalThis !== 'undefined' ? globalThis.AGUsageReportStudio : null);
+        if (studioMod && typeof studioMod.prewarm === 'function') {
+          try {
+            void studioMod.prewarm({
+              accountScope: profileAccountScope,
+              sourceFilter: profileSourceFilter
+            });
+          } catch { }
+        }
+      }, { passive: true });
       shareBtn.addEventListener('click', () => {
         const studioMod = (win && win.AGUsageReportStudio)
           || (typeof globalThis !== 'undefined' ? globalThis.AGUsageReportStudio : null);

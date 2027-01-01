@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Aperçu du paquet de sauvegarde",
   "cfgSync.previewing": "Validation et analyse du fichier de sauvegarde...",
   "cfgSync.providerAria": "Choisir le fournisseur de synchronisation",
-  "cfgSync.providerFolder": "Dossier cloud local (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Dossier cloud local",
   "cfgSync.providerGist": "GitHub Gist privé",
   "cfgSync.providerWebdav": "Serveur WebDAV",
   "cfgSync.secDesc": "Exportez ou restaurez en un clic les réglages, modèles externes et thèmes, puis synchronisez entre appareils via dossier cloud, Gist GitHub privé ou WebDAV",

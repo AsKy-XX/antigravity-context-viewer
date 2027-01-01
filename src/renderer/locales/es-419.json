@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Sincronización en la nube entre dispositivos",
   "cfgSync.blockSyncDesc": "Elige un canal de sincronización para enviar o recuperar tus ajustes con seguridad entre computadoras",
   "cfgSync.providerAria": "Seleccionar proveedor de sincronización entre dispositivos",
-  "cfgSync.providerFolder": "Carpeta en la nube (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Carpeta en la nube",
   "cfgSync.providerGist": "GitHub Gist privado",
   "cfgSync.providerWebdav": "Servidor WebDAV",
   "cfgSync.folderPathLabel": "Ruta de la carpeta de sincronización",

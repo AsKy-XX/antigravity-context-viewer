@@ -15,6 +15,7 @@
   const VALID_SCOPES = Object.freeze(['canvas', 'full']);
   const VALID_SPREADS = Object.freeze(['top', 'wide']);
   const VALID_PERF_POLICIES = Object.freeze(['balanced', 'eco', 'ultra']);
+  const VALID_FPS_CAPS = Object.freeze(['30', '60', '120', 'uncapped']);
   const VALID_THINKING_MODES = Object.freeze(['first', 'every']);
   const VALID_DOT_TRIGGERS = Object.freeze(['cold_and_new', 'cold_only']);
   const VALID_THINKING_DURATION_MODES = Object.freeze(['until_thinking_end', 'until_answer_end', 'fixed_seconds']);
@@ -24,9 +25,9 @@
   const DYNAMIC_BG_TYPING_IDLE_SLEEP_MS = 12000;
   const DYNAMIC_BG_FADE_OUT_RATE = 10.0;
   const DYNAMIC_BG_FADE_DONE_EPSILON = 0.008;
-  const DYNAMIC_BG_THINKING_FRAME_INTERVAL_MS = 56;
-  const DYNAMIC_BG_ECO_THINKING_FRAME_INTERVAL_MS = 84;
-  const DYNAMIC_BG_TYPING_BURST_FRAME_INTERVAL_MS = 112;
+  const DYNAMIC_BG_THINKING_FRAME_INTERVAL_MS = 15;
+  const DYNAMIC_BG_ECO_THINKING_FRAME_INTERVAL_MS = 33;
+  const DYNAMIC_BG_TYPING_BURST_FRAME_INTERVAL_MS = 33;
   const DYNAMIC_BG_TYPING_BURST_DEBOUNCE_MS = 480;
   const DYNAMIC_BG_THINKING_ACTIVE_ATTR = 'data-ag-thinking-active';
   const DYNAMIC_BG_TYPING_BURST_ATTR = 'data-ag-typing-burst';
@@ -49,6 +50,7 @@
     dynamicBgScope: 'canvas',
     dynamicBgSpread: 'top',
     dynamicBgPerfPolicy: 'balanced',
+    dynamicBgFpsCap: '60',
     dynamicBgDotTrigger: 'cold_and_new',
     dynamicBgThinkingMode: 'first',
     dynamicBgThinkingDurationMode: 'until_thinking_end',
@@ -254,9 +256,9 @@
       en: 'Ambient glass tint'
     }),
     'dynamicBg.ambientTint.desc': Object.freeze({
-      'zh-CN': '将当前极光主色同步映射到顶栏、激活标签与输入框边缘，形成柔和环境光反射',
-      'zh-TW': '將目前極光主色同步映射到頂欄、啟用分頁與輸入框邊緣，形成柔和環境光反射',
-      en: 'Reflect the live dominant aurora hue onto headers, active tabs and composer borders'
+      'zh-CN': '将当前极光主色同步映射到激活标签与输入框边缘，避免顶栏染色断层',
+      'zh-TW': '將目前極光主色同步映射到啟用分頁與輸入框邊緣，避免頂欄染色斷層',
+      en: 'Reflect the live dominant aurora hue onto active tabs and composer borders without tinting the top bar'
     }),
     'dynamicBg.translucentBubbles.title': Object.freeze({
       'zh-CN': '用户气泡半透毛玻璃',
@@ -428,6 +430,36 @@
       'zh-TW': '\u8d85\u4f4e\u529f\u8017',
       en: 'Eco Power'
     }),
+    'dynamicBg.fpsCap.title': Object.freeze({
+      'zh-CN': '动画帧率上限',
+      'zh-TW': '動畫幀率上限',
+      en: 'Animation frame rate'
+    }),
+    'dynamicBg.fpsCap.desc': Object.freeze({
+      'zh-CN': '控制思考极光、流式光瀑与输入框流光的目标帧率，可按显卡与高刷显示器性能选择省电限帧或原生无上限',
+      'zh-TW': '控制思考極光、串流光瀑與輸入框流光的目標幀率，可依顯示卡與高刷螢幕效能選擇省電限幀或原生無上限',
+      en: 'Control target frame rate for thinking aurora, streaming optics and composer glow from power-saving 30 FPS up to uncapped native refresh'
+    }),
+    'dynamicBg.fpsCap.fps30': Object.freeze({
+      'zh-CN': '30 帧省电',
+      'zh-TW': '30 幀省電',
+      en: '30 FPS'
+    }),
+    'dynamicBg.fpsCap.fps60': Object.freeze({
+      'zh-CN': '60 帧标准',
+      'zh-TW': '60 幀標準',
+      en: '60 FPS'
+    }),
+    'dynamicBg.fpsCap.fps120': Object.freeze({
+      'zh-CN': '120 帧高刷',
+      'zh-TW': '120 幀高刷',
+      en: '120 FPS'
+    }),
+    'dynamicBg.fpsCap.uncapped': Object.freeze({
+      'zh-CN': '无上限原生',
+      'zh-TW': '無上限原生',
+      en: 'Uncapped'
+    }),
     'dynamicBg.perfPolicy.ultra': Object.freeze({
       'zh-CN': '\u539f\u751f\u9ad8\u5237',
       'zh-TW': '\u539f\u751f\u9ad8\u5237',
@@ -464,11 +496,15 @@
     if (policy === 'ultra') {
       return Math.min(rawDpr, DYNAMIC_BG_MAX_DPR);
     }
-    const hasEntranceDots = stateName === 'entrance' || (Number(curWeights?.entrance) || 0) > 0.02;
+    const hasWelcomeSurface =
+      stateName === 'entrance'
+      || stateName === 'typing'
+      || (Number(curWeights?.entrance) || 0) > 0.02
+      || (Number(curWeights?.typing) || 0) > 0.02;
     if (policy === 'eco') {
-      return hasEntranceDots ? Math.min(rawDpr, 1.0) : 0.45;
+      return hasWelcomeSurface ? Math.min(rawDpr, 1.0) : 0.45;
     }
-    if (hasEntranceDots) {
+    if (hasWelcomeSurface) {
       return Math.min(rawDpr, 1.25);
     }
     return Math.max(0.5, Math.min(rawDpr * 0.55, 0.75));
@@ -485,6 +521,21 @@
     return clamped;
   }
 
+  function resolveFrameIntervalForFpsCap(fpsCap, perfPolicy) {
+    if (fpsCap === 'uncapped') return 0;
+    if (fpsCap === '120') return 8;
+    if (fpsCap === '30') return 33;
+    if (perfPolicy === 'ultra') return 0;
+    if (perfPolicy === 'eco') return DYNAMIC_BG_ECO_THINKING_FRAME_INTERVAL_MS;
+    return DYNAMIC_BG_THINKING_FRAME_INTERVAL_MS;
+  }
+
+  function syncGlobalMotionFpsCap(fpsCap) {
+    if (rootScope && typeof rootScope === 'object' && VALID_FPS_CAPS.includes(fpsCap)) {
+      rootScope.__AG_MOTION_FPS_CAP__ = fpsCap;
+    }
+  }
+
   function normalizeDynamicBgConfig(raw) {
     const src = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
     return {
@@ -493,6 +544,7 @@
       dynamicBgScope: VALID_SCOPES.includes(src.dynamicBgScope) ? src.dynamicBgScope : DYNAMIC_BG_DEFAULTS.dynamicBgScope,
       dynamicBgSpread: VALID_SPREADS.includes(src.dynamicBgSpread) ? src.dynamicBgSpread : DYNAMIC_BG_DEFAULTS.dynamicBgSpread,
       dynamicBgPerfPolicy: VALID_PERF_POLICIES.includes(src.dynamicBgPerfPolicy) ? src.dynamicBgPerfPolicy : DYNAMIC_BG_DEFAULTS.dynamicBgPerfPolicy,
+      dynamicBgFpsCap: VALID_FPS_CAPS.includes(src.dynamicBgFpsCap) ? src.dynamicBgFpsCap : DYNAMIC_BG_DEFAULTS.dynamicBgFpsCap,
       dynamicBgDotTrigger: VALID_DOT_TRIGGERS.includes(src.dynamicBgDotTrigger) ? src.dynamicBgDotTrigger : DYNAMIC_BG_DEFAULTS.dynamicBgDotTrigger,
       dynamicBgThinkingMode: VALID_THINKING_MODES.includes(src.dynamicBgThinkingMode) ? src.dynamicBgThinkingMode : DYNAMIC_BG_DEFAULTS.dynamicBgThinkingMode,
       dynamicBgThinkingDurationMode: VALID_THINKING_DURATION_MODES.includes(src.dynamicBgThinkingDurationMode) ? src.dynamicBgThinkingDurationMode : DYNAMIC_BG_DEFAULTS.dynamicBgThinkingDurationMode,
@@ -1809,7 +1861,7 @@ html.ag-dynbg-active.ag-dynbg-thinking.ag-dynbg-light:not([data-om-fullpage-acti
   backdrop-filter: blur(12px) saturate(1.22);
   -webkit-backdrop-filter: blur(12px) saturate(1.22);
 }
-html.ag-dynbg-active:not(.ag-dynbg-ambient-tint):not(.ag-dynbg-thinking) [data-ag-dynbg-header="true"],
+html.ag-dynbg-active:not(.ag-dynbg-thinking) [data-ag-dynbg-header="true"],
 html.ag-dynbg-active.ag-dynbg-full-immersive [data-ag-dynbg-header="true"] {
   background-image: none !important;
   backdrop-filter: none !important;
@@ -1835,17 +1887,10 @@ html.ag-dynbg-active [data-ag-dynbg-chrome="topbar"] [class*="@container/titleba
   background-color: transparent !important;
   background-image: none !important;
 }
-html.ag-dynbg-active.ag-dynbg-ambient-tint:not(.ag-dynbg-full-immersive) [data-ag-dynbg-header="true"] {
-  background-color: transparent !important;
-  background-image: linear-gradient(180deg, rgba(var(--ag-aurora-rgb, 44, 107, 255), calc(var(--ag-aurora-alpha, 0) * 0.11)) 0%, rgba(20, 20, 22, 0.16) 100%) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
+html.ag-dynbg-active.ag-dynbg-ambient-tint:not(.ag-dynbg-full-immersive) [data-ag-dynbg-header="true"],
 html.ag-dynbg-active.ag-dynbg-light.ag-dynbg-ambient-tint:not(.ag-dynbg-full-immersive) [data-ag-dynbg-header="true"] {
   background-color: transparent !important;
-  background-image: linear-gradient(180deg, rgba(var(--ag-aurora-rgb, 66, 148, 255), calc(var(--ag-aurora-alpha, 0) * 0.13)) 0%, rgba(255, 255, 255, 0.30) 100%) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-image: none !important;
 }
 html.ag-dynbg-active [data-ag-dynbg-glass="title-pill"] {
   background-color: rgba(255, 255, 255, 0.06) !important;
@@ -1916,10 +1961,14 @@ html.ag-dynbg-light [data-ag-dynbg-color-logo="true"] .ag-dynbg-logo-aura {
 html.ag-dynbg-light [data-ag-dynbg-color-logo="true"] .ag-dynbg-logo-svg {
   filter: drop-shadow(0 8px 18px rgba(38, 132, 255, 0.18));
 }
+html.ag-dynbg-active [data-ag-dynbg-welcome-dim] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition: opacity 190ms cubic-bezier(0.22, 1, 0.36, 1), transform 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 html.ag-dynbg-active [data-ag-dynbg-welcome-dim="true"] {
   opacity: 0.34 !important;
   transform: scale(0.97) translateY(-4px);
-  transition: opacity 360ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-ag-dynbg-color-logo="true"] {
   position: relative;
@@ -1984,6 +2033,9 @@ html[data-ag-idle-sleep="true"] [data-ag-dynbg-color-logo="true"] .ag-dynbg-logo
   [data-ag-dynbg-color-logo="true"],
   [data-ag-dynbg-color-logo="true"] .ag-dynbg-logo-aura {
     animation: none !important;
+  }
+  html.ag-dynbg-active [data-ag-dynbg-welcome-dim] {
+    transition: none !important;
   }
 }
 html[data-ag-thinking-active="true"] [data-ag-dynbg-glass="chip"]:not([role="dialog"]):not([aria-modal="true"]),
@@ -2981,18 +3033,123 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
     return bestScore >= 25 ? best : null;
   }
 
+  const ZERO_WIDTH_AND_WS_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\s]+/g;
+  const COMPOSER_ROOT_SELECTOR = '.surface-composer, .surface-composer-card, [data-testid="composer"], [data-testid="agent-input-box"], #antigravity\\.agentSidePanelInputBox';
+  const COMPOSER_EDITOR_SELECTOR = '[contenteditable="true"], [contenteditable="plaintext-only"], [data-lexical-editor="true"], textarea';
+
+  function isPlaceholderOrHiddenEditorChild(node) {
+    if (!node || typeof node !== 'object') return false;
+    if (node.hidden === true) return true;
+    const st = node.style;
+    if (st && (st.display === 'none' || st.visibility === 'hidden')) return true;
+    if (typeof node.getAttribute === 'function') {
+      if (node.getAttribute('aria-hidden') === 'true') return true;
+      if (node.getAttribute('data-ag-dynamic-bg') === 'true') return true;
+    }
+    if (typeof node.hasAttribute === 'function') {
+      if (node.hasAttribute('data-placeholder') || node.hasAttribute('data-lexical-placeholder') || node.hasAttribute('data-empty-placeholder')) {
+        return true;
+      }
+    }
+    const cls = typeof node.className === 'string' ? node.className : '';
+    if (cls && /\b(?:lexical-placeholder|editor-placeholder|placeholder|ag-np-ghost|ag-np-inline)\b/i.test(cls)) {
+      return true;
+    }
+    return false;
+  }
+
+  function extractVisibleComposerText(ed) {
+    if (!ed || typeof ed !== 'object') return '';
+    const tag = String(ed.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA' || tag === 'INPUT') {
+      return String(ed.value || '').replace(ZERO_WIDTH_AND_WS_RE, '');
+    }
+    if (isPlaceholderOrHiddenEditorChild(ed)) return '';
+    const children = ed.childNodes;
+    if (children && typeof children.length === 'number' && children.length > 0) {
+      let acc = '';
+      const walk = (n) => {
+        if (!n) return;
+        const nt = n.nodeType;
+        if (nt === 3 || (nt === undefined && typeof n.nodeValue === 'string' && !n.tagName)) {
+          acc += String(n.nodeValue || '');
+          return;
+        }
+        const nTag = String(n.tagName || '').toUpperCase();
+        if (nTag === 'BR' || nTag === 'STYLE' || nTag === 'SCRIPT') return;
+        if (isPlaceholderOrHiddenEditorChild(n)) return;
+        const sub = n.childNodes;
+        if (sub && typeof sub.length === 'number' && sub.length > 0) {
+          for (let i = 0; i < sub.length; i += 1) walk(sub[i]);
+        } else if (typeof n.textContent === 'string' && (!Array.isArray(n.children) || n.children.length === 0)) {
+          acc += n.textContent;
+        }
+      };
+      for (let i = 0; i < children.length; i += 1) walk(children[i]);
+      return acc.replace(ZERO_WIDTH_AND_WS_RE, '');
+    }
+    if (Array.isArray(ed.children) && ed.children.length > 0) {
+      let acc = '';
+      for (let i = 0; i < ed.children.length; i += 1) {
+        const ch = ed.children[i];
+        if (!ch) continue;
+        const cTag = String(ch.tagName || '').toUpperCase();
+        if (cTag === 'BR' || isPlaceholderOrHiddenEditorChild(ch)) continue;
+        acc += extractVisibleComposerText(ch);
+      }
+      return acc.replace(ZERO_WIDTH_AND_WS_RE, '');
+    }
+    return String(ed.textContent || '').replace(ZERO_WIDTH_AND_WS_RE, '');
+  }
+
   function detectComposerInputText(doc, stageEl) {
-    const scope = stageEl || doc;
-    if (!scope || typeof scope.querySelectorAll !== 'function') return false;
-    const editors = Array.from(scope.querySelectorAll('[contenteditable="true"], textarea') || []);
-    for (const ed of editors) {
-      if (!ed || isExcludedHostNode(ed)) continue;
-      if (ed.closest?.('[role="dialog"], .settings-modal-container')) continue;
-      const raw = ed.tagName === 'TEXTAREA' || ed.tagName === 'INPUT'
-        ? String(ed.value || '')
-        : String(ed.textContent || '');
-      const cleaned = raw.replace(/\u200B/g, '').trim();
-      if (cleaned.length > 0) return true;
+    const scopes = [];
+    if (stageEl && typeof stageEl.querySelectorAll === 'function') scopes.push(stageEl);
+    if (doc && doc !== stageEl && typeof doc.querySelectorAll === 'function') scopes.push(doc);
+    const seen = new Set();
+    for (const scope of scopes) {
+      const editors = Array.from(scope.querySelectorAll(COMPOSER_EDITOR_SELECTOR) || []);
+      for (const ed of editors) {
+        if (!ed || seen.has(ed) || isExcludedHostNode(ed)) continue;
+        seen.add(ed);
+        if (ed.closest?.('[role="dialog"], .settings-modal-container, #ag-context-meter')) continue;
+        if (extractVisibleComposerText(ed).length > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function detectComposerPendingAttachments(doc, stageEl) {
+    const scopes = [];
+    if (stageEl && typeof stageEl.querySelectorAll === 'function') scopes.push(stageEl);
+    if (doc && doc !== stageEl && typeof doc.querySelectorAll === 'function') scopes.push(doc);
+    const seenRoots = new Set();
+    for (const scope of scopes) {
+      const roots = Array.from(scope.querySelectorAll(COMPOSER_ROOT_SELECTOR) || []);
+      for (const root of roots) {
+        if (!root || seenRoots.has(root) || isExcludedHostNode(root)) continue;
+        seenRoots.add(root);
+        if (root.closest?.('[role="dialog"], .settings-modal-container, #ag-context-meter')) continue;
+        if (typeof root.querySelectorAll !== 'function') continue;
+        const fileInputs = Array.from(root.querySelectorAll('input[type="file"]') || []);
+        for (const fi of fileInputs) {
+          if (fi && fi.files && fi.files.length > 0) return true;
+        }
+        const nodes = Array.from(root.querySelectorAll('img, [data-testid], [data-attachment-id], .composer-attachment, .attachment-chip') || []);
+        for (const node of nodes) {
+          if (!node || isExcludedHostNode(node) || isPlaceholderOrHiddenEditorChild(node)) continue;
+          const nTag = String(node.tagName || '').toUpperCase();
+          if (nTag === 'IMG') {
+            if (node.getAttribute?.('data-ag-dynamic-bg') === 'true') continue;
+            return true;
+          }
+          if (node.hasAttribute?.('data-attachment-id')) return true;
+          const nCls = typeof node.className === 'string' ? node.className : '';
+          if (nCls && /\b(?:composer-attachment|attachment-chip)\b/i.test(nCls)) return true;
+          const tid = String(node.getAttribute?.('data-testid') || '');
+          if (tid && /(?:attachment|file-chip|media-chip|image-preview)/i.test(tid)) return true;
+        }
+      }
     }
     return false;
   }
@@ -3149,6 +3306,7 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
     let typingIdleSettled = false;
     let lastTypingActivityMs = 0;
     let blurHiddenCheckTimer = null;
+    let wakeFirstFramePending = false;
 
     let lastAmbientUpdateMs = 0;
     let lastAmbientRgb = [-1, -1, -1];
@@ -3159,6 +3317,14 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
     let imeComposingActive = false;
     let typingBurstTimer = null;
     let typingBurstExpiresAtMs = 0;
+    let composerFocusLatched = false;
+    let pointerOutsideOverride = false;
+    let activeTypingPulse = false;
+    let activeTypingPulseTimer = null;
+    let pendingContentRecheckRaf = null;
+    let pendingContentRecheckTimer = null;
+    let welcomeComposerObserver = null;
+    let observedComposerRoot = null;
 
     let observedStageEl = null;
     let resizeObserver = null;
@@ -4880,18 +5046,29 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
     }
 
     function syncWelcomeDimEffect(stageEl) {
-      if (markedWelcomeDimEl) {
-        try { markedWelcomeDimEl.removeAttribute?.('data-ag-dynbg-welcome-dim'); } catch { }
-        markedWelcomeDimEl = null;
+      const onWelcomeView = isVisuallyActive() && (activeState === 'entrance' || activeState === 'typing') && Boolean(stageEl);
+      if (!onWelcomeView) {
+        if (markedWelcomeDimEl) {
+          removeDomAttrIfPresent(markedWelcomeDimEl, 'data-ag-dynbg-welcome-dim');
+          markedWelcomeDimEl = null;
+        }
+        return;
       }
-      if (!isVisuallyActive() || activeState !== 'typing' || !stageEl) return;
+      let heading = null;
       try {
-        const heading = stageEl.querySelector?.('h1, [data-testid="welcome-heading"], .w-center');
-        if (heading && !heading.closest?.('form, .surface-composer, [data-testid="composer"]')) {
-          heading.setAttribute?.('data-ag-dynbg-welcome-dim', 'true');
-          markedWelcomeDimEl = heading;
+        const candidate = stageEl.querySelector?.('h1, [data-testid="welcome-heading"], .w-center') || null;
+        if (candidate && !candidate.closest?.('form, .surface-composer, [data-testid="composer"]')) {
+          heading = candidate;
         }
       } catch { }
+      if (markedWelcomeDimEl && markedWelcomeDimEl !== heading) {
+        removeDomAttrIfPresent(markedWelcomeDimEl, 'data-ag-dynbg-welcome-dim');
+        markedWelcomeDimEl = null;
+      }
+      if (heading) {
+        setDomAttrIfChanged(heading, 'data-ag-dynbg-welcome-dim', activeState === 'typing' ? 'true' : 'false');
+        markedWelcomeDimEl = heading;
+      }
     }
 
     function ensureStyleOnly() {
@@ -5591,8 +5768,9 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
           }
         }
         playbackPhase = 'armed';
-        const hasTyping = detectComposerInputText(doc, stageEl);
-        if (hasTyping) {
+        const composerFocused = getComposerFocusedSignal();
+        const composerHasContent = getComposerHasContentSignal(stageEl);
+        if (composerFocused && (composerHasContent || activeTypingPulse)) {
           return { state: 'typing', pulseEntrance: false };
         }
         return { state: 'entrance', pulseEntrance: shouldStartEntrance };
@@ -5727,6 +5905,10 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       if (shouldPulseEntrance) {
         entranceStartSec = nowMsFn() * 0.001;
         entranceSettled = false;
+      } else if (nextState === 'entrance' && entranceStartSec <= 0) {
+        const settledDur = Math.max(cfg.dynamicBgDotDuration, 0.8) + DYNAMIC_BG_ENTRANCE_SETTLE_PAD_SEC + 0.5;
+        entranceStartSec = (nowMsFn() * 0.001) - settledDur;
+        entranceSettled = true;
       }
       if (nextState === 'typing') {
         lastTypingActivityMs = nowMsFn();
@@ -5734,6 +5916,7 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       } else {
         typingIdleSettled = false;
       }
+      syncWelcomeComposerObserver(nextState === 'entrance' || nextState === 'typing');
 
       resumeFastFade = Boolean((nextState === 'thinking' || nextState === 'answering') && opts.isResume);
 
@@ -5804,6 +5987,16 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       );
     }
 
+    function isWelcomeTransitioningNow() {
+      if (isThinkingThrottleActive()) return false;
+      if (activeState !== 'entrance' && activeState !== 'typing') return false;
+      return (
+        Math.abs(targets.entrance - weights.entrance) > DYNAMIC_BG_IDLE_EPSILON
+        || Math.abs(targets.typing - weights.typing) > DYNAMIC_BG_IDLE_EPSILON
+        || !isThemeMixSettled()
+      );
+    }
+
     function maybeWakeRaf() {
       if (!isVisuallyActive()) {
         stopRaf(!cfg.dynamicBgEnabled ? 'disabled' : 'view_hidden');
@@ -5851,12 +6044,18 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
         stopRaf('typing_idle');
         return;
       }
-      lastFrameMs = nowMsFn();
+      const welcomeTransitioning = isWelcomeTransitioningNow();
+      if (rafId === null) {
+        lastFrameMs = nowMsFn();
+        wakeFirstFramePending = welcomeTransitioning;
+      } else if (!welcomeTransitioning) {
+        lastFrameMs = nowMsFn();
+      }
       scheduleNextRaf();
     }
 
     function updateAmbientTintVars(nowMs, nowSec) {
-      if (typingBurstActive) return;
+      if (typingBurstActive && !isWelcomeTransitioningNow()) return;
       if (!cfg.dynamicBgAmbientTint || !doc?.documentElement?.style) return;
       if (nowMs - lastAmbientUpdateMs < DYNAMIC_BG_AMBIENT_INTERVAL_MS && lastAmbientAlpha >= 0) return;
 
@@ -5938,21 +6137,15 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
 
     function getTargetFrameIntervalMs() {
       if (isDocumentHiddenNow() || isLiteModeSuspended()) return 1000;
-      if (typingBurstActive) return DYNAMIC_BG_TYPING_BURST_FRAME_INTERVAL_MS;
-      if (activeState === 'answering') {
-        return Math.max(66, cfg.dynamicBgPerfPolicy === 'eco'
-          ? DYNAMIC_BG_ECO_THINKING_FRAME_INTERVAL_MS
-          : DYNAMIC_BG_THINKING_FRAME_INTERVAL_MS);
+      const capMs = resolveFrameIntervalForFpsCap(cfg.dynamicBgFpsCap, cfg.dynamicBgPerfPolicy);
+      if (isWelcomeTransitioningNow()) return Math.min(15, capMs);
+      if (typingBurstActive) {
+        return capMs <= 8 ? 15 : Math.max(capMs, DYNAMIC_BG_TYPING_BURST_FRAME_INTERVAL_MS);
       }
-      if (isThinkingThrottleActive()) {
-        return cfg.dynamicBgPerfPolicy === 'eco'
-          ? DYNAMIC_BG_ECO_THINKING_FRAME_INTERVAL_MS
-          : DYNAMIC_BG_THINKING_FRAME_INTERVAL_MS;
+      if (activeState === 'answering' || isThinkingThrottleActive()) {
+        return capMs;
       }
-      if (activeState === 'done' || activeState === 'welcome') {
-        return 33;
-      }
-      return 15;
+      return capMs;
     }
 
     function onAnimationFrame(nowMs) {
@@ -5988,24 +6181,33 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       }
 
       const thinkingThrottled = isThinkingThrottleActive();
+      const welcomeTransitioning = isWelcomeTransitioningNow();
+      const bypassFirstThrottle = wakeFirstFramePending;
+      wakeFirstFramePending = false;
       const minFrameIntervalMs = getTargetFrameIntervalMs();
       const frameDeltaMs = nowMs - lastFrameMs;
-      if (hasPaintedSinceMount && !canvasNeedsPaint && frameDeltaMs >= 0 && frameDeltaMs < minFrameIntervalMs) {
+      if (!bypassFirstThrottle && hasPaintedSinceMount && !canvasNeedsPaint && frameDeltaMs >= 0 && frameDeltaMs < minFrameIntervalMs) {
         throttledSkippedFrames += 1;
         scheduleNextRaf();
         return;
       }
 
-      const maxDtSec = (typingBurstActive || thinkingThrottled) ? 0.14 : 0.05;
-      const dt = Math.min(Math.max(frameDeltaMs / 1000, 0), maxDtSec);
+      const maxDtSec = 0.05;
+      const minDtSec = bypassFirstThrottle ? (1 / 240) : 0;
+      const dt = Math.min(Math.max(frameDeltaMs / 1000, minDtSec), maxDtSec);
       lastFrameMs = nowMs;
 
       const tgtTheme = isLightTheme ? 1.0 : 0.0;
       themeMix += (tgtTheme - themeMix) * (1 - Math.exp(-9.0 * dt));
       if (Math.abs(tgtTheme - themeMix) < 0.001) themeMix = tgtTheme;
 
-      const fadeOutRate = activeState === 'done' ? DYNAMIC_BG_FADE_OUT_RATE : 5.8;
-      const fadeInRate = resumeFastFade ? 14.0 : 6.2;
+      const isWelcomeLerp = !thinkingThrottled && (activeState === 'entrance' || activeState === 'typing');
+      const fadeOutRate = activeState === 'done'
+        ? DYNAMIC_BG_FADE_OUT_RATE
+        : (isWelcomeLerp ? 15.5 : 5.8);
+      const fadeInRate = resumeFastFade
+        ? 14.0
+        : (isWelcomeLerp ? 15.5 : 6.2);
       const snapEps = activeState === 'done' ? DYNAMIC_BG_FADE_DONE_EPSILON : DYNAMIC_BG_IDLE_EPSILON;
       for (const k of ['entrance', 'typing', 'thinking', 'answering']) {
         const tgt = targets[k];
@@ -6174,23 +6376,77 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       if (disposed || !isVisuallyActive() || isDocumentHiddenNow()) return;
       const target = ev?.target;
       if (target && isExcludedHostNode(target)) return;
+      if (target && isNodeInsideComposerContainer(target)) {
+        pointerOutsideOverride = false;
+        composerFocusLatched = true;
+      } else if (target && target !== doc && target !== win) {
+        composerFocusLatched = false;
+        clearActiveTypingPulse();
+      }
       const nextStage = resolveChatStageElement(doc, getMainStageEl, win);
-      if (!nextStage || nextStage === observedStageEl) return;
-      if (forcedStateForTest) {
-        captureHostBaseColor(nextStage, { allowWhileActive: true });
-        if (isCanvasRenderActive()) {
-          applyDomSurfaceMarks(nextStage);
-          ensureStageResizeObserver(nextStage);
-          syncWelcomeDimEffect(nextStage);
-          const showWelcomeLogo = cfg.dynamicBgColorLogo && (activeState === 'entrance' || activeState === 'typing');
-          if (showWelcomeLogo) {
-            syncColorLogo(nextStage, false);
+      if (nextStage && nextStage !== observedStageEl) {
+        if (forcedStateForTest) {
+          captureHostBaseColor(nextStage, { allowWhileActive: true });
+          if (isCanvasRenderActive()) {
+            applyDomSurfaceMarks(nextStage);
+            ensureStageResizeObserver(nextStage);
+            syncWelcomeDimEffect(nextStage);
+            const showWelcomeLogo = cfg.dynamicBgColorLogo && (activeState === 'entrance' || activeState === 'typing');
+            if (showWelcomeLogo) {
+              syncColorLogo(nextStage, false);
+            }
+            syncCanvasBoundsNow(true);
           }
-          syncCanvasBoundsNow(true);
+          return;
+        }
+        syncLifecycle({ forceBounds: true });
+        return;
+      }
+      if (!forcedStateForTest) {
+        syncWelcomeComposerStateNow();
+      }
+    }
+
+    function handleStageFocusOut(ev) {
+      if (disposed || !isVisuallyActive() || isDocumentHiddenNow()) return;
+      const related = ev?.relatedTarget || null;
+      if (related && isNodeInsideComposerContainer(related)) {
+        pointerOutsideOverride = false;
+        composerFocusLatched = true;
+        return;
+      }
+      composerFocusLatched = false;
+      imeComposingActive = false;
+      clearActiveTypingPulse();
+      if (!forcedStateForTest) {
+        syncWelcomeComposerStateNow({ forceUnfocused: true });
+        scheduleAsyncComposerRecheck();
+      }
+    }
+
+    function handleGlobalPointerDown(ev) {
+      if (disposed || !isVisuallyActive() || isDocumentHiddenNow()) return;
+      const target = ev?.target || null;
+      if (!target) return;
+      if (isNodeInsideComposerContainer(target)) {
+        pointerOutsideOverride = false;
+        composerFocusLatched = true;
+        if (target.closest?.('button, [role="button"]')) {
+          clearActiveTypingPulse();
+          scheduleAsyncComposerRecheck();
+        }
+        if (!forcedStateForTest) {
+          syncWelcomeComposerStateNow({ forceFocused: true });
         }
         return;
       }
-      syncLifecycle({ forceBounds: true });
+      pointerOutsideOverride = true;
+      composerFocusLatched = false;
+      imeComposingActive = false;
+      clearActiveTypingPulse();
+      if (!forcedStateForTest) {
+        syncWelcomeComposerStateNow({ forceUnfocused: true });
+      }
     }
 
     const PURE_MODIFIER_KEYS = new Set([
@@ -6218,6 +6474,206 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
         return true;
       }
       return false;
+    }
+
+    function isNodeInsideComposerContainer(target) {
+      if (!target || typeof target !== 'object') return false;
+      if (isExcludedHostNode(target)) return false;
+      if (target.closest?.('[role="dialog"], .settings-modal-container, #ag-context-meter')) return false;
+      if (isComposerTextInputTarget(target)) return true;
+      if (target.closest?.(COMPOSER_ROOT_SELECTOR)) return true;
+      return false;
+    }
+
+    function getComposerFocusedSignal(overrideOpts = null) {
+      if (overrideOpts && overrideOpts.forceUnfocused === true) return false;
+      if (overrideOpts && overrideOpts.forceFocused === true) return true;
+      if (pointerOutsideOverride) return false;
+      if (doc && 'activeElement' in doc && doc.activeElement !== undefined) {
+        const ae = doc.activeElement;
+        if (!ae || ae === doc.body || ae === doc.documentElement) {
+          return composerFocusLatched && false;
+        }
+        return isNodeInsideComposerContainer(ae);
+      }
+      return composerFocusLatched;
+    }
+
+    function getComposerHasContentSignal(stageEl) {
+      if (imeComposingActive) return true;
+      if (detectComposerInputText(doc, stageEl)) return true;
+      if (detectComposerPendingAttachments(doc, stageEl)) return true;
+      return false;
+    }
+
+    function clearActiveTypingPulse() {
+      activeTypingPulse = false;
+      if (activeTypingPulseTimer !== null) {
+        try {
+          const clrTimer = typeof win?.clearTimeout === 'function' ? win.clearTimeout.bind(win) : clearTimeout;
+          clrTimer(activeTypingPulseTimer);
+        } catch { }
+        activeTypingPulseTimer = null;
+      }
+    }
+
+    function triggerShortTypingPulse() {
+      clearActiveTypingPulse();
+      if (activeState !== 'entrance' && activeState !== 'typing') return;
+      activeTypingPulse = true;
+      const setTimer = typeof win?.setTimeout === 'function' ? win.setTimeout.bind(win) : setTimeout;
+      activeTypingPulseTimer = setTimer(() => {
+        activeTypingPulseTimer = null;
+        activeTypingPulse = false;
+        if (!disposed && !forcedStateForTest && (activeState === 'entrance' || activeState === 'typing')) {
+          syncWelcomeComposerStateNow();
+        }
+      }, 45);
+    }
+
+    function clearAsyncComposerRecheck() {
+      if (pendingContentRecheckRaf !== null) {
+        try {
+          if (typeof win?.cancelAnimationFrame === 'function') win.cancelAnimationFrame(pendingContentRecheckRaf);
+          else if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(pendingContentRecheckRaf);
+        } catch { }
+        pendingContentRecheckRaf = null;
+      }
+      if (pendingContentRecheckTimer !== null) {
+        try {
+          const clrTimer = typeof win?.clearTimeout === 'function' ? win.clearTimeout.bind(win) : clearTimeout;
+          clrTimer(pendingContentRecheckTimer);
+        } catch { }
+        pendingContentRecheckTimer = null;
+      }
+    }
+
+    function disconnectWelcomeComposerObserver() {
+      if (welcomeComposerObserver) {
+        try { welcomeComposerObserver.disconnect(); } catch { }
+        welcomeComposerObserver = null;
+      }
+      observedComposerRoot = null;
+    }
+
+    function syncWelcomeComposerObserver(shouldObserve) {
+      if (!shouldObserve || disposed || !isVisuallyActive()) {
+        disconnectWelcomeComposerObserver();
+        return;
+      }
+      const ObsCtor = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
+      if (!ObsCtor || !doc || typeof doc.querySelector !== 'function') return;
+      const stageEl = observedStageEl || resolveChatStageElement(doc, getMainStageEl, win);
+      const scope = stageEl || doc;
+      const compRoot = scope.querySelector?.(COMPOSER_ROOT_SELECTOR)
+        || scope.querySelector?.(COMPOSER_EDITOR_SELECTOR)
+        || (doc !== scope ? (doc.querySelector?.(COMPOSER_ROOT_SELECTOR) || doc.querySelector?.(COMPOSER_EDITOR_SELECTOR)) : null);
+      if (!compRoot) {
+        disconnectWelcomeComposerObserver();
+        return;
+      }
+      if (welcomeComposerObserver && observedComposerRoot === compRoot) return;
+      disconnectWelcomeComposerObserver();
+      try {
+        welcomeComposerObserver = new ObsCtor(() => {
+          if (disposed || forcedStateForTest || (activeState !== 'entrance' && activeState !== 'typing')) return;
+          syncWelcomeComposerStateNow();
+        });
+        welcomeComposerObserver.observe(compRoot, { childList: true, characterData: true, subtree: true });
+        observedComposerRoot = compRoot;
+      } catch {
+        disconnectWelcomeComposerObserver();
+      }
+    }
+
+    function syncWelcomeComposerStateNow(overrideOpts = null) {
+      if (disposed || !isVisuallyActive() || forcedStateForTest) return;
+      if (activeState !== 'entrance' && activeState !== 'typing') return;
+      const liveStage = resolveChatStageElement(doc, getMainStageEl, win);
+      const stageEl = (liveStage && liveStage.isConnected !== false) ? liveStage : observedStageEl;
+      if (stageEl && stageEl !== observedStageEl && isCanvasRenderActive()) {
+        applyDomSurfaceMarks(stageEl);
+        ensureStageResizeObserver(stageEl);
+        syncCanvasBoundsNow(true);
+        if (cfg.dynamicBgColorLogo) syncColorLogo(stageEl, false);
+      }
+      syncWelcomeComposerObserver(true);
+      const composerFocused = getComposerFocusedSignal(overrideOpts);
+      const composerHasContent = getComposerHasContentSignal(stageEl);
+      const wantTyping = Boolean(composerFocused && (composerHasContent || activeTypingPulse));
+      if (wantTyping) {
+        lastTypingActivityMs = nowMsFn();
+        const wasIdle = typingIdleSettled;
+        typingIdleSettled = false;
+        if (activeState === 'entrance') {
+          transitionState('typing', { pulseEntrance: false });
+        } else if (wasIdle) {
+          maybeWakeRaf();
+        }
+      } else if (activeState === 'typing') {
+        typingIdleSettled = false;
+        transitionState('entrance', { pulseEntrance: false, forceEntrancePulse: false });
+      }
+    }
+
+    function scheduleAsyncComposerRecheck() {
+      if (activeState !== 'entrance' && activeState !== 'typing') return;
+      const enqueueMicro = typeof queueMicrotask === 'function'
+        ? queueMicrotask
+        : (fn) => Promise.resolve().then(fn);
+      enqueueMicro(() => {
+        if (!disposed && !forcedStateForTest && (activeState === 'entrance' || activeState === 'typing')) {
+          syncWelcomeComposerStateNow();
+        }
+      });
+      if (pendingContentRecheckRaf === null) {
+        const reqFn = typeof win?.requestAnimationFrame === 'function'
+          ? win.requestAnimationFrame.bind(win)
+          : (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
+        if (reqFn) {
+          pendingContentRecheckRaf = reqFn(() => {
+            pendingContentRecheckRaf = null;
+            if (!disposed && !forcedStateForTest && (activeState === 'entrance' || activeState === 'typing')) {
+              syncWelcomeComposerStateNow();
+            }
+          });
+        }
+      }
+      if (pendingContentRecheckTimer === null) {
+        const setTimer = typeof win?.setTimeout === 'function' ? win.setTimeout.bind(win) : setTimeout;
+        pendingContentRecheckTimer = setTimer(() => {
+          pendingContentRecheckTimer = null;
+          if (!disposed && !forcedStateForTest && (activeState === 'entrance' || activeState === 'typing')) {
+            syncWelcomeComposerStateNow();
+          }
+        }, 12);
+      }
+    }
+
+    function isDeletionOrSubmitKeydown(ev) {
+      if (!ev) return false;
+      const key = String(ev.key || '');
+      const low = key.toLowerCase();
+      if (key === 'Backspace' || key === 'Delete') return true;
+      if (key === 'Enter' && !ev.shiftKey && !ev.isComposing) return true;
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+        if (low === 'x' || low === 'z' || low === 'y' || low === 'backspace' || low === 'delete') {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function isPrintableInsertKeydown(ev) {
+      if (!ev || isDeletionOrSubmitKeydown(ev)) return false;
+      if (ev.isComposing === true || ev.keyCode === 229 || ev.key === 'Process') return true;
+      const key = String(ev.key || '');
+      if (PURE_MODIFIER_KEYS.has(key)) return false;
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+        return key.toLowerCase() === 'v';
+      }
+      if (ev.altKey && !ev.ctrlKey) return false;
+      return key.length === 1;
     }
 
     function isEffectiveTypingKeydown(ev) {
@@ -6258,51 +6714,53 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       if (target && isExcludedHostNode(target)) return;
 
       const candidateTarget = target || doc?.activeElement || null;
+      const inComposerInput = Boolean(candidateTarget && isComposerTextInputTarget(candidateTarget));
       if (evType === 'keydown') {
-        if (isComposerTextInputTarget(candidateTarget) && isEffectiveTypingKeydown(ev)) {
+        if (!inComposerInput) return;
+        pointerOutsideOverride = false;
+        composerFocusLatched = true;
+        if (isEffectiveTypingKeydown(ev)) {
           activateTypingBurst();
+        }
+        if (isDeletionOrSubmitKeydown(ev)) {
+          clearActiveTypingPulse();
+          syncWelcomeComposerStateNow({ forceFocused: true });
+          scheduleAsyncComposerRecheck();
+        } else if (isPrintableInsertKeydown(ev)) {
+          triggerShortTypingPulse();
+          syncWelcomeComposerStateNow({ forceFocused: true });
+          scheduleAsyncComposerRecheck();
         }
         return;
       }
       if (evType === 'compositionstart' || evType === 'compositionupdate') {
-        if (!candidateTarget || isComposerTextInputTarget(candidateTarget)) {
+        if (!candidateTarget || inComposerInput) {
+          pointerOutsideOverride = false;
+          composerFocusLatched = true;
           imeComposingActive = true;
           activateTypingBurst();
+          syncWelcomeComposerStateNow({ forceFocused: true });
         }
-        if (evType === 'compositionstart') return;
-      } else if (evType === 'compositionend') {
-        if (!candidateTarget || isComposerTextInputTarget(candidateTarget)) {
+        return;
+      }
+      if (evType === 'compositionend') {
+        if (!candidateTarget || inComposerInput) {
           imeComposingActive = false;
+          clearActiveTypingPulse();
           activateTypingBurst();
+          syncWelcomeComposerStateNow();
+          scheduleAsyncComposerRecheck();
         }
-      } else if (evType === 'input') {
-        if (!candidateTarget || isComposerTextInputTarget(candidateTarget)) {
+        return;
+      }
+      if (evType === 'input') {
+        if (!candidateTarget || inComposerInput) {
+          pointerOutsideOverride = false;
+          composerFocusLatched = true;
+          clearActiveTypingPulse();
           activateTypingBurst();
+          syncWelcomeComposerStateNow({ forceFocused: true });
         }
-      }
-
-      if (activeState !== 'entrance' && activeState !== 'typing') return;
-      const liveStage = resolveChatStageElement(doc, getMainStageEl, win);
-      const stageEl = (liveStage && liveStage.isConnected !== false) ? liveStage : observedStageEl;
-      if (stageEl && stageEl !== observedStageEl && isCanvasRenderActive()) {
-        applyDomSurfaceMarks(stageEl);
-        ensureStageResizeObserver(stageEl);
-        syncCanvasBoundsNow(true);
-        if (cfg.dynamicBgColorLogo) syncColorLogo(stageEl, false);
-      }
-      const hasInput = detectComposerInputText(doc, stageEl);
-      if (hasInput) {
-        lastTypingActivityMs = nowMsFn();
-        const wasIdle = typingIdleSettled;
-        typingIdleSettled = false;
-        if (activeState === 'entrance') {
-          transitionState('typing');
-        } else if (wasIdle) {
-          maybeWakeRaf();
-        }
-      } else if (!hasInput && activeState === 'typing') {
-        typingIdleSettled = false;
-        transitionState('entrance', { forceEntrancePulse: false });
       }
     }
 
@@ -6312,6 +6770,8 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       listenersAttached = true;
       doc?.addEventListener?.('visibilitychange', handleVisibilityChange);
       doc?.addEventListener?.('focusin', handleStageFocusChange, true);
+      doc?.addEventListener?.('focusout', handleStageFocusOut, true);
+      doc?.addEventListener?.('pointerdown', handleGlobalPointerDown, true);
       doc?.addEventListener?.('keydown', handleComposerInputEvent, true);
       doc?.addEventListener?.('input', handleComposerInputEvent, true);
       doc?.addEventListener?.('compositionstart', handleComposerInputEvent, true);
@@ -6341,8 +6801,13 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       listenersAttached = false;
       clearBlurHiddenCheckTimer();
       clearTypingBurstState({ wakeRaf: false });
+      clearActiveTypingPulse();
+      clearAsyncComposerRecheck();
+      disconnectWelcomeComposerObserver();
       doc?.removeEventListener?.('visibilitychange', handleVisibilityChange);
       doc?.removeEventListener?.('focusin', handleStageFocusChange, true);
+      doc?.removeEventListener?.('focusout', handleStageFocusOut, true);
+      doc?.removeEventListener?.('pointerdown', handleGlobalPointerDown, true);
       doc?.removeEventListener?.('keydown', handleComposerInputEvent, true);
       doc?.removeEventListener?.('input', handleComposerInputEvent, true);
       doc?.removeEventListener?.('compositionstart', handleComposerInputEvent, true);
@@ -6494,6 +6959,7 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
     function start() {
       if (disposed || started) return;
       started = true;
+      syncGlobalMotionFpsCap(cfg.dynamicBgFpsCap);
       liteModeSuspended = Boolean(doc?.documentElement?.getAttribute?.('data-ag-lite-mode') === 'true');
       bindLiteModeListeners();
       try { isLightTheme = Boolean(getIsLightTheme()); } catch { isLightTheme = false; }
@@ -6524,6 +6990,7 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       const prevPerfPolicy = cfg.dynamicBgPerfPolicy;
 
       cfg = normalizeDynamicBgConfig(nextRaw);
+      syncGlobalMotionFpsCap(cfg.dynamicBgFpsCap);
       if (disposed || !started) return { ...cfg };
 
       if (!cfg.dynamicBgEnabled || isLiteModeSuspended()) {
@@ -6769,6 +7236,9 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
         disposed,
         rafActive: rafId !== null,
         typingBurstActive,
+        composerFocused: getComposerFocusedSignal(),
+        composerHasContent: getComposerHasContentSignal(observedStageEl),
+        activeTypingPulse,
         canvasPixelArea: canvasEl ? (canvasEl.width * canvasEl.height) : 0,
         ambientWriteCount,
         sessionStateCount: sessionStates.size,
@@ -7176,19 +7646,14 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
         stopRaf(check.reason);
         return;
       }
-      const previewThinkingThrottle = previewMode === 'thinking'
-        || previewMode === 'answering'
-        || doc?.documentElement?.getAttribute?.(DYNAMIC_BG_THINKING_ACTIVE_ATTR) === 'true';
-      const minPreviewIntervalMs = previewThinkingThrottle
-        ? (cfg.dynamicBgPerfPolicy === 'eco' ? DYNAMIC_BG_ECO_THINKING_FRAME_INTERVAL_MS : DYNAMIC_BG_THINKING_FRAME_INTERVAL_MS)
-        : 15;
+      const minPreviewIntervalMs = resolveFrameIntervalForFpsCap(cfg.dynamicBgFpsCap, cfg.dynamicBgPerfPolicy);
       const frameDeltaMs = nowMs - lastFrameMs;
-      if (frameCount > 0 && frameDeltaMs >= 0 && frameDeltaMs < minPreviewIntervalMs) {
+      if (frameCount > 0 && minPreviewIntervalMs > 0 && frameDeltaMs >= 0 && frameDeltaMs < minPreviewIntervalMs) {
         rafId = rafFn(onFrame);
         return;
       }
 
-      const dt = Math.min(Math.max(frameDeltaMs / 1000, 0), previewThinkingThrottle ? 0.12 : 0.05);
+      const dt = Math.min(Math.max(frameDeltaMs / 1000, 0), 0.05);
       lastFrameMs = nowMs;
 
       const tgtLight = resolveEffectiveLight() ? 1.0 : 0.0;
@@ -7275,6 +7740,7 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       const prevDurMode = cfg.dynamicBgThinkingDurationMode;
       const prevDurSec = cfg.dynamicBgThinkingDurationSec;
       cfg = normalizeDynamicBgConfig(nextRaw);
+      syncGlobalMotionFpsCap(cfg.dynamicBgFpsCap);
       const dotChanged = (
         cfg.dynamicBgDotPitch !== prevPitch
         || cfg.dynamicBgDotGlow !== prevGlow
@@ -7802,6 +8268,21 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
         </div>
       </div>
 
+      <div id="ag-dbg-row-fps-cap" class="ag-ns-row" data-ag-dbg-subcontrol-row="true">
+        <div class="ag-ns-row-text">
+          <div id="ag-dbg-title-dynamicBgFpsCap" class="ag-ns-row-title" data-i18n="dynamicBg.fpsCap.title">${tr('dynamicBg.fpsCap.title')}</div>
+          <div id="ag-dbg-desc-dynamicBgFpsCap" class="ag-ns-row-desc" data-i18n="dynamicBg.fpsCap.desc">${tr('dynamicBg.fpsCap.desc')}</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-seg" role="radiogroup" data-ag-dbg-seg="dynamicBgFpsCap" aria-labelledby="ag-dbg-title-dynamicBgFpsCap">
+            <button type="button" id="ag-dbg-fps-30" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="30" data-i18n="dynamicBg.fpsCap.fps30">${tr('dynamicBg.fpsCap.fps30')}</button>
+            <button type="button" id="ag-dbg-fps-60" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="60" data-i18n="dynamicBg.fpsCap.fps60">${tr('dynamicBg.fpsCap.fps60')}</button>
+            <button type="button" id="ag-dbg-fps-120" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="120" data-i18n="dynamicBg.fpsCap.fps120">${tr('dynamicBg.fpsCap.fps120')}</button>
+            <button type="button" id="ag-dbg-fps-uncapped" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="uncapped" data-i18n="dynamicBg.fpsCap.uncapped">${tr('dynamicBg.fpsCap.uncapped')}</button>
+          </div>
+        </div>
+      </div>
+
       <div id="ag-dbg-row-dot-trigger" class="ag-ns-row" data-ag-dbg-subcontrol-row="true">
         <div class="ag-ns-row-text">
           <div id="ag-dbg-title-dynamicBgDotTrigger" class="ag-ns-row-title" data-i18n="dynamicBg.dotTrigger.title">${tr('dynamicBg.dotTrigger.title')}</div>
@@ -8215,7 +8696,7 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       row.setAttribute?.('aria-disabled', disabledSubs ? 'true' : 'false');
     }
 
-    for (const segKey of ['dynamicBgScope', 'dynamicBgSpread', 'dynamicBgPerfPolicy', 'dynamicBgDotTrigger', 'dynamicBgThinkingMode', 'dynamicBgThinkingDurationMode']) {
+    for (const segKey of ['dynamicBgScope', 'dynamicBgSpread', 'dynamicBgPerfPolicy', 'dynamicBgFpsCap', 'dynamicBgDotTrigger', 'dynamicBgThinkingMode', 'dynamicBgThinkingDurationMode']) {
       const grp = sec.querySelector?.(`[data-ag-dbg-seg="${segKey}"]`);
       if (grp && grp.querySelectorAll) {
         for (const btn of grp.querySelectorAll('button[data-val]')) {
@@ -8227,12 +8708,15 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
       }
     }
 
-    const perfPolicyRow = findInRoot(root, 'ag-dbg-row-perf-policy');
-    if (perfPolicyRow && perfPolicyRow.querySelectorAll) {
-      for (const el of perfPolicyRow.querySelectorAll('[data-i18n]')) {
-        const i18nKey = el.getAttribute('data-i18n');
-        if (i18nKey) {
-          el.textContent = resolveText(i18nKey, lang, tFn);
+    syncGlobalMotionFpsCap(cfg.dynamicBgFpsCap);
+    for (const localRowId of ['ag-dbg-row-perf-policy', 'ag-dbg-row-fps-cap']) {
+      const rowNode = findInRoot(root, localRowId);
+      if (rowNode && rowNode.querySelectorAll) {
+        for (const el of rowNode.querySelectorAll('[data-i18n]')) {
+          const i18nKey = el.getAttribute('data-i18n');
+          if (i18nKey) {
+            el.textContent = resolveText(i18nKey, lang, tFn);
+          }
         }
       }
     }
@@ -8391,6 +8875,16 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
         subpage: 'appearance',
         targetId: 'ag-dbg-row-perf-policy',
         keywords: ['perf policy', 'power saving', 'eco', 'balanced', 'high refresh', 'vram', 'gpu', '\u6e32\u67d3\u80fd\u6548\u7b56\u7565', '\u5747\u8861\u7701\u7535', '\u8d85\u4f4e\u529f\u8017', '\u539f\u751f\u9ad8\u5237']
+      },
+      {
+        id: 'dynamicBg.fpsCap',
+        label: tx('dynamicBg.fpsCap.title', '动画帧率上限'),
+        description: tx('dynamicBg.fpsCap.desc', ''),
+        sectionTitle,
+        page: 'settings',
+        subpage: 'appearance',
+        targetId: 'ag-dbg-row-fps-cap',
+        keywords: ['fps', 'frame rate', '60fps', '120fps', 'uncapped', '500hz', '动画帧率上限', '思考极光帧率', '无上限', '高刷']
       },
       {
         id: 'dynamicBg.dotTrigger',
@@ -8583,6 +9077,7 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
     VALID_SCOPES,
     VALID_SPREADS,
     VALID_PERF_POLICIES,
+    VALID_FPS_CAPS,
     VALID_DOT_TRIGGERS,
     VALID_THINKING_MODES,
     VALID_THINKING_DURATION_MODES,
@@ -8591,6 +9086,7 @@ html[data-om-fullpage-active="true"] [data-ag-dynbg-chrome="topbar"] {
     FRAG_SRC,
     sampleGoogle4JS,
     resolveEffectiveDprForPolicy,
+    resolveFrameIntervalForFpsCap,
     createDynamicBgSurfaceEngine,
     createDynamicBgPreviewController,
     normalizeDynamicBgConfig,

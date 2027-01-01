@@ -539,6 +539,16 @@
 
   function buildSessionBatchCss() {
     return `
+      [data-ag-sb-host-wrap="true"] {
+        display: flex !important;
+        flex-direction: column !important;
+        position: relative !important;
+      }
+      [data-ag-sb-host-scroll="true"] {
+        flex: 1 1 0% !important;
+        height: auto !important;
+        min-height: 0 !important;
+      }
       .ag-sbm-header-bar {
         display: flex;
         flex-wrap: wrap;
@@ -1696,7 +1706,7 @@
           || ch.getAttribute?.('data-testid') === 'ag-sidebar-status-filter-results'
         )
       ));
-      return { mode: 'before', parent, beforeNode: topPluginChild || sidebarList };
+      return { mode: 'before', parent, beforeNode: topPluginChild || sidebarList, sidebarList };
     }
 
     const firstRow = doc.querySelector(ROW_SELECTOR);
@@ -2270,6 +2280,14 @@
       if (!doc) return;
       const anchor = findSidebarBatchHeaderAnchor(doc, mountTarget);
       if (!anchor || !anchor.parent) return;
+      if (anchor.sidebarList && anchor.parent === anchor.sidebarList.parentElement) {
+        if (anchor.parent.getAttribute?.('data-ag-sb-host-wrap') !== 'true') {
+          anchor.parent.setAttribute?.('data-ag-sb-host-wrap', 'true');
+        }
+        if (anchor.sidebarList.getAttribute?.('data-ag-sb-host-scroll') !== 'true') {
+          anchor.sidebarList.setAttribute?.('data-ag-sb-host-scroll', 'true');
+        }
+      }
       const copy = getCopy();
       const theme = resolveTheme();
 
@@ -4677,9 +4695,41 @@
       try { doc?.querySelector?.(RECENT_SECTION_SELECTOR)?.removeAttribute?.('data-ag-batch-mode'); } catch { }
     }
 
+    function hasActiveHostWrapSibling(parentEl) {
+      if (!parentEl || typeof parentEl.querySelector !== 'function') return false;
+      const selectors = [
+        FILTER_BAR_SELECTOR,
+        FILTER_RESULTS_SELECTOR,
+        RECENT_SECTION_SELECTOR,
+        '[data-testid="ag-sidebar-recent-scroll-slot"]',
+        '[data-testid="ag-sidebar-recent-sticky-bar"]',
+        '[data-testid="ag-batch-header-bar"]',
+        '[data-testid="ag-sidebar-folders-section"]'
+      ];
+      for (const sel of selectors) {
+        const node = parentEl.querySelector(sel);
+        if (!node || node.isConnected === false) continue;
+        if (sel === RECENT_SECTION_SELECTOR && node.getAttribute?.('data-yielded-by-filter') === 'true') return true;
+        if (node.hidden !== true && node.style?.display !== 'none') return true;
+      }
+      return false;
+    }
+
+    function releaseBatchHostWrapMarks() {
+      if (!doc || typeof doc.querySelectorAll !== 'function') return;
+      for (const wrap of Array.from(doc.querySelectorAll('[data-ag-sb-host-wrap="true"]') || [])) {
+        if (hasActiveHostWrapSibling(wrap)) continue;
+        wrap?.removeAttribute?.('data-ag-sb-host-wrap');
+        for (const sc of Array.from(wrap?.querySelectorAll?.('[data-ag-sb-host-scroll="true"]') || [])) {
+          sc?.removeAttribute?.('data-ag-sb-host-scroll');
+        }
+      }
+    }
+
     function removeHeaderBarOnly() {
       try { headerBarEl?.remove?.(); } catch { }
       headerBarEl = null;
+      releaseBatchHostWrapMarks();
       headerLeadEl = null;
       toggleBtnEl = null;
       ctrlHintEl = null;

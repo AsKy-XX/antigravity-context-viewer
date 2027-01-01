@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Podgląd pakietu kopii zapasowej",
   "cfgSync.previewing": "Sprawdzanie i analizowanie pliku kopii zapasowej...",
   "cfgSync.providerAria": "Wybierz dostawcę synchronizacji",
-  "cfgSync.providerFolder": "Lokalny folder w chmurze (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Lokalny folder w chmurze",
   "cfgSync.providerGist": "Prywatny GitHub Gist",
   "cfgSync.providerWebdav": "Serwer WebDAV",
   "cfgSync.secDesc": "Eksportuj lub przywracaj ustawienia wtyczki, zewnętrzne modele i motywy jednym kliknięciem oraz synchronizuj między urządzeniami przez folder w chmurze, prywatny GitHub Gist lub WebDAV",

@@ -315,7 +315,8 @@ test('默认关闭策略与 17 项配置边界校验及持久化往返', () => {
   assert.equal(def.dynamicBgDotPitch, 8.5);
   assert.equal(def.dynamicBgDotGlow, 1.0);
   assert.equal(def.dynamicBgDotDuration, 2.0);
-  assert.equal(Object.keys(def).length, 19);
+  assert.equal(def.dynamicBgFpsCap, '60');
+  assert.equal(Object.keys(def).length, 20);
 
   const clamped = dynamicBgMod.normalizeDynamicBgConfig({
     dynamicBgEnabled: 'yes',
@@ -755,7 +756,13 @@ test('20 语词条完整性、严格零中英文括号、设置页搜索索引�
     'dynamicBg.perfPolicy.desc',
     'dynamicBg.perfPolicy.balanced',
     'dynamicBg.perfPolicy.eco',
-    'dynamicBg.perfPolicy.ultra'
+    'dynamicBg.perfPolicy.ultra',
+    'dynamicBg.fpsCap.title',
+    'dynamicBg.fpsCap.desc',
+    'dynamicBg.fpsCap.fps30',
+    'dynamicBg.fpsCap.fps60',
+    'dynamicBg.fpsCap.fps120',
+    'dynamicBg.fpsCap.uncapped'
   ]);
   const localesDir = path.join(__dirname, '..', 'src', 'renderer', 'locales');
   const core21LangCodes = new Set(PANEL_LANGUAGES.slice(0, 21).map((l) => l.code));
@@ -774,7 +781,7 @@ test('20 语词条完整性、严格零中英文括号、设置页搜索索引�
 
   const html = dynamicBgMod.buildDynamicBgSettingsHtml();
   const entries = dynamicBgMod.buildDynamicBgSearchEntries();
-  assert.equal(entries.length, 21);
+  assert.equal(entries.length, 22);
   for (const item of entries) {
     assert.equal(item.subpage, 'appearance');
     assert.ok(html.includes(`id="${item.targetId}"`), `设置页 HTML 必须包含搜索落点 #${item.targetId}`);
@@ -1737,4 +1744,279 @@ test('v1.0.63 Fork 分支会话回归：顶部含分支来源横条时自下而�
 
   ctrl.dispose();
   assert.equal(forkBar.hasAttribute('data-ag-dynbg-header'), false, 'dispose 后 Fork 横条标记应干净清理');
+});
+
+test('ambient-tint 不再给顶栏叠加蓝色极光渐变，避免欢迎页蓝灰蓝断层', () => {
+  const env = createMockEnv({ innerWidth: 1280, innerHeight: 800 });
+  const stage = env.doc.createElement('div');
+  stage.className = 'main-stage';
+  stage.__rect = { left: 0, top: 44, width: 1280, height: 756 };
+  env.doc.body.appendChild(stage);
+
+  const ctrl = dynamicBgMod.createDynamicBgController({
+    document: env.doc,
+    window: env.win,
+    initialConfig: {
+      dynamicBgEnabled: true,
+      dynamicBgAmbientTint: true,
+      dynamicBgScope: 'canvas'
+    },
+    getIsLightTheme: () => false,
+    getMainStageEl: () => stage
+  });
+  ctrl.start();
+  ctrl.updateHostSignal({ route: 'welcome-new', phase: 'waiting', isGenerating: true, isThinking: true });
+
+  const styleEl = env.doc.getElementById(dynamicBgMod.DYNAMIC_BG_STYLE_TAG_ID);
+  assert.ok(styleEl, '应注入动态背景样式表');
+  const css = styleEl.textContent;
+
+  const darkRuleIdx = css.indexOf('html.ag-dynbg-active.ag-dynbg-ambient-tint:not(.ag-dynbg-full-immersive) [data-ag-dynbg-header="true"]');
+  assert.ok(darkRuleIdx >= 0, '应存在 ambient-tint 顶栏样式规则');
+  const ruleBlock = css.slice(darkRuleIdx, css.indexOf('}', darkRuleIdx) + 1);
+  assert.match(ruleBlock, /background-image:\s*none\s*!important;/, 'ambient-tint 顶栏必须清除渐变染色');
+  assert.doesNotMatch(ruleBlock, /linear-gradient\(/, 'ambient-tint 顶栏不得再绘制顶部蓝色线性渐变');
+  assert.doesNotMatch(ruleBlock, /--ag-aurora-rgb/, 'ambient-tint 顶栏不得再混入极光主色');
+
+  assert.match(
+    css,
+    /html\.ag-dynbg-active:not\(\.ag-dynbg-thinking\)\s*\[data-ag-dynbg-header="true"\]/,
+    '非思考态即使开启 ambient-tint 也应保持顶栏无渐变无模糊'
+  );
+  assert.match(
+    css,
+    /html\.ag-dynbg-active\.ag-dynbg-ambient-tint\s+\.surface-composer[\s\S]*?--ag-aurora-rgb/,
+    '输入框边缘仍应保留极光主色环境映射'
+  );
+
+  ctrl.dispose();
+});
+
+test('欢迎页输入聚焦变暗与清空恢复过渡跑满 60fps 丝滑插值，标题双向平滑过渡且不重复删加属性', () => {
+  const env = createMockEnv({ innerWidth: 1440, innerHeight: 900, dpr: 1.5 });
+  const stage = Object.assign(env.doc.createElement('div'), { className: 'main-stage', __rect: { left: 0, top: 44, width: 1440, height: 856 } });
+  const heading = Object.assign(env.doc.createElement('h1'), { textContent: 'nan, 您好！今天想构建什么？' });
+  const composer = Object.assign(env.doc.createElement('div'), { className: 'surface-composer' });
+  const editor = env.doc.createElement('div');
+  editor.setAttribute('contenteditable', 'true');
+  editor.setAttribute('data-lexical-editor', 'true');
+  composer.appendChild(editor);
+  stage.appendChild(heading);
+  stage.appendChild(composer);
+  env.doc.body.appendChild(stage);
+  let removeAttrCalls = 0;
+  const origRemoveAttr = heading.removeAttribute.bind(heading);
+  heading.removeAttribute = (name) => { if (name === 'data-ag-dynbg-welcome-dim') removeAttrCalls += 1; return origRemoveAttr(name); };
+  const ctrl = dynamicBgMod.createDynamicBgController({ document: env.doc, window: env.win, initialConfig: { dynamicBgEnabled: true, dynamicBgPerfPolicy: 'balanced' }, getIsLightTheme: () => false, getMainStageEl: () => stage });
+  ctrl.start();
+  for (let i = 0; i < 200 && ctrl.getMetrics().rafActive; i++) env.stepRaf(16);
+  assert.equal(ctrl.getMetrics().rafActive, false);
+  assert.equal(heading.getAttribute('data-ag-dynbg-welcome-dim'), 'false');
+  assert.match(env.doc.getElementById(dynamicBgMod.DYNAMIC_BG_STYLE_TAG_ID).textContent, /html\.ag-dynbg-active\s+\[data-ag-dynbg-welcome-dim\]\s*\{[\s\S]*?transition:\s*opacity\s+190ms[\s\S]*?transform\s+190ms/);
+  const canvas = env.doc.getElementById(dynamicBgMod.DYNAMIC_BG_CANVAS_ID);
+  const [initialBufW, initialBufH] = [canvas.width, canvas.height];
+  const emitKey = (key, nextText) => { env.doc.dispatchEvent({ type: 'keydown', key, target: editor }); editor.textContent = nextText; env.doc.dispatchEvent({ type: 'input', target: editor }); };
+  ctrl.resetMetrics();
+  emitKey('t', 't');
+  assert.equal(ctrl.getMetrics().activeState, 'typing');
+  assert.equal(ctrl.getMetrics().typingBurstActive, true);
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 15);
+  assert.equal(heading.getAttribute('data-ag-dynbg-welcome-dim'), 'true');
+  let [prevW, maxDimJump] = [0, 0];
+  for (let i = 0; i < 14; i++) {
+    if (i === 3 || i === 7) emitKey('e', `${editor.textContent}e`);
+    env.stepRaf(16);
+    const w = ctrl.getMetrics().weights.typing;
+    assert.ok(w >= prevW - 1e-6);
+    maxDimJump = Math.max(maxDimJump, w - prevW);
+    prevW = w;
+  }
+  assert.ok(ctrl.getMetrics().frameCount >= 12 && prevW >= 0.94 && maxDimJump <= 0.25);
+  assert.deepEqual([canvas.width, canvas.height, removeAttrCalls], [initialBufW, initialBufH, 0]);
+  for (let i = 0; i < 40 && (ctrl.getMetrics().weights.typing < 0.999 || ctrl.getMetrics().weights.entrance > 0.001); i++) env.stepRaf(16);
+  env.doc.dispatchEvent({ type: 'keydown', key: 's', target: editor });
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 33);
+  ctrl.resetMetrics();
+  emitKey('Backspace', '');
+  assert.deepEqual([ctrl.getMetrics().activeState, ctrl.getMetrics().typingBurstActive, ctrl.getMetrics().targetFrameIntervalMs, heading.getAttribute('data-ag-dynbg-welcome-dim'), removeAttrCalls], ['entrance', true, 15, 'false', 0]);
+  let [prevRecW, maxRecoverJump] = [0, 0];
+  for (let i = 0; i < 14; i++) { env.stepRaf(16); const w = ctrl.getMetrics().weights.entrance; assert.ok(w >= prevRecW - 1e-6); maxRecoverJump = Math.max(maxRecoverJump, w - prevRecW); prevRecW = w; }
+  assert.ok(ctrl.getMetrics().frameCount >= 12 && prevRecW >= 0.94 && maxRecoverJump <= 0.25);
+  for (let i = 0; i < 90 && ctrl.getMetrics().rafActive; i++) env.stepRaf(16);
+  assert.equal(ctrl.getMetrics().rafActive, false);
+  ctrl.resetMetrics();
+  emitKey('h', 'h');
+  env.stepRaf(2);
+  assert.equal(ctrl.getMetrics().frameCount, 1);
+  for (let i = 0; i < 239; i++) env.stepRaf(2);
+  assert.ok(ctrl.getMetrics().frameCount >= 28 && ctrl.getMetrics().frameCount <= 36);
+  ctrl.dispose();
+  assert.equal(heading.hasAttribute('data-ag-dynbg-welcome-dim'), false);
+});
+
+test('思考极光与输入框流光支持 30 / 60 / 120 / 无上限 四档动画帧率上限联动，默认至少 60fps 且兼容省电策略', () => {
+  const composerGlowMod = require('../src/renderer/composer-glow.js');
+  const env = createMockEnv({ innerWidth: 1440, innerHeight: 900, dpr: 1.5 });
+  const stage = Object.assign(env.doc.createElement('div'), { className: 'main-stage', __rect: { left: 0, top: 0, width: 1440, height: 900 } });
+  stage.setAttribute('data-testid', 'conversation-view');
+  const userRow = env.doc.createElement('div');
+  userRow.setAttribute('data-testid', 'user-message');
+  stage.appendChild(userRow);
+  env.doc.body.appendChild(stage);
+  const ctrl = dynamicBgMod.createDynamicBgController({
+    document: env.doc,
+    window: env.win,
+    initialConfig: { dynamicBgEnabled: true, dynamicBgPerfPolicy: 'balanced' },
+    getIsLightTheme: () => false,
+    getMainStageEl: () => stage
+  });
+  ctrl.start();
+  ctrl.updateHostSignal({ route: 'conv-fps', phase: 'waiting', isGenerating: true, streamingTps: 0, isEmptyWelcome: false });
+  assert.equal(ctrl.getConfig().dynamicBgFpsCap, '60');
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 15);
+  assert.equal(globalThis.__AG_MOTION_FPS_CAP__, '60');
+  assert.equal(composerGlowMod.resolveMotionFpsCapIntervalMs(33, { isIdleThinking: true }), 15);
+  ctrl.setConfig({ dynamicBgFpsCap: '120' });
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 8);
+  assert.equal(composerGlowMod.resolveMotionFpsCapIntervalMs(33, { isIdleThinking: true }), 8);
+  ctrl.setConfig({ dynamicBgFpsCap: 'uncapped' });
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 0);
+  assert.equal(composerGlowMod.resolveMotionFpsCapIntervalMs(33, { isIdleThinking: false }), 0);
+  ctrl.setConfig({ dynamicBgFpsCap: '30' });
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 33);
+  assert.equal(composerGlowMod.resolveMotionFpsCapIntervalMs(33, { isIdleThinking: false }), 33);
+  ctrl.setConfig({ dynamicBgFpsCap: '60', dynamicBgPerfPolicy: 'eco' });
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 33);
+  ctrl.setConfig({ dynamicBgFpsCap: '120', dynamicBgPerfPolicy: 'eco' });
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 8);
+  ctrl.dispose();
+  delete globalThis.__AG_MOTION_FPS_CAP__;
+});
+
+test('欢迎页聚焦与非聚焦双信号状态机 7 场景回归：空框聚焦不闪暗、删字异步清空即刻回切、带草稿点空白失焦与重聚焦、附件/IME/占位符防误判', async () => {
+  const env = createMockEnv({ innerWidth: 1440, innerHeight: 900, dpr: 1.5 });
+  env.doc.activeElement = env.doc.body;
+  const stage = Object.assign(env.doc.createElement('div'), {
+    className: 'main-stage',
+    __rect: { left: 0, top: 36, width: 1440, height: 864 }
+  });
+  const heading = Object.assign(env.doc.createElement('h1'), { textContent: 'nan，欢迎回来。您想从哪里继续？' });
+  const composer = Object.assign(env.doc.createElement('div'), { className: 'surface-composer' });
+  const editor = env.doc.createElement('div');
+  editor.setAttribute('contenteditable', 'true');
+  editor.setAttribute('data-lexical-editor', 'true');
+  const brNode = env.doc.createElement('br');
+  const phNode = env.doc.createElement('span');
+  phNode.className = 'lexical-placeholder';
+  phNode.setAttribute('aria-hidden', 'true');
+  phNode.textContent = '随时提问，@ 可提及，/ 可执行操作';
+  editor.appendChild(brNode);
+  editor.appendChild(phNode);
+  const modelBtn = env.doc.createElement('button');
+  modelBtn.textContent = 'Gemini Helium 中';
+  composer.appendChild(editor);
+  composer.appendChild(modelBtn);
+  stage.appendChild(heading);
+  stage.appendChild(composer);
+  env.doc.body.appendChild(stage);
+
+  const ctrl = dynamicBgMod.createDynamicBgController({
+    document: env.doc,
+    window: env.win,
+    initialConfig: { dynamicBgEnabled: true, dynamicBgPerfPolicy: 'balanced' },
+    getIsLightTheme: () => false,
+    getMainStageEl: () => stage
+  });
+  ctrl.start();
+  const initialEntranceTriggers = ctrl.getMetrics().entranceTriggerCount;
+  assert.equal(initialEntranceTriggers, 1);
+  for (let i = 0; i < 120 && ctrl.getMetrics().rafActive; i++) env.stepRaf(32);
+
+  env.doc.dispatchEvent({ type: 'pointerdown', target: editor });
+  env.doc.activeElement = editor;
+  env.doc.dispatchEvent({ type: 'focusin', target: editor });
+  assert.equal(ctrl.getMetrics().composerFocused, true);
+  assert.equal(ctrl.getMetrics().composerHasContent, false, '占位符与 <br> 不得被误判为有文字');
+  assert.equal(ctrl.getMetrics().activeState, 'entrance', '空框点击聚焦必须保持 entrance 高亮');
+  assert.equal(heading.getAttribute('data-ag-dynbg-welcome-dim'), 'false');
+
+  env.doc.dispatchEvent({ type: 'keydown', key: '1', target: editor });
+  assert.equal(ctrl.getMetrics().activeState, 'typing', '按下字符键应即刻切入 typing 压暗');
+  const textP = env.doc.createElement('p');
+  textP.textContent = '1';
+  editor.children.length = 0;
+  editor.appendChild(textP);
+  env.doc.dispatchEvent({ type: 'input', target: editor });
+  assert.equal(ctrl.getMetrics().composerHasContent, true);
+  assert.equal(ctrl.getMetrics().activeState, 'typing');
+  assert.equal(heading.getAttribute('data-ag-dynbg-welcome-dim'), 'true');
+
+  env.doc.dispatchEvent({ type: 'keydown', key: 'Backspace', target: editor });
+  editor.children.length = 0;
+  editor.appendChild(brNode);
+  editor.appendChild(phNode);
+  await Promise.resolve();
+  assert.equal(ctrl.getMetrics().composerFocused, true, '光标仍在输入框内');
+  assert.equal(ctrl.getMetrics().composerHasContent, false, '异步删空后 composerHasContent 必须为 false');
+  assert.equal(ctrl.getMetrics().activeState, 'entrance', '删空文字后无需失焦即刻回切 entrance 高亮');
+  assert.equal(ctrl.getMetrics().entranceTriggerCount, initialEntranceTriggers, '回切 entrance 不得重播冷启动入场脉冲');
+  assert.equal(heading.getAttribute('data-ag-dynbg-welcome-dim'), 'false');
+
+  const draftP = env.doc.createElement('p');
+  draftP.textContent = '未发送草稿';
+  editor.children.length = 0;
+  editor.appendChild(draftP);
+  env.doc.dispatchEvent({ type: 'input', target: editor });
+  assert.equal(ctrl.getMetrics().activeState, 'typing');
+  env.doc.activeElement = modelBtn;
+  env.doc.dispatchEvent({ type: 'focusout', target: editor, relatedTarget: modelBtn });
+  assert.equal(ctrl.getMetrics().activeState, 'typing', '焦点移至输入框容器内部控件时保持 typing');
+  env.doc.dispatchEvent({ type: 'pointerdown', target: stage });
+  assert.equal(ctrl.getMetrics().composerFocused, false);
+  assert.equal(ctrl.getMetrics().composerHasContent, true, '草稿文本仍在框中');
+  assert.equal(ctrl.getMetrics().activeState, 'entrance', '保留草稿点击空白背景必须零延迟回切 entrance');
+  assert.equal(heading.getAttribute('data-ag-dynbg-welcome-dim'), 'false');
+  env.doc.activeElement = env.doc.body;
+  env.doc.dispatchEvent({ type: 'focusout', target: modelBtn, relatedTarget: null });
+  assert.equal(ctrl.getMetrics().activeState, 'entrance');
+
+  env.doc.dispatchEvent({ type: 'pointerdown', target: editor });
+  env.doc.activeElement = editor;
+  env.doc.dispatchEvent({ type: 'focusin', target: editor });
+  assert.equal(ctrl.getMetrics().composerFocused, true);
+  assert.equal(ctrl.getMetrics().activeState, 'typing', '点击有草稿输入框必须立刻恢复 typing 压暗');
+  assert.equal(heading.getAttribute('data-ag-dynbg-welcome-dim'), 'true');
+
+  editor.children.length = 0;
+  editor.appendChild(brNode);
+  const attachImg = env.doc.createElement('img');
+  attachImg.setAttribute('data-testid', 'composer-attachment-thumb');
+  composer.appendChild(attachImg);
+  env.doc.dispatchEvent({ type: 'input', target: editor });
+  assert.equal(ctrl.getMetrics().composerHasContent, true, '待发图片附件必须计入 composerHasContent');
+  assert.equal(ctrl.getMetrics().activeState, 'typing');
+  composer.children.splice(composer.children.indexOf(attachImg), 1);
+  env.doc.dispatchEvent({ type: 'keydown', key: 'Backspace', target: editor });
+  await Promise.resolve();
+  assert.equal(ctrl.getMetrics().composerHasContent, false);
+  assert.equal(ctrl.getMetrics().activeState, 'entrance', '移除唯一附件后立刻回切 entrance');
+
+  env.doc.dispatchEvent({ type: 'compositionstart', target: editor });
+  assert.equal(ctrl.getMetrics().activeState, 'typing', 'IME 拼音组合期间切入 typing');
+  env.doc.dispatchEvent({ type: 'compositionend', target: editor });
+  await Promise.resolve();
+  assert.equal(ctrl.getMetrics().activeState, 'entrance', 'IME 取消且无上屏文字时立刻回切 entrance');
+
+  editor.children.length = 0;
+  editor.appendChild(draftP);
+  env.doc.dispatchEvent({ type: 'input', target: editor });
+  assert.equal(ctrl.getMetrics().activeState, 'typing');
+  env.doc.dispatchEvent({ type: 'keydown', key: 'Enter', target: editor });
+  editor.children.length = 0;
+  editor.appendChild(brNode);
+  await Promise.resolve();
+  assert.equal(ctrl.getMetrics().activeState, 'entrance', '发送消息清空输入框后立刻回切 entrance');
+  assert.equal(ctrl.getMetrics().entranceTriggerCount, initialEntranceTriggers);
+
+  ctrl.dispose();
 });

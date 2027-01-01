@@ -2924,6 +2924,30 @@ const {
     })
   });
 
+  const WINDOW_TONE_FALLBACK_I18N = Object.freeze({
+    'zh-CN': Object.freeze({
+      winToneTitle: '插件窗口底色层级',
+      winToneDesc: '统一控制分享工坊、弹窗与菜单相对客户端背景色的明暗层级，适配任意自定义主题',
+      winToneLighter: '浅一度',
+      winToneMatch: '同背景色',
+      winToneDarker: '深一度'
+    }),
+    'zh-TW': Object.freeze({
+      winToneTitle: '外掛視窗底色層級',
+      winToneDesc: '統一控制分享工坊、彈窗與選單相對用戶端背景色的明暗層級，適配任意自訂主題',
+      winToneLighter: '淺一度',
+      winToneMatch: '同背景色',
+      winToneDarker: '深一度'
+    }),
+    en: Object.freeze({
+      winToneTitle: 'Plugin window surface tone',
+      winToneDesc: 'Align all plugin dialogs, popovers and menus with your client background or step one shade lighter or darker',
+      winToneLighter: '1 Step Lighter',
+      winToneMatch: 'Match Background',
+      winToneDarker: '1 Step Darker'
+    })
+  });
+
   const LITE_MODE_FALLBACK_I18N = Object.freeze({
     'zh-CN': Object.freeze({
       liteModeTitle: '轻量省内存模式（关闭动效）',
@@ -3804,14 +3828,26 @@ const {
     };
   }
 
+  function resolveWindowToneFallbackDict(lang) {
+    var raw = String(lang || 'zh-CN').trim();
+    if (Object.hasOwn(WINDOW_TONE_FALLBACK_I18N, raw)) {
+      return WINDOW_TONE_FALLBACK_I18N[raw];
+    }
+    if (/^zh[-_](tw|hk|mo|hant)/i.test(raw)) return WINDOW_TONE_FALLBACK_I18N['zh-TW'];
+    if (/^zh/i.test(raw)) return WINDOW_TONE_FALLBACK_I18N['zh-CN'];
+    return WINDOW_TONE_FALLBACK_I18N.en;
+  }
+
   function resolveLocalExtraCopy(lang) {
+    var winTone = resolveWindowToneFallbackDict(lang);
     if (typeof globalThis !== 'undefined' && typeof globalThis.__AG_LOCALIZE_DICT__ === 'function') {
-      return globalThis.__AG_LOCALIZE_DICT__(lang, LOCAL_EXTRA_I18N, 'settingsExtra');
+      return Object.assign({}, winTone, globalThis.__AG_LOCALIZE_DICT__(lang, LOCAL_EXTRA_I18N, 'settingsExtra'));
     }
     var raw = String(lang || 'zh-CN');
-    if (raw === 'zh-TW' || /^zh[-_](tw|hk|mo|hant)/i.test(raw)) return LOCAL_EXTRA_I18N['zh-TW'];
-    if (/^en/i.test(raw)) return LOCAL_EXTRA_I18N.en;
-    return LOCAL_EXTRA_I18N['zh-CN'];
+    var base = LOCAL_EXTRA_I18N['zh-CN'];
+    if (raw === 'zh-TW' || /^zh[-_](tw|hk|mo|hant)/i.test(raw)) base = LOCAL_EXTRA_I18N['zh-TW'];
+    else if (/^en/i.test(raw)) base = LOCAL_EXTRA_I18N.en;
+    return Object.assign({}, base, winTone);
   }
 
   function resolveLiteModeFallbackDict(lang) {
@@ -8830,6 +8866,20 @@ input[type="range"].ag-cg-range:disabled,
           </div>
         </div>
       </div>` + decorateInitialStarBadgeHtml(resolveStarBadgeHelper()?.buildFounderThemeRowHtml?.() || '', 'row') + `
+
+      <div id="ag-ns-row-window-surface-tone" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-windowSurfaceTone" class="ag-ns-row-title">插件窗口底色层级</div>
+          <div id="ag-ns-desc-windowSurfaceTone" class="ag-ns-row-desc">统一控制分享工坊、弹窗与菜单相对客户端背景色的明暗层级，适配任意自定义主题</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-windowSurfaceTone" aria-describedby="ag-ns-desc-windowSurfaceTone" data-ag-ns-seg="windowSurfaceTone">
+            <button type="button" id="ag-ns-btn-win-tone-lighter" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="lighter" data-value="lighter">浅一度</button>
+            <button type="button" id="ag-ns-btn-win-tone-match" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="match" data-value="match">同背景色</button>
+            <button type="button" id="ag-ns-btn-win-tone-darker" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="darker" data-value="darker">深一度</button>
+          </div>
+        </div>
+      </div>
 
       <div id="ag-ns-row-show-topbar-theme-switch" class="ag-ns-row">
         <div class="ag-ns-row-text">
@@ -17122,6 +17172,11 @@ input[type="range"].ag-cg-range:disabled,
       setTextById('ag-ns-btn-cli-color-accent', extraCopy.cliColorAccent);
       setTextById('ag-ns-btn-cli-color-mono', extraCopy.cliColorMono);
       setTextById('ag-ns-btn-cli-color-custom', extraCopy.cliColorCustom);
+      setTextById('ag-ns-title-windowSurfaceTone', extraCopy.winToneTitle);
+      setTextById('ag-ns-desc-windowSurfaceTone', extraCopy.winToneDesc);
+      setTextById('ag-ns-btn-win-tone-lighter', extraCopy.winToneLighter);
+      setTextById('ag-ns-btn-win-tone-match', extraCopy.winToneMatch);
+      setTextById('ag-ns-btn-win-tone-darker', extraCopy.winToneDarker);
       var cliSwatchBtn = byId(root, 'ag-ns-swatch-cliIcon');
       if (cliSwatchBtn) cliSwatchBtn.setAttribute('aria-label', extraCopy.cliColorPickAria);
       setTextById('ag-ns-title-auxCoexistMode', extraCopy.auxCoexistTitle);
@@ -17365,7 +17420,12 @@ input[type="range"].ag-cg-range:disabled,
         }
       }
       for (const control of draftOptions.querySelectorAll('input, #ag-ns-draft-recommended')) control.disabled = savingDrafts;
-      draftPolicyField('files').disabled = savingDrafts || !status.draftPickerAvailable;
+      const canDraftFiles = status.draftAttachmentsAvailable !== undefined
+        ? Boolean(status.draftAttachmentsAvailable)
+        : Boolean(status.draftPickerAvailable);
+      const draftFilesSwitch = draftPolicyField('files');
+      draftFilesSwitch.disabled = savingDrafts || !canDraftFiles;
+      draftFilesSwitch.title = canDraftFiles ? '' : (extraCopy.composerDraftUnavailable || '');
       draftPolicyField('save').disabled = savingDrafts || draftMoving;
       draftPolicyField('manage').disabled = savingDrafts;
       const feedback = draftPolicyField('feedback');
@@ -17379,6 +17439,9 @@ input[type="range"].ag-cg-range:disabled,
         }
       }
     }
+    const canDraftFolderOps = status.draftAttachmentsAvailable !== undefined
+      ? Boolean(status.draftAttachmentsAvailable)
+      : Boolean(status.draftPickerAvailable);
     if (draftMove) {
       draftMove.disabled = draftMoving || savingDrafts || !status.draftPickerAvailable;
       draftMove.setAttribute('aria-busy', String(draftMoving));
@@ -17387,14 +17450,14 @@ input[type="range"].ag-cg-range:disabled,
         : (extraCopy.composerDraftSetFolderBtn || extraCopy.composerDraftFolderBtn));
     }
     if (draftOpen) {
-      draftOpen.disabled = draftMoving || savingDrafts || !status.draftPickerAvailable;
+      draftOpen.disabled = draftMoving || savingDrafts || !canDraftFolderOps;
       setTextById('ag-ns-btn-open-composer-drafts', extraCopy.composerDraftOpenBtn || 'Open folder');
     }
     if (draftReset) {
       var isCustomDraftLoc = Boolean(draftMeta?.isCustom) || Boolean(draftMeta?.unavailable) || Boolean(draftMeta?.missingDir)
         || (settings.composerDraftFolder && settings.composerDraftFolder !== 'default');
       draftReset.hidden = !isCustomDraftLoc;
-      draftReset.disabled = draftMoving || savingDrafts || !status.draftPickerAvailable || !isCustomDraftLoc;
+      draftReset.disabled = draftMoving || savingDrafts || !canDraftFolderOps || !isCustomDraftLoc;
       setTextById('ag-ns-btn-reset-composer-drafts', extraCopy.composerDraftResetBtn || 'Reset to default');
     }
     if (draftPathEl) {
@@ -25834,6 +25897,14 @@ input[type="range"].ag-cg-range:disabled,
       subpage: 'appearance',
       targetId: 'ag-star-row-header-prompt',
       keywords: ['star', 'github', 'badge', 'nameplate', 'prompt', 'header', 'hide', 'dismiss', '顶栏', '点赞', '星标', '铭牌', '创世', '提示', '隐藏', '胶囊']
+    });
+    add({
+      id: 'appearance.windowSurfaceTone',
+      label: extra.winToneTitle,
+      description: extra.winToneDesc,
+      subpage: 'appearance',
+      targetId: 'ag-ns-row-window-surface-tone',
+      keywords: ['window', 'popover', 'dialog', 'surface', 'tone', 'lighter', 'darker', 'match', '窗口底色', '弹窗颜色', '浅一度', '深一度', '同背景色', '跟随背景']
     });
     add({
       id: 'appearance.cliIconColorMode',

@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Құрылғыаралық бұлтты синхрондау",
   "cfgSync.blockSyncDesc": "Компьютерлер арасында баптауларды қауіпсіз жіберу немесе тарту үшін синхрондау провайдерін таңдаңыз",
   "cfgSync.providerAria": "Құрылғыаралық синхрондау провайдерін таңдау",
-  "cfgSync.providerFolder": "Бұлт қалтасы (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Бұлт қалтасы",
   "cfgSync.providerGist": "GitHub жеке Gist",
   "cfgSync.providerWebdav": "WebDAV сервері",
   "cfgSync.folderPathLabel": "Синхрондау қалтасының жолы",

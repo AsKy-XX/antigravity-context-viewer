@@ -6382,7 +6382,7 @@
   "cfgSync.blockSyncTitle": "Molnsynk mellan enheter",
   "cfgSync.blockSyncDesc": "Välj en synkleverantör för att säkert skicka eller hämta inställningar mellan datorer",
   "cfgSync.providerAria": "Välj leverantör för synk mellan enheter",
-  "cfgSync.providerFolder": "Molnmapp (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Molnmapp",
   "cfgSync.providerGist": "GitHub Privat Gist",
   "cfgSync.providerWebdav": "WebDAV-server",
   "cfgSync.folderPathLabel": "Sökväg till synkmapp",

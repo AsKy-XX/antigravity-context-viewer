@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Xem trước gói sao lưu",
   "cfgSync.previewing": "Đang xác thực và phân tích tệp sao lưu...",
   "cfgSync.providerAria": "Chọn kênh đồng bộ đa thiết bị",
-  "cfgSync.providerFolder": "Thư mục đám mây cục bộ (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Thư mục đám mây cục bộ",
   "cfgSync.providerGist": "GitHub Gist riêng tư",
   "cfgSync.providerWebdav": "Máy chủ WebDAV",
   "cfgSync.secDesc": "Xuất hoặc khôi phục cài đặt tiện ích, mô hình ngoài và giao diện chỉ bằng một chạm, đồng thời đồng bộ giữa các thiết bị qua thư mục đám mây, GitHub Gist riêng tư hoặc WebDAV",

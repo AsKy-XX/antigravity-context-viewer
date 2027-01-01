@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "バックアップ内容プレビュー",
   "cfgSync.previewing": "バックアップファイルを検証・解析しています...",
   "cfgSync.providerAria": "クロスデバイス同期チャネルを選択",
-  "cfgSync.providerFolder": "クラウドフォルダ (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "クラウドフォルダ",
   "cfgSync.providerGist": "GitHub 非公開 Gist",
   "cfgSync.providerWebdav": "WebDAV サーバー",
   "cfgSync.secDesc": "プラグイン設定・外部モデル・テーマをワンクリックで書き出し・復元し、クラウドフォルダ・非公開 GitHub Gist・WebDAV で複数端末と同期します",

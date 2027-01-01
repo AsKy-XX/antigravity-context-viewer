@@ -612,20 +612,20 @@ test('W36-1: WebGL 零双缓冲显存参数、三档能效策略自适应分辨�
   assert.equal(canvas.width, 1800);
   assert.equal(canvas.height, 1200);
   assert.equal(ctrl.getMetrics().canvasPixelArea, 1800 * 1200);
-  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 56);
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 0);
 
   ctrl.setConfig({ ...ctrl.getConfig(), dynamicBgPerfPolicy: 'eco' });
   assert.equal(ctrl.getMetrics().perfPolicy, 'eco');
   assert.equal(canvas.width, 540);
   assert.equal(canvas.height, 360);
   assert.equal(ctrl.getMetrics().canvasPixelArea, 540 * 360);
-  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 84);
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 33);
 
   ctrl.resetMetrics();
-  env.stepRaf(30);
+  env.stepRaf(20);
   assert.equal(ctrl.getMetrics().frameCount, 0);
   assert.equal(ctrl.getMetrics().throttledSkippedFrames, 1);
-  env.stepRaf(60);
+  env.stepRaf(20);
   assert.equal(ctrl.getMetrics().frameCount, 1);
 
   const settingsHtml = dynamicBgMod.buildDynamicBgSettingsHtml();
@@ -778,7 +778,7 @@ test('W36-2: 思考结束与隐藏/销毁设置预览时 Canvas 缓冲显式归�
 
 test('W36-3: 180ms 环境染色节流 + 思考/回答期键入与 IME 组合突发避让（0 次根变量写入 + 112ms 帧退让 + 480ms 自动恢复）', () => {
   assert.equal(dynamicBgMod.DYNAMIC_BG_AMBIENT_INTERVAL_MS, 180);
-  assert.equal(dynamicBgMod.DYNAMIC_BG_TYPING_BURST_FRAME_INTERVAL_MS, 112);
+  assert.equal(dynamicBgMod.DYNAMIC_BG_TYPING_BURST_FRAME_INTERVAL_MS, 33);
   assert.equal(dynamicBgMod.DYNAMIC_BG_TYPING_BURST_DEBOUNCE_MS, 480);
 
   const env = createMockEnv({ innerWidth: 1440, innerHeight: 900, dpr: 2.0 });
@@ -835,7 +835,7 @@ test('W36-3: 180ms 环境染色节流 + 思考/回答期键入与 IME 组合突�
   env.doc.dispatchEvent({ type: 'compositionstart', target: lexicalEditor });
   assert.equal(ctrl.getMetrics().typingBurstActive, true);
   assert.equal(env.doc.documentElement.getAttribute('data-ag-typing-burst'), 'true');
-  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 112);
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 33);
 
   for (let i = 0; i < 10; i++) {
     env.doc.dispatchEvent({ type: 'compositionupdate', target: lexicalEditor });
@@ -857,18 +857,18 @@ test('W36-3: 180ms 环境染色节流 + 思考/回答期键入与 IME 组合突�
   assert.equal(env.doc.documentElement.getAttribute('data-ag-typing-burst'), 'true');
 
   ctrl.resetMetrics();
-  env.stepRaf(40);
-  env.stepRaf(40);
+  env.stepRaf(15);
+  env.stepRaf(15);
   assert.equal(ctrl.getMetrics().frameCount, 0);
   assert.ok(ctrl.getMetrics().throttledSkippedFrames >= 2);
-  env.stepRaf(40);
+  env.stepRaf(15);
   assert.equal(ctrl.getMetrics().frameCount, 1);
   assert.equal(ctrl.getMetrics().ambientWriteCount, 0);
 
   env.advanceTimersOnly(490);
   assert.equal(ctrl.getMetrics().typingBurstActive, false);
   assert.equal(env.doc.documentElement.hasAttribute('data-ag-typing-burst'), false);
-  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 66);
+  assert.equal(ctrl.getMetrics().targetFrameIntervalMs, 15);
 
   env.doc.dispatchEvent({ type: 'keydown', key: 'x', target: lexicalEditor });
   assert.equal(ctrl.getMetrics().typingBurstActive, true);

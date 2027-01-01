@@ -8035,7 +8035,7 @@
   "cfgSync.previewTitle": "Anteprima del pacchetto di backup",
   "cfgSync.previewing": "Verifica e analisi del file di backup in corso...",
   "cfgSync.providerAria": "Scegli il canale di sincronizzazione",
-  "cfgSync.providerFolder": "Cartella cloud (iCloud/OneDrive/NAS)",
+  "cfgSync.providerFolder": "Cartella cloud",
   "cfgSync.providerGist": "GitHub Gist privato",
   "cfgSync.providerWebdav": "Server WebDAV",
   "cfgSync.secDesc": "Esporta o ripristina impostazioni, modelli esterni e temi con un clic e sincronizza tra dispositivi tramite cartella cloud, GitHub Gist privato o WebDAV",

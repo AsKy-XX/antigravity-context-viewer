@@ -1020,6 +1020,10 @@
 
 .ag-cbs-seg-btn {
   appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   min-height: 32px;
   padding: 5px 10px;
   border-radius: 8px;
@@ -1041,6 +1045,17 @@
     border-color 140ms ease,
     color 140ms ease,
     transform 110ms ease;
+}
+
+.ag-cbs-seg-btn > svg {
+  flex-shrink: 0;
+}
+
+.ag-cbs-seg-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ag-cbs-seg-btn:hover:not(:disabled) {
