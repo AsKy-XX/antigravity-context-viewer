@@ -29,7 +29,7 @@
 <p align="center">在 Antigravity 会话里查看原文和缓存命中情况. 从本地账本追踪用量、额度和模型速度.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>最新版本 v1.2.46 (2027-01-01)</b> · 修复双模共存下使用报告工坊误调旧版 app.asar IPC 导致新海斗徽章未生效的问题，并为原生侧栏与免改盘通道补齐 1.2s 限时快路径；修复使用报告「自动放映」在 240Hz–500Hz 高刷屏与平滑滚动样式下偶发停滞、开场 2 秒静止与底部重播问题 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
+<p align="center"><b>最新版本 v1.2.47 (2027-01-01)</b> · 修复侧栏批量管理与项目文件夹底部裁切及客户端语言双向联动回弹英文 (#686, #161)；合入侧栏账号延迟补读、设置分段滑块保帧与步骤翻译防 429 爆发 (#684, #685, #687)；升级报告默认经典浮雕、倍速全屏、冰川瓷白配色、60fps 欢迎页聚焦状态机与三档窗口底色 · <a href="../../docs/RELEASE_NOTES.md">完整更新说明</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">快速安装</a> &nbsp; · &nbsp; <a href="#tour">功能导览</a> &nbsp; · &nbsp; <a href="#configure">配置速查</a> &nbsp; · &nbsp; <a href="#agents">交给 AI 安装</a> &nbsp; · &nbsp; <a href="#contributing">参与共建</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">下载发行包</a></b></p>

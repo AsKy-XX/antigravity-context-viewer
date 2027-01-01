@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.46 (2027-01-01)</b> · Fix Usage Report Studio falling back to stale app.asar IPC in dual-coexist setups with a 1.2s fast cached archive fallback; fix Usage Report Auto-Play stalling on 240Hz-500Hz displays &amp; smooth-scroll CSS with float subpixel accumulation, instant frame-1 start, and bottom auto-rewind · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.47 (2027-01-01)</b> · Fix sidebar bottom clipping &amp; restore reliable host-plugin language sync (#686, #161); merge delayed sidebar account retries, Glisse spring preservation &amp; step-translator 429 protection (#684, #685, #687); upgrade Usage Report Studio, 60fps welcome dimming &amp; 3-level plugin window surface tones · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
