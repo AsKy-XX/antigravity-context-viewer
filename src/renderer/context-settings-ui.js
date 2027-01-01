@@ -13595,7 +13595,7 @@ input[type="range"].ag-cg-range:disabled,
               stopLoop();
               return;
             }
-            sync({ animate: false });
+            sync({ animate: Boolean(rafId) });
           };
           if (scheduleRaf) {
             roRafId = scheduleRaf(runSync);
@@ -25555,7 +25555,7 @@ input[type="range"].ag-cg-range:disabled,
       var segEl = visibleSegs[vs];
       var segCtrl = ensureLiquidGlassSegControl(segEl);
       if (segCtrl && typeof segCtrl.sync === 'function') {
-        segCtrl.sync({ animate: false });
+        segCtrl.sync({ animate: Boolean(segCtrl.isAnimating?.()) });
       }
     }
 
