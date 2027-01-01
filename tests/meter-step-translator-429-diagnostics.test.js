@@ -21,7 +21,10 @@ test('PR: GTX split fallback caps single-item concurrency at 2 instead of bursti
   let inFlight = 0;
   let maxInFlight = 0;
   const singleHits = [];
-  const texts = Array.from({ length: 8 }, (_, idx) => `Inspect unique step item ${idx + 1} for safe concurrency`);
+  const texts = Array.from(
+    { length: 8 },
+    (_, idx) => `Inspect unique step item ${idx + 1} for safe concurrency`
+  );
 
   const mockFetch = async (url) => {
     const u = new URL(url);
@@ -58,7 +61,10 @@ test('PR: GTX split fallback caps single-item concurrency at 2 instead of bursti
   assert.equal(res.ok, true);
   assert.equal(res.translatedCount, texts.length);
   assert.equal(singleHits.length, texts.length);
-  assert.ok(maxInFlight <= 2, `Expected peak GTX split fallback concurrency <= 2, got ${maxInFlight}`);
+  assert.ok(
+    maxInFlight <= 2,
+    `Expected peak GTX split fallback concurrency <= 2, got ${maxInFlight}`
+  );
 });
 
 test('PR: aborts remaining GTX split slices immediately once all Google hosts enter 429 cooldown', async (t) => {
@@ -67,7 +73,10 @@ test('PR: aborts remaining GTX split slices immediately once all Google hosts en
 
   let fakeNow = Date.now();
   let singleCalls = 0;
-  const texts = Array.from({ length: 8 }, (_, idx) => `Check cooldown abort step ${idx + 1} promptly`);
+  const texts = Array.from(
+    { length: 8 },
+    (_, idx) => `Check cooldown abort step ${idx + 1} promptly`
+  );
 
   const mockFetch = async (url) => {
     const u = new URL(url);
@@ -92,17 +101,34 @@ test('PR: aborts remaining GTX split slices immediately once all Google hosts en
 
   const res = await stepTranslator.translateWorkStepsBatchAsync(
     { texts, targetLang: 'zh-CN' },
-    { fetch: mockFetch, disableAtChannel: true, disableDiskCache: true, now: () => fakeNow, allowCloudCode: false }
+    {
+      fetch: mockFetch,
+      disableAtChannel: true,
+      disableDiskCache: true,
+      now: () => fakeNow,
+      allowCloudCode: false
+    }
   );
 
   assert.equal(res.ok, false);
   assert.equal(res.source, 'unavailable');
-  assert.ok(singleCalls <= 4, `Expected early abort after 429 cooldown, got ${singleCalls} single calls`);
+  assert.ok(
+    singleCalls <= 4,
+    `Expected early abort after 429 cooldown, got ${singleCalls} single calls`
+  );
   assert.ok(res.diagnostics && typeof res.diagnostics === 'object');
   assert.equal(res.diagnostics.lastFailureKind, 'throttle');
   assert.ok(Array.isArray(res.diagnostics.channelErrors));
-  assert.ok(res.diagnostics.channelErrors.some((e) => e.channel === 'gtx' && e.kind === 'throttle' && e.httpStatus === 429));
-  assert.ok(res.diagnostics.channelErrors.some((e) => e.channel === 'cloudcode' && e.kind === 'cloudcode_disabled'));
+  assert.ok(
+    res.diagnostics.channelErrors.some(
+      (e) => e.channel === 'gtx' && e.kind === 'throttle' && e.httpStatus === 429
+    )
+  );
+  assert.ok(
+    res.diagnostics.channelErrors.some(
+      (e) => e.channel === 'cloudcode' && e.kind === 'cloudcode_disabled'
+    )
+  );
   assert.equal(res.diagnostics.googleCooldowns['translate.google.com'].active, true);
   assert.equal(res.diagnostics.googleCooldowns['translate.googleapis.com'].active, true);
 });
@@ -129,8 +155,16 @@ test('PR: diagnostics omit secrets and report skipped_after_cooldown cleanly', a
   const serialized = JSON.stringify(res.diagnostics);
   assert.equal(serialized.includes(secretToken), false);
   assert.equal(res.diagnostics.lastFailureKind, 'throttle');
-  assert.ok(res.diagnostics.channelErrors.some((e) => e.channel === 'at' && e.kind === 'throttle' && e.httpStatus === 429));
-  assert.ok(res.diagnostics.channelErrors.some((e) => e.channel === 'gtx' && e.kind === 'skipped_after_cooldown'));
+  assert.ok(
+    res.diagnostics.channelErrors.some(
+      (e) => e.channel === 'at' && e.kind === 'throttle' && e.httpStatus === 429
+    )
+  );
+  assert.ok(
+    res.diagnostics.channelErrors.some(
+      (e) => e.channel === 'gtx' && e.kind === 'skipped_after_cooldown'
+    )
+  );
 });
 
 test('PR: l2CacheLimit option overrides default persisted cap cleanly', async (t) => {
@@ -146,7 +180,11 @@ test('PR: l2CacheLimit option overrides default persisted cap cleanly', async (t
   for (let i = 0; i < 120; i++) {
     seed[`zh-CN|seed_${i}`] = `缓存条目${i}`;
   }
-  fs.writeFileSync(cachePath, JSON.stringify({ version: 2, updatedAt: Date.now(), entries: seed, templates: {} }), 'utf8');
+  fs.writeFileSync(
+    cachePath,
+    JSON.stringify({ version: 2, updatedAt: Date.now(), entries: seed, templates: {} }),
+    'utf8'
+  );
 
   const res = await stepTranslator.translateWorkStepsBatchAsync(
     { texts: ['Trigger disk cache merge with custom cap'], targetLang: 'zh-CN' },
