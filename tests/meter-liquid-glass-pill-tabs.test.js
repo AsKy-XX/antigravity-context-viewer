@@ -565,9 +565,16 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
       const pg = document.getElementById('ag-cm-host-settings-page');
       const sr = pg && pg.shadowRoot;
       const tabs = sr && sr.getElementById('ag-ns-flat-tabs');
-      const pill = tabs && tabs.querySelector('.ag-glisse-thumb');
-      const lens = tabs && tabs.querySelector('.ag-glisse-lens');
-      return Boolean(tabs && pill && lens && pill.classList.contains('is-ready') && pill.getBoundingClientRect().width > 40);
+      return Boolean(tabs && tabs.getAttribute('data-ag-ns-smooth-vertical') === 'true' && !tabs.querySelector('.ag-glisse-thumb') && !tabs.querySelector('.ag-glisse-lens'));
+    })()`);
+    await cdp.evaluate(`document.getElementById('ag-cm-host-settings-page').shadowRoot.getElementById('ag-ns-flat-tab-topbar').click()`);
+    await waitFor(cdp, `(() => {
+      const pg = document.getElementById('ag-cm-host-settings-page');
+      const sr = pg && pg.shadowRoot;
+      const seg = sr && sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      const pill = seg && seg.querySelector('.ag-glisse-thumb');
+      const lens = seg && seg.querySelector('.ag-glisse-lens');
+      return Boolean(seg && pill && lens && pill.classList.contains('is-ready') && pill.getBoundingClientRect().width > 40);
     })()`);
     await new Promise((r) => setTimeout(r, 180));
 
@@ -575,11 +582,12 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
 
     const darkOptics = await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
+      const tabs = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      tabs.scrollIntoView({ block: 'center' });
       const thumb = tabs.querySelector('.ag-glisse-thumb');
       const lens = tabs.querySelector('.ag-glisse-lens');
       const rim = lens.querySelector('.ag-glisse-rim');
-      const activeBtn = tabs.querySelector('.ag-ns-flat-tab.is-active');
+      const activeBtn = tabs.querySelector('.ag-ns-seg-btn[aria-checked="true"]') || tabs.querySelector('.ag-ns-seg-btn.is-active');
       const csTabs = getComputedStyle(tabs);
       const csThumb = getComputedStyle(thumb);
       const csLens = getComputedStyle(lens);
@@ -647,34 +655,26 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
     const scroll01 = await cdp.evaluate(`(() => {
       const pg = document.getElementById('ag-cm-host-settings-page');
       const sr = pg.shadowRoot;
-      const firstGroup = sr.querySelector('[data-ag-ns-flat-tab="panel"]');
-      if (firstGroup && !sr.getElementById('ag-glisse-demo-vivid-strip')) {
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      seg.scrollIntoView({ block: 'center' });
+      const hostWrap = seg.parentElement;
+      if (getComputedStyle(hostWrap).position === 'static') hostWrap.style.position = 'relative';
+      seg.style.position = 'relative';
+      seg.style.zIndex = '2';
+      if (!sr.getElementById('ag-glisse-demo-vivid-strip')) {
         const strip = document.createElement('div');
         strip.id = 'ag-glisse-demo-vivid-strip';
-        strip.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:12px;margin:0 0 14px;padding:18px 18px;min-height:76px;border-radius:14px;background:linear-gradient(125deg, #2563eb 0%, #7c3aed 34%, #10b981 68%, #f59e0b 100%);border:1px solid rgba(255,255,255,0.28);color:#fff;';
+        strip.style.cssText = 'position:absolute;inset:-6px -8px;z-index:0;pointer-events:none;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:12px;padding:0 12px;border-radius:14px;background:linear-gradient(125deg, #2563eb 0%, #7c3aed 34%, #10b981 68%, #f59e0b 100%);color:#fff;';
         strip.innerHTML =
-          '<div style="display:flex;align-items:center;gap:8px;"><span style="padding:4px 10px;border-radius:999px;background:rgba(0,0,0,0.38);color:#fff;font-size:12px;font-weight:700;">LIVE 500Hz</span><span style="font-size:13px;font-weight:700;">高通透透底校验条</span></div>' +
-          '<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><span style="padding:4px 10px;border-radius:999px;background:#10b981;color:#fff;font-size:12px;font-weight:700;">QUOTA 92%</span><span style="padding:4px 10px;border-radius:999px;background:#f59e0b;color:#111;font-size:12px;font-weight:700;">PRO</span></div>' +
-          '<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;"><span style="padding:4px 10px;border-radius:999px;background:#ec4899;color:#fff;font-size:12px;font-weight:700;">REFRACT</span></div>';
-        firstGroup.insertBefore(strip, firstGroup.firstChild);
+          '<span style="font-size:12px;font-weight:700;">LIVE 500Hz</span>' +
+          '<span style="font-size:12px;font-weight:700;text-align:center;">QUOTA 92%</span>' +
+          '<span style="font-size:12px;font-weight:700;text-align:right;">REFRACT</span>';
+        hostWrap.insertBefore(strip, seg);
       }
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
       const strip = sr.getElementById('ag-glisse-demo-vivid-strip');
-      // 查找实际可滚动容器（pg 或内部 page 容器）
-      const candidates = [pg, sr.getElementById('ag-ns-root'), pg.parentElement].filter(Boolean);
-      const scroller = candidates.find((el) => el.scrollHeight > el.clientHeight + 20) || pg;
-      scroller.scrollTop = 0;
-      const scRect = scroller.getBoundingClientRect();
-      const srRect = strip.getBoundingClientRect();
-      // tabs 为 position:sticky; top:14px，吸顶后其顶部停在 scRect.top + 14
-      const stickyTabsTop = scRect.top + 14;
-      const desiredOffset = (srRect.top - stickyTabsTop) + 8;
-      scroller.scrollTop = Math.max(0, Math.round(desiredOffset));
-      const trAfter = tabs.getBoundingClientRect();
+      const trAfter = seg.getBoundingClientRect();
       const srAfter = strip.getBoundingClientRect();
       return {
-        scrollerId: scroller.id || scroller.className,
-        scrollTop: scroller.scrollTop,
         tabsTop: Math.round(trAfter.top),
         tabsBottom: Math.round(trAfter.bottom),
         stripTop: Math.round(srAfter.top),
@@ -682,28 +682,22 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
         overlaps: srAfter.top < trAfter.bottom && srAfter.bottom > trAfter.top
       };
     })()`);
-    assert.equal(scroll01.overlaps, true, `彩色透底校验条必须真正滚入吸顶轨道正后方, 实际=${JSON.stringify(scroll01)}`);
-    await new Promise((r) => setTimeout(r, 180));
+    assert.equal(scroll01.overlaps, true, `彩色透底校验条必须真正位于水平胶囊轨道正后方, 实际=${JSON.stringify(scroll01)}`);
+    await new Promise((r) => setTimeout(r, 120));
     if (exportDir) {
       await capturePng(cdp, path.join(exportDir, '01-dark-glisse-sticky-translucent-over-content.png'));
     }
 
-    await cdp.evaluate(`(() => {
-      const pg = document.getElementById('ag-cm-host-settings-page');
-      const sr = pg.shadowRoot;
-      [pg, sr.getElementById('ag-ns-root'), pg.parentElement].forEach((el) => { if (el) el.scrollTop = 0; });
-    })()`);
-    await new Promise((r) => setTimeout(r, 120));
-
     const clickSpringRes = await cdp.evaluate(`(async () => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
+      const tabs = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      tabs.scrollIntoView({ block: 'center' });
       const thumb = tabs.querySelector('.ag-glisse-thumb');
       const lens = tabs.querySelector('.ag-glisse-lens');
-      const tab1 = sr.getElementById('ag-ns-flat-tab-panel');
-      const tab4 = sr.getElementById('ag-ns-flat-tab-kernel');
+      const tab1 = tabs.querySelector('[data-val="capsule"]');
+      const tab3 = tabs.querySelector('[data-val="off"]');
       const startX = tab1.getBoundingClientRect().left;
-      const endX = tab4.getBoundingClientRect().left;
+      const endX = tab3.getBoundingClientRect().left;
 
       const initThumbW = thumb.style.width;
       const initLensW = lens.style.width;
@@ -714,7 +708,7 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
         for (const r of records) {
           if (r.target === thumb && thumb.style.width !== initThumbW) widthMutations++;
           if (r.target === lens && lens.style.width !== initLensW) widthMutations++;
-          if (r.target.classList?.contains('ag-ns-flat-tab') && r.target.style.filter) btnFilterWrites++;
+          if (r.target.classList?.contains('ag-ns-seg-btn') && r.target.style.filter) btnFilterWrites++;
         }
       });
       mo.observe(tabs, { attributes: true, subtree: true, attributeFilter: ['style'] });
@@ -722,14 +716,14 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
       const frameCosts = [];
       let sawMidFlight = false;
       let sawLensVisible = false;
-      tab4.click();
+      tab3.click();
 
       const t0 = performance.now();
       await new Promise((resolve) => {
         function probe() {
           const st = tabs._agGlassPillCtrl.getState();
           const px = thumb.getBoundingClientRect().left;
-          if (px > startX + 12 && px < endX - 12) sawMidFlight = true;
+          if (px > startX + 8 && px < endX - 8) sawMidFlight = true;
           if (parseFloat(getComputedStyle(lens).opacity) > 0.25) sawLensVisible = true;
           if (st.lastFrameJsMs > 0) frameCosts.push(st.lastFrameJsMs);
           if (performance.now() - t0 < 560 && (tabs._agGlassPillCtrl.isAnimating() || performance.now() - t0 < 180)) {
@@ -744,16 +738,13 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
 
       await new Promise((r) => setTimeout(r, 120));
 
-      const allCtrls = [
-        tabs._agGlassPillCtrl,
-        ...Array.from(sr.querySelectorAll('.ag-ns-seg')).map((el) => el._agGlassPillCtrl)
-      ].filter(Boolean);
+      const allCtrls = Array.from(sr.querySelectorAll('.ag-ns-seg')).map((el) => el._agGlassPillCtrl).filter(Boolean);
       const framesBefore = allCtrls.reduce((sum, c) => sum + (c.getFrameCount?.() || 0), 0);
       await new Promise((r) => setTimeout(r, 220));
       const framesAfter = allCtrls.reduce((sum, c) => sum + (c.getFrameCount?.() || 0), 0);
 
       const pr = thumb.getBoundingClientRect();
-      const br = tab4.getBoundingClientRect();
+      const br = tab3.getBoundingClientRect();
       frameCosts.sort((a, b) => a - b);
       const medianFrameMs = frameCosts.length ? frameCosts[Math.floor(frameCosts.length / 2)] : 0;
 
@@ -768,12 +759,12 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
         stillAnimating: tabs._agGlassPillCtrl.isAnimating(),
         lensOpacityAfterSettle: parseFloat(getComputedStyle(lens).opacity),
         alignErr: Math.max(Math.abs(pr.left - br.left), Math.abs(pr.right - br.right), Math.abs(pr.top - br.top), Math.abs(pr.bottom - br.bottom)),
-        tab4Selected: tab4.getAttribute('aria-selected')
+        tab3Checked: tab3.getAttribute('aria-checked')
       };
     })()`);
 
     assert.equal(clickSpringRes.sawMidFlight, true, '点按跨多格切页必须观测到闭式弹簧滑行中途帧');
-    assert.equal(clickSpringRes.sawLensVisible, true, '飞越途经中间标签时顶层水滴凸透镜必须浮起可见');
+    assert.equal(clickSpringRes.sawLensVisible, true, '飞越途经中间选项时顶层水滴凸透镜必须浮起可见');
     assert.equal(clickSpringRes.widthMutations, 0, `动画帧期间严禁写 style.width 触发回流, 实际变更=${clickSpringRes.widthMutations}`);
     assert.equal(clickSpringRes.btnFilterWrites, 0, `严禁给按钮写 inline style.filter, 实际写入=${clickSpringRes.btnFilterWrites}`);
     assert.ok(clickSpringRes.medianFrameMs < 0.5, `单帧 JS 执行耗时中位数必须 < 0.5ms, 实际=${clickSpringRes.medianFrameMs.toFixed(4)}ms`);
@@ -781,38 +772,35 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
     assert.equal(clickSpringRes.stillAnimating, false, '收敛后必须彻底停帧');
     assert.ok(clickSpringRes.lensOpacityAfterSettle <= 0.01, '静止落位后顶层透镜必须隐去');
     assert.ok(clickSpringRes.alignErr <= 1.5, `收敛对齐误差必须 <= 1.5px, 实际=${clickSpringRes.alignErr}`);
-    assert.equal(clickSpringRes.tab4Selected, 'true');
+    assert.equal(clickSpringRes.tab3Checked, 'true');
 
-    const tabCoords = await cdp.evaluate(`(() => {
+    const segDockCoords = await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const ids = ['panel', 'sidebar', 'visual', 'kernel', 'about'];
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      seg.scrollIntoView({ block: 'center' });
       const map = {};
-      for (const id of ids) {
-        const r = sr.getElementById('ag-ns-flat-tab-' + id).getBoundingClientRect();
-        map[id] = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, left: r.left, top: r.top, width: r.width, height: r.height };
+      for (const val of ['capsule', 'classic', 'off']) {
+        const r = seg.querySelector('[data-val="' + val + '"]').getBoundingClientRect();
+        map[val] = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, left: r.left, right: r.right, top: r.top, width: r.width, height: r.height };
       }
-      const tabsRect = sr.getElementById('ag-ns-flat-tabs').getBoundingClientRect();
-      return { tabs: map, bar: { x: tabsRect.left, y: tabsRect.top, width: tabsRect.width, height: tabsRect.height } };
+      const tr = seg.getBoundingClientRect();
+      return { tabs: map, bar: { x: tr.left, y: tr.top, width: tr.width, height: tr.height } };
     })()`);
 
     await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const thumb = tabs.querySelector('.ag-glisse-thumb');
-      const lens = tabs.querySelector('.ag-glisse-lens');
-      window.__dragAudit = { hiddenChanges: 0, widthChanges: 0, events: [], lastThumbW: thumb.style.width, lastLensW: lens.style.width, inDragMove: false };
-      const groups = sr.querySelectorAll('[data-ag-ns-flat-tab]');
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      const thumb = seg.querySelector('.ag-glisse-thumb');
+      const lens = seg.querySelector('.ag-glisse-lens');
+      window.__dragAudit = { checkedChanges: 0, widthChanges: 0, lastThumbW: thumb.style.width, lastLensW: lens.style.width, inDragMove: false };
       window.__dragGroupMo = new MutationObserver((recs) => {
         for (const r of recs) {
-          const curHidden = r.target.hidden;
-          const prevHidden = r.oldValue !== null;
-          if (curHidden !== prevHidden) {
-            window.__dragAudit.hiddenChanges += 1;
-            window.__dragAudit.events.push({ tab: r.target.getAttribute('data-ag-ns-flat-tab'), prevHidden, curHidden, ts: Math.round(performance.now()) });
+          if (r.attributeName === 'aria-checked' && r.oldValue !== r.target.getAttribute('aria-checked')) {
+            window.__dragAudit.checkedChanges += 1;
           }
         }
       });
-      groups.forEach((g) => window.__dragGroupMo.observe(g, { attributes: true, attributeOldValue: true, attributeFilter: ['hidden'] }));
+      seg.querySelectorAll('.ag-ns-seg-btn').forEach((b) => window.__dragGroupMo.observe(b, { attributes: true, attributeOldValue: true, attributeFilter: ['aria-checked'] }));
       window.__dragStyleMo = new MutationObserver((recs) => {
         for (const r of recs) {
           if (r.target === thumb && thumb.style.width !== window.__dragAudit.lastThumbW) {
@@ -830,45 +818,39 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
     })()`);
 
     await cdp.send('Input.dispatchMouseEvent', {
-      type: 'mouseMoved', x: Math.round(tabCoords.tabs.kernel.cx), y: Math.round(tabCoords.tabs.kernel.cy), button: 'none'
+      type: 'mouseMoved', x: Math.round(segDockCoords.tabs.off.cx), y: Math.round(segDockCoords.tabs.off.cy), button: 'none'
     });
     await cdp.send('Input.dispatchMouseEvent', {
-      type: 'mousePressed', x: Math.round(tabCoords.tabs.kernel.cx), y: Math.round(tabCoords.tabs.kernel.cy), button: 'left', buttons: 1, clickCount: 1
+      type: 'mousePressed', x: Math.round(segDockCoords.tabs.off.cx), y: Math.round(segDockCoords.tabs.off.cy), button: 'left', buttons: 1, clickCount: 1
     });
     await waitFor(cdp, `(() => {
       const sr = document.getElementById('ag-cm-host-settings-page')?.shadowRoot;
-      const tabs = sr && sr.getElementById('ag-ns-flat-tabs');
-      return Boolean(tabs && tabs._agGlassPillCtrl && tabs._agGlassPillCtrl.getState().lift > 0.5);
+      const seg = sr && sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      return Boolean(seg && seg._agGlassPillCtrl && seg._agGlassPillCtrl.getState().lift > 0.5);
     })()`, 1500);
 
     const pressLiftCheck = await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const lens = tabs.querySelector('.ag-glisse-lens');
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      const lens = seg.querySelector('.ag-glisse-lens');
       return {
-        liftedAttr: tabs.getAttribute('data-glisse-lifted'),
+        liftedAttr: seg.getAttribute('data-glisse-lifted'),
         lensOpacity: parseFloat(getComputedStyle(lens).opacity),
-        liftVal: tabs._agGlassPillCtrl.getState().lift,
-        hiddenChangesOnDown: window.__dragAudit.hiddenChanges
+        liftVal: seg._agGlassPillCtrl.getState().lift,
+        checkedChangesOnDown: window.__dragAudit.checkedChanges
       };
     })()`);
     assert.equal(pressLiftCheck.liftedAttr, 'true', '按下瞬间必须立即激活 data-glisse-lifted');
     assert.ok(pressLiftCheck.liftVal > 0.5 && pressLiftCheck.lensOpacity > 0.6, `Press-to-Lift 按下瞬间透镜必须立刻浮起, lift=${pressLiftCheck.liftVal}, opacity=${pressLiftCheck.lensOpacity}`);
-    assert.equal(pressLiftCheck.hiddenChangesOnDown, 0, '按下瞬间不得触碰下方分组 DOM');
+    assert.equal(pressLiftCheck.checkedChangesOnDown, 0, '按下瞬间不得提前提交选中态');
 
     await cdp.evaluate(`window.__dragAudit.inDragMove = true;`);
-    const dragWaypoints = [
-      tabCoords.tabs.visual.cx + 12,
-      tabCoords.tabs.visual.cx - 10,
-      (tabCoords.tabs.visual.cx + tabCoords.tabs.sidebar.cx) * 0.5,
-      tabCoords.tabs.sidebar.cx
-    ];
-    let prevX = tabCoords.tabs.kernel.cx;
-    for (const targetX of dragWaypoints) {
+    let prevX = segDockCoords.tabs.off.cx;
+    for (const targetX of [segDockCoords.tabs.classic.cx + 8, segDockCoords.tabs.classic.cx - 8, segDockCoords.tabs.capsule.cx]) {
       for (let s = 1; s <= 5; s++) {
         const x = prevX + (targetX - prevX) * (s / 5);
         await cdp.send('Input.dispatchMouseEvent', {
-          type: 'mouseMoved', x: Math.round(x), y: Math.round(tabCoords.tabs.kernel.cy), button: 'left', buttons: 1
+          type: 'mouseMoved', x: Math.round(x), y: Math.round(segDockCoords.tabs.off.cy), button: 'left', buttons: 1
         });
         await new Promise((r) => setTimeout(r, 12));
       }
@@ -877,30 +859,28 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
 
     const duringDragCheck = await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const sidebarTab = sr.getElementById('ag-ns-flat-tab-sidebar');
-      const kernelGroup = sr.querySelector('[data-ag-ns-flat-tab="kernel"]');
-      const sidebarGroup = sr.querySelector('[data-ag-ns-flat-tab="sidebar"]');
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      const capBtn = seg.querySelector('[data-val="capsule"]');
+      const offBtn = seg.querySelector('[data-val="off"]');
       return {
-        draggingAttr: tabs.getAttribute('data-glass-dragging'),
-        sidebarHovered: sidebarTab.getAttribute('data-glisse-hover'),
-        hiddenChangesDuringDrag: window.__dragAudit.hiddenChanges,
-        hiddenEvents: window.__dragAudit.events,
+        draggingAttr: seg.getAttribute('data-glass-dragging'),
+        capHovered: capBtn.getAttribute('data-glisse-hover'),
+        checkedChangesDuringDrag: window.__dragAudit.checkedChanges,
         widthChangesDuringDrag: window.__dragAudit.widthChanges,
-        kernelStillVisible: kernelGroup ? !kernelGroup.hidden : false,
-        sidebarStillHidden: sidebarGroup ? sidebarGroup.hidden : false
+        offStillChecked: offBtn.getAttribute('aria-checked'),
+        capStillUnchecked: capBtn.getAttribute('aria-checked')
       };
     })()`);
 
     assert.equal(duringDragCheck.draggingAttr, 'true', '拖拽中必须标记 data-glass-dragging="true"');
-    assert.equal(duringDragCheck.sidebarHovered, 'true', '拖拽途经按钮必须亮起视觉聚焦态 data-glisse-hover="true"');
-    assert.equal(duringDragCheck.hiddenChangesDuringDrag, 0, `拖拽途经多格期间下方分组 hidden 变更必须严格为 0（防重排掉帧）, 实际=${duringDragCheck.hiddenChangesDuringDrag}, events=${JSON.stringify(duringDragCheck.hiddenEvents)}`);
+    assert.equal(duringDragCheck.capHovered, 'true', '拖拽途经按钮必须亮起视觉聚焦态 data-glisse-hover="true"');
+    assert.equal(duringDragCheck.checkedChangesDuringDrag, 0, `拖拽未松手前 aria-checked 变更必须为 0, 实际=${duringDragCheck.checkedChangesDuringDrag}`);
     assert.equal(duringDragCheck.widthChangesDuringDrag, 0, `拖拽期间严禁写 style.width, 实际=${duringDragCheck.widthChangesDuringDrag}`);
-    assert.equal(duringDragCheck.kernelStillVisible, true, '拖拽未松手前原页面卡片必须保持静止不变');
-    assert.equal(duringDragCheck.sidebarStillHidden, true, '拖拽未松手前目标页面卡片必须尚未展开');
+    assert.equal(duringDragCheck.offStillChecked, 'true');
+    assert.equal(duringDragCheck.capStillUnchecked, 'false');
 
     await cdp.send('Input.dispatchMouseEvent', {
-      type: 'mouseReleased', x: Math.round(tabCoords.tabs.sidebar.cx), y: Math.round(tabCoords.tabs.sidebar.cy), button: 'left', buttons: 0, clickCount: 1
+      type: 'mouseReleased', x: Math.round(segDockCoords.tabs.capsule.cx), y: Math.round(segDockCoords.tabs.capsule.cy), button: 'left', buttons: 0, clickCount: 1
     });
     await new Promise((r) => setTimeout(r, 420));
 
@@ -908,53 +888,35 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
       window.__dragGroupMo?.disconnect();
       window.__dragStyleMo?.disconnect();
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const thumb = tabs.querySelector('.ag-glisse-thumb');
-      const sidebarTab = sr.getElementById('ag-ns-flat-tab-sidebar');
-      const sidebarGroup = sr.querySelector('[data-ag-ns-flat-tab="sidebar"]');
-      const kernelGroup = sr.querySelector('[data-ag-ns-flat-tab="kernel"]');
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      const thumb = seg.querySelector('.ag-glisse-thumb');
+      const capBtn = seg.querySelector('[data-val="capsule"]');
+      const offBtn = seg.querySelector('[data-val="off"]');
       const pr = thumb.getBoundingClientRect();
-      const br = sidebarTab.getBoundingClientRect();
+      const br = capBtn.getBoundingClientRect();
       return {
-        hiddenChangesAfterRelease: window.__dragAudit.hiddenChanges,
-        sidebarSelected: sidebarTab.getAttribute('aria-selected'),
-        sidebarVisible: sidebarGroup ? !sidebarGroup.hidden : false,
-        kernelHidden: kernelGroup ? kernelGroup.hidden : false,
+        checkedChangesAfterRelease: window.__dragAudit.checkedChanges,
+        capChecked: capBtn.getAttribute('aria-checked'),
+        offChecked: offBtn.getAttribute('aria-checked'),
         alignErr: Math.max(Math.abs(pr.left - br.left), Math.abs(pr.right - br.right), Math.abs(pr.top - br.top), Math.abs(pr.bottom - br.bottom))
       };
     })()`);
 
-    assert.ok(afterReleaseCheck.hiddenChangesAfterRelease >= 1, '松手后必须触发目标设置分组切换');
-    assert.equal(afterReleaseCheck.sidebarSelected, 'true', '松手后必须选中第 2 标签「侧栏与对话」');
-    assert.equal(afterReleaseCheck.sidebarVisible, true, '松手后必须显示 sidebar 分组');
-    assert.equal(afterReleaseCheck.kernelHidden, true, '松手后必须隐藏原 kernel 分组');
+    assert.ok(afterReleaseCheck.checkedChangesAfterRelease >= 1, '松手后必须触发目标选项切换');
+    assert.equal(afterReleaseCheck.capChecked, 'true');
+    assert.equal(afterReleaseCheck.offChecked, 'false');
     assert.ok(afterReleaseCheck.alignErr <= 1.5, `松手落槽对齐误差 <= 1.5px, 实际=${afterReleaseCheck.alignErr}`);
-
-    await cdp.evaluate(`(() => {
-      const pg = document.getElementById('ag-cm-host-settings-page');
-      const sr = pg.shadowRoot;
-      sr.getElementById('ag-ns-flat-tab-panel').click();
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const strip = sr.getElementById('ag-glisse-demo-vivid-strip');
-      const scroller = [pg, sr.getElementById('ag-ns-root'), pg.parentElement].find((el) => el && el.scrollHeight > el.clientHeight + 20) || pg;
-      scroller.scrollTop = 0;
-      if (tabs && strip) {
-        const stickyTabsTop = scroller.getBoundingClientRect().top + 14;
-        scroller.scrollTop = Math.max(0, Math.round((strip.getBoundingClientRect().top - stickyTabsTop) + 8));
-      }
-    })()`);
-    await new Promise((r) => setTimeout(r, 380));
 
     const barNow = await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const b1 = sr.getElementById('ag-ns-flat-tab-panel').getBoundingClientRect();
-      const b2 = sr.getElementById('ag-ns-flat-tab-sidebar').getBoundingClientRect();
-      const b3 = sr.getElementById('ag-ns-flat-tab-visual').getBoundingClientRect();
-      const tr = tabs.getBoundingClientRect();
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      seg.scrollIntoView({ block: 'center' });
+      const b1 = seg.querySelector('[data-val="capsule"]').getBoundingClientRect();
+      const b2 = seg.querySelector('[data-val="classic"]').getBoundingClientRect();
+      const tr = seg.getBoundingClientRect();
       return {
         p1: { cx: b1.left + b1.width / 2, cy: b1.top + b1.height / 2 },
-        pMid: { cx: b2.right + 2, cy: b2.top + b2.height / 2 },
+        pMid: { cx: b2.left + b2.width * 0.45, cy: b2.top + b2.height / 2 },
         clip: { x: Math.max(0, Math.round(tr.left - 24)), y: Math.max(0, Math.round(tr.top - 26)), width: Math.round(tr.width + 48), height: Math.round(tr.height + 72) }
       };
     })()`);
@@ -974,16 +936,16 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
     }
     await new Promise((r) => setTimeout(r, 100));
 
-    const bufWithSvgFilter = await capturePng(cdp, exportDir ? path.join(exportDir, '02-dark-glisse-lifted-waterdrop-lens-refracting-text.png') : null, barNow.clip);
+    await capturePng(cdp, exportDir ? path.join(exportDir, '02-dark-glisse-lifted-waterdrop-lens-refracting-text.png') : null, barNow.clip);
     const lensClip = await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const lr = sr.querySelector('#ag-ns-flat-tabs .ag-glisse-lens').getBoundingClientRect();
+      const lr = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"] .ag-glisse-lens').getBoundingClientRect();
       return { x: Math.round(lr.left), y: Math.round(lr.top), width: Math.round(lr.width), height: Math.round(lr.height) };
     })()`);
     const lensShotOn = await capturePngBuffer(cdp, lensClip);
     await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const lens = sr.querySelector('#ag-ns-flat-tabs .ag-glisse-lens');
+      const lens = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"] .ag-glisse-lens');
       window.__savedLensFilter = lens.style.getPropertyValue('--ag-glisse-lens-filter');
       lens.style.setProperty('--ag-glisse-lens-filter', 'brightness(1.04) saturate(1.55)');
     })()`);
@@ -991,7 +953,7 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
     const lensShotOff = await capturePngBuffer(cdp, lensClip);
     await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const lens = sr.querySelector('#ag-ns-flat-tabs .ag-glisse-lens');
+      const lens = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"] .ag-glisse-lens');
       if (window.__savedLensFilter) lens.style.setProperty('--ag-glisse-lens-filter', window.__savedLensFilter);
     })()`);
 
@@ -1001,10 +963,7 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
       type: 'mouseReleased', x: Math.round(barNow.pMid.cx), y: Math.round(barNow.pMid.cy), button: 'left', buttons: 0, clickCount: 1
     });
     await new Promise((r) => setTimeout(r, 380));
-    await cdp.evaluate(`(() => {
-      const pg = document.getElementById('ag-cm-host-settings-page');
-      pg.shadowRoot.getElementById('ag-ns-flat-tab-panel').click();
-    })()`);
+    await cdp.evaluate(`document.getElementById('ag-cm-host-settings-page').shadowRoot.getElementById('ag-ns-btn-topbar-usage-capsule').click()`);
     await new Promise((r) => setTimeout(r, 350));
 
     const segCoords = await cdp.evaluate(`(() => {
@@ -1067,36 +1026,30 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
       const sr = pg.shadowRoot;
       pg.setAttribute('data-theme', 'light');
       pg.setAttribute('data-panel-tone', 'light');
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const strip = sr.getElementById('ag-glisse-demo-vivid-strip');
-      const scroller = [pg, sr.getElementById('ag-ns-root'), pg.parentElement].find((el) => el && el.scrollHeight > el.clientHeight + 20) || pg;
-      scroller.scrollTop = 0;
-      if (tabs && strip) {
-        const stickyTabsTop = scroller.getBoundingClientRect().top + 14;
-        scroller.scrollTop = Math.max(0, Math.round((strip.getBoundingClientRect().top - stickyTabsTop) + 8));
-      }
-      const trAfter = tabs.getBoundingClientRect();
-      const srAfter = strip.getBoundingClientRect();
+      sr.getElementById('ag-ns-flat-tab-topbar').click();
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      seg.scrollIntoView({ block: 'center' });
+      const trAfter = seg.getBoundingClientRect();
+      const srAfter = sr.getElementById('ag-glisse-demo-vivid-strip').getBoundingClientRect();
       return {
-        scrollTop: scroller.scrollTop,
         overlaps: srAfter.top < trAfter.bottom && srAfter.bottom > trAfter.top
       };
     })()`);
-    assert.equal(scroll03.overlaps, true, `浅色主题彩色透底校验条必须滚入吸顶轨道正后方, 实际=${JSON.stringify(scroll03)}`);
+    assert.equal(scroll03.overlaps, true, `浅色主题彩色透底校验条必须位于水平胶囊轨道正后方, 实际=${JSON.stringify(scroll03)}`);
     await waitFor(cdp, `(() => {
       const sr = document.getElementById('ag-cm-host-settings-page')?.shadowRoot;
-      const btn = sr && sr.querySelector('#ag-ns-flat-tabs .ag-ns-flat-tab.is-active');
+      const btn = sr && sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"] .ag-ns-seg-btn[aria-checked="true"]');
       return Boolean(btn && getComputedStyle(btn).color === 'rgb(15, 23, 42)');
     })()`);
     await new Promise((r) => setTimeout(r, 180));
 
     const lightOptics = await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const thumb = tabs.querySelector('.ag-glisse-thumb');
-      const lens = tabs.querySelector('.ag-glisse-lens');
-      const activeBtn = tabs.querySelector('.ag-ns-flat-tab.is-active');
-      const csTabs = getComputedStyle(tabs);
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      const thumb = seg.querySelector('.ag-glisse-thumb');
+      const lens = seg.querySelector('.ag-glisse-lens');
+      const activeBtn = seg.querySelector('.ag-ns-seg-btn[aria-checked="true"]');
+      const csTabs = getComputedStyle(seg);
       const csThumb = getComputedStyle(thumb);
       const csLens = getComputedStyle(lens);
       return {
@@ -1124,13 +1077,13 @@ test('Glisse 原版高通透液态玻璃重构 + 500Hz 闭式弹簧 + 真 SVG �
 
     const lightBarNow = await cdp.evaluate(`(() => {
       const sr = document.getElementById('ag-cm-host-settings-page').shadowRoot;
-      const tabs = sr.getElementById('ag-ns-flat-tabs');
-      const b1 = sr.getElementById('ag-ns-flat-tab-panel').getBoundingClientRect();
-      const b2 = sr.getElementById('ag-ns-flat-tab-sidebar').getBoundingClientRect();
-      const tr = tabs.getBoundingClientRect();
+      const seg = sr.querySelector('[data-ag-ns-seg="topbarUsageStyle"]');
+      const b1 = seg.querySelector('[data-val="capsule"]').getBoundingClientRect();
+      const b2 = seg.querySelector('[data-val="classic"]').getBoundingClientRect();
+      const tr = seg.getBoundingClientRect();
       return {
         p1: { cx: b1.left + b1.width / 2, cy: b1.top + b1.height / 2 },
-        pMid: { cx: b2.right + 2, cy: b2.top + b2.height / 2 },
+        pMid: { cx: b2.left + b2.width * 0.45, cy: b2.top + b2.height / 2 },
         clip: { x: Math.max(0, Math.round(tr.left - 24)), y: Math.max(0, Math.round(tr.top - 26)), width: Math.round(tr.width + 48), height: Math.round(tr.height + 72) }
       };
     })()`);
